@@ -268,24 +268,24 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.BOMB_SET:
 			_bomb_latch = 0
 		MineSim.Ev.ORE:
-			Platform.backend.add_stat_int(GameConfig.STAT_ORE, 1)
+			_stat(GameConfig.STAT_ORE)
 		MineSim.Ev.SOLD:
 			if not daily:
 				profile.earn(event.w)
-				Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_SALE)
+				_achieve(GameConfig.ACHIEVEMENT_FIRST_SALE)
 		MineSim.Ev.SURFACE:
 			_on_surface()
 		MineSim.Ev.RELIC:
 			_on_relic(event.w)
 		MineSim.Ev.LAYER:
 			if event.w >= 2:
-				Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_LAYER_2)
+				_achieve(GameConfig.ACHIEVEMENT_LAYER_2)
 		MineSim.Ev.BLACKOUT:
 			_finish(RunEndScreen.Mode.LOSS)
 		MineSim.Ev.WIN:
 			if not daily:
 				profile.earn(event.w)
-			Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_EMBER_HALL)
+			_achieve(GameConfig.ACHIEVEMENT_EMBER_HALL)
 			_finish(RunEndScreen.Mode.WIN)
 	if not _record_announced and sim.max_depth > profile.best_depth and not daily:
 		_record_announced = true
@@ -298,7 +298,7 @@ func _on_surface() -> void:
 		return
 	store_progress()
 	Save.save_game()
-	Platform.backend.store_stats()
+	_store_stats()
 	if sim.empty_dives >= 2:
 		show_tip("TIP_EMPTY", &"")
 	elif profile.can_buy(profile.next_goal()):
@@ -353,8 +353,8 @@ func _record_descent(won: bool) -> bool:
 	_ended = true
 	var is_record: bool = profile.record_descent(sim.max_depth, sim.banked, won)
 	SaveProfile.record_run(Save.data, sim.score(), feedback.ore_dug)
-	Platform.backend.add_stat_int(GameConfig.STAT_RUNS, 1)
-	Platform.backend.store_stats()
+	_stat(GameConfig.STAT_RUNS)
+	_store_stats()
 	store_progress()
 	return is_record
 
@@ -372,7 +372,8 @@ func _finish(mode: RunEndScreen.Mode) -> void:
 		mode = RunEndScreen.Mode.DAILY
 		screen.board_name = _daily_board()
 		var details: PackedInt32Array = PackedInt32Array([sim.max_depth, sim.banked])
-		Platform.backend.submit_score(screen.board_name, sim.score(), details)
+		if _platform_writes():
+			Platform.backend.submit_score(screen.board_name, sim.score(), details)
 		var days: Dictionary = _dict(Save.data.get("daily"))
 		var key: String = Time.get_date_string_from_system(true)
 		days[key] = maxi(_whole(days.get(key, 0)), sim.score())
@@ -471,6 +472,26 @@ func _update_mood(delta: float) -> void:
 	_vignette_material.set_shader_parameter("flash_color", Vector3(tint.r, tint.g, tint.b))
 	var deep: float = clampf(float(sim.depth()) / 12.0, 0.0, 1.0)
 	_ambient.volume_db = lerpf(-34.0, -15.0, deep)
+
+
+## See GameConfig.may_write_to_platform: nothing is written to Valve's test app.
+func _platform_writes() -> bool:
+	return GameConfig.may_write_to_platform(Platform.backend.backend_name())
+
+
+func _stat(id: String) -> void:
+	if _platform_writes():
+		Platform.backend.add_stat_int(id, 1)
+
+
+func _store_stats() -> void:
+	if _platform_writes():
+		Platform.backend.store_stats()
+
+
+func _achieve(id: String) -> void:
+	if _platform_writes():
+		Platform.backend.unlock_achievement(id)
 
 
 static func _dict(value: Variant) -> Dictionary:

@@ -11,7 +11,8 @@ src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine t
 src/data/       Plain data and file formats: GameConfig, save store + migrations, settings data.
 src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
-src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter).
+src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
+                PlatformLobby with LocalLobby (ENet on localhost) and SteamLobby (co-op).
 src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap).
 src/autoload/   Thin singletons that connect the layers to the engine.
 src/ui/         Theme, screens and widgets.
@@ -20,7 +21,8 @@ src/game/       The game view. Reads input, steps the sim, draws, adds juice.
 
 Allowed direction of dependencies: `game` and `ui` may use everything. `autoload` may use
 `core`, `data`, `platform`, `store`. `sim` may use only `sim` (and plain data classes).
-Nothing outside `src/platform/steam_backend.gd` may mention Steam.
+Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
+Steam. `tools/steam_check.gd` is the one tool that does, to check the adapter.
 
 ## The sim rule
 
@@ -60,6 +62,7 @@ game code
    |  Platform.entitlements.is_full_game() / owns_dlc(id) / owns(product)
    |  Platform.iap.purchase(product) / request_products()
    |  Platform.backend.unlock_achievement / set_stat_int / submit_score / fetch_top ...
+   |  Platform.backend.lobby().create / join / create_host_peer / create_client_peer
    v
 Entitlements ----> IapBackend ------------> NullIap                (editor, tests, no SDK)
      |                  \-----------------> PlatformInventoryIap   (Steam Inventory Service)
@@ -67,15 +70,27 @@ Entitlements ----> IapBackend ------------> NullIap                (editor, test
 PlatformBackend <-----------------------------------/
      |---- NullBackend    local JSON: achievements, stats, leaderboards, inventory
      \---- SteamBackend   GodotSteam through Object.call(), only if the extension is loaded
+
+PlatformLobby (base: not available)
+     |---- LocalLobby     NullBackend: two instances on one machine, ENet on localhost
+     \---- SteamLobby     Steam lobby + SteamMultiplayerPeer (Steam networking)
 ```
 
 - `PlatformFactory.create()` uses `SteamBackend` only when `ClassDB.class_exists("Steam")`,
-  the singleton exists and `steamInitEx` reports success. Otherwise `NullBackend`.
-  GodotSteam binaries are not in this repository.
+  the singleton exists, Steam was not switched off (`--no-steam` or `NO_STEAM=1`) and
+  `steamInitEx` reports success. Otherwise `NullBackend`.
+- The GodotSteam 4.24 GDExtension is in `addons/godotsteam/`; its binaries are fetched by
+  `tools\fetch_godotsteam.cmd`, not committed. The adapter is checked against the real
+  Steam client with `tools\steam_check.cmd`. Details: `docs/steam-integration.md`.
+- Every tool script runs with `NO_STEAM=1`, so tests never touch a real Steam account.
 - `PlatformBackend` covers: achievements, stats (int and float), DLC ownership,
   leaderboards (`submit_score`, `fetch_top`, `fetch_around_player`) and the hosted item store
-  (`list_store_items`, `start_purchase`, `owned_items`). Answers that need the network arrive
-  as signals. Connect before calling: `NullBackend` emits before the call returns.
+  (`list_store_items`, `start_purchase`, `owned_items`), the store page
+  (`open_store_page`), rich presence and the co-op lobby (`lobby()`). Answers that need the
+  network arrive as signals. Connect before calling: `NullBackend` emits before the call
+  returns, `SteamBackend` on a later `tick()`.
+- Co-op: `lobby()` gives a `PlatformLobby` whose `create_host_peer()` /
+  `create_client_peer()` return a `MultiplayerPeer` for Godot's high-level multiplayer.
 - Cloud saves are Steam Auto-Cloud: configured in Steamworks, no code.
 - `ISteamMicroTxn` is deliberately not used. It needs an own web server.
 - No paid random rewards. Every `StoreItem` / `StoreProduct` has fixed, listed content.

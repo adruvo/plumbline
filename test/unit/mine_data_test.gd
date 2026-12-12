@@ -104,3 +104,12 @@ func test_loadout_corners_slow_the_reel() -> void:
 	assert_int(greased.reel_ticks(12)).is_less(gear.reel_ticks(12))
 	# With no corners the winch is faster than walking.
 	assert_int(gear.reel_ticks(0)).is_less(gear.walk_ticks)
+
+
+func test_nothing_is_written_to_the_shared_steam_test_app() -> void:
+	assert_bool(GameConfig.may_write_to_platform("steam", GameConfig.STEAM_TEST_APP_ID)).is_false()
+	assert_bool(GameConfig.may_write_to_platform("steam", 1234560)).is_true()
+	assert_bool(GameConfig.may_write_to_platform("null", GameConfig.STEAM_TEST_APP_ID)).is_true()
+	assert_bool(GameConfig.may_write_to_platform("steam")).is_equal(
+		GameConfig.STEAM_APP_ID != GameConfig.STEAM_TEST_APP_ID
+	)

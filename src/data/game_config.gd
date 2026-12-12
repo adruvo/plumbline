@@ -8,6 +8,10 @@ const GAME_ID: String = "plumbline"
 ## Steam app id of the full game. 480 is Valve's public test app (Spacewar).
 const STEAM_APP_ID: int = 480
 
+## While STEAM_APP_ID is still Valve's test app, the game must not write its stats,
+## achievements or scores: they would land on the player's real Spacewar record.
+const STEAM_TEST_APP_ID: int = 480
+
 ## Steam DLC app ids by the id used in game code.
 const DLC_APP_IDS: Dictionary[String, int] = {
 	"supporter_pack": 0,
@@ -33,3 +37,8 @@ const STAT_ORE: String = "stat_ore"
 const STAT_RUNS: String = "stat_runs"
 
 const SUPPORTED_LOCALES: PackedStringArray = ["en", "sk"]
+
+
+## False for a Steam backend that still runs on the shared test app.
+static func may_write_to_platform(backend_name: String, app_id: int = STEAM_APP_ID) -> bool:
+	return backend_name != "steam" or app_id != STEAM_TEST_APP_ID

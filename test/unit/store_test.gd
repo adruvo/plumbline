@@ -131,9 +131,14 @@ func test_inventory_iap_over_fake_steam() -> void:
 	var platform: PlatformBackend = PlatformFactory.select(steam, 480, "")
 	var iap: PlatformInventoryIap = PlatformInventoryIap.new(platform, ITEMS)
 	_watch(iap)
+	for index: int in 3:
+		platform.tick()
 	iap.request_products()
+	platform.tick()
 	assert_int(_products.size()).is_equal(1)
 	iap.purchase("cosmetic_pack_1")
+	for index: int in 4:
+		platform.tick()
 	assert_array(_finished).is_equal([["cosmetic_pack_1", true]])
 	assert_bool(iap.owns("cosmetic_pack_1")).is_true()
 	assert_str(iap.backend_name()).is_equal("inventory:steam")

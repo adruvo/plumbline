@@ -92,6 +92,8 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
   (`test_every_version_has_a_fixture` fails when one is missing).
 - Platform code is tested against `NullBackend` and, for the Steam adapter, against
   `test/fixtures/fake_steam.gd`, which mirrors the GodotSteam method and signal names.
+  Test runs set `NO_STEAM=1` and never use a real Steam account. The real client is
+  checked by hand with `tools\steam_check.cmd` (see `docs/steam-integration.md`).
 
 ## Coverage report
 

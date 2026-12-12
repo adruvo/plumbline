@@ -1,9 +1,10 @@
 # Release
 
 How a game made from this template is sold, and what in that process needs the owner's
-accounts. Nothing here has been run against real store accounts yet: the Steam adapter is
-tested against a fake of the GodotSteam API (`test/fixtures/fake_steam.gd`), not against
-Steam itself. Treat the first real integration as a task with its own testing.
+accounts. The Steam adapter has been run against the real Steam client with Valve's test
+app 480 (`tools\steam_check.cmd`); `docs/steam-integration.md` lists what that proved and
+what still needs an own app (purchases, score upload, overlay, a second player). Nothing
+has been run against an own Steamworks app or Google Play yet.
 
 ## Model
 
@@ -49,21 +50,43 @@ official `.tpz` from the Godot GitHub release). CI installs them itself.
 
 ### GodotSteam
 
-The template contains only the adapter (`src/platform/steam_backend.gd`). To make a Steam
-build:
+The GodotSteam 4.24 GDExtension is set up in `addons/godotsteam/`. Its binaries are not in
+git (they contain Valve's Steamworks redistributables); `tools\fetch_godotsteam.cmd`
+downloads the pinned release, and `tools\export.cmd` and CI call it. See
+`docs/steam-integration.md` for the license reasoning, the verified calls and the update
+steps.
 
-1. Download the GodotSteam GDExtension that matches the Godot version from godotsteam.com
-   and put it in `addons/godotsteam/`. Check its license terms and the Steamworks SDK terms
-   before committing binaries; the usual choice is to commit the addon.
-2. Set `GameConfig.STEAM_APP_ID`.
-3. For local runs outside Steam put a `steam_appid.txt` with the app id next to the Godot
-   executable or the project (it is in `.gitignore`; never ship it).
-4. Start the game with Steam running. The log line must say `Platform: steam`.
+To make a Steam build:
 
-If the extension is missing or Steam is not running, the game uses `NullBackend` and still
-works. Method names used by the adapter (`steamInitEx`, `setAchievement`, `findLeaderboard`,
-`startPurchase`, ...) follow GodotSteam 4.x; verify them against the installed version, the
-fake mirrors them one to one.
+1. `tools\fetch_godotsteam.cmd` (once per clone).
+2. Set `GameConfig.STEAM_APP_ID`. No `steam_appid.txt` is needed: the adapter passes the id
+   to `steamInitEx`, and keeps the id Steam itself set when Steam starts the game.
+3. Start the game with Steam running. The log line must say `Platform: steam`.
+4. `tools\steam_check.cmd` must end with 0 failed (adjust the names at the top of
+   `tools\steam_check.gd` to the game's stats, achievement and leaderboard first).
+5. `tools\export.cmd` puts the GodotSteam library and `steam_api64.dll` /
+   `libsteam_api.so` next to the executable. They must be in the depot.
+
+If the extension is missing, Steam is not running, or the game is started with
+`--no-steam` (or `NO_STEAM=1`), the game uses `NullBackend` and still works.
+
+A demo is its own Steam app. Started from Steam it gets its app id from Steam, so the same
+code serves the full game and the demo.
+
+### Co-op
+
+`Platform.backend.lobby()` creates and joins Steam lobbies and returns a
+`SteamMultiplayerPeer` for Godot's high-level multiplayer; Steam relays the traffic, no
+server and no port forwarding. Invites use the overlay friend picker. Nothing to set up in
+Steamworks for lobbies. Usage and the local two window stand-in: `docs/steam-integration.md`.
+
+### Store page and rich presence
+
+- `Platform.backend.open_store_page()` opens the game's store page in the overlay, or in
+  the browser when there is no overlay. Use it for the demo's "get the full game" button
+  with the full game's app id.
+- `set_rich_presence(key, value)`: for localized texts define tokens in Steamworks > Rich
+  Presence and set the key `steam_display`.
 
 ### Demo
 
@@ -85,6 +108,9 @@ fake mirrors them one to one.
   in `GameConfig`, then publish the Steamworks changes (they are not live before that).
 - Code: `Platform.backend.unlock_achievement(id)`, `set_stat_int`, `add_stat_int`,
   `set_stat_float`, then `store_stats()` at checkpoints (end of run), not every frame.
+- Stats are loaded by the Steam client before the game starts; nothing has to be requested.
+- A stat marked "increment only" in Steamworks refuses a lower value: `set_stat_*` then
+  returns false. An int stat cannot be written as float and the other way round.
 
 ### Leaderboards (daily seed runs)
 
@@ -120,7 +146,7 @@ Owner setup in Steamworks:
 
 Code path: `Platform.iap` is a `PlatformInventoryIap` on Steam. `request_products()` gives
 names and localized prices, `purchase(id)` opens the Steam overlay checkout, the item
-arrives through an inventory update and `purchase_finished(id, true)` fires. If the player
+arrives through an inventory result and `purchase_finished(id, true)` fires. If the player
 closes the checkout, Steam sends nothing; the purchase stays pending and resolves on a
 later inventory update. The store UI must not block on it.
 
