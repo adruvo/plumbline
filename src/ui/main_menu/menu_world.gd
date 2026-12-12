@@ -5,7 +5,7 @@ extends Control
 
 const SEED: int = 20261
 const WARM_UP_TICKS: int = 5200
-const ZOOM: float = 5.0
+const ZOOM: float = 5.25
 
 var sim: MineSim
 

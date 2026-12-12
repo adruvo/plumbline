@@ -90,7 +90,7 @@ All game actions can be rebound in the settings.
 
 ## Feel and look
 
-Darkness, a warm headlamp, ore that glints. All art is drawn in code: a 16 px tile atlas
+Darkness, a warm headlamp, ore that glints. All art is drawn in code: a 28 px tile atlas
 with a matching normal and glow atlas (`TileAtlas`), lit per pixel by a shader that reads
 the sim's light field (`MineView`). The cable is a smooth polyline with sag and sway that
 tightens and turns from mint to amber to red as it runs out. Dust on every hit, crack

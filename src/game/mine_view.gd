@@ -8,6 +8,8 @@ const CELL: float = 16.0
 const MARGIN_TILES: int = 16
 const LIGHT_SPEED: float = 7.0
 const LIGHT_WINDOW: int = 18
+## Rows the sky light is followed down.
+const SKY_DEPTH: int = 40
 const SHADER_CODE: String = """
 shader_type canvas_item;
 uniform sampler2D light_tex : filter_linear, repeat_disable;
@@ -17,6 +19,9 @@ uniform vec2 lamp_pos = vec2(0.0);
 uniform vec2 lamp_dir = vec2(0.0, 1.0);
 uniform float clock = 0.0;
 uniform float glow_boost = 1.0;
+uniform float art = 1.75;
+uniform float lamp_reach = 64.0;
+uniform float unseen_boost = 1.0;
 varying vec2 world_px;
 
 void vertex() {
@@ -24,31 +29,42 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 px = floor(world_px) + 0.5;
+	vec2 px = (floor(world_px * art) + 0.5) / art;
 	vec2 tile = px / 16.0;
-	vec3 light = texture(light_tex, (tile) / grid_size).rgb;
+	vec4 light = texture(light_tex, tile / grid_size);
 	vec4 albedo = COLOR;
 	vec4 shape = texture(normal_tex, UV);
 	vec3 normal = normalize(vec3(shape.rg * 2.0 - 1.0, 0.55));
 	vec2 to_lamp = lamp_pos - px;
+	float reach = length(to_lamp);
 	vec3 lamp_ray = normalize(vec3(to_lamp / 16.0, 1.1));
 	float facing = clamp(dot(normal, lamp_ray), 0.0, 1.0);
 	float ahead = dot(normalize(-to_lamp + vec2(0.001)), lamp_dir);
-	float cone = mix(0.55, 1.0, smoothstep(-0.35, 0.75, ahead));
-	float near = smoothstep(40.0, 4.0, length(to_lamp));
+	float cone = mix(0.6, 1.0, smoothstep(-0.35, 0.75, ahead));
+	float near = smoothstep(40.0, 4.0, reach);
 	float lamp = light.r * max(cone, near);
-	float sky = clamp(1.0 - tile.y / 2.6, 0.0, 1.0) * 0.55;
-	float seen = max(light.g, sky);
-	vec3 ambient = vec3(0.50, 0.50, 0.62) * seen + vec3(0.42, 0.33, 0.36) * sky;
-	ambient += vec3(0.055, 0.05, 0.07);
+	// Soft spill past what the lamp sees directly, so the pool of light has no hard edge.
+	float spill = smoothstep(lamp_reach * 2.1, 0.0, reach);
+	spill = spill * spill * 0.42;
+	float open_sky = clamp(1.0 - tile.y / 2.6, 0.0, 1.0) * 0.55;
+	float sky = max(open_sky, light.a);
+	float seen = max(light.g, open_sky);
+	// Rock nobody has seen yet: a cool, dim silhouette that still shows its texture.
+	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
+	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.5) * vec3(0.30, 0.33, 0.48) * unseen_boost;
+	vec3 ambient = vec3(0.40, 0.40, 0.50) * seen + vec3(0.52, 0.40, 0.56) * sky;
 	vec3 warm = vec3(1.0, 0.80, 0.52);
-	vec3 color = albedo.rgb * (ambient + warm * lamp * (0.95 + 1.9 * facing));
-	float seed = dot(floor(world_px), vec2(12.9898, 78.233)) + floor(clock * 4.0) * 3.7;
+	vec3 lit = warm * (lamp * (0.95 + 1.9 * facing) + spill * (0.5 + 1.0 * facing));
+	vec3 color = unseen * (1.0 - 0.6 * seen) + albedo.rgb * (ambient + lit);
+	float seed = dot(floor(world_px * art), vec2(12.9898, 78.233)) + floor(clock * 4.0) * 3.7;
 	float spark = fract(sin(seed) * 43758.5453);
 	float twinkle = 0.55 + 0.45 * sin(clock * 3.0 + px.x * 0.7 + px.y * 1.3);
 	twinkle += step(0.9, spark) * 1.5;
 	float reveal = max(seen, light.b);
-	color += albedo.rgb * shape.a * reveal * glow_boost * (0.22 + 0.5 * twinkle * (0.35 + lamp));
+	float shine = reveal * glow_boost * (0.22 + 0.5 * twinkle * (0.35 + lamp));
+	// The lure: ore far outside the light still winks now and then.
+	shine += (1.0 - reveal) * (0.10 + 0.55 * step(0.8, spark) + 0.12 * twinkle);
+	color += albedo.rgb * shape.a * shine;
 	COLOR = vec4(color, albedo.a);
 }
 """
@@ -57,11 +73,11 @@ static var _atlas_texture: ImageTexture
 static var _normal_texture: ImageTexture
 
 var sim: MineSim
-var zoom: float = 4.0
+var zoom: float = 7.0
 var camera: Vector2 = Vector2.ZERO
 var shake_offset: Vector2 = Vector2.ZERO
 ## Shifts what the camera looks at, in tiles (the menu keeps the miner off center).
-var focus_offset: Vector2 = Vector2(0.0, 1.5)
+var focus_offset: Vector2 = Vector2(0.0, 0.8)
 ## How many tiles of sky the camera may show above the ground.
 var sky_tiles: float = 9.0
 ## Fraction of the current tick that has passed, for drawing between ticks.
@@ -78,6 +94,7 @@ var _light_texture: ImageTexture
 var _light_bytes: PackedByteArray = PackedByteArray()
 var _shown_lit: PackedFloat32Array = PackedFloat32Array()
 var _shown_seen: PackedFloat32Array = PackedFloat32Array()
+var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _camera_ready: bool = false
 
@@ -91,11 +108,12 @@ func _ready() -> void:
 	_material.shader = shader
 	_material.set_shader_parameter("normal_tex", _normal_texture)
 	var size: int = MineWorld.WIDTH * MineWorld.HEIGHT
-	_light_bytes.resize(size * 3)
+	_light_bytes.resize(size * 4)
+	_sky.resize(size)
 	_shown_lit.resize(size)
 	_shown_seen.resize(size)
 	_light_image = Image.create_from_data(
-		MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGB8, _light_bytes
+		MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGBA8, _light_bytes
 	)
 	_light_texture = ImageTexture.create_from_image(_light_image)
 	_material.set_shader_parameter("light_tex", _light_texture)
@@ -151,6 +169,7 @@ func bind(mine: MineSim) -> void:
 	for at: int in _shown_seen.size():
 		_shown_seen[at] = float(sim.light.explored[at])
 	_camera_ready = false
+	_update_sky()
 	_update_light(1.0, true)
 
 
@@ -176,6 +195,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_clock += delta
 	for cell: Vector2i in sim.dirty_cells:
 		_redraw_around(cell)
+	if not sim.dirty_cells.is_empty():
+		_update_sky()
 	sim.dirty_cells.clear()
 	_update_light(delta, false)
 	var miner: Vector2 = miner_position()
@@ -184,6 +205,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_material.set_shader_parameter("lamp_pos", lamp)
 	_material.set_shader_parameter("lamp_dir", Vector2(sim.facing))
 	_material.set_shader_parameter("clock", _clock)
+	_material.set_shader_parameter("lamp_reach", sim.gear.lamp_radius * CELL)
 	_surface.clock = _clock
 	actors.clock = _clock
 	actors.queue_redraw()
@@ -245,8 +267,42 @@ func _update_light(delta: float, everything: bool) -> void:
 			_shown_lit[at] = lit
 			_shown_seen[at] = seen
 			var dx: float = float(x - sim.cell.x)
-			_light_bytes[at * 3] = int(lit * 255.0)
-			_light_bytes[at * 3 + 1] = int(seen * 255.0)
-			_light_bytes[at * 3 + 2] = 255 if dx * dx + dy * dy <= scan_squared else 0
-	_light_image.set_data(MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGB8, _light_bytes)
+			_light_bytes[at * 4] = int(lit * 255.0)
+			_light_bytes[at * 4 + 1] = int(seen * 255.0)
+			_light_bytes[at * 4 + 2] = 255 if dx * dx + dy * dy <= scan_squared else 0
+	_light_image.set_data(
+		MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGBA8, _light_bytes
+	)
 	_light_texture.update(_light_image)
+
+
+## Dusk light that falls down every shaft open to the sky and spills a little sideways.
+func _update_sky() -> void:
+	var world: MineWorld = sim.world
+	var width: int = MineWorld.WIDTH
+	_sky.fill(0.0)
+	for x: int in width:
+		for y: int in SKY_DEPTH:
+			if world.tile(x, y) != Tiles.EMPTY:
+				break
+			_sky[y * width + x] = exp(-float(y) / 11.0)
+	for spread: int in 2:
+		for y: int in SKY_DEPTH:
+			for x: int in range(1, width - 1):
+				var at: int = y * width + x
+				if world.tile(x, y) == Tiles.EMPTY:
+					_sky[at] = maxf(_sky[at], maxf(_sky[at - 1], _sky[at + 1]) * 0.6)
+	for y: int in SKY_DEPTH:
+		for x: int in range(1, width - 1):
+			var at: int = y * width + x
+			if world.tile(x, y) != Tiles.EMPTY:
+				# Rock beside or under an open, sky lit cell catches some of it.
+				var beside: float = 0.0
+				if world.tile(x - 1, y) == Tiles.EMPTY:
+					beside = _sky[at - 1]
+				if world.tile(x + 1, y) == Tiles.EMPTY:
+					beside = maxf(beside, _sky[at + 1])
+				if y > 0 and world.tile(x, y - 1) == Tiles.EMPTY:
+					beside = maxf(beside, _sky[at - width])
+				_sky[at] = beside * 0.75
+			_light_bytes[at * 4 + 3] = int(clampf(_sky[at], 0.0, 1.0) * 255.0)

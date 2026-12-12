@@ -15,18 +15,19 @@ func _draw() -> void:
 	if sim == null:
 		return
 	var world: MineWorld = sim.world
-	var cell: float = float(TileAtlas.CELL)
+	var cell: float = MineView.CELL
 	for y: int in range(origin.y, origin.y + SIZE):
 		for x: int in range(origin.x, origin.x + SIZE):
 			var kind: int = world.tile(x, y)
 			var rect: Rect2 = Rect2(float(x) * cell, float(y) * cell, cell, cell)
 			var variant: int = TileAtlas.variant_at(x, y)
+			var tint: Color = TileAtlas.strata_tint(x, y)
 			var see_through: bool = kind == Tiles.EMPTY or Tiles.falls(kind)
 			if see_through:
 				var back: int = 0 if y < MineWorld.LAYER2_ROW else 1
 				if y >= MineWorld.LAYER3_ROW:
 					back = 2
-				_tile(rect, TileAtlas.BACK_FIRST + back * TileAtlas.VARIANTS + variant)
+				_tile(rect, TileAtlas.BACK_FIRST + back * TileAtlas.VARIANTS + variant, tint)
 			if kind == Tiles.EMPTY:
 				for side: int in 4:
 					var next: Vector2i = Vector2i(x, y) + SIDES[side]
@@ -35,7 +36,11 @@ func _draw() -> void:
 						_tile(rect, TileAtlas.SHADE_FIRST + side)
 				_draw_drops(x, y, rect)
 				continue
-			_tile(rect, kind * TileAtlas.VARIANTS + variant)
+			_tile(
+				rect,
+				kind * TileAtlas.VARIANTS + variant,
+				Color.WHITE if Tiles.falls(kind) else tint
+			)
 			if not Tiles.falls(kind):
 				for side: int in 4:
 					var next: Vector2i = Vector2i(x, y) + SIDES[side]

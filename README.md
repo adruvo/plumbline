@@ -68,7 +68,7 @@ repository root. Add `-- --no-steam` to stay off Steam.
 
 Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1920x1080, vsync off, `tools\bench.cmd 3000`
 (every upgrade, a dynamite blast next to the miner every 40 frames, up to 424 particles):
-average 2.1 ms, 95th percentile 3.0 ms, worst frame 19.4 ms (1 of 3000 frames over
+average 2.6 ms, 95th percentile 3.5 ms, worst frame 25.3 ms (1 of 3000 frames over
 16.7 ms).
 
 ## Steam

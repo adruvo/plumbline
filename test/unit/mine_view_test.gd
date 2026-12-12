@@ -39,12 +39,18 @@ func _glow(atlas: TileAtlas, kind: int) -> float:
 
 
 func test_atlas_helpers() -> void:
-	assert_object(TileAtlas.region(TileAtlas.COLUMNS + 1)).is_equal(Rect2(16.0, 16.0, 16.0, 16.0))
+	var cell: float = float(TileAtlas.CELL)
+	assert_object(TileAtlas.region(TileAtlas.COLUMNS + 1)).is_equal(Rect2(cell, cell, cell, cell))
 	for x: int in range(-3, 4):
 		assert_int(TileAtlas.variant_at(x, 7)).is_between(0, TileAtlas.VARIANTS - 1)
 	assert_object(TileAtlas.dust_color(Tiles.GOLD)).is_equal(TileAtlas.ore_color(2))
 	assert_object(TileAtlas.dust_color(Tiles.DIRT)).is_not_equal(TileAtlas.dust_color(Tiles.SHALE))
 	assert_object(TileAtlas.ore_color(99)).is_equal(TileAtlas.ore_color(Tiles.ORE_COUNT - 1))
+	var tints: Dictionary[Color, bool] = {}
+	for y: int in 20:
+		tints[TileAtlas.strata_tint(3, y)] = true
+		assert_object(TileAtlas.strata_tint(3, y)).is_equal(TileAtlas.strata_tint(3, y))
+	assert_int(tints.size()).is_greater(2)
 
 
 func test_cable_tension_drives_its_color() -> void:
@@ -53,6 +59,7 @@ func test_cable_tension_drives_its_color() -> void:
 	assert_float(actors.tension()).is_equal(0.0)
 	actors.sim = sim
 	assert_float(actors.tension()).is_equal(0.0)
+	assert_float(actors.hook_point(Vector2.ZERO).y).is_less(0.0)
 	assert_object(actors.rope_color()).is_equal(MineActors.ROPE_SLACK)
 	for step: int in 10:
 		sim.rope.move_end(Vector2i(MineWorld.SHAFT_X, step))
@@ -96,7 +103,7 @@ func test_view_follows_the_miner_and_redraws_only_changed_chunks() -> void:
 	view.bind(sim)
 	assert_object(view.miner_position()).is_equal(Vector2(MineWorld.SHAFT_X + 0.5, -0.5))
 	view.update_view(0.016, Vector2(1920.0, 1080.0))
-	assert_object(view.scale).is_equal(Vector2(4.0, 4.0))
+	assert_object(view.scale).is_equal(Vector2(view.zoom, view.zoom))
 	var on_screen: Vector2 = view.to_screen(view.miner_position())
 	assert_float(on_screen.x).is_between(700.0, 1220.0)
 	assert_float(on_screen.y).is_between(200.0, 800.0)

@@ -188,10 +188,17 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
 | `MenuWorld` | The live mine behind the main menu |
 
-Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 68 RGB
-texture each frame (eased, so light glides) and the canvas shader on the chunks does the
-rest: a lamp cone toward the facing direction, per pixel shading from the normal atlas,
-ambient for explored rock, dusk light near the surface and glints from the glow channel.
+Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 68 RGBA
+texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
+A dusk light that falls down shafts open to the sky (recomputed when a tile changes). The
+canvas shader on the chunks does the rest: a lamp cone toward the facing direction with a
+soft spill past the line of sight, per pixel shading from the normal atlas, ambient for
+explored rock, a cool dim silhouette for rock nobody has seen, and glints from the glow
+channel (ore winks faintly even outside the light).
+
+Scale: a tile is 16 world units and 28 art pixels. The game runs at zoom 7, so one art
+pixel is 4 screen pixels at 1920x1080. The miner is painted on the same 28 px grid.
+`MineChunk` tints tiles with `TileAtlas.strata_tint` so wavy strata run through the mine.
 
 ### Saving
 
