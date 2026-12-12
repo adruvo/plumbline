@@ -1,8 +1,9 @@
 # Architecture
 
-Godot 4.7.2 (standard build), GDScript only, statically typed everywhere. This template is
-the starting point for several small commercial games, so the rules below are about keeping
-game rules testable and keeping store and platform code out of the game.
+Godot 4.7.2 (standard build), GDScript only, statically typed everywhere. Plumbline is
+built on the shared Adruvo game template, so the rules below are about keeping game rules
+testable and keeping store and platform code out of the game. The game itself is described
+in [gdd.md](gdd.md); the map of its classes is at the end of this page.
 
 ## Layers
 
@@ -33,8 +34,8 @@ Everything that decides the outcome of the game lives in `src/sim/` as `RefCount
 - time only through `step()` calls. The view turns frame time into steps with `FixedTick`.
 
 This makes a run reproducible from its seed (daily runs, replays, bug reports) and lets unit
-tests run thousands of ticks in milliseconds. `src/sim/placeholder_sim.gd` and
-`src/game/game.gd` show the pattern and are meant to be deleted.
+tests run thousands of ticks in milliseconds. `MineSim` is stepped by `Game` in the real
+game, by `MineBot` and `Career` in the balance test and by `MenuWorld` behind the menu.
 
 ## Autoloads
 
@@ -109,7 +110,7 @@ Game code asks `owns(...)` and never calls a store SDK.
 `SaveStore` (JSON):
 
 - every file has an integer `version`; `SaveMigrations.migrate()` upgrades step by step
-  (`_v1_to_v2`, `_v2_to_v3`, ...) and fills keys that are missing;
+  (`_v1_to_v2`, `_v2_to_v3`, `_v3_to_v4`) and fills keys that are missing;
 - atomic write: write `save.json.tmp`, parse it back, move the old file to `save.json.bak`,
   rename the temp file over `save.json`;
 - recovery: broken main file is moved to `save.json.corrupt` and the backup is used; with
@@ -136,7 +137,8 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - The smallest font in the theme is 24 px, which is 16 px on a 1280x800 screen. A test
   enforces it.
 - `ThemeBuilder` builds the theme in code from `Palette`; `tools/build_theme.cmd` saves it
-  to `src/ui/theme/main_theme.tres`, the project default theme. Font: Outfit (OFL).
+  to `src/ui/theme/main_theme.tres`, the project default theme. Fonts: Big Shoulders for
+  titles, buttons and numbers, Outfit for text (both OFL).
 - Every screen works with keyboard, gamepad, mouse and touch: a first focus is set on
   open, focus states are visible, `UiOverlay` locks the screen below a modal and gives the
   focus back on close.
@@ -150,3 +152,57 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
 `--autoplay=smoke` (scripted playtest with screenshots) and `--bench=N` (performance bench).
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.
+
+## Plumbline classes
+
+### Rules (`src/sim/`, `src/data/`)
+
+| Class | Job |
+| --- | --- |
+| `Tiles`, `UpgradeTable`, `RelicTable` | Data: tile kinds with hit points and armor, ore values, the 12 upgrade lines, the 5 relics |
+| `MineWorld` | The tile grid and its generation from a seed |
+| `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons |
+| `LightField` | Which tiles the lamp lights and which were seen |
+| `Loadout` | Gear numbers from upgrade levels and relics |
+| `MineSim` | One descent: moving, digging, air, cargo, the surface, events for the view |
+| `MineHazards` | Falling rock, gas, dynamite (static functions on a `MineSim`) |
+| `MineSnapshot` | A running descent to and from plain data for the save file |
+| `Profile` | Money, levels, records, seen hints; the shop rules |
+| `MineBot`, `Career` | A player made of code: plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
+
+The sim reports what happened as events (`MineSim.Ev`, a `Vector4i` of kind, x, y, value)
+that are valid for one tick. Nothing in the sim knows about sound or pixels.
+
+### View (`src/game/`, `src/ui/main_menu/`)
+
+| Class | Job |
+| --- | --- |
+| `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
+| `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
+| `TileAtlas` | Paints the color atlas and the normal + glow atlas in code |
+| `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
+| `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
+| `MineFx` | Fixed size particle and floating text buffers |
+| `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
+| `GameHud`, `GaugeBar`, `HudIcon` | The HUD |
+| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
+| `MenuWorld` | The live mine behind the main menu |
+
+Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 68 RGB
+texture each frame (eased, so light glides) and the canvas shader on the chunks does the
+rest: a lamp cone toward the facing direction, per pixel shading from the normal atlas,
+ambient for explored rock, dusk light near the surface and glints from the glow channel.
+
+### Saving
+
+Save version 4 adds `mine` (the `Profile`) and `run` (a `MineSnapshot`, empty when no
+descent is in progress). `Game.store_progress()` fills both; the file is written at the
+surface, after a purchase, on leaving to the menu and when a descent ends.
+
+### Platform writes
+
+`GameConfig.may_write_to_platform()` is false while the Steam app id is still Valve's test
+app 480. `Game` then skips stats, achievements and score uploads, so playing a development
+build never changes the player's Spacewar record. Reading (the daily board) still happens.
+The daily board is named `daily_seed_<UTC date>`; with an own app id those boards have to
+exist or be created by the backend, see `docs/release.md`.

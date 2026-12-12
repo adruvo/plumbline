@@ -4,7 +4,7 @@ extends Control
 ## it. Purely for show. Stands still when reduced motion is on.
 
 const SEED: int = 20261
-const WARM_UP_TICKS: int = 2600
+const WARM_UP_TICKS: int = 5200
 const ZOOM: float = 5.0
 
 var sim: MineSim
@@ -21,7 +21,8 @@ func _ready() -> void:
 	_view = MineView.new()
 	add_child(_view)
 	_view.zoom = ZOOM
-	_view.focus_offset = Vector2(-4.0, 0.5)
+	_view.focus_offset = Vector2(-4.0, 1.0)
+	_view.sky_tiles = 2.2
 	_view.actors.show_gauges = false
 	_add_shade(Vector2(0.0, 0.5), Vector2(0.62, 0.5), 0.9)
 	_add_shade(Vector2(0.5, 1.0), Vector2(0.5, 0.72), 0.75)

@@ -1,9 +1,13 @@
 Copyright (c) 2026 Adruvo. All rights reserved.
 
-This is a placeholder license for a private commercial project template.
-No permission is granted to use, copy, modify or distribute this software
-without prior written permission of the copyright holder.
+Plumbline is a commercial game. The source is published for reading. No permission is
+granted to use, copy, modify or distribute this software or its assets without prior
+written permission of the copyright holder.
 
 Third party components keep their own licenses:
 - addons/gdUnit4: MIT, see addons/gdUnit4/LICENSE
+- addons/godotsteam: MIT, see addons/godotsteam/license.md (binaries are fetched, not
+  stored here; they include Valve's Steamworks redistributables)
 - assets/fonts/Outfit-Variable.ttf: SIL Open Font License 1.1, see assets/fonts/OFL.txt
+- assets/fonts/BigShoulders-Variable.ttf: SIL Open Font License 1.1, see
+  assets/fonts/OFL-BigShoulders.txt

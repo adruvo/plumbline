@@ -16,9 +16,9 @@ const DROP_CELL: int = CRACK_FIRST + 3
 
 const RAMPS: Dictionary[int, Array] = {
 	Tiles.DIRT: ["3a281f", "4c3427", "5f4231", "76543d", "8c6a4e"],
-	Tiles.STONE: ["33353f", "444753", "565a69", "6c7183", "868ca0"],
-	Tiles.SHALE: ["1c2b31", "263b42", "314d55", "3f646c", "528088"],
-	Tiles.HARDROCK: ["241c2d", "33283f", "443553", "5a476d", "755f8b"],
+	Tiles.STONE: ["383a46", "4a4d5b", "5e6273", "767b8f", "9298ad"],
+	Tiles.SHALE: ["22363d", "2f4c55", "3d646e", "4f828b", "6aa5ac"],
+	Tiles.HARDROCK: ["2e2439", "42334f", "584568", "735b88", "9279aa"],
 	Tiles.BEDROCK: ["0f1016", "161821", "1e212d", "282c3c", "353a4e"],
 	Tiles.BOULDER: ["3d3b3a", "55524e", "726d66", "918a80", "b0a899"],
 	Tiles.EMBER: ["140b0c", "1f1012", "2e1614", "431c16", "5c2417"],

@@ -32,6 +32,8 @@ var _frames: int = 0
 var _measuring: bool = false
 var _pending_shot: String = ""
 var _dives_seen: int = 0
+var _relic_shot: bool = false
+var _new_mine_shot: bool = false
 
 
 func _ready() -> void:
@@ -77,12 +79,19 @@ func _process(delta: float) -> void:
 func _tour() -> void:
 	await _wait(1.5)
 	await _menu_and_settings()
+	if argument == "daily":
+		await _daily_dig()
+		return
 	await _first_dive()
 	if argument == "quick" or _failed:
 		return
+	print("AUTOPLAY: pause, save and continue")
 	await _pause_save_and_continue()
+	print("AUTOPLAY: blackout")
 	await _blackout()
+	print("AUTOPLAY: career to the Ember Hall")
 	await _career_to_the_hall()
+	print("AUTOPLAY: daily dig")
 	await _daily_dig()
 	await _demo_screen()
 
@@ -393,7 +402,8 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 			var speed: float = Engine.time_scale
 			Engine.time_scale = 1.0
 			await _wait(0.5)
-			if _shot_index < 90:
+			if not _relic_shot:
+				_relic_shot = true
 				await _shot("relic_found")
 			await _key(KEY_ENTER)
 			await _wait(0.3)
@@ -470,7 +480,8 @@ func _open_new_mine(game: Game) -> void:
 	var shop: ShopScreen = game.overlay()
 	if shop == null:
 		return
-	if _shot_index < 90:
+	if not _new_mine_shot:
+		_new_mine_shot = true
 		await _shot("shop_new_mine_suggested")
 	shop.new_mine_button().grab_focus()
 	await _key(KEY_ENTER)

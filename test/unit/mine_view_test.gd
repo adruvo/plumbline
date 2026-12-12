@@ -1,0 +1,141 @@
+extends GdUnitTestSuite
+## The parts of the view that can be checked without looking: the painted atlas, the
+## cable tension the color is made from, particles, gauges and the camera.
+
+
+func test_atlas_paints_every_tile_kind_differently() -> void:
+	var atlas: TileAtlas = TileAtlas.new()
+	var size: Vector2i = Vector2i(TileAtlas.COLUMNS, TileAtlas.ROWS) * TileAtlas.CELL
+	assert_object(atlas.color_image.get_size()).is_equal(size)
+	assert_object(atlas.normal_image.get_size()).is_equal(size)
+	var seen: Dictionary[int, bool] = {}
+	for kind: int in range(1, Tiles.COUNT):
+		var region: Rect2i = Rect2i(TileAtlas.region(kind * TileAtlas.VARIANTS))
+		var tile: Image = atlas.color_image.get_region(region)
+		assert_bool(tile.is_invisible()).is_false()
+		seen[hash(tile.get_data())] = true
+	assert_int(seen.size()).is_equal(Tiles.COUNT - 1)
+	assert_int(TileAtlas.DROP_CELL).is_less(TileAtlas.COLUMNS * TileAtlas.ROWS)
+
+
+func test_ore_and_relics_glow_and_plain_rock_does_not() -> void:
+	var atlas: TileAtlas = TileAtlas.new()
+	assert_float(_glow(atlas, Tiles.DIRT)).is_equal(0.0)
+	assert_float(_glow(atlas, Tiles.BEDROCK)).is_equal(0.0)
+	for kind: int in [Tiles.COPPER, Tiles.STARGLASS, Tiles.RELIC, Tiles.GAS, Tiles.EMBER]:
+		assert_float(_glow(atlas, kind)).is_greater(0.5)
+
+
+func _glow(atlas: TileAtlas, kind: int) -> float:
+	var region: Rect2i = Rect2i(TileAtlas.region(kind * TileAtlas.VARIANTS))
+	var strongest: float = 0.0
+	for y: int in region.size.y:
+		for x: int in region.size.x:
+			var pixel: Color = atlas.normal_image.get_pixel(
+				region.position.x + x, region.position.y + y
+			)
+			strongest = maxf(strongest, pixel.a)
+	return strongest
+
+
+func test_atlas_helpers() -> void:
+	assert_object(TileAtlas.region(TileAtlas.COLUMNS + 1)).is_equal(Rect2(16.0, 16.0, 16.0, 16.0))
+	for x: int in range(-3, 4):
+		assert_int(TileAtlas.variant_at(x, 7)).is_between(0, TileAtlas.VARIANTS - 1)
+	assert_object(TileAtlas.dust_color(Tiles.GOLD)).is_equal(TileAtlas.ore_color(2))
+	assert_object(TileAtlas.dust_color(Tiles.DIRT)).is_not_equal(TileAtlas.dust_color(Tiles.SHALE))
+	assert_object(TileAtlas.ore_color(99)).is_equal(TileAtlas.ore_color(Tiles.ORE_COUNT - 1))
+
+
+func test_cable_tension_drives_its_color() -> void:
+	var sim: MineSim = MineSim.new(5)
+	var actors: MineActors = auto_free(MineActors.new())
+	assert_float(actors.tension()).is_equal(0.0)
+	actors.sim = sim
+	assert_float(actors.tension()).is_equal(0.0)
+	assert_object(actors.rope_color()).is_equal(MineActors.ROPE_SLACK)
+	for step: int in 10:
+		sim.rope.move_end(Vector2i(MineWorld.SHAFT_X, step))
+	assert_float(actors.tension()).is_equal_approx(0.5, 0.01)
+	sim.gear.cable_length = 10.0
+	assert_float(actors.tension()).is_equal(1.0)
+	assert_object(actors.rope_color()).is_equal(MineActors.ROPE_TAUT)
+	sim.cable_cut = true
+	assert_float(actors.tension()).is_equal(0.0)
+
+
+func test_particles_live_and_die_in_a_fixed_buffer() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	fx.burst(Vector2.ZERO, Color.WHITE, MineFx.MAX_PARTICLES + 50, 30.0, 1.0, 0.2)
+	fx.float_text(Vector2.ZERO, "+6", Color.WHITE)
+	fx._process(0.01)
+	assert_int(fx.alive_count()).is_equal(MineFx.MAX_PARTICLES + 1)
+	for frame: int in 30:
+		fx._process(0.05)
+	assert_int(fx.alive_count()).is_equal(0)
+
+
+func test_gauge_bar_clamps() -> void:
+	var bar: GaugeBar = auto_free(GaugeBar.create(Color.RED, 5, 100.0))
+	bar.value = 3.0
+	assert_float(bar.value).is_equal(1.0)
+	bar.value = -1.0
+	assert_float(bar.value).is_equal(0.0)
+	assert_object(bar.custom_minimum_size).is_equal(Vector2(100.0, 22.0))
+	var icon: HudIcon = auto_free(HudIcon.create(HudIcon.Kind.PITON, 40.0))
+	assert_int(icon.kind).is_equal(HudIcon.Kind.PITON)
+	for kind: int in HudIcon.Kind.values():
+		assert_int((HudIcon.ROWS[kind] as Array).size()).is_equal(8)
+
+
+func test_view_follows_the_miner_and_redraws_only_changed_chunks() -> void:
+	var sim: MineSim = MineSim.new(5)
+	var view: MineView = auto_free(MineView.new())
+	add_child(view)
+	view.bind(sim)
+	assert_object(view.miner_position()).is_equal(Vector2(MineWorld.SHAFT_X + 0.5, -0.5))
+	view.update_view(0.016, Vector2(1920.0, 1080.0))
+	assert_object(view.scale).is_equal(Vector2(4.0, 4.0))
+	var on_screen: Vector2 = view.to_screen(view.miner_position())
+	assert_float(on_screen.x).is_between(700.0, 1220.0)
+	assert_float(on_screen.y).is_between(200.0, 800.0)
+	for tick: int in 60:
+		sim.step(Vector2i.DOWN, false, false, false)
+	assert_int(sim.dirty_cells.size()).is_greater(0)
+	view.update_view(0.016, Vector2(1920.0, 1080.0))
+	assert_int(sim.dirty_cells.size()).is_equal(0)
+	assert_object(view.actors.sim).is_same(sim)
+	assert_object(MineView.atlas_texture()).is_same(MineView.atlas_texture())
+
+
+func test_feedback_counts_ore_and_survives_every_event() -> void:
+	var sim: MineSim = MineSim.new(5)
+	var view: MineView = auto_free(MineView.new())
+	add_child(view)
+	view.bind(sim)
+	var hud: GameHud = auto_free(GameHud.new())
+	hud.sim = sim
+	hud.profile = Profile.new()
+	add_child(hud)
+	var feedback: MineFeedback = MineFeedback.new()
+	feedback.sim = sim
+	feedback.view = view
+	feedback.hud = hud
+	feedback.shake = ScreenShake.new()
+	feedback.tree = get_tree()
+	var tips: Array[String] = []
+	feedback.tip = func(id: String, _action: StringName) -> void: tips.append(id)
+	Audio.register_all(MineSounds.all())
+	Settings.set_reduced_motion(true)
+	for kind: int in MineSim.Ev.values():
+		feedback.handle(Vector4i(kind, MineWorld.SHAFT_X, 3, 2))
+	Settings.set_reduced_motion(false)
+	assert_int(feedback.ore_dug).is_equal(1)
+	assert_array(tips).contains(["TIP_ORE", "TIP_BAG", "TIP_CABLE", "TIP_BOULDER", "TIP_CUT"])
+	assert_float(feedback.shake.trauma()).is_greater(0.5)
+	assert_float(feedback.flash).is_greater(0.0)
+	assert_str(hud.banner_text()).is_not_empty()
+	hud.refresh(0.016)
+	hud.set_prompt(&"open_shop", "HINT_SHOP")
+	hud.set_prompt(&"", "")

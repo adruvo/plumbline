@@ -7,7 +7,7 @@ Four layers, from fast to slow. All of them are run by CI except the Windows scr
 | Lint and type check | `tools\lint.cmd` | Format, style, every script compiles with unsafe code as errors |
 | Unit and integration tests | `tools\run_tests.cmd --headless` | Rules, save, settings, platform, store, UI navigation |
 | Coverage report | `tools\coverage_report.cmd` | Every non-view class is named in a test |
-| Visual playtest | `tools\autoplay.cmd` | The real game walks menu -> settings -> game -> pause -> quit; screenshots |
+| Visual playtest | `tools\autoplay.cmd` | The real game is played from the menu to a win, a loss, the shop, the daily dig; screenshots |
 
 ## Lint and type check
 
@@ -117,29 +117,43 @@ tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\scree
 ```
 
 `tools/autoplay.gd` is attached when the game starts with `-- --autoplay=smoke`. It sends
-real key and gamepad events, checks the expected screen after each step and saves a PNG
-with `get_viewport().get_texture().get_image()` after `RenderingServer.frame_post_draw`.
-It needs a real window (not `--headless`). It uses its own settings and save files. Exit
-code 0 and the line `AUTOPLAY OK` mean every step saw the screen it expected.
+real key and gamepad events and holds input actions, checks the expected screen after each
+step and saves a PNG with `get_viewport().get_texture().get_image()` after
+`RenderingServer.frame_post_draw`. It needs a real window (not `--headless`). It uses its
+own settings and save files. Exit code 0 and the line `AUTOPLAY OK` mean every step saw
+what it expected.
+
+What the `smoke` tour does, in order: menu and settings (also in Slovak); a first dive by
+hand; `MineBot` finishes the dive through the same input actions and the first sale must
+come within five minutes of game time; the shop, bought card by card; pause, leave to the
+menu, "Continue descent" and a check that the descent came back from the save; standing
+below until the air is gone (blackout screen); then descent after descent with the bot
+and the shop until the seal breaks (win screen); the daily dig to its board; the demo end
+screen. The long parts run at four times speed. It takes 10 to 25 minutes.
+`-- --autoplay=quick` stops after the first shop visit (about one minute); CI runs that.
+
+Screenshots go to `out/autoplay/`, or `out/autoplay_small/` for windows under 1500 px.
 
 The screenshots are for looking at. After any visible change open them and check: nothing
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
 device. `out/` is ignored by git and by Godot (`out/.gdignore`).
 
-To cover a new screen add steps to `_smoke()` or a new scenario function.
+To cover a new screen add a step function to `_tour()`.
 
 ## Performance bench
 
 ```
-tools\bench.cmd 5000
+tools\bench.cmd 900
 ```
 
-`tools/bench.gd` spawns N pooled sprites, moves them every frame, recycles some through
-`ObjectPool` and prints average, p95 and worst frame time plus `Performance` monitors
-(process time, node count, draw calls, static memory). Vsync is turned off for the run.
-Reference on a desktop PC with a mid-range GPU, 5000 objects: about 3.3 ms
-average frame time. Copy the pattern to measure a real game's hot path and keep the number
-in the game's docs so regressions are visible.
+`tools/bench.gd` loads the real game with every upgrade bought, lets the bot dig and sets
+off a dynamite blast next to the miner every 40 frames: light update, chunk redraws, a
+few hundred particles, shake and a long bent cable at once. It prints average, p95 and
+worst frame time plus `Performance` monitors. Vsync is off for the run. The argument is
+the number of measured frames. The last measured numbers are in the README.
+
+There is also `tools\balance.cmd`: ten bot careers with first sale time, time to layer 2,
+descents, losses and minutes to the win. `test/unit/balance_test.gd` asserts the bounds.
 
 ## CI
 
@@ -151,5 +165,5 @@ in the game's docs so regressions are visible.
 3. export Windows and Linux (full and demo), start the Linux build headless for 120 frames
 4. upload test reports and builds as artifacts
 
-A second job runs the autoplay smoke under `xvfb` at 1280x800 and uploads the screenshots.
+A second job runs the quick autoplay under `xvfb` at 1280x800 and uploads the screenshots.
 It uses software rendering and is marked `continue-on-error`: it informs, it does not block.

@@ -1,6 +1,8 @@
 # Conventions for agents working in this repository
 
-Godot 4.7.2 standard build (not .NET). GDScript only. Read `docs/architecture.md` first.
+Plumbline: a mining roguelite on a cable. Godot 4.7.2 standard build (not .NET), GDScript
+only. Read `docs/gdd.md` (the game) and `docs/architecture.md` (the code) first. Open work
+is in `docs/plan.md`.
 
 ## Hard rules
 
@@ -32,11 +34,14 @@ tools\lint.cmd --fix                 reformat first
 tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI runs)
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
-tools\autoplay.cmd [WxH]             scripted playtest, screenshots in out\autoplay
+tools\autoplay.cmd [WxH]             full played tour (10 to 25 min), screenshots in out\autoplay
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
-tools\bench.cmd [count]              performance bench
+tools\bench.cmd [frames]             real game under dynamite blasts, frame times
+tools\balance.cmd                    ten bot careers: time to first sale, to the win
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
+tools\fetch_godotsteam.cmd           download the GodotSteam binaries (once per clone)
+tools\steam_check.cmd                check the Steam adapter against the running Steam client
 ```
 
 `GODOT_BIN` overrides the Godot executable. Lint needs `pip install "gdtoolkit==4.5.0"`.
@@ -70,6 +75,15 @@ tools\export.cmd [demo]              release builds in build\
 - gdtoolkit 4.5.0 parses everything used here, including typed dictionaries. If a newer
   syntax breaks `gdformat`, avoid the syntax.
 
+## Steam
+
+- Read `docs/steam-integration.md` before touching `src/platform/steam_*.gd`.
+- The binaries in `addons/godotsteam/win64` and `linux64` are fetched, never committed.
+- Tools run with `NO_STEAM=1`. Only `tools\steam_check.cmd` uses the real Steam client; run
+  it after every change to `SteamBackend` or `SteamLobby` and keep `FakeSteam` equal to the
+  real signatures. It must not print or store the Steam id or the player's name.
+- Steam answers arrive in `tick()`. `FakeSteam` does the same; tests pump with `tick()`.
+
 ## Changing shared pieces
 
 - Save format: bump `SaveMigrations.CURRENT_VERSION`, add one step, one fixture, one test.
@@ -79,3 +93,26 @@ tools\export.cmd [demo]              release builds in build\
   `Settings`, a row in `settings_screen.gd`, keys in the CSV, tests for all three.
 - New platform feature: add it to `PlatformBackend` with a local `NullBackend` version and
   tests first, then to `SteamBackend` and `FakeSteam`, then document it in `docs/release.md`.
+
+## Plumbline specifics
+
+- The cable is the game. Rope rules live in `CableRope` (integer grid, 4 units per tile).
+  Any change there needs `test/unit/cable_rope_test.gd` green, including the random walk
+  test that checks the rope never passes through rock.
+- Numbers (prices, hit points, cable lengths) are in `src/data/`. After changing them run
+  `tools\balance.cmd` and keep `test/unit/balance_test.gd` green: every bot career must
+  still reach the Ember Hall, with the first sale inside the first minutes.
+- `MineSim` talks to the view only through `events` (one tick) and `dirty_cells`. New
+  feedback goes into `MineFeedback`, never into the sim.
+- `mine_sim.gd` is close to the 600 line lint limit. Put new hazards in `MineHazards` or a
+  new static helper.
+- One-shot actions (shop, piton, dynamite) are polled with `is_action_just_pressed` in
+  `Game._play`. A script that presses them from a timer must send a real `InputEvent`
+  (see `tools/autoplay.gd`), `Input.action_press` from a timer is missed.
+- A canvas shader's `COLOR` already holds texture times vertex color in `fragment()`.
+  Do not multiply by `texture(TEXTURE, UV)` again (see `MineView.SHADER_CODE`).
+- While `GameConfig.STEAM_APP_ID` is 480 the game writes no stats, achievements or
+  scores to Steam (`GameConfig.may_write_to_platform`). Keep every new platform write
+  behind `Game._platform_writes()`.
+- All art and sound is made in code (`TileAtlas`, `MineActors`, `SurfaceView`, `HudIcon`,
+  `MineSounds`). No image or audio files.

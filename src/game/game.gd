@@ -389,7 +389,7 @@ func _finish(mode: RunEndScreen.Mode) -> void:
 	screen.menu_pressed.connect(_on_end_menu)
 	_reel_player.stop()
 	_overlay = screen
-	if not Juice.reduced_motion and not DevTools.force_automated:
+	if not daily and not Juice.reduced_motion and not DevTools.force_automated:
 		await get_tree().create_timer(1.1).timeout
 	UiOverlay.open(hud, screen, self)
 

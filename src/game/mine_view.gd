@@ -62,6 +62,8 @@ var camera: Vector2 = Vector2.ZERO
 var shake_offset: Vector2 = Vector2.ZERO
 ## Shifts what the camera looks at, in tiles (the menu keeps the miner off center).
 var focus_offset: Vector2 = Vector2(0.0, 1.5)
+## How many tiles of sky the camera may show above the ground.
+var sky_tiles: float = 9.0
 ## Fraction of the current tick that has passed, for drawing between ticks.
 var alpha: float = 0.0
 var actors: MineActors
@@ -196,7 +198,7 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 		target.x = world_width * 0.5
 	else:
 		target.x = clampf(target.x, visible_size.x * 0.5, world_width - visible_size.x * 0.5)
-	var top: float = -9.0 * CELL + visible_size.y * 0.5
+	var top: float = -sky_tiles * CELL + visible_size.y * 0.5
 	var bottom: float = float(MineWorld.HEIGHT - 1) * CELL - visible_size.y * 0.5
 	target.y = clampf(target.y, top, maxf(bottom, top))
 	if not _camera_ready:

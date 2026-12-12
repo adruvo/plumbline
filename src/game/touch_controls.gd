@@ -18,10 +18,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = force_visible or DisplayServer.is_touchscreen_available()
 	var step: float = PAD_SIZE + GAP
-	_add(&"move_up", "^", Vector2(60.0 + step, -3.0 * step - 110.0), false)
-	_add(&"move_left", "<", Vector2(60.0, -2.0 * step - 110.0), false)
-	_add(&"move_right", ">", Vector2(60.0 + 2.0 * step, -2.0 * step - 110.0), false)
-	_add(&"move_down", "v", Vector2(60.0 + step, -step - 110.0), false)
+	_add(&"move_up", "", Vector2(60.0 + step, -3.0 * step - 110.0), false)
+	_add(&"move_left", "", Vector2(60.0, -2.0 * step - 110.0), false)
+	_add(&"move_right", "", Vector2(60.0 + 2.0 * step, -2.0 * step - 110.0), false)
+	_add(&"move_down", "", Vector2(60.0 + step, -step - 110.0), false)
 	_add(&"action_primary", "HINT_REEL", Vector2(-60.0 - 2.0 * step, -step - 110.0), true)
 	_add(&"action_secondary", "HINT_PITON", Vector2(-60.0 - 2.0 * step, -2.0 * step - 110.0), true)
 	_add(&"use_dynamite", "HINT_DYNAMITE", Vector2(-60.0 - 2.0 * step, -3.0 * step - 110.0), true)
@@ -52,10 +52,24 @@ func _add(action: StringName, text: String, offset: Vector2, right: bool) -> voi
 	control.offset_top = offset.y
 	control.offset_right = offset.x + width
 	control.offset_bottom = offset.y + PAD_SIZE
-	if text.length() == 1:
-		control.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		control.add_theme_font_size_override("font_size", 56)
+	if text.is_empty():
+		control.add_child(_arrow(action))
 	control.button_down.connect(Input.action_press.bind(action))
 	control.button_up.connect(Input.action_release.bind(action))
 	add_child(control)
 	_buttons[action] = control
+
+
+## A triangle pointing the way the button moves the miner.
+func _arrow(action: StringName) -> Polygon2D:
+	var turns: Dictionary[StringName, float] = {
+		&"move_up": 0.0, &"move_right": 0.25, &"move_down": 0.5, &"move_left": 0.75
+	}
+	var arrow: Polygon2D = Polygon2D.new()
+	arrow.polygon = PackedVector2Array(
+		[Vector2(0.0, -26.0), Vector2(26.0, 20.0), Vector2(-26.0, 20.0)]
+	)
+	arrow.color = Palette.TEXT
+	arrow.position = Vector2(PAD_SIZE, PAD_SIZE) * 0.5
+	arrow.rotation = turns[action] * TAU
+	return arrow
