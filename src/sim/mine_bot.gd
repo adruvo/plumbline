@@ -1,0 +1,276 @@
+class_name MineBot
+extends RefCounted
+## A simple miner that plays by the same rules as the player: digs to the best ore it can
+## reach, reels in when the bag is full or the air gets short, and buys upgrades.
+## Used by the balance test, the menu backdrop and the scripted playtest.
+
+const WINDOW_X: int = 7
+const WINDOW_UP: int = 3
+const WINDOW_DOWN: int = 9
+const UNREACHED: int = 1 << 30
+const SHOP_WEIGHTS: Dictionary[StringName, float] = {
+	UpgradeTable.CABLE: 0.55,
+	UpgradeTable.DRILL: 0.8,
+	UpgradeTable.TANK: 0.9,
+	UpgradeTable.BAG: 0.8,
+	UpgradeTable.LAMP: 3.0,
+	UpgradeTable.WINCH: 1.3,
+	UpgradeTable.GREASE: 2.2,
+	UpgradeTable.BOOTS: 1.6,
+	UpgradeTable.PITONS: 4.0,
+	UpgradeTable.DYNAMITE: 3.5,
+	UpgradeTable.SCANNER: 4.0,
+	UpgradeTable.SHEATH: 4.0,
+}
+
+var move: Vector2i = Vector2i.ZERO
+var reel: bool = false
+var piton: bool = false
+var dynamite: bool = false
+## How bold the bot is with its air: 1.0 is careful, lower values cut it closer.
+var caution: float = 1.0
+
+var _path: Array[Vector2i] = []
+var _returning: bool = false
+var _idle_ticks: int = 0
+var _cost: PackedInt32Array = PackedInt32Array()
+var _from: PackedInt32Array = PackedInt32Array()
+var _steps: PackedInt32Array = PackedInt32Array()
+
+
+func _init() -> void:
+	var size: int = MineWorld.WIDTH * MineWorld.HEIGHT
+	_cost.resize(size)
+	_from.resize(size)
+	_steps.resize(size)
+
+
+func is_returning() -> bool:
+	return _returning
+
+
+## Buys upgrades the way a sensible player would: cheap useful things first.
+## Returns the ids bought, in order.
+static func shop(profile: Profile) -> Array[StringName]:
+	var bought: Array[StringName] = []
+	for round: int in 64:
+		var pick: StringName = &""
+		var pick_price: float = 0.0
+		for id: StringName in UpgradeTable.IDS:
+			if profile.is_maxed(id):
+				continue
+			var price: float = float(profile.next_cost(id)) * SHOP_WEIGHTS[id]
+			if pick == &"" or price < pick_price:
+				pick = id
+				pick_price = price
+		# Saves for the best next step instead of spending on whatever is affordable.
+		if pick == &"" or not profile.can_buy(pick):
+			break
+		profile.buy(pick)
+		bought.append(pick)
+	return bought
+
+
+## Sets move / reel / piton / dynamite for the next tick of the sim.
+func decide(sim: MineSim) -> void:
+	move = Vector2i.ZERO
+	piton = false
+	dynamite = false
+	reel = _returning and not sim.at_surface() and not sim.cable_cut
+	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING:
+		return
+	if sim.at_surface():
+		_returning = false
+		reel = false
+		_path.clear()
+		if sim.cell.x != MineWorld.SHAFT_X:
+			move = Vector2i(signi(MineWorld.SHAFT_X - sim.cell.x), 0)
+		else:
+			move = Vector2i.DOWN
+		return
+	if sim.cable_cut:
+		reel = false
+		_follow_or_plan(sim, true)
+		return
+	if not _returning and _should_return(sim):
+		_returning = true
+		_path.clear()
+	if _returning:
+		reel = true
+		# The winch cannot move the miner (a rock in the way): walk and dig out instead.
+		_idle_ticks = _idle_ticks + 1 if sim.move_left == 0 else 0
+		if _idle_ticks > 20:
+			_follow_or_plan(sim, true)
+		return
+	_follow_or_plan(sim, false)
+	if move == Vector2i.ZERO:
+		_returning = true
+		reel = true
+
+
+func _should_return(sim: MineSim) -> bool:
+	if sim.cargo_count() >= sim.gear.bag_size:
+		return true
+	if sim.in_gas():
+		return true
+	var way_back: float = sim.rope.length() * float(sim.gear.reel_ticks(sim.rope.corner_count()))
+	var needed: float = (way_back * 1.3 + 150.0) * sim.gear.air_drain * caution
+	return sim.air < needed
+
+
+func _follow_or_plan(sim: MineSim, to_surface: bool) -> void:
+	if _path.is_empty() or not _next_is_valid(sim):
+		_plan(sim, to_surface)
+	if _path.is_empty():
+		return
+	move = _path[0] - sim.cell
+	if not sim.world.is_solid(_path[0].x, _path[0].y):
+		_path.remove_at(0)
+
+
+func _next_is_valid(sim: MineSim) -> bool:
+	var next: Vector2i = _path[0]
+	var delta: Vector2i = next - sim.cell
+	if absi(delta.x) + absi(delta.y) != 1 or sim.rock_at(next):
+		return false
+	var kind: int = sim.world.tile(next.x, next.y)
+	return kind == Tiles.EMPTY or Tiles.hit_damage(kind, sim.gear.drill_power) > 0
+
+
+func _plan(sim: MineSim, to_surface: bool) -> void:
+	_path.clear()
+	var low: Vector2i = Vector2i(1, 0)
+	var high: Vector2i = Vector2i(MineWorld.WIDTH - 2, MineWorld.SEAL_ROW + 2)
+	if not to_surface:
+		low = Vector2i(maxi(sim.cell.x - WINDOW_X, 1), maxi(sim.cell.y - WINDOW_UP, 0))
+		high = Vector2i(
+			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2),
+			mini(sim.cell.y + WINDOW_DOWN, MineWorld.LAYER3_ROW)
+		)
+	_flood(sim, low, high, to_surface)
+	var goal: int = -1
+	if to_surface:
+		goal = MineWorld.index(MineWorld.SHAFT_X, 0)
+		if _cost[goal] >= UNREACHED:
+			goal = -1
+	else:
+		goal = _best_goal(sim, low, high, true)
+		if goal < 0:
+			# Nothing close by: look over everything the cable can reach.
+			low = Vector2i(1, 0)
+			high = Vector2i(MineWorld.WIDTH - 2, MineWorld.LAYER3_ROW)
+			_flood(sim, low, high, false)
+			goal = _best_goal(sim, low, high, false)
+	if goal < 0:
+		return
+	var at: int = goal
+	var start: int = MineWorld.index(sim.cell.x, sim.cell.y)
+	var guard: int = 0
+	while at != start and at >= 0 and guard < 400:
+		guard += 1
+		_path.push_front(Vector2i(at % MineWorld.WIDTH, at / MineWorld.WIDTH))
+		at = _from[at]
+	if to_surface:
+		_path.append(Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW))
+
+
+## Cheapest way to every cell of the window, in ticks of work, limited by the cable.
+func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> void:
+	_cost.fill(UNREACHED)
+	var start: int = MineWorld.index(sim.cell.x, sim.cell.y)
+	_cost[start] = 0
+	_from[start] = -1
+	_steps[start] = 0
+	var slack: float = sim.gear.cable_length - sim.rope.length() - 0.6
+	var queue: Array[int] = [start]
+	var head: int = 0
+	while head < queue.size():
+		var at: int = queue[head]
+		head += 1
+		var x: int = at % MineWorld.WIDTH
+		var y: int = at / MineWorld.WIDTH
+		for dir: Vector2i in MineSim.DIRS:
+			var nx: int = x + dir.x
+			var ny: int = y + dir.y
+			if nx < low.x or nx > high.x or ny < low.y or ny > high.y:
+				continue
+			if not ignore_cable and float(_steps[at] + 1) > slack:
+				continue
+			var price: int = _price(sim, nx, ny)
+			if price < 0:
+				continue
+			var next: int = ny * MineWorld.WIDTH + nx
+			if _cost[at] + price < _cost[next]:
+				_cost[next] = _cost[at] + price
+				_from[next] = at
+				_steps[next] = _steps[at] + 1
+				queue.append(next)
+
+
+## Ticks to get into a cell, -1 when the bot cannot or will not go there.
+func _price(sim: MineSim, x: int, y: int) -> int:
+	var kind: int = sim.world.tile(x, y)
+	var price: int = sim.gear.walk_ticks
+	if kind != Tiles.EMPTY:
+		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power)
+		if hit <= 0 or Tiles.hp(kind) <= 0:
+			return -1
+		price += ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
+		if kind == Tiles.GAS and not sim.gear.gas_proof:
+			price += 600
+	if Tiles.falls(sim.world.tile(x, y - 1)):
+		price += 500
+	if sim.gas.has(y * MineWorld.WIDTH + x) and not sim.gear.gas_proof:
+		price += 400
+	if sim.rock_at(Vector2i(x, y)):
+		return -1
+	return price
+
+
+## The reachable cell worth the most per tick of work, or the deepest one when there is
+## nothing to collect. -1 when the bot should go home.
+func _best_goal(sim: MineSim, low: Vector2i, high: Vector2i, ore_only: bool) -> int:
+	var best: int = -1
+	var best_score: float = 0.0
+	var deepest: int = -1
+	var deepest_score: float = -1000000.0
+	for y: int in range(low.y, high.y + 1):
+		for x: int in range(low.x, high.x + 1):
+			var at: int = y * MineWorld.WIDTH + x
+			if _cost[at] >= UNREACHED or _cost[at] == 0:
+				continue
+			var worth: float = _worth(sim, x, y)
+			if worth > 0.0:
+				var score: float = worth / (float(_cost[at]) + 40.0)
+				if score > best_score:
+					best_score = score
+					best = at
+			if y > sim.cell.y:
+				var down: float = (
+					float(y - sim.cell.y) * 30.0
+					- float(_cost[at]) * 0.25
+					- float(absi(x - MineWorld.SHAFT_X)) * 6.0
+				)
+				if down > deepest_score:
+					deepest_score = down
+					deepest = at
+	if best >= 0 or ore_only:
+		return best
+	return deepest
+
+
+func _worth(sim: MineSim, x: int, y: int) -> float:
+	var kind: int = sim.world.tile(x, y)
+	var ore: int = Tiles.ore_index(kind)
+	if ore >= 0:
+		return float(Tiles.ORE_VALUE[ore])
+	if kind == Tiles.RELIC:
+		return 80.0
+	var key: int = y * MineWorld.WIDTH + x
+	if sim.drops.has(key):
+		var pile: PackedInt32Array = sim.drops[key]
+		var total: float = 0.0
+		for index: int in Tiles.ORE_COUNT:
+			total += float(pile[index] * Tiles.ORE_VALUE[index])
+		return total
+	return 0.0

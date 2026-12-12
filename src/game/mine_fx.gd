@@ -1,0 +1,129 @@
+class_name MineFx
+extends Node2D
+## Chunky square particles and floating numbers. Fixed size buffers, no allocation while
+## the game runs.
+
+const MAX_PARTICLES: int = 420
+const MAX_TEXTS: int = 16
+const GRAVITY: float = 150.0
+
+var _position: PackedVector2Array = PackedVector2Array()
+var _velocity: PackedVector2Array = PackedVector2Array()
+var _color: PackedColorArray = PackedColorArray()
+var _life: PackedFloat32Array = PackedFloat32Array()
+var _span: PackedFloat32Array = PackedFloat32Array()
+var _size: PackedFloat32Array = PackedFloat32Array()
+var _weight: PackedFloat32Array = PackedFloat32Array()
+var _next: int = 0
+var _alive: int = 0
+
+var _text: PackedStringArray = PackedStringArray()
+var _text_position: PackedVector2Array = PackedVector2Array()
+var _text_color: PackedColorArray = PackedColorArray()
+var _text_life: PackedFloat32Array = PackedFloat32Array()
+var _next_text: int = 0
+var _font: Font
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	_position.resize(MAX_PARTICLES)
+	_velocity.resize(MAX_PARTICLES)
+	_color.resize(MAX_PARTICLES)
+	_life.resize(MAX_PARTICLES)
+	_span.resize(MAX_PARTICLES)
+	_size.resize(MAX_PARTICLES)
+	_weight.resize(MAX_PARTICLES)
+	_text.resize(MAX_TEXTS)
+	_text_position.resize(MAX_TEXTS)
+	_text_color.resize(MAX_TEXTS)
+	_text_life.resize(MAX_TEXTS)
+	_rng.seed = 99
+
+
+func _ready() -> void:
+	_font = ThemeDB.get_project_theme().get_font(&"font", &"HeaderLabel")
+
+
+func alive_count() -> int:
+	return _alive
+
+
+## A burst of particles at a point in art pixels. weight 1 falls, 0 floats, below 0 rises.
+func burst(
+	at: Vector2, color: Color, count: int, speed: float, weight: float = 1.0, life: float = 0.6
+) -> void:
+	for index: int in count:
+		var slot: int = _next
+		_next = (_next + 1) % MAX_PARTICLES
+		var angle: float = _rng.randf() * TAU
+		_position[slot] = at + Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-3.0, 3.0))
+		_velocity[slot] = Vector2.RIGHT.rotated(angle) * speed * _rng.randf_range(0.3, 1.0)
+		var shade: float = _rng.randf_range(-0.25, 0.2)
+		_color[slot] = color.lightened(shade) if shade > 0.0 else color.darkened(-shade)
+		_span[slot] = life * _rng.randf_range(0.6, 1.2)
+		_life[slot] = _span[slot]
+		_size[slot] = 1.0 if _rng.randf() < 0.6 else 2.0
+		_weight[slot] = weight
+
+
+## A number or word that pops up and drifts away. at is in art pixels.
+func float_text(at: Vector2, text: String, color: Color) -> void:
+	var slot: int = _next_text
+	_next_text = (_next_text + 1) % MAX_TEXTS
+	_text[slot] = text
+	_text_position[slot] = at
+	_text_color[slot] = color
+	_text_life[slot] = 1.0
+
+
+func _process(delta: float) -> void:
+	_alive = 0
+	for slot: int in MAX_PARTICLES:
+		if _life[slot] <= 0.0:
+			continue
+		_life[slot] -= delta
+		_velocity[slot] = (
+			_velocity[slot] * (1.0 - 1.8 * delta) + Vector2(0.0, GRAVITY * _weight[slot] * delta)
+		)
+		_position[slot] += _velocity[slot] * delta
+		_alive += 1
+	for slot: int in MAX_TEXTS:
+		if _text_life[slot] > 0.0:
+			_text_life[slot] -= delta * 0.9
+			_text_position[slot] += Vector2(0.0, -14.0 * delta)
+			_alive += 1
+	queue_redraw()
+
+
+func _draw() -> void:
+	for slot: int in MAX_PARTICLES:
+		if _life[slot] <= 0.0:
+			continue
+		var color: Color = _color[slot]
+		color.a *= clampf(_life[slot] / _span[slot] * 2.0, 0.0, 1.0)
+		var size: float = _size[slot]
+		draw_rect(Rect2(_position[slot].floor(), Vector2(size, size)), color)
+	for slot: int in MAX_TEXTS:
+		var life: float = _text_life[slot]
+		if life <= 0.0:
+			continue
+		var color: Color = _text_color[slot]
+		color.a = clampf(life * 2.5, 0.0, 1.0)
+		var pop: float = 1.0 + maxf(life - 0.85, 0.0) * 4.0
+		# The node is scaled by the world zoom, so text is drawn small and crisp via transform.
+		draw_set_transform(_text_position[slot], 0.0, Vector2(0.25, 0.25) * pop)
+		var width: float = _font.get_string_size(_text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var origin: Vector2 = Vector2(-width * 0.5, 0.0)
+		draw_string_outline(
+			_font,
+			origin,
+			_text[slot],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			34,
+			8,
+			Color(0, 0, 0, color.a)
+		)
+		draw_string(_font, origin, _text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 34, color)
+	draw_set_transform(Vector2.ZERO)

@@ -1,0 +1,120 @@
+class_name HudIcon
+extends Control
+## Small pictograms for the HUD and the shop, drawn in code on an 8x8 grid of chunky
+## pixels so they match the world.
+
+enum Kind { COIN, AIR, CABLE, BAG, PITON, DYNAMITE, RELIC }
+
+const ROWS: Dictionary[int, Array] = {
+	Kind.COIN:
+	[
+		".aaaa...",
+		"aabbaa..",
+		"abaaba..",
+		"abaaba..",
+		"abaaba..",
+		"aabbaa..",
+		".aaaa...",
+		"........"
+	],
+	Kind.AIR:
+	[
+		"..bb....",
+		".aaaa...",
+		".abba...",
+		".abba...",
+		".aaaa...",
+		".aaaa...",
+		".aaaa...",
+		"........"
+	],
+	Kind.CABLE:
+	[
+		"...a....",
+		"...a....",
+		"..aba...",
+		".ab.ba..",
+		".a...a..",
+		".ab.ba..",
+		"..aaa...",
+		"........"
+	],
+	Kind.BAG:
+	[
+		"..b.b...",
+		"...b....",
+		"..aaa...",
+		".aaaaa..",
+		".aabaa..",
+		".aaaaa..",
+		"..aaa...",
+		"........"
+	],
+	Kind.PITON:
+	[
+		".bbbbb..",
+		"...a....",
+		"...a....",
+		"...a....",
+		"...a....",
+		"...a....",
+		"...a....",
+		"........"
+	],
+	Kind.DYNAMITE:
+	[
+		"....b...",
+		"...b....",
+		"..aaa...",
+		"..aaa...",
+		"..bbb...",
+		"..aaa...",
+		"..aaa...",
+		"........"
+	],
+	Kind.RELIC:
+	[
+		"...b....",
+		"..bab...",
+		".baaab..",
+		"baaaaab.",
+		".baaab..",
+		"..bab...",
+		"...b....",
+		"........"
+	],
+}
+const COLORS: Dictionary[int, Array] = {
+	Kind.COIN: ["ffd66b", "b8862b"],
+	Kind.AIR: ["6fd3ff", "d8f3ff"],
+	Kind.CABLE: ["9be8d6", "ffd66b"],
+	Kind.BAG: ["b0703c", "f0a25a"],
+	Kind.PITON: ["c3ccd6", "ffd66b"],
+	Kind.DYNAMITE: ["d8383c", "ffe38a"],
+	Kind.RELIC: ["5fd6b5", "e9fff8"],
+}
+
+var kind: Kind = Kind.COIN
+
+
+static func create(icon: Kind, pixels: float = 36.0) -> HudIcon:
+	var node: HudIcon = HudIcon.new()
+	node.kind = icon
+	node.custom_minimum_size = Vector2(pixels, pixels)
+	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return node
+
+
+func _draw() -> void:
+	var rows: Array = ROWS[kind]
+	var colors: Array = COLORS[kind]
+	var step: float = floorf(minf(size.x, size.y) / 7.0)
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in row.length():
+			var mark: String = row[x]
+			if mark == ".":
+				continue
+			var color: Color = Color(str(colors[0 if mark == "a" else 1]))
+			draw_rect(Rect2(float(x) * step, float(y) * step, step, step), color)

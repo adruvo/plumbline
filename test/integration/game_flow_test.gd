@@ -1,0 +1,408 @@
+extends GdUnitTestSuite
+## Runs the real game scene with simulated input: digging, the shop, pause, relics, the
+## end screens, the daily dig and continuing from the save.
+
+const GAME: String = "res://src/game/game.tscn"
+const X: int = MineWorld.SHAFT_X
+const ACTIONS: Array[StringName] = [
+	&"move_down", &"move_up", &"move_left", &"move_right", &"action_primary"
+]
+
+var _dir: String
+
+
+func before() -> void:
+	_dir = create_temp_dir("game_flow")
+	DevTools.force_automated = true
+
+
+func before_test() -> void:
+	Settings.use_path(_dir.path_join("settings.cfg"))
+	Settings.set_language("en")
+	Settings.set_reduced_motion(true)
+	var save_path: String = _dir.path_join("save.json")
+	for path: String in [save_path, save_path + ".bak"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	Save.use_path(save_path)
+	Game.forced_seed = 11
+	Game.daily_next = false
+	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
+
+
+func after_test() -> void:
+	get_tree().paused = false
+	for action: StringName in ACTIONS:
+		Input.action_release(action)
+	Engine.time_scale = 1.0
+	TouchControls.force_visible = false
+
+
+func after() -> void:
+	DevTools.force_automated = false
+	Game.forced_seed = -1
+	Settings.set_reduced_motion(false)
+	Save.data = SaveMigrations.defaults()
+
+
+func _start() -> GdUnitSceneRunner:
+	var runner: GdUnitSceneRunner = scene_runner(GAME)
+	await runner.simulate_frames(3)
+	return runner
+
+
+func _game(runner: GdUnitSceneRunner) -> Game:
+	var game: Game = runner.scene()
+	return game
+
+
+func _key(runner: GdUnitSceneRunner, key: Key) -> void:
+	runner.simulate_key_pressed(key)
+	await runner.await_input_processed()
+	await runner.simulate_frames(3)
+
+
+func _saved_profile() -> Profile:
+	var mine: Dictionary = Save.data["mine"]
+	return Profile.from_dict(mine)
+
+
+## Lets the game run until the sim has done this many more ticks.
+func _ticks(runner: GdUnitSceneRunner, count: int) -> void:
+	var game: Game = _game(runner)
+	var goal: int = game.sim.ticks + count
+	Engine.time_scale = 4.0
+	for frame: int in 4000:
+		if game.sim.ticks >= goal or game.sim.state != MineSim.State.PLAYING:
+			break
+		if game.overlay() != null or game.is_pause_open():
+			break
+		await runner.simulate_frames(1)
+	Engine.time_scale = 1.0
+
+
+## Holds a direction until the miner steps into the wanted cell, then lets go so it
+## stops there (or the time runs out).
+func _walk_to(runner: GdUnitSceneRunner, action: StringName, cell: Vector2i) -> void:
+	var game: Game = _game(runner)
+	Input.action_press(action)
+	for frame: int in 6000:
+		if game.sim.cell == cell or game.overlay() != null:
+			break
+		if game.sim.state != MineSim.State.PLAYING:
+			break
+		await runner.simulate_frames(1)
+	Input.action_release(action)
+	for frame: int in 600:
+		if game.sim.move_left == 0:
+			break
+		await runner.simulate_frames(1)
+	await runner.simulate_frames(1)
+
+
+## An open shaft so tests reach a depth fast.
+func _open_shaft(game: Game, rows: int) -> void:
+	for y: int in rows:
+		game.sim.world.set_tile(X, y, Tiles.EMPTY)
+
+
+func test_a_new_game_shows_the_start_tip_and_the_hud() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	assert_bool(game.sim.at_surface()).is_true()
+	assert_str(game.hud.tip_text()).is_equal("Push down into the ground to dig.")
+	assert_bool(game.profile.hints_seen.has("TIP_START")).is_true()
+	assert_object(runner.find_child("PauseButton")).is_not_null()
+	assert_bool(game.daily).is_false()
+	assert_int(game.sim.world.seed_value).is_equal(11)
+
+
+func test_pushing_down_digs_and_the_cable_follows() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await _walk_to(runner, &"move_down", Vector2i(X, 3))
+	assert_int(game.sim.depth()).is_equal(4)
+	assert_float(game.sim.cable_used()).is_equal_approx(4.0, 0.01)
+	assert_bool(game.sim.world.is_solid(X, 2)).is_false()
+	assert_int(game.view.fx.alive_count()).is_greater(0)
+
+
+func test_reel_button_pulls_the_miner_back_to_the_surface() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, 6)
+	await _walk_to(runner, &"move_down", Vector2i(X, 4))
+	await _walk_to(runner, &"action_primary", Vector2i(X, -1))
+	assert_bool(game.sim.at_surface()).is_true()
+	assert_int(game.sim.dives).is_equal(1)
+
+
+func test_selling_ore_pays_the_profile_and_saves() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, 2)
+	game.sim.world.set_tile(X, 2, Tiles.COPPER)
+	await _walk_to(runner, &"move_down", Vector2i(X, 2))
+	assert_int(game.sim.cargo_count()).is_equal(1)
+	assert_int(game.feedback.ore_dug).is_equal(1)
+	await _walk_to(runner, &"move_up", Vector2i(X, -1))
+	assert_int(game.profile.money).is_equal(Tiles.ORE_VALUE[0])
+	assert_int(_saved_profile().money).is_equal(Tiles.ORE_VALUE[0])
+	assert_bool(FileAccess.file_exists(_dir.path_join("save.json"))).is_true()
+	(
+		assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_FIRST_SALE))
+		. is_true()
+	)
+
+
+func test_pause_stops_the_sim_and_escape_resumes() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await _key(runner, KEY_ESCAPE)
+	var menu: PauseMenu = runner.find_child("PauseMenu")
+	assert_object(menu).is_not_null()
+	assert_bool(get_tree().paused).is_true()
+	assert_bool(game.is_pause_open()).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(menu.resume_button())
+	var ticks: int = game.sim.ticks
+	await runner.simulate_frames(10)
+	assert_int(game.sim.ticks).is_equal(ticks)
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_bool(get_tree().paused).is_false()
+	assert_object(runner.find_child("PauseMenu", true, false)).is_null()
+	await _ticks(runner, 5)
+	assert_int(game.sim.ticks).is_greater(ticks)
+
+
+func test_shop_opens_at_the_surface_buys_and_closes() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.profile.money = 100
+	await _key(runner, KEY_E)
+	var shop: ShopScreen = runner.find_child("ShopScreen")
+	assert_object(shop).is_not_null()
+	assert_object(game.overlay()).is_same(shop)
+	# Focus starts on the cheapest thing still to buy: the air tank.
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(shop.card(UpgradeTable.TANK))
+	var ticks: int = game.sim.ticks
+	await _key(runner, KEY_ENTER)
+	assert_int(game.profile.level(UpgradeTable.TANK)).is_equal(1)
+	assert_int(game.profile.money).is_equal(100 - UpgradeTable.cost(UpgradeTable.TANK, 0))
+	assert_int(game.sim.gear.air_ticks).is_equal(70 * Loadout.TICKS_PER_SECOND)
+	assert_int(_saved_profile().level(UpgradeTable.TANK)).is_equal(1)
+	# The next level costs more than what is left: nothing happens.
+	await _key(runner, KEY_ENTER)
+	assert_int(game.profile.level(UpgradeTable.TANK)).is_equal(1)
+	assert_int(game.sim.ticks).is_equal(ticks)
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_object(game.overlay()).is_null()
+	assert_object(runner.find_child("ShopScreen", true, false)).is_null()
+
+
+func test_shop_does_not_open_below_ground_and_asks_before_a_new_mine() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, 3)
+	await _walk_to(runner, &"move_down", Vector2i(X, 1))
+	await _key(runner, KEY_E)
+	assert_object(game.overlay()).is_null()
+	await _walk_to(runner, &"move_up", Vector2i(X, -1))
+	game.sim.empty_dives = 2
+	game.open_shop()
+	await runner.simulate_frames(3)
+	var shop: ShopScreen = game.overlay()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(shop.new_mine_button())
+	await _key(runner, KEY_ENTER)
+	var dialog: ConfirmDialog = runner.find_child("ConfirmDialog")
+	assert_object(dialog).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(dialog.cancel_button())
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(shop.new_mine_button())
+	assert_int(game.profile.descents).is_equal(0)
+
+
+func test_a_relic_stops_the_game_until_the_popup_is_closed() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, 2)
+	game.sim.world.set_tile(X, 2, Tiles.RELIC)
+	Input.action_press(&"move_down")
+	for step: int in 200:
+		if game.overlay() != null:
+			break
+		await _ticks(runner, 3)
+	Input.action_release(&"move_down")
+	await runner.simulate_frames(3)
+	var popup: RelicPopup = game.overlay()
+	assert_object(popup).is_not_null()
+	assert_int(game.sim.relics.size()).is_equal(1)
+	assert_array(Array(game.profile.relics_seen)).contains([popup.relic])
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(popup.continue_button())
+	var ticks: int = game.sim.ticks
+	await runner.simulate_frames(5)
+	assert_int(game.sim.ticks).is_equal(ticks)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(game.overlay()).is_null()
+
+
+func test_running_out_of_air_ends_the_descent_with_the_blackout_screen() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, 4)
+	await _walk_to(runner, &"move_down", Vector2i(X, 2))
+	game.store_progress()
+	assert_dict(Save.data["run"]).is_not_empty()
+	game.sim.air = 3.0
+	await _ticks(runner, 10)
+	await runner.simulate_frames(5)
+	assert_int(game.sim.state).is_equal(MineSim.State.LOST)
+	assert_bool(game.has_ended()).is_true()
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_object(screen).is_not_null()
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.LOSS)
+	assert_str(screen.title_key()).is_equal("END_LOSS_TITLE")
+	assert_bool(screen.is_record).is_true()
+	assert_int(screen.depth).is_equal(3)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(screen.again_button())
+	assert_int(game.profile.descents).is_equal(1)
+	assert_int(game.profile.best_depth).is_equal(3)
+	assert_dict(Save.data["run"]).is_empty()
+	assert_int(SaveProfile.runs(Save.data)).is_equal(1)
+	# Nothing can be opened behind the end screen.
+	game.open_pause()
+	game.open_shop()
+	assert_bool(game.is_pause_open()).is_false()
+	assert_object(game.overlay()).is_same(screen)
+
+
+func test_breaking_into_layer_three_wins_and_pays_the_bonus() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, MineWorld.LAYER3_ROW)
+	game.sim.gear.cable_length = 200.0
+	game.sim.gear.air_ticks = 100000
+	game.sim.air = 100000.0
+	# Most of the way down without the view, the last steps through the real game loop.
+	while game.sim.cell.y < MineWorld.LAYER3_ROW - 3:
+		game.sim.step(Vector2i.DOWN, false, false, false)
+	Input.action_press(&"move_down")
+	for step: int in 200:
+		if game.sim.state != MineSim.State.PLAYING:
+			break
+		await _ticks(runner, 3)
+	Input.action_release(&"move_down")
+	await runner.simulate_frames(5)
+	assert_int(game.sim.state).is_equal(MineSim.State.WON)
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.WIN)
+	assert_int(game.profile.wins).is_equal(1)
+	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS)
+	assert_str(game.hud.banner_text()).is_equal("Ember Hall")
+	(
+		assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_EMBER_HALL))
+		. is_true()
+	)
+	assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_LAYER_2)).is_true()
+
+
+func test_a_saved_descent_continues_where_it_stopped() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await _walk_to(runner, &"move_down", Vector2i(X, 2))
+	game.profile.money = 55
+	game.store_progress()
+	var cell: Vector2i = game.sim.cell
+	var run: Dictionary = Save.data["run"]
+	var ticks: int = run["ticks"]
+	var second: GdUnitSceneRunner = await _start()
+	var again: Game = _game(second)
+	assert_object(again).is_not_same(game)
+	assert_object(again.sim.cell).is_equal(cell)
+	assert_int(again.sim.ticks).is_between(ticks, ticks + 30)
+	assert_bool(again.sim.world.is_solid(X, 1)).is_false()
+	assert_int(again.profile.money).is_equal(55)
+	assert_float(again.sim.cable_used()).is_equal_approx(3.0, 0.01)
+	# The start tip was already seen.
+	assert_str(again.hud.tip_text()).is_empty()
+
+
+func test_daily_dig_uses_the_daily_kit_and_ends_on_the_board() -> void:
+	Game.daily_next = true
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	assert_bool(game.daily).is_true()
+	assert_bool(Game.daily_next).is_false()
+	assert_float(game.sim.gear.cable_length).is_equal(
+		UpgradeTable.value(UpgradeTable.CABLE, UpgradeTable.DAILY_LEVELS[UpgradeTable.CABLE])
+	)
+	# No shop in the daily dig, and nothing to finish before the first dive.
+	await _key(runner, KEY_E)
+	assert_object(game.overlay()).is_null()
+	_open_shaft(game, 2)
+	game.sim.world.set_tile(X, 2, Tiles.GOLD)
+	await _walk_to(runner, &"move_down", Vector2i(X, 2))
+	await _walk_to(runner, &"move_up", Vector2i(X, -1))
+	assert_int(game.sim.banked).is_equal(Tiles.ORE_VALUE[2])
+	assert_int(game.profile.money).is_equal(0)
+	await _key(runner, KEY_E)
+	await runner.simulate_frames(5)
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.DAILY)
+	assert_int(screen.score).is_equal(game.sim.score())
+	assert_int(screen.board_rows()).is_equal(1)
+	var days: Dictionary = Save.data["daily"]
+	assert_int(int(str(days[Time.get_date_string_from_system(true)]))).is_equal(game.sim.score())
+	assert_dict(Save.data["run"]).is_empty()
+	assert_int(game.profile.descents).is_equal(0)
+
+
+func test_demo_end_screen_thanks_instead_of_calling_a_store() -> void:
+	var screen: RunEndScreen = auto_free(RunEndScreen.new())
+	screen.mode = RunEndScreen.Mode.DEMO
+	add_child(screen)
+	await get_tree().process_frame
+	assert_str(screen.title_key()).is_equal("DEMO_TITLE")
+	assert_str(screen.again_button().text).is_equal("DEMO_WISHLIST")
+	var thanks: Array[Node] = screen.find_children("*", "Label", true, false).filter(
+		func(node: Node) -> bool: return (node as Label).text == "DEMO_THANKS"
+	)
+	assert_int(thanks.size()).is_equal(1)
+	assert_bool((thanks[0] as Label).visible).is_false()
+	screen.again_button().pressed.emit()
+	assert_bool((thanks[0] as Label).visible).is_true()
+	assert_int(screen.board_rows()).is_equal(0)
+
+
+func test_touch_buttons_hold_the_same_actions_as_keys() -> void:
+	TouchControls.force_visible = true
+	var runner: GdUnitSceneRunner = await _start()
+	var touch: TouchControls = runner.find_child("TouchControls")
+	assert_bool(touch.visible).is_true()
+	touch.button(&"move_down").button_down.emit()
+	assert_bool(Input.is_action_pressed(&"move_down")).is_true()
+	await _ticks(runner, 40)
+	assert_bool(_game(runner).sim.world.is_solid(X, 0)).is_false()
+	touch.button(&"move_down").button_up.emit()
+	assert_bool(Input.is_action_pressed(&"move_down")).is_false()
+
+
+func test_hud_shows_gauges_goal_and_prompt() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await runner.simulate_frames(3)
+	var labels: PackedStringArray = PackedStringArray()
+	for node: Node in game.hud.find_children("*", "Label", true, false):
+		labels.append((node as Label).text)
+	assert_array(Array(labels)).contains(["0 m", "50 s", "20 m", "0 / 6", "0 / 40"])
+	assert_array(Array(labels)).contains(["Next: Air tank"])
+	var hints: Array[Node] = game.hud.find_children("*", "HintBar", true, false)
+	var glyphs: PackedStringArray = PackedStringArray()
+	for bar: Node in hints:
+		glyphs.append_array((bar as HintBar).shown_glyphs())
+	assert_array(Array(glyphs)).contains(["S", "Space", "Escape", "E"])
+	game.hud.show_banner("Shale Deeps", "Layer 2")
+	assert_str(game.hud.banner_text()).is_equal("Shale Deeps")

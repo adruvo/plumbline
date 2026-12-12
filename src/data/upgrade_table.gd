@@ -1,0 +1,99 @@
+class_name UpgradeTable
+extends RefCounted
+## The shop: twelve upgrade lines with their values and prices per level. Pure data.
+## VALUES[id][level] is the stat at that level, COSTS[id][level] the price to reach
+## level + 1. Level 0 is what a new miner owns.
+
+const CABLE: StringName = &"cable"
+const DRILL: StringName = &"drill"
+const TANK: StringName = &"tank"
+const BAG: StringName = &"bag"
+const LAMP: StringName = &"lamp"
+const WINCH: StringName = &"winch"
+const GREASE: StringName = &"grease"
+const BOOTS: StringName = &"boots"
+const PITONS: StringName = &"pitons"
+const DYNAMITE: StringName = &"dynamite"
+const SCANNER: StringName = &"scanner"
+const SHEATH: StringName = &"sheath"
+
+const IDS: Array[StringName] = [
+	CABLE, DRILL, TANK, BAG, LAMP, WINCH, GREASE, BOOTS, PITONS, DYNAMITE, SCANNER, SHEATH
+]
+
+const VALUES: Dictionary[StringName, Array] = {
+	CABLE: [20.0, 30.0, 42.0, 56.0, 72.0],
+	DRILL: [1.0, 2.0, 3.0, 5.0, 7.0],
+	TANK: [50.0, 70.0, 95.0, 125.0, 160.0],
+	BAG: [6.0, 10.0, 15.0, 22.0, 30.0],
+	LAMP: [4.0, 5.0, 6.5, 8.0],
+	WINCH: [8.0, 11.0, 14.0, 18.0],
+	GREASE: [0.22, 0.16, 0.11, 0.07],
+	BOOTS: [9.0, 8.0, 7.0, 6.0],
+	PITONS: [0.0, 1.0, 2.0, 3.0],
+	DYNAMITE: [0.0, 1.0, 2.0, 3.0],
+	SCANNER: [0.0, 6.0, 10.0],
+	SHEATH: [0.0, 1.0, 2.0],
+}
+
+const COSTS: Dictionary[StringName, Array] = {
+	CABLE: [50, 180, 520, 1200],
+	DRILL: [60, 220, 600, 1300],
+	TANK: [40, 140, 400, 900],
+	BAG: [45, 160, 440, 950],
+	LAMP: [50, 180, 480],
+	WINCH: [70, 240, 600],
+	GREASE: [60, 200, 520],
+	BOOTS: [60, 220, 560],
+	PITONS: [90, 260, 600],
+	DYNAMITE: [110, 300, 680],
+	SCANNER: [100, 340],
+	SHEATH: [200, 560],
+}
+
+## Fixed kit of the daily run so every player digs with the same gear.
+const DAILY_LEVELS: Dictionary[StringName, int] = {
+	CABLE: 2,
+	DRILL: 2,
+	TANK: 2,
+	BAG: 2,
+	LAMP: 1,
+	WINCH: 1,
+	GREASE: 1,
+	BOOTS: 1,
+	PITONS: 1,
+	DYNAMITE: 1,
+	SCANNER: 1,
+	SHEATH: 0,
+}
+
+
+static func max_level(id: StringName) -> int:
+	return VALUES[id].size() - 1 if VALUES.has(id) else 0
+
+
+static func value(id: StringName, level: int) -> float:
+	if not VALUES.has(id):
+		return 0.0
+	var values: Array = VALUES[id]
+	var stat: float = values[clampi(level, 0, values.size() - 1)]
+	return stat
+
+
+## Price of the step from level to level + 1, -1 when the line is finished or unknown.
+static func cost(id: StringName, level: int) -> int:
+	if not COSTS.has(id):
+		return -1
+	var costs: Array = COSTS[id]
+	if level < 0 or level >= costs.size():
+		return -1
+	var price: int = costs[level]
+	return price
+
+
+static func name_key(id: StringName) -> String:
+	return "UPGRADE_%s" % String(id).to_upper()
+
+
+static func text_key(id: StringName) -> String:
+	return "UPGRADE_%s_TEXT" % String(id).to_upper()

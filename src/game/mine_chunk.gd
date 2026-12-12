@@ -1,0 +1,64 @@
+class_name MineChunk
+extends Node2D
+## Draws one block of tiles from the atlas. Redrawn only when a tile in it changes;
+## the lighting shader on the material does the rest every frame.
+
+const SIZE: int = 8
+const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+
+var sim: MineSim
+var atlas: Texture2D
+var origin: Vector2i = Vector2i.ZERO
+
+
+func _draw() -> void:
+	if sim == null:
+		return
+	var world: MineWorld = sim.world
+	var cell: float = float(TileAtlas.CELL)
+	for y: int in range(origin.y, origin.y + SIZE):
+		for x: int in range(origin.x, origin.x + SIZE):
+			var kind: int = world.tile(x, y)
+			var rect: Rect2 = Rect2(float(x) * cell, float(y) * cell, cell, cell)
+			var variant: int = TileAtlas.variant_at(x, y)
+			var see_through: bool = kind == Tiles.EMPTY or Tiles.falls(kind)
+			if see_through:
+				var back: int = 0 if y < MineWorld.LAYER2_ROW else 1
+				if y >= MineWorld.LAYER3_ROW:
+					back = 2
+				_tile(rect, TileAtlas.BACK_FIRST + back * TileAtlas.VARIANTS + variant)
+			if kind == Tiles.EMPTY:
+				for side: int in 4:
+					var next: Vector2i = Vector2i(x, y) + SIDES[side]
+					var beside: int = world.tile(next.x, next.y)
+					if beside != Tiles.EMPTY and not Tiles.falls(beside):
+						_tile(rect, TileAtlas.SHADE_FIRST + side)
+				_draw_drops(x, y, rect)
+				continue
+			_tile(rect, kind * TileAtlas.VARIANTS + variant)
+			if not Tiles.falls(kind):
+				for side: int in 4:
+					var next: Vector2i = Vector2i(x, y) + SIDES[side]
+					var beside: int = world.tile(next.x, next.y)
+					if beside == Tiles.EMPTY or Tiles.falls(beside):
+						_tile(rect, TileAtlas.EDGE_FIRST + side)
+			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
+			if health < 1.0:
+				_tile(rect, TileAtlas.CRACK_FIRST + clampi(int((1.0 - health) * 3.0), 0, 2))
+
+
+func _tile(rect: Rect2, cell: int, tint: Color = Color.WHITE) -> void:
+	draw_texture_rect_region(atlas, rect, TileAtlas.region(cell), tint)
+
+
+func _draw_drops(x: int, y: int, rect: Rect2) -> void:
+	if not MineWorld.in_grid(x, y):
+		return
+	var key: int = MineWorld.index(x, y)
+	if not sim.drops.has(key):
+		return
+	var pile: PackedInt32Array = sim.drops[key]
+	for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):
+		if pile[ore] > 0:
+			_tile(rect, TileAtlas.DROP_CELL, TileAtlas.ore_color(ore))
+			return

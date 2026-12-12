@@ -1,0 +1,190 @@
+keys,en,sk
+GAME_TITLE,PLUMBLINE,PLUMBLINE
+GAME_TAGLINE,Dig deep. Mind the cable.,Kop hlboko. Stráž si lano.
+MENU_PLAY,Descend,Zostúpiť
+MENU_CONTINUE,Continue descent,Pokračovať v zostupe
+MENU_DAILY,Daily dig,Denná šachta
+MENU_SETTINGS,Settings,Nastavenia
+MENU_QUIT,Quit,Ukončiť
+MENU_BEST_SCORE,Depth record {score} m,Rekord hĺbky {score} m
+MENU_DESCENTS,Descents {count},Zostupy {count}
+MENU_DAILY_BEST,Today {score},Dnes {score}
+MENU_DEMO_BADGE,Demo,Demo
+COMMON_BACK,Back,Späť
+COMMON_CANCEL,Cancel,Zrušiť
+QUIT_TITLE,Quit the game?,Ukončiť hru?
+QUIT_TEXT,Your progress is saved.,Tvoj postup je uložený.
+QUIT_CONFIRM,Quit,Ukončiť
+HINT_SELECT,Select,Vybrať
+HINT_BACK,Back,Späť
+HINT_QUIT,Quit,Ukončiť
+HINT_CHANGE,Change,Zmeniť
+HINT_RESUME,Resume,Pokračovať
+HINT_PAUSE,Pause,Pauza
+HINT_LEFT,Left,Vľavo
+HINT_RIGHT,Right,Vpravo
+HINT_UP,Up,Hore
+HINT_DOWN,Dig down,Kopať dole
+HINT_REEL,Reel in,Navíjať
+HINT_PITON,Piton,Skoba
+HINT_DYNAMITE,Dynamite,Dynamit
+HINT_SHOP,Shop,Obchod
+HINT_FINISH,Bank and finish,Uzavrieť a skončiť
+HINT_BUY,Buy,Kúpiť
+HINT_CLOSE,Close,Zavrieť
+SETTINGS_TITLE,Settings,Nastavenia
+SETTINGS_AUDIO,Audio,Zvuk
+SETTINGS_MASTER,Master volume,Celková hlasitosť
+SETTINGS_MUSIC,Music,Hudba
+SETTINGS_SFX,Sound effects,Zvukové efekty
+SETTINGS_DISPLAY,Display,Obraz
+SETTINGS_WINDOW_MODE,Window mode,Režim okna
+SETTINGS_WINDOW_WINDOWED,Windowed,V okne
+SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
+SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
+SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
+SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
+SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
+SETTINGS_LANGUAGE,Language,Jazyk
+SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
+SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
+SETTINGS_SCREEN_SHAKE,Screen shake,Otrasy obrazovky
+SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
+SETTINGS_CONTROLS,Controls,Ovládanie
+SETTINGS_PRESS_KEY,Press a key...,Stlač kláves...
+SETTINGS_RESET_CONTROLS,Reset controls,Obnoviť ovládanie
+SETTINGS_RESET,Reset all,Obnoviť všetko
+SETTINGS_RESET_TITLE,Reset all settings?,Obnoviť všetky nastavenia?
+SETTINGS_RESET_TEXT,"Volume, display, language and controls return to their defaults.","Hlasitosť, obraz, jazyk aj ovládanie sa vrátia na pôvodné hodnoty."
+SETTINGS_RESET_CONFIRM,Reset,Obnoviť
+ACTION_MOVE_UP,Move up,Pohyb hore
+ACTION_MOVE_DOWN,Move down,Pohyb dole
+ACTION_MOVE_LEFT,Move left,Pohyb vľavo
+ACTION_MOVE_RIGHT,Move right,Pohyb vpravo
+ACTION_ACTION_PRIMARY,Reel in,Navíjať lano
+ACTION_ACTION_SECONDARY,Set piton,Zatĺcť skobu
+ACTION_USE_DYNAMITE,Dynamite,Dynamit
+ACTION_OPEN_SHOP,Shop,Obchod
+ACTION_PAUSE,Pause,Pauza
+PAUSE_TITLE,Paused,Pauza
+PAUSE_RESUME,Resume,Pokračovať
+PAUSE_TO_MENU,Main menu,Hlavné menu
+PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
+PAUSE_TO_MENU_TEXT,Your descent is saved. You can continue it later.,Zostup sa uloží. Môžeš v ňom pokračovať neskôr.
+PAUSE_TO_MENU_CONFIRM,Save and leave,Uložiť a odísť
+GAME_DEPTH,Depth,Hĺbka
+GAME_RECORD,Record {depth} m,Rekord {depth} m
+GAME_AIR,Air,Vzduch
+GAME_CABLE,Cable,Lano
+GAME_BAG,Bag,Vak
+GAME_CABLE_CUT,Cut,Pretrhnuté
+GAME_PAUSE,Pause,Pauza
+GAME_NEXT_GOAL,Next: {name},Ďalej: {name}
+GAME_LAYER_1,Topsoil,Ornica
+GAME_LAYER_2,Shale Deeps,Bridlicové hlbiny
+GAME_LAYER_3,Ember Hall,Žeravá sieň
+GAME_LAYER_REACHED,Layer {layer},Vrstva {layer}
+GAME_BAG_FULL,Bag full,Vak je plný
+GAME_TAUT,End of cable,Koniec lana
+GAME_CUT,Cable cut,Lano pretrhnuté
+GAME_STRANDED,Cargo dropped,Náklad spadol
+GAME_SHEATH,Sheath held,Oplet vydržal
+GAME_NEW_CABLE,New cable,Nové lano
+GAME_DAILY,Daily dig,Denná šachta
+GAME_SCORE,Score,Skóre
+TIP_START,Push down into the ground to dig.,Zatlač smerom dole a začni kopať.
+TIP_ORE,Ore! Carry it back up to the surface to sell it.,Ruda! Vynes ju na povrch a predaj.
+TIP_REEL,Hold {key} and the winch pulls you back along the cable.,Podrž {key} a navijak ťa vytiahne späť po lane.
+TIP_CORNER,Every bend in the cable slows the winch. Dig straight when you can.,"Každý ohyb lana spomaľuje navijak. Kop rovno, kým sa dá."
+TIP_CABLE,The cable is almost out. A longer one waits in the shop.,Lano sa míňa. Dlhšie kúpiš v obchode.
+TIP_AIR,Air is running low. Head back up!,Dochádza vzduch. Vráť sa hore!
+TIP_BAG,The bag is full. Sell the ore at the surface.,Vak je plný. Predaj rudu na povrchu.
+TIP_SHOP,Press {key} up here to spend what you earned.,"Tu hore stlač {key} a miň, čo si zarobil."
+TIP_BOULDER,Boulders fall when you dig under them. They can cut the cable.,"Balvany padajú, keď pod nimi kopeš. Môžu pretrhnúť lano."
+TIP_CUT,The cable is cut and your ore lies where it fell. Climb out for a new cable.,"Lano je pretrhnuté a ruda leží tam, kde spadla. Vylez von po nové."
+TIP_PITON,{key} sets a piton. Bends above it no longer slow the winch.,{key} zatlčie skobu. Ohyby nad ňou už navijak nebrzdia.
+TIP_GAS,A gas pocket! Air drains fast inside the cloud.,Plynová kapsa! V oblaku ubúda vzduch rýchlo.
+TIP_HARD,Too hard for this drill. Upgrade it or use dynamite.,Na tento vrták pritvrdé. Vylepši ho alebo použi dynamit.
+TIP_EMPTY,Nothing left within reach here. Open a new mine from the shop.,V dosahu už nič nie je. Otvor v obchode novú baňu.
+TIP_SEAL,The seal of the Ember Hall. Break through!,Pečať Žeravej siene. Preraz ju!
+TIP_DAILY,"One descent, fixed gear. Come back up to bank your score.","Jeden zostup, pevná výbava. Skóre uzavrieš na povrchu."
+SHOP_TITLE,Winch house,Navijáreň
+SHOP_MONEY,Money,Peniaze
+SHOP_MAX,Max,Max
+SHOP_LEVEL,Level {level} of {max},Úroveň {level} z {max}
+SHOP_CLOSE,Back to the shaft,Späť k šachte
+SHOP_NEW_MINE,Open a new mine,Otvoriť novú baňu
+SHOP_NEW_MINE_TITLE,Leave this mine?,Opustiť túto baňu?
+SHOP_NEW_MINE_TEXT,A fresh mine is dug. Your money and upgrades stay.,Vykope sa nová baňa. Peniaze aj vylepšenia ti ostanú.
+SHOP_NEW_MINE_CONFIRM,New mine,Nová baňa
+SHOP_GOAL,Next goal,Ďalší cieľ
+SHOP_TOO_EXPENSIVE,Not enough money,Málo peňazí
+SHOP_BOUGHT,Bought: {name},Kúpené: {name}
+UPGRADE_CABLE,Longer cable,Dlhšie lano
+UPGRADE_CABLE_TEXT,How far from the winch you can go.,Ako ďaleko od navijaka sa dostaneš.
+UPGRADE_DRILL,Drill bit,Vrták
+UPGRADE_DRILL_TEXT,Digs faster and bites harder rock.,Kope rýchlejšie a zvládne tvrdšiu horninu.
+UPGRADE_TANK,Air tank,Vzduchová fľaša
+UPGRADE_TANK_TEXT,More seconds of air below ground.,Viac sekúnd vzduchu pod zemou.
+UPGRADE_BAG,Cargo bag,Vak na rudu
+UPGRADE_BAG_TEXT,Carries more ore per trip.,Unesie viac rudy na jednu cestu.
+UPGRADE_LAMP,Headlamp,Čelovka
+UPGRADE_LAMP_TEXT,A wider circle of light.,Širší kruh svetla.
+UPGRADE_WINCH,Winch motor,Motor navijaka
+UPGRADE_WINCH_TEXT,Reels you in faster.,Navíja ťa rýchlejšie.
+UPGRADE_GREASE,Cable grease,Mazivo na lano
+UPGRADE_GREASE_TEXT,Bends slow the winch less.,Ohyby brzdia navijak menej.
+UPGRADE_BOOTS,Spiked boots,Okované čižmy
+UPGRADE_BOOTS_TEXT,Walk and climb faster.,Rýchlejšia chôdza a lezenie.
+UPGRADE_PITONS,Pitons,Skoby
+UPGRADE_PITONS_TEXT,Pin the cable: bends above stop counting.,Prichytia lano: ohyby nad nimi sa nerátajú.
+UPGRADE_DYNAMITE,Dynamite,Dynamit
+UPGRADE_DYNAMITE_TEXT,Blasts a 3 by 3 hole through anything soft enough.,"Vytrhne dieru 3 na 3 do všetkého, čo povolí."
+UPGRADE_SCANNER,Ore scanner,Detektor rudy
+UPGRADE_SCANNER_TEXT,Ore glints through the dark around you.,Ruda okolo teba presvitá tmou.
+UPGRADE_SHEATH,Steel sheath,Oceľový oplet
+UPGRADE_SHEATH_TEXT,Saves the cable from a cut once per trip.,Raz za cestu zachráni lano pred pretrhnutím.
+RELIC_FOUND,Relic found,Nájdená relikvia
+RELIC_CONTINUE,Keep digging,Kopať ďalej
+RELIC_HINT,Lasts until this mine is finished.,"Platí, kým neopustíš túto baňu."
+RELIC_LODESTONE,Lodestone,Magnetovec
+RELIC_LODESTONE_TEXT,All ore sells for a quarter more.,Všetka ruda sa predáva o štvrtinu drahšie.
+RELIC_SPOOL,Silk spool,Hodvábna cievka
+RELIC_SPOOL_TEXT,Bends in the cable slow the winch half as much.,Ohyby lana brzdia navijak len spolovice.
+RELIC_LUNG,Iron lung,Železné pľúca
+RELIC_LUNG_TEXT,The air tank holds thirty percent more.,Fľaša pojme o tridsať percent viac vzduchu.
+RELIC_BIT,Hungry bit,Hladný vrták
+RELIC_BIT_TEXT,"Drill power +2, but air runs out a fifth faster.","Sila vrtáka +2, no vzduch ubúda o pätinu rýchlejšie."
+RELIC_CANARY,Brass canary,Mosadzný kanárik
+RELIC_CANARY_TEXT,Gas no longer hurts you.,Plyn ti už neublíži.
+ORE_COPPER,Copper,Meď
+ORE_SILVER,Silver,Striebro
+ORE_GOLD,Gold,Zlato
+ORE_AZURITE,Azurite,Azurit
+ORE_STARGLASS,Starglass,Hviezdne sklo
+END_WIN_TITLE,Ember Hall reached,Žeravá sieň dosiahnutá
+END_WIN_TEXT,You broke the seal. The find pays a bonus of {bonus}.,Prerazil si pečať. Za nález je prémia {bonus}.
+END_WIN_MORE,Deeper layers are still being dug. Your gear stays for the next mine.,Hlbšie vrstvy sa ešte kopú. Výbava ti ostáva do ďalšej bane.
+END_LOSS_TITLE,Blackout,Bezvedomie
+END_LOSS_TEXT,The air ran out. What you carried is lost. Sold ore and upgrades are safe.,"Došiel vzduch. Čo si niesol, je preč. Predaná ruda a vylepšenia ostávajú."
+END_DAILY_TITLE,Daily dig finished,Denná šachta dokončená
+END_DEPTH,Depth,Hĺbka
+END_BANKED,Ore sold,Predaná ruda
+END_SCORE,Score,Skóre
+END_RECORD,New depth record,Nový rekord hĺbky
+END_AGAIN,New descent,Nový zostup
+END_MENU,Main menu,Hlavné menu
+DEMO_TITLE,You reached the end of the demo,Došiel si na koniec dema
+DEMO_TEXT,"Layer 3 and everything below wait in the full game: new layers, relics and dangers.","Vrstva 3 a všetko pod ňou čaká v plnej hre: nové vrstvy, relikvie a nebezpečenstvá."
+DEMO_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
+DEMO_THANKS,Thank you! Search for Plumbline in your store.,Ďakujeme! Hľadaj Plumbline vo svojom obchode.
+DEMO_KEEP,Keep playing the demo,Hrať demo ďalej
+DAILY_BOARD,Today's board,Dnešný rebríček
+DAILY_EMPTY,No scores yet. Be the first.,Zatiaľ žiadne skóre. Buď prvý.
+DAILY_YOU,You,Ty
+TOAST_NEW_BEST,New depth record!,Nový rekord hĺbky!
+TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
+TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola poškodená. Začíname odznova.
+TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
+TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
+TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.

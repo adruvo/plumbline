@@ -1,0 +1,285 @@
+class_name ShopScreen
+extends Control
+## The winch house: twelve upgrade lines as cards. Emits what the player wants, the game
+## applies it to the profile and calls refresh().
+
+signal buy_requested(id: StringName)
+signal new_mine_requested
+signal closed
+
+const UNITS: Dictionary[StringName, String] = {
+	&"cable": "%d m",
+	&"drill": "%d",
+	&"tank": "%d s",
+	&"bag": "%d",
+	&"lamp": "%.1f",
+	&"winch": "%d",
+	&"grease": "%d%%",
+	&"boots": "%d%%",
+	&"pitons": "%d",
+	&"dynamite": "%d",
+	&"scanner": "%d",
+	&"sheath": "%d",
+}
+const COLUMNS: int = 4
+
+var profile: Profile
+## True when the mine has nothing left in reach: the new mine button is highlighted.
+var suggest_new_mine: bool = false
+
+var _content: CenterContainer
+var _panel: PanelContainer
+var _money: Label
+var _detail_name: Label
+var _detail_text: Label
+var _cards: Dictionary[StringName, Button] = {}
+var _close: Button
+var _new_mine: Button
+var _accepts_input: bool = false
+
+
+func _ready() -> void:
+	name = "ShopScreen"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(Palette.BACKGROUND_DEEP, 0.8)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	_content = CenterContainer.new()
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_content)
+	_panel = PanelContainer.new()
+	_content.add_child(_panel)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 18)
+	_panel.add_child(column)
+	_build_header(column)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	column.add_child(grid)
+	for id: StringName in UpgradeTable.IDS:
+		var card: Button = _build_card(id)
+		grid.add_child(card)
+		_cards[id] = card
+	_build_footer(column)
+	refresh()
+	var first: Button = _close
+	if suggest_new_mine:
+		first = _new_mine
+	elif _cards.has(profile.next_goal()):
+		first = _cards[profile.next_goal()]
+	UiOverlay.focus(first)
+	Juice.fade_in(self, 0.14)
+	await get_tree().process_frame
+	_panel.pivot_offset = _panel.size * 0.5
+	Juice.pop(_panel, 0.2, 0.95)
+	_accepts_input = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _accepts_input or _content.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED:
+		return
+	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"open_shop"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func close() -> void:
+	if is_queued_for_deletion():
+		return
+	Audio.play_ui(&"ui_back")
+	UiOverlay.close(self)
+	closed.emit()
+
+
+func card(id: StringName) -> Button:
+	return _cards[id]
+
+
+func close_button() -> Button:
+	return _close
+
+
+func new_mine_button() -> Button:
+	return _new_mine
+
+
+## Updates every card from the profile. Call after a purchase.
+func refresh() -> void:
+	_money.text = str(profile.money)
+	for id: StringName in _cards:
+		_fill_card(id)
+
+
+## Shakes a card the player cannot pay for.
+func refuse(id: StringName) -> void:
+	var button: Button = _cards[id]
+	button.pivot_offset = button.size * 0.5
+	Juice.punch(button, -0.04, 0.2)
+	Audio.play_ui(&"ui_back")
+
+
+func celebrate(id: StringName) -> void:
+	var button: Button = _cards[id]
+	button.pivot_offset = button.size * 0.5
+	Juice.punch(button, 0.07, 0.25)
+
+
+func _build_header(column: VBoxContainer) -> void:
+	var header: HBoxContainer = HBoxContainer.new()
+	column.add_child(header)
+	var title: Label = Label.new()
+	title.theme_type_variation = &"HeaderLabel"
+	title.text = "SHOP_TITLE"
+	title.uppercase = true
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var purse: PanelContainer = PanelContainer.new()
+	purse.theme_type_variation = &"HudPanel"
+	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(purse)
+	var row: HBoxContainer = HBoxContainer.new()
+	purse.add_child(row)
+	row.add_child(HudIcon.create(HudIcon.Kind.COIN, 42.0))
+	_money = Label.new()
+	_money.theme_type_variation = &"GoldLabel"
+	_money.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	row.add_child(_money)
+
+
+func _build_footer(column: VBoxContainer) -> void:
+	var detail: PanelContainer = PanelContainer.new()
+	detail.theme_type_variation = &"RowPanel"
+	column.add_child(detail)
+	var detail_row: HBoxContainer = HBoxContainer.new()
+	detail.add_child(detail_row)
+	_detail_name = Label.new()
+	_detail_name.theme_type_variation = &"AccentLabel"
+	_detail_name.uppercase = true
+	detail_row.add_child(_detail_name)
+	_detail_text = Label.new()
+	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_row.add_child(_detail_text)
+	var buttons: HBoxContainer = HBoxContainer.new()
+	column.add_child(buttons)
+	var hints: HintBar = HintBar.new()
+	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_BUY", "HINT_CLOSE"])
+	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(hints)
+	_new_mine = Button.new()
+	_new_mine.text = "SHOP_NEW_MINE"
+	_new_mine.custom_minimum_size = Vector2(0.0, 76.0)
+	_new_mine.pressed.connect(_on_new_mine)
+	buttons.add_child(_new_mine)
+	_close = Button.new()
+	_close.theme_type_variation = &"PrimaryButton"
+	_close.text = "SHOP_CLOSE"
+	_close.custom_minimum_size = Vector2(0.0, 76.0)
+	_close.pressed.connect(close)
+	buttons.add_child(_close)
+
+
+func _build_card(id: StringName) -> Button:
+	var button: Button = Button.new()
+	button.name = "Card_%s" % id
+	button.theme_type_variation = &"CardButton"
+	button.custom_minimum_size = Vector2(396.0, 150.0)
+	button.pressed.connect(buy_requested.emit.bind(id))
+	button.focus_entered.connect(_show_detail.bind(id))
+	button.mouse_entered.connect(_show_detail.bind(id))
+	var box: VBoxContainer = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 2)
+	button.add_child(box)
+	var title: Label = Label.new()
+	title.name = "Title"
+	title.theme_type_variation = &"AccentLabel"
+	title.add_theme_color_override("font_color", Palette.TEXT)
+	title.text = UpgradeTable.name_key(id)
+	title.uppercase = true
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(title)
+	var pips: GaugeBar = GaugeBar.create(Palette.ACCENT, UpgradeTable.max_level(id), 140.0)
+	pips.name = "Pips"
+	pips.custom_minimum_size = Vector2(36.0 * float(UpgradeTable.max_level(id)), 14.0)
+	pips.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(pips)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	box.add_child(row)
+	var change: Label = Label.new()
+	change.name = "Change"
+	change.theme_type_variation = &"DimLabel"
+	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	change.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(change)
+	var coin: HudIcon = HudIcon.create(HudIcon.Kind.COIN, 30.0)
+	coin.name = "Coin"
+	row.add_child(coin)
+	var cost: Label = Label.new()
+	cost.name = "Cost"
+	cost.theme_type_variation = &"GoldLabel"
+	cost.add_theme_font_size_override("font_size", 36)
+	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(cost)
+	return button
+
+
+func _fill_card(id: StringName) -> void:
+	var button: Button = _cards[id]
+	var level: int = profile.level(id)
+	var pips: GaugeBar = button.find_child("Pips", true, false)
+	pips.value = float(level) / float(maxi(UpgradeTable.max_level(id), 1))
+	var change: Label = button.find_child("Change", true, false)
+	var cost: Label = button.find_child("Cost", true, false)
+	var coin: HudIcon = button.find_child("Coin", true, false)
+	var maxed: bool = profile.is_maxed(id)
+	coin.visible = not maxed
+	if maxed:
+		change.text = _stat_text(id, level)
+		cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+		cost.text = "SHOP_MAX"
+		cost.add_theme_color_override("font_color", Palette.ACCENT)
+		return
+	change.text = "%s  >  %s" % [_stat_text(id, level), _stat_text(id, level + 1)]
+	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	cost.text = str(profile.next_cost(id))
+	var affordable: bool = profile.can_buy(id)
+	cost.add_theme_color_override("font_color", Palette.gold() if affordable else Palette.TEXT_DIM)
+	coin.modulate.a = 1.0 if affordable else 0.4
+
+
+## The number an upgrade level stands for, in words a player understands.
+func _stat_text(id: StringName, level: int) -> String:
+	var stat: float = UpgradeTable.value(id, level)
+	if id == UpgradeTable.GREASE:
+		stat = 100.0 * (1.0 - stat / UpgradeTable.value(id, 0))
+	elif id == UpgradeTable.BOOTS:
+		stat = 100.0 * (UpgradeTable.value(id, 0) / stat - 1.0)
+	var pattern: String = UNITS[id]
+	if pattern.contains("%.1f"):
+		return pattern % stat
+	return pattern % roundi(stat)
+
+
+func _show_detail(id: StringName) -> void:
+	_detail_name.text = UpgradeTable.name_key(id)
+	_detail_text.text = UpgradeTable.text_key(id)
+
+
+func _on_new_mine() -> void:
+	var dialog: ConfirmDialog = ConfirmDialog.create(
+		"SHOP_NEW_MINE_TITLE", "SHOP_NEW_MINE_TEXT", "SHOP_NEW_MINE_CONFIRM"
+	)
+	UiOverlay.open(_content, dialog, self)
+	dialog.finished.connect(_on_new_mine_answer)
+
+
+func _on_new_mine_answer(confirmed: bool) -> void:
+	if confirmed:
+		new_mine_requested.emit()
