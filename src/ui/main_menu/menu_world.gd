@@ -36,6 +36,8 @@ func _process(delta: float) -> void:
 		if sim.state != MineSim.State.PLAYING or sim.empty_dives >= Career.GIVE_UP_DIVES:
 			_new_mine(0)
 	_view.alpha = _ticker.alpha()
+	# Keeps the miner in the free right part of the screen at every aspect ratio.
+	_view.focus_offset.x = -size.x / (MineView.CELL * ZOOM) * 0.2
 	_view.update_view(delta, size)
 
 

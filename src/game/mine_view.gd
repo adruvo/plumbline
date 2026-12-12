@@ -39,8 +39,8 @@ void fragment() {
 	float lamp = light.r * max(cone, near);
 	float sky = clamp(1.0 - tile.y / 2.6, 0.0, 1.0) * 0.55;
 	float seen = max(light.g, sky);
-	vec3 ambient = vec3(0.36, 0.36, 0.46) * seen + vec3(0.42, 0.33, 0.36) * sky;
-	ambient += vec3(0.035, 0.03, 0.045);
+	vec3 ambient = vec3(0.50, 0.50, 0.62) * seen + vec3(0.42, 0.33, 0.36) * sky;
+	ambient += vec3(0.055, 0.05, 0.07);
 	vec3 warm = vec3(1.0, 0.80, 0.52);
 	vec3 color = albedo.rgb * (ambient + warm * lamp * (0.95 + 1.9 * facing));
 	float seed = dot(floor(world_px), vec2(12.9898, 78.233)) + floor(clock * 4.0) * 3.7;

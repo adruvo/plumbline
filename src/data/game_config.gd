@@ -1,6 +1,6 @@
 class_name GameConfig
 extends RefCounted
-## The one place for ids a forked game must change. See docs/new-game.md.
+## The one place for store and platform ids. See docs/release.md.
 
 ## Used for file names and logs. Lower snake case.
 const GAME_ID: String = "plumbline"

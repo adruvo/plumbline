@@ -1,30 +1,41 @@
-# Godot Game Template
+# Plumbline
 
-Shared starting point for small commercial games. Godot 4.7.2 (standard build), GDScript
-only, statically typed. A new game starts as a copy of this repository:
-see [docs/new-game.md](docs/new-game.md).
+A mining roguelite where the cable is the game. You go down on a visible, taut cable that
+bends around every corner you leave behind. Its length is a hard limit, every bend makes
+the winch slower, your air runs down, and falling rock can cut the line and strand your
+cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
-## What is inside
+Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
+game template. Status: first playable vertical slice (version 0.1.0).
 
-- **Testable rules**: `src/sim/` holds pure `RefCounted` rules with a seeded RNG wrapper and
-  a fixed tick helper. The placeholder game proves the loop menu -> game -> pause -> menu.
-- **Save**: versioned JSON with a migration chain, atomic write, backup and recovery.
-- **Settings**: volumes, window mode, vsync, UI scale, language, reduced motion, screen
-  shake, color-safe palette, input remapping. Applied at boot.
-- **Platform**: one interface for achievements, stats, DLC ownership, leaderboards and a
-  hosted item store. Local `NullBackend` everywhere, `SteamBackend` adapter for GodotSteam
-  (binaries not included).
-- **Store**: `Entitlements` answers `is_full_game()`, `owns_dlc(id)`, `owns(product)`. Premium
-  + demo + DLC on Steam, free with one unlock purchase on mobile.
-- **UI**: themed main menu, settings, pause menu, confirm dialog, toast and scene fade, all
-  usable with keyboard, gamepad, mouse and touch, with input glyph hints.
-- **Audio**: Master / Music / SFX / UI buses, pooled players, placeholder sounds generated
-  in code.
-- **Juice**: tween presets, screen shake, hit-stop, object pool.
-- **Localization**: English and Slovak from one CSV.
-- **Tooling**: gdUnit4 tests, gdtoolkit lint, type check, coverage report, scripted visual
-  playtest with screenshots, performance bench, export scripts, GitHub Actions CI,
-  SteamPipe templates.
+## What is playable
+
+- Two layers (Topsoil, Blue Shale) of a 31 by 68 mine made from a seed, ending at the seal
+  of the Ember Hall. Breaking the seal wins the slice (and ends the demo).
+- The cable: wraps and unwraps around tile corners, length limit, bend friction on the
+  winch, pitons that pin a bend for free, reel-in along the laid line, cuts by falling rock.
+- Air, bag weight, six ores, loose boulders, gas pockets, dynamite, hard rock that needs a
+  better drill.
+- Winch house with 12 upgrade lines, 5 relics found in the rock, a new mine on demand.
+- Daily dig: the same mine and gear for everyone on a UTC day, score board through the
+  platform layer (local board without Steam).
+- Darkness with a headlamp cone, glinting ore, a cable that changes color with tension,
+  dust, cracks, rising ore streak sounds, screen shake. All art and sound is made in code.
+- Keyboard, gamepad, mouse and basic touch controls. English and Slovak.
+- Save and resume in the middle of a descent.
+
+The design is in [docs/gdd.md](docs/gdd.md), open work in [docs/plan.md](docs/plan.md).
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move and dig | WASD or arrows | Left stick or d-pad |
+| Reel in along the cable | Space | A |
+| Set a piton | Shift | X |
+| Dynamite | Q | Y |
+| Winch house (at the surface) | E | RB |
+| Pause | Escape | Start |
 
 ## Requirements
 
@@ -33,6 +44,8 @@ see [docs/new-game.md](docs/new-game.md).
   executable if it is elsewhere.
 - Python 3.9+ and `pip install "gdtoolkit==4.5.0"` for lint.
 - Godot 4.7.2 export templates for Windows and Linux to export.
+- `tools\fetch_godotsteam.cmd` once per clone if you want the Steam backend. Without it
+  the game runs on the local backend.
 
 ## Commands
 
@@ -40,30 +53,49 @@ see [docs/new-game.md](docs/new-game.md).
 tools\lint.cmd                    format check, lint, type check
 tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
-tools\autoplay.cmd                scripted playtest, screenshots in out\autoplay
-tools\autoplay.cmd 1280x800       the same at Steam Deck size
-tools\bench.cmd 5000              performance bench with 5000 pooled objects
+tools\autoplay.cmd                played tour with screenshots in out\autoplay (10 to 25 min)
+tools\autoplay.cmd 1280x800       the same at Steam Deck size, in out\autoplay_small
+tools\bench.cmd 3000              frame times of the real game under dynamite blasts
+tools\balance.cmd                 ten bot careers: first sale, layer 2, time to the win
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
 ```
 
-Run the game: open the project in Godot and press F5, or
-`godot --path .` from the repository root.
+Run the game: open the project in Godot and press F5, or `godot --path .` from the
+repository root. Add `-- --no-steam` to stay off Steam.
+
+## Measured
+
+Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1920x1080, vsync off, `tools\bench.cmd 3000`
+(every upgrade, a dynamite blast next to the miner every 40 frames, up to 424 particles):
+average 2.1 ms, 95th percentile 3.0 ms, worst frame 19.4 ms (1 of 3000 frames over
+16.7 ms).
+
+## Steam
+
+While `GameConfig.STEAM_APP_ID` is 480 (Valve's test app) the game writes no stats,
+achievements or leaderboard scores to Steam. See
+[docs/steam-integration.md](docs/steam-integration.md) and [docs/release.md](docs/release.md).
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md): layers, rules, how the pieces connect
+- [docs/gdd.md](docs/gdd.md): the game
+- [docs/plan.md](docs/plan.md): what is done, what is next
+- [docs/architecture.md](docs/architecture.md): layers, rules, the map of classes
 - [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
-- [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, leaderboards, item
-  store, Google Play unlock, what needs the owner's accounts
-- [docs/new-game.md](docs/new-game.md): exact steps to start a new game from the template
+- [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, leaderboards, what
+  needs the owner's accounts
+- [docs/steam-integration.md](docs/steam-integration.md): the GodotSteam adapter
 - [CLAUDE.md](CLAUDE.md): conventions for coding agents
 
 ## Third party
 
 - [gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4) 6.2.3, MIT, in `addons/gdUnit4`
+- [GodotSteam](https://godotsteam.com) GDExtension 4.24, MIT, binaries fetched by a script
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) font, SIL Open Font License 1.1,
   license in `assets/fonts/OFL.txt`
+- [Big Shoulders](https://github.com/xotypeco/big_shoulders) font, SIL Open Font License
+  1.1, license in `assets/fonts/OFL-BigShoulders.txt`
 
 ## License
 

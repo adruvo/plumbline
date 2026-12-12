@@ -98,6 +98,7 @@ func _tour() -> void:
 
 func _menu_and_settings() -> void:
 	_expect_scene("MainMenu")
+	await _wait(0.8)
 	await _shot("menu")
 	await _key(KEY_DOWN)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
