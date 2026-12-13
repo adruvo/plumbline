@@ -56,14 +56,20 @@ void fragment() {
 	float sky = max(open_sky, light.a);
 	// Below the sky the same channel holds the glow of hot rock.
 	float deep = step(41.0, tile.y);
-	float kiln = smoothstep(58.0, 64.0, tile.y);
+	float vault = smoothstep(114.0, 120.0, tile.y);
+	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault);
 	float seen = max(light.g, open_sky);
 	// Rock nobody has seen yet: a cool, dim silhouette that still shows its texture.
 	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
 	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.5);
-	unseen *= mix(vec3(0.30, 0.33, 0.48), vec3(0.46, 0.33, 0.36), kiln) * unseen_boost;
+	vec3 shade = mix(vec3(0.30, 0.33, 0.48), vec3(0.46, 0.33, 0.36), kiln);
+	unseen *= mix(shade, vec3(0.30, 0.36, 0.56), vault) * unseen_boost;
 	vec3 air = mix(vec3(0.40, 0.40, 0.50), vec3(0.50, 0.39, 0.38), kiln);
+	air = mix(air, vec3(0.36, 0.44, 0.58), vault);
 	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
+	// In the Vault the same channel is the field around magnet rock.
+	vec3 field = vec3(0.42, 0.34, 1.15) * (0.8 + 0.2 * sin(clock * 1.4 + px.y * 0.09));
+	heat = mix(heat, field, vault);
 	vec3 ambient = air * seen + mix(vec3(0.52, 0.40, 0.56), heat, deep) * sky;
 	vec3 warm = vec3(1.0, 0.80, 0.52);
 	vec3 lit = warm * (lamp * (0.95 + 1.9 * facing) + spill * (0.5 + 1.0 * facing));
@@ -98,6 +104,7 @@ var alpha: float = 0.0
 var side_margins: Vector2 = Vector2.ZERO
 var actors: MineActors
 var props: MineProps
+var vault: VaultView
 var fx: MineFx
 
 var _material: ShaderMaterial
@@ -142,6 +149,8 @@ func _ready() -> void:
 	add_child(props)
 	actors = MineActors.new()
 	add_child(actors)
+	vault = VaultView.new()
+	add_child(vault)
 	fx = MineFx.new()
 	add_child(fx)
 
@@ -181,6 +190,8 @@ func bind(mine: MineSim) -> void:
 	actors.view = self
 	props.sim = sim
 	props.view = self
+	vault.sim = sim
+	vault.view = self
 	_surface.sim = sim
 	sim.dirty_cells.clear()
 	_shown_lit.fill(0.0)
@@ -233,6 +244,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	actors.clock = _clock
 	actors.queue_redraw()
 	props.clock = _clock
+	vault.clock = _clock
+	vault.queue_redraw()
 	props.queue_redraw()
 	_surface.queue_redraw()
 
@@ -348,12 +361,13 @@ func _update_glow(first_row: int, last_row: int) -> void:
 			_light_bytes[(y * width + x) * 4 + 3] = 0
 	for y: int in range(maxi(low - 2, 0), mini(high + 2, MineWorld.HEIGHT - 1) + 1):
 		for x: int in width:
-			if not Tiles.is_hot(sim.world.tiles[y * width + x]):
+			var strength: float = VaultView.glow_of(sim.world.tiles[y * width + x])
+			if strength <= 0.0:
 				continue
 			for row: int in range(maxi(y - 2, low), mini(y + 2, high) + 1):
 				for column: int in range(maxi(x - 2, 0), mini(x + 2, width - 1) + 1):
 					var distance: float = Vector2(column - x, row - y).length()
-					var glow: int = int(clampf(1.0 - distance / 2.9, 0.0, 1.0) * 150.0)
+					var glow: int = int(clampf(1.0 - distance / 2.9, 0.0, 1.0) * strength)
 					var at: int = (row * width + column) * 4 + 3
 					if glow > _light_bytes[at]:
 						_light_bytes[at] = glow

@@ -18,7 +18,9 @@ static func start(contract: int) -> MineSim:
 	var kit: Dictionary = ContractTable.table(contract, "kit")
 	var sim: MineSim = MineSim.new(world_seed, kit, world, cable)
 	# No layer ends a contract, only the gate does when it is the goal.
-	sim.goal_layer = 4 if ContractTable.table(contract, "need").has("gate") else 5
+	sim.goal_layer = (
+		4 if ContractTable.table(contract, "need").has("gate") else MineSnapshot.NO_GOAL
+	)
 	if ContractTable.number(contract, "layer") == ContractTable.LAYER_STATION:
 		sim.begin_at_station()
 	return sim

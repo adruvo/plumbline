@@ -47,6 +47,12 @@ func _pad(runner: GdUnitSceneRunner, button: JoyButton) -> void:
 	await runner.simulate_frames(2)
 
 
+## From the first button down to the settings.
+func _to_settings(runner: GdUnitSceneRunner) -> void:
+	for step: int in 4:
+		await _key(runner, KEY_DOWN)
+
+
 func test_play_is_focused_first() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
@@ -60,6 +66,8 @@ func test_keyboard_moves_focus_down_and_up() -> void:
 	assert_str(_focused()).is_equal("Contracts")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Daily")
+	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Weekly")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Settings")
 	await _key(runner, KEY_DOWN)
@@ -83,9 +91,7 @@ func test_gamepad_moves_focus_and_switches_hints() -> void:
 func test_enter_opens_settings_and_escape_returns_focus() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
+	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	assert_object(screen).is_not_null()
@@ -99,7 +105,7 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	for step: int in 3:
+	for step: int in 4:
 		await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	await _pad(runner, JOY_BUTTON_A)
 	assert_object(runner.find_child("SettingsScreen")).is_not_null()
@@ -111,9 +117,7 @@ func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 func test_settings_slider_changes_volume_with_keyboard() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
+	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	await _key(runner, KEY_LEFT)
 	await _key(runner, KEY_LEFT)
@@ -127,9 +131,7 @@ func test_settings_slider_changes_volume_with_keyboard() -> void:
 func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
+	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	for step: int in 30:
@@ -141,9 +143,7 @@ func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
 func test_language_cycle_switches_texts_live() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
+	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	for step: int in 6:
 		await _key(runner, KEY_DOWN)
@@ -161,9 +161,7 @@ func test_language_cycle_switches_texts_live() -> void:
 func test_rebinding_a_key_from_the_settings_screen() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
-	await _key(runner, KEY_DOWN)
+	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	for step: int in 10:

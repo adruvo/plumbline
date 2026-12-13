@@ -123,6 +123,8 @@ Steamworks for lobbies. Usage and the local two window stand-in: `docs/steam-int
 - Code: `submit_score(board, score, details)`, `fetch_top(board, count)`,
   `fetch_around_player(board, before, after)`; results arrive on `score_submitted` and
   `leaderboard_received`. `details` is up to 64 ints (seed, character, time).
+- The weekly dig writes to `weekly_seed_<week number since 1970>` (`WeeklyRules.board`). Its
+  list in the game comes from this device (`Platform.local_boards`), not from Steam.
 - The seed for a daily run: `SimRng.daily_seed(year, month, day)` with the UTC date.
 - Client-written scores can be cheated. Do not attach prizes to them.
 - Without Steam, `NullBackend` keeps a local board in `user://platform_local.json`.

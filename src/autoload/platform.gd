@@ -2,6 +2,8 @@ extends Node
 ## Owns the platform backend, the store backend and Entitlements for the whole run.
 ## Game code uses Platform.backend / Platform.iap / Platform.entitlements only.
 
+## The local best lists, when the real backend keeps its own or may not be written to.
+const BOARDS_PATH: String = "user://local_boards.json"
 const NULL_STORAGE_PATH: String = "user://platform_local.json"
 ## What Google Play said the player owns, so the full game also works offline.
 const OWNED_PATH: String = "user://purchases.cfg"
@@ -9,11 +11,18 @@ const OWNED_PATH: String = "user://purchases.cfg"
 var backend: PlatformBackend
 var iap: IapBackend
 var entitlements: Entitlements
+## Best lists on this device. The same object as backend when there is no real platform.
+var local_boards: NullBackend
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	backend = PlatformFactory.create(GameConfig.STEAM_APP_ID, NULL_STORAGE_PATH)
+	if backend is NullBackend:
+		local_boards = backend
+	else:
+		local_boards = NullBackend.new(BOARDS_PATH)
+		local_boards.initialize()
 	iap = _create_iap()
 	entitlements = Entitlements.new(
 		backend,

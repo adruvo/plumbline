@@ -28,6 +28,7 @@ const STORE_ITEMS: Dictionary[String, int] = {
 
 ## Leaderboard names exactly as created in Steamworks.
 const LEADERBOARD_DAILY: String = "daily_seed"
+const LEADERBOARD_WEEKLY: String = "weekly_seed"
 
 ## Achievement and stat api names exactly as created in Steamworks.
 const ACHIEVEMENT_FIRST_SALE: String = "ACH_FIRST_SALE"

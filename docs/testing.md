@@ -113,7 +113,7 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 ```
 tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
-tools\autoplay.cmd 1280x800 kiln   one part: quick, start, career, kiln, extras
+tools\autoplay.cmd 1280x800 kiln   one part: quick, start, career, kiln, vault, modes, extras
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
@@ -131,7 +131,9 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `quick` | menu and settings (also in Slovak), a first dive by hand, the bot finishes it through the same input actions, first sale within five minutes of game time, the shop card by card. CI runs this. |
 | `start` | `quick`, then pause, leave, "Continue descent" with a check of the restored descent, a blackout, the choice of cable |
 | `career` | dive after dive with the bot and the shop until the lower winch in the Ember Hall runs |
-| `kiln` | layer 3 on each of the three cables from a saved descent at the lower winch, to the gate |
+| `kiln` | layer 3 on three cables from a saved descent at the lower winch, to the gate |
+| `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |
+| `modes` | the choice of shift and start, a paid start on shift 4, the weekly dig twice with its list |
 | `extras` | the contract board, one contract to its end, the daily dig, the demo end screen |
 
 The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
@@ -157,9 +159,11 @@ the miner every 40 frames. It prints average, p95 and worst frame time plus `Per
 monitors. Vsync is off for the run. The argument is the number of measured frames. The last
 measured numbers are in the README.
 
-There is also `tools\balance.cmd [careers] [cable 0-2]`: bot careers for every cable type
-with first sale time, time to layers 2 and 3, minutes, cuts and ore per layer, descents and
-losses. `test/unit/balance_test.gd` asserts the bounds on a few seeds. `contract_test.gd`
+There is also `tools\balance.cmd [careers] [cable] [style] [shift]`: bot careers for every
+cable type with first sale time, time to each layer, minutes, cuts and blackouts per layer,
+burnt and frayed cables, spilled ore and the value lost. Styles: 0 careful, 1 careless (looks
+at no gauge but the air, returns late), 2 greedy (a full bag on every trip, forgets that a
+full bag and bends slow the winch). `test/unit/balance_test.gd` asserts the bounds on a few seeds. `contract_test.gd`
 lets the bot finish the contracts it understands, so a change of the generator cannot make
 them impossible unnoticed.
 

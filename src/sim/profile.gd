@@ -18,8 +18,11 @@ var cables_owned: PackedInt32Array = PackedInt32Array([CableTable.LINE])
 var cable: int = CableTable.LINE
 ## Ids of finished contracts.
 var contracts_done: Array[String] = []
-## Deepest layer ever reached, 1..4. Opens contracts.
+## Deepest layer ever reached, 1..5. Opens contracts and deeper starts.
 var deepest_layer: int = 1
+## Highest shift that may be picked, and the one picked last (see ShiftTable).
+var shifts_open: int = 0
+var shift: int = 0
 
 
 static func from_dict(data: Dictionary) -> Profile:
@@ -48,7 +51,9 @@ static func from_dict(data: Dictionary) -> Profile:
 			var id: int = _whole(relic)
 			if id >= 0 and id < RelicTable.COUNT and not profile.relics_seen.has(id):
 				profile.relics_seen.append(id)
-	profile.deepest_layer = clampi(_whole(data.get("deepest_layer", 1)), 1, 4)
+	profile.deepest_layer = clampi(_whole(data.get("deepest_layer", 1)), 1, 5)
+	profile.shifts_open = clampi(_whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
+	profile.shift = clampi(_whole(data.get("shift", 0)), 0, profile.shifts_open)
 	profile._read_cables(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
 	if raw_contracts is Array:
@@ -81,6 +86,8 @@ func to_dict() -> Dictionary:
 		"cable": CableTable.IDS[cable],
 		"contracts_done": contracts_done.duplicate(),
 		"deepest_layer": deepest_layer,
+		"shifts_open": shifts_open,
+		"shift": shift,
 		"money": money,
 		"levels": levels.duplicate(),
 		"best_depth": best_depth,
@@ -149,7 +156,27 @@ func finish_contract(contract: int) -> bool:
 
 
 func reach_layer(layer: int) -> void:
-	deepest_layer = clampi(maxi(deepest_layer, layer), 1, 4)
+	deepest_layer = clampi(maxi(deepest_layer, layer), 1, 5)
+
+
+## A mine was finished on this shift. Returns true when that opens the next one.
+func finish_shift(done: int) -> bool:
+	if done < shifts_open or shifts_open >= ShiftTable.LAST:
+		return false
+	shifts_open += 1
+	return true
+
+
+func can_start_at(start: int) -> bool:
+	return deepest_layer >= ShiftTable.START_LAYER[start] and money >= ShiftTable.START_PRICE[start]
+
+
+## Pays for a start below the surface. Returns false when the miner may not or cannot.
+func pay_start(start: int) -> bool:
+	if not can_start_at(start):
+		return false
+	money -= ShiftTable.START_PRICE[start]
+	return true
 
 
 ## The cheapest upgrade not yet owned: the next goal the shop and the HUD point at.

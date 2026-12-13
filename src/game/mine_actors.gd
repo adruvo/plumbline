@@ -5,7 +5,9 @@ extends Node2D
 
 const CELL: float = 16.0
 const ROPE_SLACK: Color = Color("9be8d6")
-const ROPE_COLORS: Array[Color] = [Color("9be8d6"), Color("c8b0ff"), Color("c9d3dc")]
+const ROPE_COLORS: Array[Color] = [
+	Color("9be8d6"), Color("c8b0ff"), Color("c9d3dc"), Color("dfb574")
+]
 const ROPE_HOT: Color = Color("ff7a1e")
 const ROPE_WARM: Color = Color("ffc45e")
 const ROPE_TAUT: Color = Color("ff5340")
@@ -115,9 +117,10 @@ func _draw_rope(at_miner: Vector2) -> void:
 	draw_polyline(_rope_points, Color(base, 0.07), 5.0, true)
 	if sim.heat > 0.3:
 		draw_polyline(_rope_points, Color(ROPE_HOT, 0.16 * sim.heat), 7.0, true)
-	RopePainter.paint(
-		self, sim.cable, _rope_points, _rope_colors, MineCable.strain(sim, sim.cable_used())
-	)
+	var state: float = sim.fray
+	if sim.gear.fray <= 0.0:
+		state = MineCable.strain(sim, sim.cable_used())
+	RopePainter.paint(self, sim.cable, _rope_points, _rope_colors, state)
 	for at: int in range(1, count - 1):
 		var point: Vector2 = line[at] * CELL
 		if sim.rope.kinds[at] == CableRope.PITON:

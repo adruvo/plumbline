@@ -27,6 +27,9 @@ var saw_power: int = 1
 var saws_any_rock: bool = false
 var heat_rate: float = 1.0
 var weight: float = 0.0
+var lift: float = 0.0
+var grip: float = 1.0
+var fray: float = 0.0
 var can_splice: bool = false
 ## Share of the bag that is saved and sold after a blackout.
 var rescue_share: float = 0.0
@@ -36,7 +39,7 @@ var relics: PackedInt32Array = PackedInt32Array()
 
 
 static func from_levels(
-	levels: Dictionary, found: PackedInt32Array, cable_type: int = CableTable.LINE
+	levels: Dictionary, found: PackedInt32Array, cable_type: int = CableTable.LINE, shift: int = 0
 ) -> Loadout:
 	var gear: Loadout = Loadout.new()
 	gear.relics = found.duplicate()
@@ -60,7 +63,11 @@ static func from_levels(
 	gear.stretch = CableTable.STRETCH[cable_type]
 	gear.saw_power = CableTable.SAW[cable_type]
 	gear.weight = CableTable.WEIGHT[cable_type]
+	gear.lift = CableTable.LIFT[cable_type]
+	gear.grip = CableTable.GRIP[cable_type]
+	gear.fray = CableTable.FRAY[cable_type]
 	gear.can_splice = CableTable.SPLICE[cable_type] == 1
+	gear.value_multiplier = ShiftTable.pay(shift)
 	gear._apply_relics()
 	return gear
 
@@ -71,7 +78,7 @@ func has_relic(relic: int) -> bool:
 
 func _apply_relics() -> void:
 	if has_relic(RelicTable.LODESTONE):
-		value_multiplier = RelicTable.LODESTONE_VALUE
+		value_multiplier *= RelicTable.LODESTONE_VALUE
 	if has_relic(RelicTable.SPOOL):
 		corner_friction *= RelicTable.SPOOL_FRICTION
 	if has_relic(RelicTable.LUNG):

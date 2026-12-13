@@ -32,22 +32,114 @@ const TIMBER: int = 24
 const GATE: int = 25
 const CRYSTAL: int = 26
 const MAGMA: int = 27
-const COUNT: int = 28
+## Layer 4, the Magnet Vault.
+const FERRITE: int = 28
+const STEELROCK: int = 29
+const RUST: int = 30
+## Grips a cable that lies beside it.
+const MAGNET: int = 31
+## Sends a shock down a cable that lies beside it.
+const SPARK: int = 32
+## Drags the miner towards itself on a steady beat.
+const PULSE: int = 33
+const STARIRON: int = 34
+const AURORITE: int = 35
+## The lock over the core, the bottom of the Vault.
+const LOCK: int = 36
+const COUNT: int = 37
 
-const ORE_COUNT: int = 7
+const ORE_COUNT: int = 9
 ## Tile kind of every ore index.
-const ORE_KINDS: PackedInt32Array = [COPPER, SILVER, GOLD, AZURITE, STARGLASS, OPAL, SUNSTONE]
+const ORE_KINDS: PackedInt32Array = [
+	COPPER, SILVER, GOLD, AZURITE, STARGLASS, OPAL, SUNSTONE, STARIRON, AURORITE
+]
 
 ## Hits of drill power 1 needed to break the tile. 0 means it cannot be dug.
 const HP: PackedInt32Array = [
-	0, 3, 6, 8, 14, 0, 10, 3, 3, 4, 6, 9, 12, 16, 8, 30, 12, 16, 26, 9, 5, 0, 18, 24, 3, 16, 3, 8
+	0,
+	3,
+	6,
+	8,
+	14,
+	0,
+	10,
+	3,
+	3,
+	4,
+	6,
+	9,
+	12,
+	16,
+	8,
+	30,
+	12,
+	16,
+	26,
+	9,
+	5,
+	0,
+	18,
+	24,
+	3,
+	16,
+	3,
+	8,
+	24,
+	40,
+	12,
+	26,
+	18,
+	0,
+	26,
+	34,
+	30
 ]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
 const ARMOR: PackedInt32Array = [
-	0, 0, 0, 0, 1, 99, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 2, 1, 3, 0, 0, 99, 1, 2, 0, 4, 0, 0
+	0,
+	0,
+	0,
+	0,
+	1,
+	99,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	1,
+	0,
+	3,
+	2,
+	1,
+	3,
+	0,
+	0,
+	99,
+	1,
+	2,
+	0,
+	4,
+	0,
+	0,
+	2,
+	4,
+	1,
+	2,
+	1,
+	99,
+	2,
+	3,
+	5
+]
+## What the Wire saw relic lets a cable cut besides ore.
+const ANY_ROCK: PackedInt32Array = [
+	DIRT, STONE, BASALT, HOTROCK, SLAG, TIMBER, HARDROCK, FERRITE, RUST, MAGNET
 ]
 ## Sale value per ore index (COPPER is ore 0).
-const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240]
+const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240, 330, 520]
 const ORE_NAME_KEYS: PackedStringArray = [
 	"ORE_COPPER",
 	"ORE_SILVER",
@@ -55,7 +147,9 @@ const ORE_NAME_KEYS: PackedStringArray = [
 	"ORE_AZURITE",
 	"ORE_STARGLASS",
 	"ORE_OPAL",
-	"ORE_SUNSTONE"
+	"ORE_SUNSTONE",
+	"ORE_STARIRON",
+	"ORE_AURORITE"
 ]
 
 
@@ -68,12 +162,14 @@ static func falls(kind: int) -> bool:
 	return kind == BOULDER or kind == GRAVEL
 
 
-## Ore index 0..6, or -1 when the tile holds no ore.
+## Ore index 0..8, or -1 when the tile holds no ore.
 static func ore_index(kind: int) -> int:
 	if kind >= COPPER and kind <= STARGLASS:
 		return kind - COPPER
 	if kind == OPAL or kind == SUNSTONE:
 		return kind - OPAL + 5
+	if kind == STARIRON or kind == AURORITE:
+		return kind - STARIRON + 7
 	return -1
 
 
@@ -89,7 +185,7 @@ static func sawable(kind: int, layer: int, any_rock: bool) -> bool:
 		return true
 	if ore_index(kind) >= 0 or kind == GAS:
 		return layer == 2 or any_rock
-	return any_rock and [DIRT, STONE, BASALT, HOTROCK, SLAG, TIMBER, HARDROCK].has(kind)
+	return any_rock and ANY_ROCK.has(kind)
 
 
 static func hp(kind: int) -> int:

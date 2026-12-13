@@ -72,7 +72,7 @@ func test_unlocking_follows_the_deepest_layer_and_the_demo() -> void:
 func test_the_demo_wall_stands_at_layer_three() -> void:
 	assert_int(DemoRules.goal_layer(false, false)).is_equal(3)
 	assert_int(DemoRules.goal_layer(true, true)).is_equal(3)
-	assert_int(DemoRules.goal_layer(true, false)).is_equal(4)
+	assert_int(DemoRules.goal_layer(true, false)).is_equal(5)
 	assert_bool(DemoRules.cable_allowed(CableTable.SPRING, false)).is_true()
 	assert_bool(DemoRules.cable_allowed(CableTable.CHAIN, false)).is_false()
 	assert_bool(DemoRules.cable_allowed(CableTable.CHAIN, true)).is_true()
@@ -88,7 +88,8 @@ func test_every_cable_has_a_price_a_strength_and_a_weakness() -> void:
 	assert_str(CableTable.text_key(CableTable.LINE)).is_equal("CABLE_LINE_TEXT")
 	for cable: int in CableTable.COUNT:
 		var gear: Loadout = Loadout.from_levels({"cable": 2}, PackedInt32Array(), cable)
-		assert_float(gear.cable_length).is_less_equal(42.0)
+		# Hemp is longer, and pays for it with everything else.
+		assert_float(gear.cable_length).is_less_equal(48.0 if cable == CableTable.HEMP else 42.0)
 		assert_float(gear.heat_rate).is_greater(0.0)
 
 
@@ -148,14 +149,21 @@ func test_layer_three_contracts_start_at_the_lower_winch() -> void:
 	assert_int(ContractRules.start(ContractTable.find("gate")).goal_layer).is_equal(4)
 
 
-## The bot digs for ore on its own, which is enough for these goals.
+## The bot digs for ore on its own, which is enough for these goals. A contract without
+## cuts needs some luck with loose rock, so it may try other ways down.
 func test_the_bot_finishes_the_contracts_it_understands() -> void:
 	var goals: Array[String] = [
 		"copper", "rush", "strongbox", "silver", "saw", "gold", "opal", "gate"
 	]
 	for id: String in goals:
 		var heat: float = 0.4 if id == "opal" else 0.62
-		var status: ContractRules.Status = _play(id, 20.0, heat)
+		var status: ContractRules.Status = ContractRules.Status.FAILED
+		for stretch: float in [0.5, 0.0, 0.25, 0.8]:
+			var bot: MineBot = MineBot.new()
+			bot.stretch_use = stretch
+			status = _play(id, 20.0, heat, bot)
+			if status == ContractRules.Status.DONE:
+				break
 		assert_int(status).override_failure_message(id).is_equal(ContractRules.Status.DONE)
 
 

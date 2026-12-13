@@ -6,23 +6,29 @@ the winch slower, your air runs down, and falling rock can cut the line and stra
 cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
-game template. Status: three layers playable, on the way to 1.0
-(version 0.2.0).
+game template. Status: four layers playable, on the way to 1.0
+(version 0.3.0).
 
 ## What is playable
 
-- Three layers of a 31 by 124 mine made from a seed, each with its own rule for the cable:
-  it bends in the Topsoil, saws through the Shale Deeps and burns in the Kiln. The demo ends
+- Four layers of a 31 by 176 mine made from a seed, each with its own rule for the cable: it
+  bends in the Topsoil, saws through the Shale Deeps, burns in the Kiln and is held by the
+  rock of the Magnet Vault. The demo ends
   at the Ember Hall above the Kiln.
 - The cable: wraps and unwraps around tile corners, length limit, bend friction on the
   winch, pitons, reel-in along the laid line, cuts by falling rock, lava and heat.
-- Three cable types, chosen before each mine: a line that can be spliced, a spring that
-  stretches, an armored chain.
-- Seven ores, boulders, gas, water, crystals, magma, steam vents, dynamite.
-- Eight handmade rooms, 14 relics, 15 upgrade lines, ten contracts on fixed mines.
-- A second winch with a shop in the Ember Hall.
+- Four cable types, chosen before each mine, each with its own way to fail: a line that can be
+  spliced, a spring that stretches, an armored chain, a long hemp rope that frays.
+- Four shifts of difficulty after the first win, each with one rule, and paid starts deeper
+  down.
+- Nine ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
+  dynamite.
+- Twelve handmade rooms, 14 relics, 15 upgrade lines, ten contracts on fixed mines.
+- Two more winches with a shop, in the Ember Hall and in the Iron Hall.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
+- Weekly dig: one mine from Monday to Sunday with changing cable and shift, and a list of your
+  best tries.
 - Darkness with a headlamp cone, glinting ore, a cable that changes color with tension,
   dust, cracks, rising ore streak sounds, screen shake. All art and sound is made in code.
 - Keyboard, gamepad, mouse and basic touch controls. English and Slovak.

@@ -3,9 +3,13 @@ extends RefCounted
 ## Turns a running MineSim into plain data for the save file and back, so a descent can
 ## be continued exactly where it stopped.
 
-const FORMAT: int = 2
+const FORMAT: int = 3
 ## Rows a mine had in format 1, before the Kiln was dug under it.
 const V1_ROWS: int = 68
+## Rows in format 2, before the Magnet Vault.
+const V2_ROWS: int = 124
+## A goal layer nobody reaches: the descent has no end of its own.
+const NO_GOAL: int = 9
 
 
 static func save(sim: MineSim) -> Dictionary:
@@ -31,7 +35,10 @@ static func save(sim: MineSim) -> Dictionary:
 		"cable": CableTable.IDS[sim.cable],
 		"goal_layer": sim.goal_layer,
 		"anchor": [sim.anchor.x, sim.anchor.y],
-		"station": sim.station_open,
+		"stations": sim.stations,
+		"shift": sim.shift,
+		"fray": sim.fray,
+		"cut_loss": sim.cut_loss,
 		"heat": sim.heat,
 		"spare_cable": sim.spare_cable,
 		"splice_loss": sim.splice_loss,
@@ -82,27 +89,27 @@ static func _pairs(source: Dictionary[int, int]) -> Array:
 	return pairs
 
 
-## A format 1 descent with the Kiln dug under it: the old rows stay as the player left
-## them, the rows below come from the same seed. Rooms only appear in the new rows.
-static func upgrade_v1(data: Dictionary) -> Dictionary:
+## An older descent with new layers dug under it: the rows above keep_rows stay as the
+## player left them, the rows below come from the same seed. Empty when the data is broken.
+static func dig_deeper(data: Dictionary, old_rows: int, keep_rows: int) -> Dictionary:
 	var result: Dictionary = data.duplicate(true)
 	var world_seed: int = str(data.get("seed", "0")).to_int()
 	var fresh: MineWorld = MineWorld.generate(world_seed)
 	for part: String in ["tiles", "explored"]:
 		var old: PackedByteArray = Marshalls.base64_to_raw(str(data.get(part, "")))
-		if old.size() != MineWorld.WIDTH * V1_ROWS:
+		if old.size() != MineWorld.WIDTH * old_rows:
 			return {}
 		var grown: PackedByteArray = PackedByteArray()
 		grown.resize(MineWorld.WIDTH * MineWorld.HEIGHT)
 		if part == "tiles":
 			grown = fresh.tiles.duplicate()
-		for at: int in MineWorld.WIDTH * MineWorld.LAYER3_ROW:
+		for at: int in MineWorld.WIDTH * keep_rows:
 			grown[at] = old[at]
 		result[part] = Marshalls.raw_to_base64(grown)
-	var low: int = MineWorld.index(0, MineWorld.LAYER3_ROW)
-	var rooms: Array = []
+	var low: int = MineWorld.index(0, keep_rows)
+	var rooms: Array = _list(result.get("rooms", []))
 	for room: Vector4i in fresh.rooms:
-		if room.z >= MineWorld.LAYER3_ROW:
+		if room.z >= keep_rows:
 			rooms.append([room.x, room.y, room.z, 0])
 	var drops: Array = _list(result.get("drops", []))
 	for key: int in fresh.loot:
@@ -110,19 +117,34 @@ static func upgrade_v1(data: Dictionary) -> Dictionary:
 			var row: Array = [key]
 			row.append_array(Array(fresh.loot[key]))
 			drops.append(row)
+	var items: Array = _list(result.get("items", []))
+	for key: int in fresh.items:
+		if key >= low:
+			items.append([key, fresh.items[key]])
+	var water: Array = _list(result.get("water", []))
+	for key: int in fresh.water:
+		if key >= low:
+			water.append(key)
 	result["rooms"] = rooms
 	result["drops"] = drops
-	result["items"] = _pairs(fresh.items).filter(func(pair: Array) -> bool: return pair[0] >= low)
-	result["water"] = Array(fresh.water).filter(func(key: int) -> bool: return key >= low)
-	result["format"] = 2
+	result["items"] = items
+	result["water"] = water
+	result["stations"] = 1 if data.get("station", false) == true else 0
+	# 5 used to mean that no layer ends the descent. Now there is a layer 5.
+	if _whole(data.get("goal_layer", 4)) == 5:
+		result["goal_layer"] = NO_GOAL
+	result["format"] = FORMAT
 	return result
 
 
 ## Rebuilds the sim, or returns null when the data is not a usable snapshot.
 static func restore(source: Dictionary) -> MineSim:
 	var data: Dictionary = source
-	if _whole(data.get("format", 0)) == 1:
-		data = upgrade_v1(source)
+	match _whole(source.get("format", 0)):
+		1:
+			data = dig_deeper(source, V1_ROWS, MineWorld.LAYER3_ROW)
+		2:
+			data = dig_deeper(source, V2_ROWS, MineWorld.LAYER4_ROW)
 	if _whole(data.get("format", 0)) != FORMAT:
 		return null
 	var tiles: PackedByteArray = Marshalls.base64_to_raw(str(data.get("tiles", "")))
@@ -134,10 +156,12 @@ static func restore(source: Dictionary) -> MineSim:
 	world.tiles = tiles
 	world.seed_value = str(data.get("seed", "0")).to_int()
 	var cable: int = maxi(CableTable.IDS.find(str(data.get("cable", "line"))), 0)
-	var sim: MineSim = MineSim.new(world.seed_value, _dict(data.get("levels", {})), world, cable)
+	var shift: int = clampi(_whole(data.get("shift", 0)), 0, ShiftTable.LAST)
+	var levels: Dictionary = _dict(data.get("levels", {}))
+	var sim: MineSim = MineSim.new(world.seed_value, levels, world, cable, shift)
 	for relic: Variant in _list(data.get("relics", [])):
 		sim.relics.append(clampi(_whole(relic), 0, RelicTable.COUNT - 1))
-	sim.gear = Loadout.from_levels(sim.levels, sim.relics, cable)
+	sim.gear = Loadout.from_levels(sim.levels, sim.relics, cable, shift)
 	sim.rng.set_state(str(data.get("rng", "0")).to_int())
 	sim.light.explored = explored
 	sim.state = clampi(_whole(data.get("state", 0)), 0, 2) as MineSim.State
@@ -169,9 +193,11 @@ static func restore(source: Dictionary) -> MineSim:
 
 
 static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
-	sim.goal_layer = clampi(_whole(data.get("goal_layer", 4)), 3, 5)
+	sim.goal_layer = clampi(_whole(data.get("goal_layer", 4)), 3, NO_GOAL)
 	sim.anchor = _cell(data.get("anchor", []), MineSim.ANCHOR)
-	sim.station_open = data.get("station", false) == true
+	sim.stations = clampi(_whole(data.get("stations", 0)), 0, MineWorld.STATIONS.size())
+	sim.fray = clampf(_number(data.get("fray", 0.0)), 0.0, 0.99)
+	sim.cut_loss = _number(data.get("cut_loss", 0.0))
 	sim.heat = clampf(_number(data.get("heat", 0.0)), 0.0, 0.99)
 	sim.spare_cable = _number(data.get("spare_cable", 0.0))
 	sim.splice_loss = _number(data.get("splice_loss", 0.0))

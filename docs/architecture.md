@@ -111,7 +111,7 @@ Game code asks `owns(...)` and never calls a store SDK.
 `SaveStore` (JSON):
 
 - every file has an integer `version`; `SaveMigrations.migrate()` upgrades step by step
-  (`_v1_to_v2` to `_v4_to_v5`) and fills keys that are missing;
+  (`_v1_to_v2` to `_v5_to_v6`) and fills keys that are missing;
 - atomic write: write `save.json.tmp`, parse it back, move the old file to `save.json.bak`,
   rename the temp file over `save.json`;
 - recovery: broken main file is moved to `save.json.corrupt` and the backup is used; with
@@ -160,23 +160,28 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 
 | Class | Job |
 | --- | --- |
-| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 14 relics, 3 cable types |
-| `RoomTable`, `ContractTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, what the demo holds |
-| `MineWorld`, `MineGenerator` | The tile grid with its rooms, items and water; building it from a seed |
+| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 14 relics, 4 cable types |
+| `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the four shifts and the prices of deeper starts, what the demo holds |
+| `MineWorld`, `MineGenerator`, `VaultGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layer 4 has its own generator and random numbers, so a change there leaves the upper layers and the contracts alone |
 | `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons |
 | `LightField` | Which tiles the lamp lights and which were seen |
 | `Loadout` | Gear numbers from upgrade levels, relics and the cable type |
-| `MineSim` | One descent: moving, digging, air, cargo, the two winches, counters (`tally`), events for the view |
-| `MineCable` | What the cable does: stretch, weight, sawing, heat, cut ends and splicing |
+| `MineSim` | One descent: moving, digging, air, cargo, the winches, counters (`tally`), events for the view |
+| `MineCable` | What the cable does: stretch, weight, sawing, heat, fraying, spilling, cut ends and splicing |
+| `MineMagnets` | Layer 4: what magnet rock holds, sparks, pulse stones |
+| `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
+| `MineShift` | The rules of the harder shifts |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
 | `MineFluids` | Water, lava and steam vents |
 | `MineItems`, `MineAir` | Drops, things in rooms, selling; air use and blackouts |
 | `ContractRules` | Starts the mine of a contract and judges it from the counters |
+| `WeeklyRules` | The daily and the weekly mine: seed, kit, cable, shift, board names |
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
-| `MineBot`, `Career` | A player made of code: plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
+| `MineBot`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
 
-`MineCable`, `MineHazards`, `MineFluids`, `MineItems` and `MineAir` hold static functions on a
+`MineCable`, `MineMagnets`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`,
+`MineItems` and `MineAir` hold static functions on a
 `MineSim`, so the state of a descent stays in one object that `MineSnapshot` can save.
 
 The sim reports what happened as events (`MineSim.Ev`, a `Vector4i` of kind, x, y, value)
@@ -190,7 +195,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
 | `GameMood` | Ambience loop and tint per layer |
-| `TileAtlas`, `TilePalette` | Paints the color atlas and the normal + glow atlas in code |
+| `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock |
+| `MinerPainter` | The ten poses of the miner |
+| `TileAtlas`, `TilePalette`, `VaultTiles` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
 | `MineFx` | Fixed size particle and floating text buffers |
@@ -201,10 +208,11 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
 | `MenuWorld` | The live mine behind the main menu |
 
-Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 124 RGBA
+Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 176 RGBA
 texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
 A dusk light that falls down shafts open to the sky (recomputed when a tile
-changes); in the Kiln the same channel holds the glow of hot rock and lava. The
+changes); in the Kiln the same channel holds the glow of hot rock and lava, in the Vault
+the field of magnets, sparks and pulse stones. The
 canvas shader on the chunks does the rest: a lamp cone toward the facing direction with a
 soft spill past the line of sight, per pixel shading from the normal atlas, ambient for
 explored rock, a cool dim silhouette for rock nobody has seen, and glints from the glow
@@ -225,5 +233,7 @@ surface, after a purchase, on leaving to the menu and when a descent ends.
 `GameConfig.may_write_to_platform()` is false while the Steam app id is still Valve's test
 app 480. `Game` then skips stats, achievements and score uploads, so playing a development
 build never changes the player's Spacewar record. Reading (the daily board) still happens.
+`Platform.local_boards` is a `NullBackend` that keeps the weekly best list on this device,
+also when Steam runs; nothing in it leaves the computer.
 The daily board is named `daily_seed_<UTC date>`; with an own app id those boards have to
 exist or be created by the backend, see `docs/release.md`.

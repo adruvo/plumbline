@@ -40,11 +40,11 @@ const IDS: Array[StringName] = [
 
 const VALUES: Dictionary[StringName, Array] = {
 	CABLE: [20.0, 30.0, 42.0, 56.0, 72.0, 90.0],
-	DRILL: [1.0, 2.0, 3.0, 5.0, 7.0],
-	TANK: [50.0, 70.0, 95.0, 125.0, 160.0],
-	BAG: [6.0, 10.0, 15.0, 22.0, 30.0],
+	DRILL: [1.0, 2.0, 3.0, 5.0, 7.0, 10.0],
+	TANK: [50.0, 70.0, 95.0, 125.0, 160.0, 200.0],
+	BAG: [6.0, 10.0, 15.0, 22.0, 30.0, 40.0],
 	LAMP: [4.0, 5.0, 6.5, 8.0],
-	WINCH: [8.0, 11.0, 14.0, 18.0],
+	WINCH: [8.0, 11.0, 14.0, 18.0, 23.0],
 	GREASE: [0.22, 0.16, 0.11, 0.07],
 	BOOTS: [9.0, 8.0, 7.0, 6.0],
 	PITONS: [0.0, 1.0, 2.0, 3.0],
@@ -58,11 +58,11 @@ const VALUES: Dictionary[StringName, Array] = {
 
 const COSTS: Dictionary[StringName, Array] = {
 	CABLE: [50, 180, 520, 1200, 3500],
-	DRILL: [60, 220, 750, 2600],
-	TANK: [40, 140, 450, 1500],
-	BAG: [45, 160, 500, 1600],
+	DRILL: [60, 220, 750, 2600, 9000],
+	TANK: [40, 140, 450, 1500, 6000],
+	BAG: [45, 160, 500, 1600, 7500],
 	LAMP: [50, 180, 700],
-	WINCH: [70, 260, 900],
+	WINCH: [70, 260, 900, 5000],
 	GREASE: [60, 220, 800],
 	BOOTS: [60, 240, 850],
 	PITONS: [90, 300, 900],
@@ -91,6 +91,25 @@ const DAILY_LEVELS: Dictionary[StringName, int] = {
 	JACKET: 0,
 	BEACON: 0,
 	SURVEY: 1,
+}
+
+## Kit of the weekly dig, which starts in the Ember Hall.
+const WEEKLY_LEVELS: Dictionary[StringName, int] = {
+	CABLE: 4,
+	DRILL: 4,
+	TANK: 4,
+	BAG: 3,
+	LAMP: 2,
+	WINCH: 3,
+	GREASE: 2,
+	BOOTS: 2,
+	PITONS: 2,
+	DYNAMITE: 2,
+	SCANNER: 1,
+	SHEATH: 1,
+	JACKET: 1,
+	BEACON: 0,
+	SURVEY: 2,
 }
 
 

@@ -118,7 +118,7 @@ static func grant_relic(sim: MineSim, at: Vector2i) -> void:
 	var before: Loadout = sim.gear
 	sim.relics.append(relic)
 	var share: float = sim.air_fraction()
-	sim.gear = Loadout.from_levels(sim.levels, sim.relics, sim.cable)
+	sim.gear = Loadout.from_levels(sim.levels, sim.relics, sim.cable, sim.shift)
 	sim.air = share * float(sim.gear.air_ticks)
 	sim.pitons_left += sim.gear.pitons - before.pitons
 	sim.dynamite_left += sim.gear.dynamite - before.dynamite

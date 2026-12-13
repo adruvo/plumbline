@@ -14,6 +14,12 @@ var color: Color = Palette.ACCENT:
 			color = new_color
 			queue_redraw()
 var segments: int = 12
+## Draws a mark at this share of the bar, below zero for none.
+var mark: float = -1.0:
+	set(new_mark):
+		if not is_equal_approx(new_mark, mark):
+			mark = new_mark
+			queue_redraw()
 var alarm: bool = false
 
 var _clock: float = 0.0
@@ -51,3 +57,7 @@ func _draw() -> void:
 			draw_rect(fill, Color(color, pulse))
 			var shine: Rect2 = Rect2(fill.position, Vector2(fill.size.x, 3.0))
 			draw_rect(shine, Color(1.0, 1.0, 1.0, 0.28 * pulse))
+	if mark > 0.0:
+		var x: float = roundf(clampf(mark, 0.0, 1.0) * (size.x - 4.0))
+		draw_rect(Rect2(x - 1.0, -3.0, 6.0, size.y + 6.0), Color(0.0, 0.0, 0.0, 0.7))
+		draw_rect(Rect2(x, -3.0, 4.0, size.y + 6.0), Color.WHITE)

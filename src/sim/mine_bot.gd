@@ -4,6 +4,12 @@ extends RefCounted
 ## reach, reels in when the bag is full or the air gets short, and buys upgrades.
 ## Used by the balance test, the menu backdrop and the scripted playtest.
 
+## How a miner plays. CAREFUL knows the way home and keeps a reserve. CARELESS plays like
+## somebody in his first hour: he sees the air gauge but not what bends, weight and magnets
+## do to the winch, and digs under loose rock. GREEDY knows it all and cuts it close.
+enum Style { CAREFUL, CARELESS, GREEDY }
+
+const STYLE_IDS: PackedStringArray = ["careful", "careless", "greedy"]
 const WINDOW_X: int = 7
 const WINDOW_UP: int = 3
 const WINDOW_DOWN: int = 9
@@ -34,6 +40,13 @@ var dynamite: bool = false
 var caution: float = 1.0
 ## Cable heat at which it turns back.
 var heat_limit: float = 0.62
+## Spare share of the way home, and spare ticks on top.
+var reserve: Vector2 = Vector2(1.3, 150.0)
+## Share of the danger it sees in loose rock, gas and lava.
+var fear: float = 1.0
+var sees_the_winch: bool = true
+## Share of the stretch of a spring line it uses.
+var stretch_use: float = 0.5
 
 var _path: Array[Vector2i] = []
 var _returning: bool = false
@@ -48,6 +61,24 @@ func _init() -> void:
 	_cost.resize(size)
 	_from.resize(size)
 	_steps.resize(size)
+
+
+static func of(style: Style) -> MineBot:
+	var bot: MineBot = MineBot.new()
+	match style:
+		Style.CARELESS:
+			bot.reserve = Vector2(1.0, 120.0)
+			bot.fear = 0.0
+			bot.sees_the_winch = false
+			bot.heat_limit = 0.9
+			bot.stretch_use = 1.0
+		Style.GREEDY:
+			bot.reserve = Vector2(1.3, 30.0)
+			bot.sees_the_winch = false
+			bot.fear = 0.3
+			bot.heat_limit = 0.88
+			bot.stretch_use = 1.0
+	return bot
 
 
 func is_returning() -> bool:
@@ -114,14 +145,21 @@ func decide(sim: MineSim) -> void:
 
 
 func _should_return(sim: MineSim) -> bool:
-	if sim.heat > heat_limit or sim.carries_strongbox:
+	if maxf(sim.heat, sim.fray) > heat_limit or sim.carries_strongbox:
+		return true
+	# What is left of a hemp rope has to last for the way back too.
+	var wear: float = sim.gear.fray * sim.rope.length() * float(sim.rope.corner_count())
+	if sees_the_winch and sim.fray > 0.3 and sim.fray + wear * 0.35 > 0.4 + heat_limit:
 		return true
 	if sim.cargo_count() >= sim.gear.bag_size:
 		return true
-	if sim.in_gas():
+	if sim.in_gas() and fear > 0.0:
 		return true
-	var way_back: float = sim.rope.length() * float(sim.gear.reel_ticks(sim.rope.corner_count()))
-	var needed: float = (way_back * 1.3 + 150.0) * sim.gear.air_drain * caution
+	var per_tile: int = sim.gear.reel_ticks(0)
+	if sees_the_winch:
+		per_tile = MineCable.reel_ticks(sim)
+	var way_back: float = sim.rope.length() * float(per_tile)
+	var needed: float = (way_back * reserve.x + reserve.y) * MineAir.drain(sim) * caution
 	return sim.air < needed
 
 
@@ -146,11 +184,9 @@ func _next_is_valid(sim: MineSim) -> bool:
 
 func _plan(sim: MineSim, to_surface: bool) -> void:
 	_path.clear()
-	var top: int = 0
-	var bottom: int = MineWorld.LAYER3_ROW
-	if sim.anchor == MineWorld.STATION:
-		top = MineWorld.LAYER3_ROW
-		bottom = MineWorld.LAYER4_ROW
+	var rows: Vector2i = MineWorld.range_below(sim.anchor)
+	var top: int = rows.x
+	var bottom: int = rows.y
 	var low: Vector2i = Vector2i(1, top)
 	var high: Vector2i = Vector2i(MineWorld.WIDTH - 2, bottom)
 	if not to_surface:
@@ -192,9 +228,10 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 	_cost[start] = 0
 	_from[start] = -1
 	_steps[start] = 0
-	var slack: float = MineCable.reach(sim) - sim.rope.length() - 0.6
-	var hall: bool = sim.anchor == MineWorld.STATION
-	var base_end: int = MineWorld.STATION.y + 3
+	var reach: float = MineCable.limit(sim) * (1.0 + sim.gear.stretch * stretch_use)
+	var slack: float = reach - sim.cable_used() - 0.6
+	var hall: bool = sim.anchor != MineSim.ANCHOR
+	var base_end: int = sim.anchor.y + 3
 	var queue: Array[int] = [start]
 	var head: int = 0
 	while head < queue.size():
@@ -210,7 +247,7 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			if not ignore_cable and float(_steps[at] + 1) > slack:
 				continue
 			# Ore next to the lower winch: going there is a visit to the base, not a dive.
-			if not ignore_cable and hall and absi(nx - MineWorld.STATION.x) <= 1 and ny < base_end:
+			if not ignore_cable and hall and absi(nx - sim.anchor.x) <= 1 and ny < base_end:
 				continue
 			var price: int = _price(sim, nx, ny)
 			if price < 0:
@@ -233,18 +270,24 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 			return -1
 		price += ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
 		if kind == Tiles.GAS and not sim.gear.gas_proof:
-			price += 600
+			price += int(600.0 * fear)
 	if Tiles.falls(sim.world.tile(x, y - 1)):
-		price += 500
+		price += int(500.0 * fear)
 	if sim.gas.has(y * MineWorld.WIDTH + x) and not sim.gear.gas_proof:
-		price += 400
+		price += int(400.0 * fear)
 	if sim.rock_at(Vector2i(x, y)):
 		return -1
 	if kind == Tiles.MAGMA or sim.lava.has(y * MineWorld.WIDTH + x):
-		price += 900
+		price += int(900.0 * fear)
 	elif kind == Tiles.HOTROCK or sim.jets.has(y * MineWorld.WIDTH + x):
 		price += 60
+	elif y >= MineWorld.VAULT_ROW and sees_the_winch and _is_magnetic(sim, x, y):
+		price += int(30.0 * sim.gear.grip)
 	return price
+
+
+static func _is_magnetic(sim: MineSim, x: int, y: int) -> bool:
+	return sim.world.beside(x, y, Tiles.MAGNET) or sim.world.beside(x, y, Tiles.SPARK)
 
 
 ## The reachable cell worth the most per tick of work, or the deepest one when there is

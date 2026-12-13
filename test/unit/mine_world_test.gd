@@ -23,6 +23,7 @@ func test_outside_the_grid() -> void:
 	assert_int(MineWorld.layer_of(MineWorld.LAYER2_ROW)).is_equal(2)
 	assert_int(MineWorld.layer_of(MineWorld.LAYER3_ROW)).is_equal(3)
 	assert_int(MineWorld.layer_of(MineWorld.LAYER4_ROW)).is_equal(4)
+	assert_int(MineWorld.layer_of(MineWorld.LAYER5_ROW)).is_equal(5)
 
 
 func test_every_world_has_the_start_shaft_and_first_ore() -> void:
@@ -58,7 +59,7 @@ func test_ore_and_hazards_sit_in_their_layers() -> void:
 		assert_int(world.count_of(Tiles.COPPER)).is_between(55, 260)
 		assert_int(world.count_of(Tiles.GOLD)).is_between(30, 160)
 		assert_int(world.count_of(Tiles.STARGLASS)).is_between(8, 60)
-		assert_int(world.count_of(Tiles.RELIC)).is_between(4, 8)
+		assert_int(world.count_of(Tiles.RELIC)).is_between(6, 12)
 		assert_int(world.count_of(Tiles.BOULDER)).is_between(14, 60)
 		assert_int(world.count_of(Tiles.GAS)).is_between(2, 10)
 		assert_int(world.count_of(Tiles.OPAL)).is_between(25, 90)
@@ -120,7 +121,7 @@ func test_every_layer_gets_its_rooms_and_they_do_not_overlap() -> void:
 	var kinds: Dictionary[int, bool] = {}
 	for world_seed: int in 25:
 		var world: MineWorld = MineWorld.generate(world_seed)
-		assert_int(world.rooms.size()).is_between(7, 9)
+		assert_int(world.rooms.size()).is_between(11, 14)
 		for at: int in world.rooms.size():
 			var room: Vector4i = world.rooms[at]
 			kinds[room.x] = true
@@ -157,7 +158,7 @@ func test_room_table_is_consistent() -> void:
 		var size: Vector2i = RoomTable.size(kind)
 		for row: Variant in RoomTable.SHAPES[kind]:
 			assert_int(str(row).length()).is_equal(size.x)
-	for layer: int in 3:
+	for layer: int in RoomTable.BY_LAYER.size():
 		assert_int(RoomTable.BY_LAYER[layer].size()).is_greater(RoomTable.PER_LAYER[layer])
 
 

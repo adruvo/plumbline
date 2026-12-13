@@ -6,12 +6,12 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 9
+const ROWS: int = 12
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
-## Rock behind the tunnels: dirt, shale, the halls, the Kiln.
-const BACKS: PackedInt32Array = [Tiles.DIRT, Tiles.SHALE, Tiles.EMBER, Tiles.BASALT]
-const BACK_LAYERS: int = 4
+## Rock behind the tunnels: dirt, shale, the halls, the Kiln, the Magnet Vault.
+const BACKS: PackedInt32Array = [Tiles.DIRT, Tiles.SHALE, Tiles.EMBER, Tiles.BASALT, Tiles.FERRITE]
+const BACK_LAYERS: int = 5
 const BACK_FIRST: int = Tiles.COUNT * VARIANTS
 const EDGE_FIRST: int = BACK_FIRST + BACK_LAYERS * VARIANTS
 const SHADE_FIRST: int = EDGE_FIRST + 4
@@ -21,13 +21,13 @@ const DROP_CELL: int = CRACK_FIRST + 3
 var color_image: Image
 var normal_image: Image
 
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _height: PackedFloat32Array = PackedFloat32Array()
 var _glow: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
-	_rng.seed = 20261212
+	rng.seed = 20261212
 	color_image = Image.create_empty(COLUMNS * CELL, ROWS * CELL, false, Image.FORMAT_RGBA8)
 	normal_image = Image.create_empty(COLUMNS * CELL, ROWS * CELL, false, Image.FORMAT_RGBA8)
 	normal_image.fill(Color(0.5, 0.5, 1.0, 0.0))
@@ -95,7 +95,7 @@ func _dot(cell: int, x: int, y: int, color: Color) -> void:
 
 
 ## One painted pixel with its height (for the normals) and glow.
-func _px(cell: int, x: int, y: int, color: Color, height: float, glow: float = 0.0) -> void:
+func px(cell: int, x: int, y: int, color: Color, height: float, glow: float = 0.0) -> void:
 	if x < 0 or y < 0 or x >= CELL or y >= CELL:
 		return
 	_dot(cell, x, y, color)
@@ -103,14 +103,14 @@ func _px(cell: int, x: int, y: int, color: Color, height: float, glow: float = 0
 	_glow[y * CELL + x] = glow
 
 
-func _ramp_color(kind: int, level: float) -> Color:
+func ramp_color(kind: int, level: float) -> Color:
 	var ramp: Array = TilePalette.RAMPS[kind]
 	return Color(str(ramp[clampi(int(level * float(ramp.size())), 0, ramp.size() - 1)]))
 
 
 ## Random values on a grid of n by n steps. The outer ring is the same for every variant
 ## of a kind and wraps, so any two tiles of one kind join without a seam.
-func _lattice(kind: int, steps: int) -> PackedFloat32Array:
+func lattice(kind: int, steps: int) -> PackedFloat32Array:
 	var shared: RandomNumberGenerator = RandomNumberGenerator.new()
 	shared.seed = kind * 7919 + steps * 31
 	var side: int = steps + 1
@@ -126,7 +126,7 @@ func _lattice(kind: int, steps: int) -> PackedFloat32Array:
 		for x: int in side:
 			var edge_x: bool = x == 0 or x == steps
 			var edge_y: bool = y == 0 or y == steps
-			var value: float = _rng.randf()
+			var value: float = rng.randf()
 			if edge_x and edge_y:
 				value = corner
 			elif edge_y:
@@ -137,7 +137,7 @@ func _lattice(kind: int, steps: int) -> PackedFloat32Array:
 	return values
 
 
-func _sample(values: PackedFloat32Array, steps: int, x: int, y: int) -> float:
+func sample(values: PackedFloat32Array, steps: int, x: int, y: int) -> float:
 	var side: int = steps + 1
 	var fx: float = (float(x) + 0.5) / float(CELL) * float(steps)
 	var fy: float = (float(y) + 0.5) / float(CELL) * float(steps)
@@ -152,14 +152,14 @@ func _sample(values: PackedFloat32Array, steps: int, x: int, y: int) -> float:
 
 ## The body of a rock tile. Each material has its own structure: lumpy soil, fissured
 ## stone, flat shale beds, crystal facets of hard rock.
-func _paint_rock(cell: int, kind: int, variant: int) -> void:
-	var coarse: PackedFloat32Array = _lattice(kind, 3)
-	var fine: PackedFloat32Array = _lattice(kind, 7)
+func paint_rock(cell: int, kind: int, variant: int) -> void:
+	var coarse: PackedFloat32Array = lattice(kind, 3)
+	var fine: PackedFloat32Array = lattice(kind, 7)
 	for y: int in CELL:
 		for x: int in CELL:
-			var big: float = _sample(coarse, 3, x, y)
-			var small: float = _sample(fine, 7, x, y)
-			var level: float = big * 0.55 + small * 0.33 + _rng.randf() * 0.12
+			var big: float = sample(coarse, 3, x, y)
+			var small: float = sample(fine, 7, x, y)
+			var level: float = big * 0.55 + small * 0.33 + rng.randf() * 0.12
 			match kind:
 				Tiles.STONE, Tiles.BEDROCK:
 					# Contour lines of the noise read as fissures between blocks.
@@ -169,6 +169,8 @@ func _paint_rock(cell: int, kind: int, variant: int) -> void:
 						level = level * 0.7 + 0.2
 				Tiles.SHALE:
 					level = _shale_level(x, y, variant, small)
+				Tiles.FERRITE, Tiles.STEELROCK, Tiles.MAGNET:
+					level = VaultTiles.slab_level(kind, x, y, variant, small)
 				Tiles.HARDROCK, Tiles.OBSIDIAN:
 					level = _facet_level(x, y, variant, small)
 				Tiles.BASALT:
@@ -176,7 +178,7 @@ func _paint_rock(cell: int, kind: int, variant: int) -> void:
 				Tiles.EMBER:
 					level *= 0.8
 			_height[y * CELL + x] = level
-			_dot(cell, x, y, _ramp_color(kind, level * 0.9))
+			_dot(cell, x, y, ramp_color(kind, level * 0.9))
 
 
 ## Flat beds four pixels thick with dark joints and a few vertical breaks.
@@ -225,81 +227,83 @@ func _paint_kind(kind: int, variant: int) -> void:
 	var cell: int = kind * VARIANTS + variant
 	var ore: int = Tiles.ore_index(kind)
 	if ore >= 0:
-		_paint_rock(cell, TilePalette.ORE_HOSTS[ore], variant)
+		paint_rock(cell, TilePalette.ORE_HOSTS[ore], variant)
 		for nugget: int in 4 + variant % 2:
-			var at: Vector2i = Vector2i(_rng.randi_range(4, 23), _rng.randi_range(4, 23))
+			var at: Vector2i = Vector2i(rng.randi_range(4, 23), rng.randi_range(4, 23))
 			_paint_nugget(cell, TilePalette.ORE_COLORS[ore], at, 2 + (nugget + variant) % 2)
 		for speck: int in 6:
-			var at: Vector2i = Vector2i(_rng.randi_range(1, 26), _rng.randi_range(1, 26))
-			_px(cell, at.x, at.y, Color(str(TilePalette.ORE_COLORS[ore][1])), 0.8, 0.3)
+			var at: Vector2i = Vector2i(rng.randi_range(1, 26), rng.randi_range(1, 26))
+			px(cell, at.x, at.y, Color(str(TilePalette.ORE_COLORS[ore][1])), 0.8, 0.3)
 		return
 	match kind:
 		Tiles.DIRT, Tiles.STONE, Tiles.HARDROCK, Tiles.SHALE, Tiles.BASALT, Tiles.OBSIDIAN:
-			_paint_rock(cell, kind, variant)
+			paint_rock(cell, kind, variant)
 			if kind == Tiles.DIRT or kind == Tiles.STONE:
 				_paint_pebbles(cell, kind, 4 if kind == Tiles.DIRT else 2)
 		Tiles.BEDROCK:
-			_paint_rock(cell, kind, variant)
+			paint_rock(cell, kind, variant)
 			for at: int in CELL * CELL:
 				var x: int = at % CELL
 				var y: int = at / CELL
 				if (x + y * 2 + variant * 3) % 9 == 0:
-					_px(cell, x, y, _ramp_color(kind, 0.0), 0.1)
+					px(cell, x, y, ramp_color(kind, 0.0), 0.1)
 		Tiles.BOULDER:
-			_paint_round(cell, TilePalette.RAMPS[Tiles.BOULDER], Vector2(13.5, 13.5), 13.2, 1.0)
+			paint_round(cell, TilePalette.RAMPS[Tiles.BOULDER], Vector2(13.5, 13.5), 13.2, 1.0)
 		Tiles.GRAVEL:
 			for stone: int in 9:
 				var at: Vector2 = Vector2(
 					4.5 + float(stone % 3) * 9.0, 4.5 + float(stone / 3) * 9.0
 				)
-				at += Vector2(_rng.randf_range(-1.5, 1.5), _rng.randf_range(-1.5, 1.5))
-				_paint_round(
-					cell, TilePalette.RAMPS[Tiles.BOULDER], at, _rng.randf_range(3.8, 5.2), 0.8
+				at += Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
+				paint_round(
+					cell, TilePalette.RAMPS[Tiles.BOULDER], at, rng.randf_range(3.8, 5.2), 0.8
 				)
 		Tiles.GAS:
-			_paint_rock(cell, Tiles.SHALE, variant)
+			paint_rock(cell, Tiles.SHALE, variant)
 			_paint_cracks(cell, Color("b8d94a"), 4, 0.9)
 		Tiles.RELIC:
-			_paint_rock(cell, Tiles.STONE, variant)
+			paint_rock(cell, Tiles.STONE, variant)
 			_paint_chest(cell)
 		Tiles.EMBER:
-			_paint_rock(cell, kind, variant)
+			paint_rock(cell, kind, variant)
 			_paint_cracks(cell, Color("ff7a2a"), 5, 1.0)
 		Tiles.SEAL:
-			_paint_seal(cell, variant, Tiles.SEAL, Color("8ae8cd"))
+			paint_seal(cell, variant, Tiles.SEAL, Color("8ae8cd"))
 		Tiles.GATE:
-			_paint_seal(cell, variant, Tiles.GATE, Color("ff9a3d"))
+			paint_seal(cell, variant, Tiles.GATE, Color("ff9a3d"))
 		Tiles.HOTROCK:
-			_paint_rock(cell, Tiles.BASALT, variant)
+			paint_rock(cell, Tiles.BASALT, variant)
 			_paint_embers(cell)
 		Tiles.SLAG:
-			_paint_rock(cell, kind, variant)
+			paint_rock(cell, kind, variant)
 			for bubble: int in 4:
-				var spot: Vector2 = Vector2(_rng.randi_range(4, 23), _rng.randi_range(4, 23))
-				_paint_round(cell, TilePalette.RAMPS[kind], spot, _rng.randf_range(2.0, 3.6), 0.7)
+				var spot: Vector2 = Vector2(rng.randi_range(4, 23), rng.randi_range(4, 23))
+				paint_round(cell, TilePalette.RAMPS[kind], spot, rng.randf_range(2.0, 3.6), 0.7)
 		Tiles.VENT:
-			_paint_rock(cell, Tiles.BASALT, variant)
+			paint_rock(cell, Tiles.BASALT, variant)
 			_paint_vent(cell)
 		Tiles.TIMBER:
 			_paint_planks(cell, variant)
 		Tiles.CRYSTAL:
-			_paint_rock(cell, Tiles.HARDROCK, variant)
+			paint_rock(cell, Tiles.HARDROCK, variant)
 			for shard: int in 5:
 				_paint_shard(cell, shard, variant)
 		Tiles.MAGMA:
-			_paint_rock(cell, Tiles.BASALT, variant)
+			paint_rock(cell, Tiles.BASALT, variant)
 			_paint_magma(cell)
+		_:
+			VaultTiles.paint(self, cell, kind, variant)
 
 
 func _paint_pebbles(cell: int, kind: int, count: int) -> void:
 	for pebble: int in count:
-		var x: int = _rng.randi_range(2, 22)
-		var y: int = _rng.randi_range(2, 23)
-		var wide: int = _rng.randi_range(2, 4)
+		var x: int = rng.randi_range(2, 22)
+		var y: int = rng.randi_range(2, 23)
+		var wide: int = rng.randi_range(2, 4)
 		for dx: int in wide:
-			_px(cell, x + dx, y, _ramp_color(kind, 0.98), 1.0)
-			_px(cell, x + dx, y + 1, _ramp_color(kind, 0.7), 0.8)
-			_px(cell, x + dx, y + 2, _ramp_color(kind, 0.02), 0.0)
+			px(cell, x + dx, y, ramp_color(kind, 0.98), 1.0)
+			px(cell, x + dx, y + 1, ramp_color(kind, 0.7), 0.8)
+			px(cell, x + dx, y + 2, ramp_color(kind, 0.02), 0.0)
 
 
 ## A cut gem cluster: dark rim, bright body, one hot highlight that the shader twinkles.
@@ -315,7 +319,7 @@ func _paint_nugget(cell: int, colors: Array, center: Vector2i, radius: int) -> v
 			elif dx + dy < 0:
 				shade = 2
 			var rim: bool = reach == radius
-			_px(
+			px(
 				cell,
 				center.x + dx,
 				center.y + dy,
@@ -323,11 +327,11 @@ func _paint_nugget(cell: int, colors: Array, center: Vector2i, radius: int) -> v
 				0.3 if rim else 0.95,
 				0.12 if rim else 0.5
 			)
-	_px(cell, center.x - 1, center.y - 1, Color(str(colors[3])), 1.0, 1.0)
-	_px(cell, center.x, center.y - 1, Color(str(colors[3])), 1.0, 0.8)
+	px(cell, center.x - 1, center.y - 1, Color(str(colors[3])), 1.0, 1.0)
+	px(cell, center.x, center.y - 1, Color(str(colors[3])), 1.0, 0.8)
 
 
-func _paint_round(cell: int, ramp: Array, center: Vector2, radius: float, lift: float) -> void:
+func paint_round(cell: int, ramp: Array, center: Vector2, radius: float, lift: float) -> void:
 	for y: int in CELL:
 		for x: int in CELL:
 			var offset: Vector2 = Vector2(x, y) - center
@@ -337,7 +341,7 @@ func _paint_round(cell: int, ramp: Array, center: Vector2, radius: float, lift: 
 			var facing: float = clampf(
 				0.55 - (offset.x + offset.y * 1.4) / (radius * 2.6), 0.0, 1.0
 			)
-			var level: float = facing * 0.8 + _rng.randf() * 0.2
+			var level: float = facing * 0.8 + rng.randf() * 0.2
 			if distance > radius - 1.4:
 				level = 0.0
 			_dot(cell, x, y, Color(str(ramp[clampi(int(level * 5.0), 0, 4)])))
@@ -346,13 +350,13 @@ func _paint_round(cell: int, ramp: Array, center: Vector2, radius: float, lift: 
 
 func _paint_cracks(cell: int, color: Color, count: int, glow: float) -> void:
 	for crack: int in count:
-		var x: int = _rng.randi_range(2, 25)
-		var y: int = _rng.randi_range(0, 8)
-		for step: int in _rng.randi_range(10, 20):
-			_px(cell, x, y, color, 0.0, glow)
-			_px(cell, x + 1, y, color.darkened(0.35), 0.0, glow * 0.6)
+		var x: int = rng.randi_range(2, 25)
+		var y: int = rng.randi_range(0, 8)
+		for step: int in rng.randi_range(10, 20):
+			px(cell, x, y, color, 0.0, glow)
+			px(cell, x + 1, y, color.darkened(0.35), 0.0, glow * 0.6)
 			y += 1
-			x += _rng.randi_range(-1, 1)
+			x += rng.randi_range(-1, 1)
 
 
 func _paint_chest(cell: int) -> void:
@@ -364,22 +368,22 @@ func _paint_chest(cell: int) -> void:
 		for x: int in range(5, 23):
 			var rim: bool = x <= 6 or x >= 21 or y <= 10 or y >= 21 or y == 14 or y == 15
 			var plank: Color = wood_dark if x % 4 == 0 else wood
-			_px(cell, x, y, trim if rim else plank, 1.0 if rim else 0.8, 0.25 if rim else 0.0)
+			px(cell, x, y, trim if rim else plank, 1.0 if rim else 0.8, 0.25 if rim else 0.0)
 	for y: int in range(13, 17):
 		for x: int in range(12, 16):
-			_px(cell, x, y, gem, 1.0, 1.0)
-	_px(cell, 12, 13, Color.WHITE, 1.0, 1.0)
+			px(cell, x, y, gem, 1.0, 1.0)
+	px(cell, 12, 13, Color.WHITE, 1.0, 1.0)
 
 
 ## Seams of glowing rock between dark plates, hottest along the noise contours.
 func _paint_embers(cell: int) -> void:
-	var field: PackedFloat32Array = _lattice(Tiles.HOTROCK, 4)
+	var field: PackedFloat32Array = lattice(Tiles.HOTROCK, 4)
 	for y: int in CELL:
 		for x: int in CELL:
-			var gap: float = absf(_sample(field, 4, x, y) - 0.5)
+			var gap: float = absf(sample(field, 4, x, y) - 0.5)
 			if gap < 0.13:
 				var level: float = 1.0 - gap / 0.13
-				_px(cell, x, y, _ramp_color(Tiles.HOTROCK, 0.2 + level * 0.8), 0.15, level)
+				px(cell, x, y, ramp_color(Tiles.HOTROCK, 0.2 + level * 0.8), 0.15, level)
 
 
 ## A mineral crust around a dark throat.
@@ -387,14 +391,14 @@ func _paint_vent(cell: int) -> void:
 	for y: int in CELL:
 		for x: int in CELL:
 			var reach: float = Vector2(float(x) - 13.5, float(y) - 13.5).length()
-			reach += _rng.randf_range(-0.6, 0.6)
+			reach += rng.randf_range(-0.6, 0.6)
 			if reach > 11.0:
 				continue
 			if reach < 4.5:
-				_px(cell, x, y, Color("0c0808"), 0.0)
+				px(cell, x, y, Color("0c0808"), 0.0)
 				continue
 			var level: float = 1.0 - absf(reach - 7.5) / 4.0
-			_px(cell, x, y, _ramp_color(Tiles.VENT, 0.35 + level * 0.6), level, 0.15)
+			px(cell, x, y, ramp_color(Tiles.VENT, 0.35 + level * 0.6), level, 0.15)
 
 
 func _paint_planks(cell: int, variant: int) -> void:
@@ -404,14 +408,14 @@ func _paint_planks(cell: int, variant: int) -> void:
 			var row: int = y % 7
 			var seam: bool = row == 6 or (x + board * 11 + variant * 5) % 28 == 0
 			var grain: float = sin(float(x) * 0.55 + float(board * 3) + sin(float(y)) * 1.4)
-			var level: float = 0.5 + grain * 0.13 + _rng.randf() * 0.12
+			var level: float = 0.5 + grain * 0.13 + rng.randf() * 0.12
 			if row == 0:
 				level += 0.22
 			if seam:
 				level = 0.04
-			_px(cell, x, y, _ramp_color(Tiles.TIMBER, level), 0.1 if seam else 0.7)
+			px(cell, x, y, ramp_color(Tiles.TIMBER, level), 0.1 if seam else 0.7)
 	for nail: Vector2i in [Vector2i(3, 3), Vector2i(24, 10), Vector2i(3, 17), Vector2i(24, 24)]:
-		_px(cell, nail.x, nail.y, Color("c3ccd6"), 1.0, 0.1)
+		px(cell, nail.x, nail.y, Color("c3ccd6"), 1.0, 0.1)
 
 
 ## A leaning crystal with a bright and a dark face.
@@ -427,8 +431,8 @@ func _paint_shard(cell: int, shard: int, variant: int) -> void:
 			var level: float = 0.78 if dx < 0 else 0.42
 			if dx == 0 or t > 0.93:
 				level = 0.97
-			var color: Color = _ramp_color(Tiles.CRYSTAL, level)
-			_px(cell, roundi(middle) + dx, int(foot.y) - step, color, 0.9, 0.35 + 0.4 * level)
+			var color: Color = ramp_color(Tiles.CRYSTAL, level)
+			px(cell, roundi(middle) + dx, int(foot.y) - step, color, 0.9, 0.35 + 0.4 * level)
 
 
 ## A crust that holds a core of liquid rock.
@@ -436,28 +440,28 @@ func _paint_magma(cell: int) -> void:
 	for y: int in CELL:
 		for x: int in CELL:
 			var reach: float = Vector2(float(x) - 13.5, float(y) - 13.5).length()
-			reach += _rng.randf_range(-0.9, 0.9)
+			reach += rng.randf_range(-0.9, 0.9)
 			if reach > 9.5:
 				continue
 			var level: float = clampf(1.05 - reach / 10.0, 0.1, 0.99)
-			_px(cell, x, y, _ramp_color(Tiles.MAGMA, level), level, clampf(level + 0.3, 0.0, 1.0))
+			px(cell, x, y, ramp_color(Tiles.MAGMA, level), level, clampf(level + 0.3, 0.0, 1.0))
 	_paint_cracks(cell, Color("ff9a3d"), 3, 1.0)
 
 
-func _paint_seal(cell: int, variant: int, kind: int, rivets: Color) -> void:
+func paint_seal(cell: int, variant: int, kind: int, rivets: Color) -> void:
 	for y: int in CELL:
 		for x: int in CELL:
 			var row: int = y / 14
 			var joint: bool = y % 14 >= 12 or (x + row * 14 + variant * 7) % 28 >= 26
-			var level: float = 0.08 if joint else 0.5 + _rng.randf() * 0.3 - float(y % 14) * 0.02
-			_px(cell, x, y, _ramp_color(kind, level), 0.0 if joint else 0.8)
+			var level: float = 0.08 if joint else 0.5 + rng.randf() * 0.3 - float(y % 14) * 0.02
+			px(cell, x, y, ramp_color(kind, level), 0.0 if joint else 0.8)
 	for rivet: Vector2i in [Vector2i(4, 4), Vector2i(21, 4), Vector2i(11, 18)]:
 		for at: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
-			_px(cell, rivet.x + at.x, rivet.y + at.y, rivets, 1.0, 0.8)
+			px(cell, rivet.x + at.x, rivet.y + at.y, rivets, 1.0, 0.8)
 
 
 func _paint_back(cell: int, layer: int) -> void:
-	_paint_rock(cell, BACKS[layer], cell % VARIANTS)
+	paint_rock(cell, BACKS[layer], cell % VARIANTS)
 
 
 ## Writes the height and glow of the cell that was just painted into the normal atlas,
@@ -473,7 +477,7 @@ func _finish(cell: int) -> void:
 				if (x * 3 + y * 5 + cell * 7) % 61 < 2 or (x * 3 + y * 5 + cell * 7) % 61 == 9:
 					level *= 0.3
 					_height[y * CELL + x] = level
-				var color: Color = _ramp_color(kind, 0.05 + level * 0.5).darkened(0.34)
+				var color: Color = ramp_color(kind, 0.05 + level * 0.5).darkened(0.34)
 				color_image.set_pixel(origin.x + x, origin.y + y, color)
 	for y: int in CELL:
 		for x: int in CELL:

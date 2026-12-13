@@ -3,7 +3,7 @@
 Mining roguelite on a cable. Target: Steam, 12.99 to 14.99 USD at 1.0; mobile later.
 References: Dome Keeper, A Game About Digging A Hole, Wall World, SteamWorld Dig.
 
-This document describes what is in the repository now (three layers) and marks what is only
+This document describes what is in the repository now (four layers) and marks what is only
 planned (see "1.0 roadmap" at the end). Numbers live in `src/data/`; when they disagree with this text, the data
 is right and this text is stale.
 
@@ -35,7 +35,10 @@ the danger of a cut.
 4. Spend the money in the winch house on fifteen upgrade lines.
 5. Dive again, deeper. Break the seal under layer 2 and start the old winch in the Ember
    Hall: a second surface with its own shop, where the cable starts again.
-6. From there cross the Kiln and break the gate under it to win.
+6. From there cross the Kiln and break the gate under it. The Iron Hall behind it has a
+   third winch.
+7. Cross the Magnet Vault and break the lock above the core to win. That opens the next
+   shift, a harder mine that pays better.
 
 Money and upgrades belong to the profile and stay between descents. The mine belongs to
 the descent: a blackout, a win or "open a new mine" in the shop digs a fresh one from a
@@ -43,7 +46,8 @@ new seed. Relics belong to the mine too.
 
 ## World
 
-31 tiles wide, 124 deep, generated from one seed (`MineGenerator`).
+31 tiles wide, 176 deep, generated from one seed (`MineGenerator` for layers 1 to 3,
+`VaultGenerator` for layer 4 with its own random numbers).
 
 | Rows | Layer | Rock | Holds | The cable |
 | --- | --- | --- | --- | --- |
@@ -52,7 +56,10 @@ new seed. Relics belong to the mine too.
 | 60 to 61 | Seal | armored seal plates | needs drill power 3 or dynamite | |
 | 62 to 64 | Ember Hall | open cavern | the lower winch, the demo ends here | starts again |
 | 65 to 115 | 3 Kiln | basalt, obsidian, slag, hot seams | fire opal, sunstone, magma, vents | heats up |
-| 116 to 117 | Gate | needs the best drill | breaking it wins | |
+| 116 to 117 | Gate | needs drill power 5 | | |
+| 118 to 120 | Iron Hall | open cavern | the third winch | starts again |
+| 121 to 167 | 4 Magnet Vault | ferrite, steel rock, rust, magnet rock | star iron, aurorite, spark veins, pulse stones | is held |
+| 168 to 169 | Lock | needs drill power 7 | breaking it wins | |
 
 Tiles have hit points and armor. Drill power minus armor is the damage per hit; a drill
 that cannot beat the armor only clangs.
@@ -67,23 +74,33 @@ that cannot beat the armor only clangs.
   the generator guarantees one column through every seam with no hot rock beside it. Reeling
   in, a cooler route or the winch cool the cable.
 
-### Rooms (8)
+- **Layer 4 holds.** Every tile of cable beside magnet rock ties up more cable and makes the
+  winch slower. The rock stands in long ribs with free lanes between them, and the generator
+  guarantees a lane no magnet touches. Digging a rib out frees the cable too.
 
-Two or three handmade rooms are stamped into each layer, different ones in every mine: old
-camp, lost cargo (strongbox), flooded pocket, broken winch (spare cable), rockfall vault,
-crystal cave, relic shrine, old furnace. Shapes and contents: `RoomTable`. A contract can
+### Rooms (12)
+
+Handmade rooms are stamped into each layer, different ones in every mine (11 to 14 in all):
+old camp, lost cargo (strongbox), flooded pocket, broken winch (spare cable), rockfall
+vault, crystal cave, relic shrine, old furnace, and in layer 4 the magnet chamber (rich
+walls that hold the cable), the coil gallery (two pairs of pulse stones pull in turn), the
+spark cage (a relic behind live veins) and the forgotten depot. Shapes and contents: `RoomTable`. A contract can
 ask the generator for certain rooms.
 
-## Cables (3)
+## Cables (4)
 
 Chosen on a screen before every mine from the second one on. The first is free, the others
 are bought once. They replace "one character".
 
-| Cable | Good | Bad | What it changes |
+| Cable | Good | How it fails | What it changes |
 | --- | --- | --- | --- |
-| Splice line | full length, a cut can be tied again at the broken end | heats up quickly | a cut is a climb, not the end of the dive |
-| Spring line | stretches almost a third past its end and snaps back | shorter, bends slow it more | reach for one more ore, then let go |
-| Anchor chain | two cuts per trip bounce off, saws twice as fast, stays cool | short and heavy when a lot is out | straight, brutal routes |
+| Splice line | full length, a cut can be tied again at the broken end | one falling rock cuts it | a cut is a climb, not the end of the dive |
+| Spring line | stretches almost a third past its end and snaps back | snapping back from a far stretch spills a fifth of the bag, the best ore first | reach for one more ore, but with an empty bag |
+| Anchor chain | two cuts per trip bounce off, saws twice as fast, stays cool | the winch lifts it slowly and magnets hold it harder: the air runs out | straight, brutal routes |
+| Hemp rope | the longest, light, no magnet or spark touches it | every bend it runs over frays it until it parts; burns fast, cannot saw | plumb straight shafts, fresh rope at every winch |
+
+The longer the way and the fuller the bag, the slower the winch. A white mark on the air
+gauge shows the air the way home needs right now.
 
 ## Hazards
 
@@ -98,10 +115,17 @@ are bought once. They replace "one character".
   cable and sets into slag after a while.
 - **Steam vents** (layer 3) blow on a fixed beat, with a hiss before every blast. The jet
   costs air and heats the cable.
+- **Spark veins** (layer 4) send a shock down a cable that lies beside them, every five
+  seconds. Each one costs air.
+- **Pulse stones** (layer 4) hum, then drag a miner who stands in their line towards them.
+  The winch does not turn meanwhile, and the blow at the end costs air.
 - **Dynamite** is the player's own hazard: a 3 by 3 blast on a fuse, which loosens
   everything above it.
 
 ## Upgrades (15 lines)
+
+The last level of the drill, the tank, the bag and the winch costs 5000 to 9000 and is meant
+for the money of layer 4. The cable has no such level on purpose.
 
 Cable length, drill bit, air tank, cargo bag, headlamp, winch motor, cable grease, spiked
 boots, pitons, dynamite, ore scanner, steel sheath, heat jacket, rescue beacon, survey map.
@@ -145,6 +169,22 @@ layer reached. Goals: copper in four dives, depth with one bend, a fast sale, a 
 silver without a cut, sawing, visiting rooms, gold on the smallest tank, opals below 60
 percent heat, the gate. Data: `ContractTable`.
 
+## Shifts (difficulty 1 to 4)
+
+Breaking the lock opens the next shift. Each one keeps the rules of those before it and adds
+exactly one; ore pays 20 percent more per step. Data: `ShiftTable`, rules: `MineShift`.
+
+| Shift | Rule |
+| --- | --- |
+| 1 Loose rock | loose rock falls twice as soon |
+| 2 Short cable | every cut costs 6 m of cable for the rest of the mine |
+| 3 Heavy bag | with more than half a bag the miner uses half as much air again |
+| 4 Quakes | every 90 seconds loose rock breaks through ceilings one tile thick, 3 seconds after a rumble |
+
+**Starts below.** Who has seen the Ember Hall or the Iron Hall can pay for a lift down when a
+new mine is opened (800 and 4000). It saves the way and skips the chests above. Together with
+the shifts and the last upgrade levels this is what late money is for.
+
 ## Controls
 
 | Action | Keyboard | Gamepad | Touch |
@@ -169,8 +209,9 @@ a red edge and a beeping tank when the air is low. Two diegetic gauges arc aroun
 miner (air left, cable right); the same numbers are in the HUD.
 
 Each layer has its own ambience loop, back wall and tint; the Kiln glows from the seams
-themselves. Every rock has its own dig and break sound. The three cables are drawn
-differently (twisted rope, coils, links) and glow when they are hot.
+themselves, the Vault from the field around magnet rock. Every rock has its own dig and
+break sound. The four cables are drawn
+differently (twisted rope, coils, links, laid hemp that loses threads) and glow when they are hot.
 
 Palette: umber black, bone white text, verdigris accent, lamp amber and coin gold.
 Fonts: Big Shoulders (display) and Outfit (text), both OFL.
@@ -185,11 +226,16 @@ Fonts: Big Shoulders (display) and Outfit (text), both OFL.
   sold value plus five per meter of depth, sent to a per day leaderboard through
   `Platform.backend`.
 
+- Weekly dig (full game, after the Ember Hall was reached once): one mine from Monday to
+  Sunday UTC with a lent kit, from the Ember Hall down. Cable and shift change every week.
+  Every try goes on a list on this device, the best one to the board of the platform.
+  Rules: `WeeklyRules`.
+
 ## Demo and money
 
 Premium game with a demo. The demo ends when layer 3 is reached (the Ember Hall), with a
-"wishlist the full game" screen. It has two of the three cables and the first four
-contracts. All limits are in one place: `DemoRules`. No in-game purchases are planned for
+"wishlist the full game" screen. It has two of the four cables and the first four
+contracts, no shifts, no weekly dig and no starts below. All limits are in one place: `DemoRules`. No in-game purchases are planned for
 the PC version. On mobile the model is free to try with one unlock (`Entitlements`); the
 same wall offers the unlock there.
 
@@ -199,15 +245,15 @@ What "finished" means. Own designs only: no content, names or art from other gam
 
 | | Now | 1.0 |
 | --- | --- | --- |
-| Layers | 3 | 5 and a finale |
-| Cable types | 3 | 6 |
+| Layers | 4 | 5 and a finale |
+| Cable types | 4 | 6 |
 | Relics | 14 | 30 |
 | Contracts | 10 | 30 |
-| Set-piece rooms | 8 | 25 |
-| Hazards | 7 | 12 |
-| Difficulty steps | 1 | 8 |
-| Seeded modes | daily | daily and weekly |
-| After the ending | a new mine | endless depth |
+| Set-piece rooms | 12 | 25 |
+| Hazards | 9 | 12 |
+| Difficulty steps | 4 | 8 |
+| Seeded modes | daily and weekly | daily and weekly |
+| After the ending | a harder shift | endless depth |
 | Price | | 12.99 to 14.99 USD |
 
 Why: players of comparable games praise the loop, the digging, the pixel art and the music.

@@ -6,6 +6,7 @@ extends RefCounted
 
 ## Empty dives in a row after which the bot gives the mine up and starts a new one.
 const GIVE_UP_DIVES: int = 3
+const LAYERS: int = 4
 
 var profile: Profile = Profile.new()
 var total_ticks: int = 0
@@ -24,20 +25,28 @@ var cable: int = CableTable.LINE
 ## Layer that ends the career, 3 plays it like the demo.
 var goal_layer: int = DemoRules.LAST_LAYER
 var first_layer3_tick: int = -1
+var first_layer4_tick: int = -1
+var style: MineBot.Style = MineBot.Style.CAREFUL
+var shift: int = 0
+## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
+var burnt: int = 0
+var frayed: int = 0
+var spilled: int = 0
+var lost_value: int = 0
 ## Per layer (0 is layer 1): ticks spent there, cables lost there, ore money dug there.
-var layer_ticks: PackedInt32Array = PackedInt32Array([0, 0, 0])
-var layer_cuts: PackedInt32Array = PackedInt32Array([0, 0, 0])
-var layer_ore: PackedInt32Array = PackedInt32Array([0, 0, 0])
-var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0])
+var layer_ticks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var layer_cuts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var layer_ore: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
 
 ## Runs until a win or until max_ticks of play. Returns true when the bot won.
 func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	var seeds: SimRng = SimRng.new(career_seed)
 	while not won and total_ticks < max_ticks:
-		var sim: MineSim = MineSim.new(seeds.next_int(), profile.levels, null, cable)
+		var sim: MineSim = MineSim.new(seeds.next_int(), profile.levels, null, cable, shift)
 		sim.goal_layer = goal_layer
-		var bot: MineBot = MineBot.new()
+		var bot: MineBot = MineBot.of(style)
 		bot.caution = caution
 		play_descent(sim, bot, max_ticks - total_ticks)
 	return won
@@ -46,11 +55,13 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 ## One descent to its end (or until the tick budget is used up).
 func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	var used: int = 0
+	var last_cargo: int = 0
 	while sim.state == MineSim.State.PLAYING and used < budget:
 		if sim.empty_dives >= GIVE_UP_DIVES:
 			abandoned += 1
 			break
 		bot.decide(sim)
+		last_cargo = sim.cargo_value()
 		sim.step(bot.move, bot.reel, bot.piton, bot.dynamite)
 		used += 1
 		layer_ticks[_layer(sim.cell.y)] += 1
@@ -64,6 +75,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	if sim.state == MineSim.State.WON:
 		won = true
 	elif sim.state == MineSim.State.LOST:
+		lost_value += last_cargo
 		losses += 1
 		layer_losses[_layer(sim.cell.y)] += 1
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
@@ -74,7 +86,7 @@ func minutes() -> float:
 
 
 static func _layer(row: int) -> int:
-	return clampi(MineWorld.layer_of(row), 1, 3) - 1
+	return clampi(MineWorld.layer_of(row), 1, LAYERS) - 1
 
 
 func _on_event(sim: MineSim, event: Vector4i) -> void:
@@ -97,3 +109,11 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 				first_layer2_tick = total_ticks + sim.ticks
 			elif event.w == 3 and first_layer3_tick < 0:
 				first_layer3_tick = total_ticks + sim.ticks
+			elif event.w == 4 and first_layer4_tick < 0:
+				first_layer4_tick = total_ticks + sim.ticks
+		MineSim.Ev.BURN:
+			burnt += 1
+		MineSim.Ev.FRAYED:
+			frayed += 1
+		MineSim.Ev.SPILL:
+			spilled += event.w

@@ -20,6 +20,7 @@ var contract: int = -1
 
 var _depth: Label
 var _record: Label
+var _shift: Label
 var _money: Label
 var _money_panel: PanelContainer
 var _shown_money: float = -1.0
@@ -32,6 +33,9 @@ var _bag_text: Label
 var _heat_row: Control
 var _heat_bar: GaugeBar
 var _heat_text: Label
+var _fray_row: Control
+var _fray_bar: GaugeBar
+var _fray_text: Label
 var _goal_panel: PanelContainer
 var _goal_name: Label
 var _goal_bar: GaugeBar
@@ -78,6 +82,8 @@ func refresh(delta: float) -> void:
 	_show(_depth, &"depth", "%d m" % sim.depth())
 	var best: int = maxi(profile.best_depth, sim.max_depth)
 	_show(_record, &"record", tr("GAME_RECORD").format({"depth": best}) if best > 0 else "")
+	_shift.visible = sim.shift > 0
+	_show(_shift, &"shift", tr(ShiftTable.name_key(sim.shift)))
 	_refresh_money(delta)
 	_refresh_gauges()
 	_refresh_goal()
@@ -171,7 +177,10 @@ func _refresh_money(delta: float) -> void:
 func _refresh_gauges() -> void:
 	var air: float = sim.air_fraction()
 	_air_bar.value = air
-	_air_bar.alarm = air < 0.3 and not sim.at_base()
+	# The mark is the air the winch needs to bring him home from here.
+	var home: float = MineAir.way_home(sim) * 60.0 / float(maxi(sim.gear.air_ticks, 1))
+	_air_bar.mark = home
+	_air_bar.alarm = (air < 0.3 or air < home * 1.15) and not sim.at_base()
 	_air_bar.color = AIR_COLOR.lerp(Palette.negative(), clampf((0.35 - air) / 0.25, 0.0, 1.0))
 	_show(_air_text, &"air", "%d s" % ceili(sim.air / float(Loadout.TICKS_PER_SECOND)))
 	if sim.cable_cut:
@@ -204,6 +213,10 @@ func _refresh_gauges() -> void:
 	_heat_bar.alarm = sim.heat > MineCable.WARM
 	_heat_bar.color = HEAT_COLOR.lerp(Palette.negative(), clampf(sim.heat * 1.4 - 0.4, 0.0, 1.0))
 	_show(_heat_text, &"heat", "%d%%" % roundi(sim.heat * 100.0))
+	_fray_row.visible = sim.gear.fray > 0.0
+	_fray_bar.value = sim.fray
+	_fray_bar.alarm = sim.fray > MineCable.FRAY_WARN
+	_show(_fray_text, &"fray", "%d%%" % roundi(sim.fray * 100.0))
 
 
 ## The goal panel of a contract: what is asked for, how far it is, and what may go wrong.
@@ -290,6 +303,14 @@ func _build_left() -> void:
 	_label(depth_box, &"SectionLabel", "GAME_DEPTH").uppercase = true
 	_depth = _label(depth_box, &"ScoreLabel")
 	_record = _label(depth_box, &"DimLabel")
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0.0, 30.0)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	depth_box.add_child(gap)
+	_shift = _label(depth_box, &"DimLabel")
+	gap.visible = false
+	_shift.visibility_changed.connect(func() -> void: gap.visible = _shift.visible)
+	_shift.add_theme_color_override("font_color", Palette.lamp())
 	var gauges: VBoxContainer = VBoxContainer.new()
 	gauges.add_theme_constant_override("separation", 2)
 	var gauge_panel: PanelContainer = _panel(column)
@@ -309,6 +330,10 @@ func _build_left() -> void:
 	_heat_bar = heat[0]
 	_heat_text = heat[1]
 	_heat_row = _heat_bar.get_parent_control()
+	var fray: Array = _gauge_row(gauges, HudIcon.Kind.FRAY, MineActors.cable_color(3), 10)
+	_fray_bar = fray[0]
+	_fray_text = fray[1]
+	_fray_row = _fray_bar.get_parent_control()
 
 
 ## An icon, a bar and a number. No words: the panel has to stay narrow, see blockers().

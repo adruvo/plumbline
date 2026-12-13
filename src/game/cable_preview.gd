@@ -4,7 +4,7 @@ extends Control
 ## and carries a miner, each type in its own way. Uses the tiles and the rope of the mine.
 
 ## Screen pixels per world unit, a tile is 16 units.
-const ZOOM: float = 6.0
+const ZOOM: float = 4.6
 const CELL: float = 16.0
 
 var cable: int = CableTable.LINE
@@ -38,6 +38,9 @@ func _draw() -> void:
 			miner += Vector2(0.0, strain * 5.0 - 5.0)
 		CableTable.CHAIN:
 			miner += Vector2(sin(time * 0.7) * 0.5 - 0.5, -1.0)
+		CableTable.HEMP:
+			strain = 0.45
+			miner += Vector2(sin(time * 1.1) * 1.2 - 1.2, 0.0)
 	LampGlow.draw(self, miner + Vector2(4.0, 2.0), 26.0, Color(1.0, 0.8, 0.5, 0.22))
 	_draw_rope([winch, corner + Vector2(-0.8, -0.8), miner + Vector2(0.0, 2.0)], strain)
 	_draw_winch(winch)
@@ -47,8 +50,8 @@ func _draw() -> void:
 ## The rock of the layer where the cable is at home, with the back wall behind it.
 func _draw_rock(corner: Vector2, area: Vector2) -> void:
 	var atlas: Texture2D = MineView.atlas_texture()
-	var kind: int = [Tiles.SHALE, Tiles.STONE, Tiles.BASALT][cable]
-	var back: int = [1, 0, 3][cable]
+	var kind: int = [Tiles.SHALE, Tiles.STONE, Tiles.BASALT, Tiles.FERRITE][cable]
+	var back: int = [1, 0, 3, 4][cable]
 	var origin: Vector2 = Vector2(fposmod(corner.x, CELL) - CELL, fposmod(corner.y, CELL) - CELL)
 	for y: int in ceili(area.y / CELL) + 1:
 		for x: int in ceili(area.x / CELL) + 1:
@@ -90,4 +93,4 @@ func _draw_winch(at: Vector2) -> void:
 
 func _draw_miner(at: Vector2) -> void:
 	_miner.clock = 0.0 if Juice.reduced_motion else _clock
-	_miner.paint(self, at + Vector2(0.0, 10.0))
+	_miner.paint(self, at + Vector2(0.0, 10.0), ZOOM)

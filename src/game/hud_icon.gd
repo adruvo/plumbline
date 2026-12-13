@@ -3,7 +3,7 @@ extends Control
 ## Small pictograms for the HUD and the shop, drawn in code on an 8x8 grid of chunky
 ## pixels so they match the world.
 
-enum Kind { COIN, AIR, CABLE, BAG, PITON, DYNAMITE, RELIC, HEAT, CHECK, LOCK }
+enum Kind { COIN, AIR, CABLE, BAG, PITON, DYNAMITE, RELIC, HEAT, CHECK, LOCK, FRAY, SHIFT }
 
 const ROWS: Dictionary[int, Array] = {
 	Kind.COIN:
@@ -94,6 +94,28 @@ const ROWS: Dictionary[int, Array] = {
 		"..aaa...",
 		"........"
 	],
+	Kind.FRAY:
+	[
+		"..a.....",
+		"..ab....",
+		"...a....",
+		".b.a.b..",
+		"..bab...",
+		"...a....",
+		"...a....",
+		"........"
+	],
+	Kind.SHIFT:
+	[
+		"...a....",
+		"..aaa...",
+		".aabaa..",
+		"aab.baa.",
+		"ab...ba.",
+		"........",
+		"........",
+		"........"
+	],
 	Kind.CHECK:
 	[
 		"........",
@@ -126,6 +148,8 @@ const COLORS: Dictionary[int, Array] = {
 	Kind.DYNAMITE: ["d8383c", "ffe38a"],
 	Kind.RELIC: ["5fd6b5", "e9fff8"],
 	Kind.HEAT: ["ff7a1e", "ffe08a"],
+	Kind.FRAY: ["dfb574", "fff0c8"],
+	Kind.SHIFT: ["ff8a3c", "ffd66b"],
 	Kind.CHECK: ["5fd6b5", "e9fff8"],
 	Kind.LOCK: ["b3a391", "7a6656"],
 }

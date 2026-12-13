@@ -98,7 +98,7 @@ func hook() -> Vector2:
 	return Vector2(-6.5 * flip, -5.5 + _bob()) * ART
 
 
-func paint(on: CanvasItem, at: Vector2) -> void:
+func paint(on: CanvasItem, at: Vector2, zoom: float = 1.0) -> void:
 	_rects.clear()
 	_colors.clear()
 	var turn: float = swing if hangs(pose) else 0.0
@@ -123,7 +123,7 @@ func paint(on: CanvasItem, at: Vector2) -> void:
 			_hurt()
 		Pose.BLACKOUT:
 			_blackout()
-	on.draw_set_transform(at, turn, Vector2(ART * flip, ART))
+	on.draw_set_transform(at * zoom, turn, Vector2(ART * flip, ART) * zoom)
 	for rect: Rect2 in _rects:
 		on.draw_rect(rect.grow(1.0), OUTLINE)
 	var flash: float = 0.0

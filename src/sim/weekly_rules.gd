@@ -1,0 +1,59 @@
+class_name WeeklyRules
+extends RefCounted
+## The mines everybody gets. The weekly dig is one mine from Monday to Sunday (UTC). It
+## starts in the Ember Hall with a lent kit. The cable and the shift change from week to
+## week. The daily dig has the first two layers. Static.
+
+const SECONDS_PER_DAY: int = 86400
+## 1970-01-01 was a Thursday: three days later the first whole week began.
+const FIRST_MONDAY: int = -3
+## Attempts the local list keeps per week.
+const ROWS: int = 5
+
+
+## Number of the week a moment lies in, counted from 1970.
+static func week_of(unix_time: int) -> int:
+	return floori(float(unix_time / SECONDS_PER_DAY - FIRST_MONDAY) / 7.0)
+
+
+## Whole days until the next weekly mine.
+static func days_left(unix_time: int) -> int:
+	return 7 - posmod(unix_time / SECONDS_PER_DAY - FIRST_MONDAY, 7)
+
+
+static func world_seed(week: int) -> int:
+	return SimRng.seed_from_string("weekly-%d" % week)
+
+
+static func cable(week: int) -> int:
+	return posmod(week, CableTable.COUNT)
+
+
+static func shift(week: int) -> int:
+	return posmod(week, ShiftTable.COUNT)
+
+
+static func board(week: int) -> String:
+	return "%s_%d" % [GameConfig.LEADERBOARD_WEEKLY, week]
+
+
+## The daily dig: the first two layers, fixed kit, the same mine for everybody that day.
+static func start_daily(date: Dictionary) -> MineSim:
+	var year: int = date["year"]
+	var month: int = date["month"]
+	var day: int = date["day"]
+	var sim: MineSim = MineSim.new(SimRng.daily_seed(year, month, day), UpgradeTable.DAILY_LEVELS)
+	sim.goal_layer = DemoRules.goal_layer(false, true)
+	return sim
+
+
+static func daily_board(date: String) -> String:
+	return "%s_%s" % [GameConfig.LEADERBOARD_DAILY, date]
+
+
+static func start(week: int) -> MineSim:
+	var sim: MineSim = MineSim.new(
+		world_seed(week), UpgradeTable.WEEKLY_LEVELS, null, cable(week), shift(week)
+	)
+	sim.begin_at_station()
+	return sim

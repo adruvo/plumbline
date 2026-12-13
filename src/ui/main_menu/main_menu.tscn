@@ -91,6 +91,13 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_DAILY"
 
+[node name="Weekly" type="Button" parent="Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 74)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "MENU_WEEKLY"
+
 [node name="Settings" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 74)

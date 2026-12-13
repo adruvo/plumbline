@@ -24,10 +24,7 @@ func _draw() -> void:
 			var tint: Color = TileAtlas.strata_tint(x, y)
 			var see_through: bool = kind == Tiles.EMPTY or Tiles.falls(kind)
 			if see_through:
-				var back: int = 0 if y < MineWorld.LAYER2_ROW else 1
-				if y >= MineWorld.LAYER3_ROW:
-					var hall: bool = y < MineWorld.KILN_ROW or y >= MineWorld.LAYER4_ROW
-					back = 2 if hall else 3
+				var back: int = back_of(y)
 				_tile(rect, TileAtlas.BACK_FIRST + back * TileAtlas.VARIANTS + variant, tint)
 			if kind == Tiles.EMPTY:
 				for side: int in 4:
@@ -51,6 +48,17 @@ func _draw() -> void:
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
 			if health < 1.0:
 				_tile(rect, TileAtlas.CRACK_FIRST + clampi(int((1.0 - health) * 3.0), 0, 2))
+
+
+## Which rock stands behind the open cells of a row, see TileAtlas.BACKS.
+static func back_of(y: int) -> int:
+	if y < MineWorld.LAYER2_ROW:
+		return 0
+	if y < MineWorld.LAYER3_ROW:
+		return 1
+	if y < MineWorld.KILN_ROW or y >= MineWorld.LAYER5_ROW:
+		return 2
+	return 3 if y < MineWorld.LAYER4_ROW else 4
 
 
 func _tile(rect: Rect2, cell: int, tint: Color = Color.WHITE) -> void:

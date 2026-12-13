@@ -1,0 +1,119 @@
+class_name MineMagnets
+extends RefCounted
+## The rule of the Magnet Vault: magnet rock grips the cable that lies beside it. Every
+## gripped tile ties up more cable and slows the winch. With it the two hazards of the
+## layer: spark veins that shock through the cable, and pulse stones that drag the miner.
+## Static functions on a MineSim.
+
+## Share of its time the winch loses per gripped tile.
+const GRIP_SLOW: float = 0.06
+const STEP: int = 6
+const SPARK_EVERY: int = 300
+const SPARK_AIR_LOSS: float = 0.05
+const PULSE_PERIOD: int = 540
+const PULSE_WARN: int = 90
+const PULSE_PULL: int = 84
+const PULSE_REACH: int = 6
+const PULSE_AIR_LOSS: float = 0.08
+## Ticks per tile the miner is dragged.
+const DRAG_TICKS: int = 10
+
+
+static func update(sim: MineSim) -> void:
+	sim.dragged = false
+	if sim.ticks % STEP == 0:
+		_feel_the_cable(sim)
+	if sim.cell.y >= MineWorld.LAYER4_ROW:
+		_update_pulses(sim)
+
+
+## Tiles of cable the magnet rock holds on to.
+static func grip(sim: MineSim, rope: CableRope) -> float:
+	if sim.gear.grip <= 0.0 or rope.end.y < MineWorld.VAULT_ROW * CableRope.UNIT:
+		return 0.0
+	var held: int = 0
+	for cell: Vector2i in rope.cells():
+		if sim.world.beside(cell.x, cell.y, Tiles.MAGNET):
+			held += 1
+	return float(held) * sim.gear.grip
+
+
+## Where a pulse stone stands in its beat: 0 quiet, 1 humming, 2 pulling.
+static func pulse_phase(sim: MineSim, stone: Vector2i) -> int:
+	var beat: int = _beat(sim, stone)
+	if beat >= PULSE_PERIOD - PULSE_PULL:
+		return 2
+	return 1 if beat >= PULSE_PERIOD - PULSE_PULL - PULSE_WARN else 0
+
+
+## Open cells from which a pulse stone can pull.
+static func pull_cells(sim: MineSim, stone: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for dir: Vector2i in MineSim.DIRS:
+		for step: int in range(1, PULSE_REACH + 1):
+			var cell: Vector2i = stone + dir * step
+			if sim.world.is_solid(cell.x, cell.y):
+				break
+			cells.append(cell)
+	return cells
+
+
+static func _beat(sim: MineSim, stone: Vector2i) -> int:
+	return posmod(sim.ticks + stone.x * 71 + stone.y * 37, PULSE_PERIOD)
+
+
+static func _feel_the_cable(sim: MineSim) -> void:
+	var before: float = float(sim.held_cells.size()) * sim.gear.grip
+	sim.held_cells.clear()
+	if sim.cable_cut or sim.cell.y < MineWorld.LAYER4_ROW:
+		sim.grip = 0.0
+		return
+	if sim.gear.grip <= 0.0:
+		return
+	var touches_spark: Vector2i = Vector2i(-1, -1)
+	for cell: Vector2i in sim.rope.cells():
+		if sim.world.beside(cell.x, cell.y, Tiles.MAGNET):
+			sim.held_cells.append(cell)
+		if sim.world.beside(cell.x, cell.y, Tiles.SPARK):
+			touches_spark = cell
+	sim.grip = float(sim.held_cells.size()) * sim.gear.grip
+	if before < 3.0 and sim.grip >= 3.0:
+		sim.emit(MineSim.Ev.GRIPPED, sim.cell)
+	if touches_spark.x < 0 or sim.ticks % SPARK_EVERY != 0 or sim.at_base():
+		return
+	sim.air = maxf(sim.air - float(sim.gear.air_ticks) * SPARK_AIR_LOSS, 1.0)
+	sim.count("sparks")
+	sim.emit(MineSim.Ev.SPARK, touches_spark)
+
+
+static func _update_pulses(sim: MineSim) -> void:
+	for stone: Vector2i in sim.pulses:
+		var gap: Vector2i = (stone - sim.cell).abs()
+		if gap.y > 30:
+			continue
+		var beat: int = _beat(sim, stone)
+		if beat == PULSE_PERIOD - PULSE_PULL - PULSE_WARN:
+			sim.emit(MineSim.Ev.PULSE_WARN, stone)
+		elif beat == PULSE_PERIOD - PULSE_PULL:
+			sim.emit(MineSim.Ev.PULSE, stone)
+		if beat < PULSE_PERIOD - PULSE_PULL or (gap.x != 0 and gap.y != 0):
+			continue
+		if not sim.at_base() and pull_cells(sim, stone).has(sim.cell):
+			_drag(sim, stone)
+
+
+## One tile towards the stone, and a blow when he gets there.
+static func _drag(sim: MineSim, stone: Vector2i) -> void:
+	sim.dragged = true
+	if sim.move_left > 0:
+		return
+	var next: Vector2i = sim.cell + (stone - sim.cell).sign()
+	if next != stone:
+		if sim.walk(next):
+			sim.hurry(DRAG_TICKS)
+		return
+	if sim.ticks - sim.last_pulse_hit < PULSE_PULL:
+		return
+	sim.last_pulse_hit = sim.ticks
+	sim.air = maxf(sim.air - float(sim.gear.air_ticks) * PULSE_AIR_LOSS, 1.0)
+	sim.emit(MineSim.Ev.PULSE_HIT, sim.cell)

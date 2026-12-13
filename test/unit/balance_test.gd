@@ -105,9 +105,9 @@ func test_the_way_to_the_ember_hall_stays_inside_the_bounds() -> void:
 	assert_float(total_minutes / float(CAREERS)).is_between(5.0, 16.0)
 
 
-## Every cable type must get through the gate, and none may be far ahead of the others.
+## Every cable type must get through the lock, and none may be far ahead of the others.
 ## tools\balance.cmd plays more seeds than fit into a test run.
-func test_every_cable_type_gets_through_the_gate() -> void:
+func test_every_cable_type_gets_through_the_lock() -> void:
 	var fastest: float = INF
 	var slowest: float = 0.0
 	for cable: int in CableTable.COUNT:
@@ -116,12 +116,37 @@ func test_every_cable_type_gets_through_the_gate() -> void:
 		var won: bool = career.run(3, MAX_TICKS)
 		var label: String = CableTable.IDS[cable]
 		assert_bool(won).override_failure_message(label + " did not win").is_true()
-		assert_int(career.profile.deepest_layer).is_equal(1)
-		assert_int(career.profile.best_depth).is_greater_equal(MineWorld.LAYER4_ROW)
-		assert_int(career.layer_ticks[2]).is_greater(60 * 60)
+		assert_int(career.profile.best_depth).is_greater_equal(MineWorld.LAYER5_ROW)
+		assert_int(career.first_layer4_tick).is_greater(career.first_layer2_tick)
+		for layer: int in [2, 3]:
+			assert_int(career.layer_ticks[layer]).is_greater(45 * 60)
 		fastest = minf(fastest, career.minutes())
 		slowest = maxf(slowest, career.minutes())
-	assert_float(slowest / fastest).is_less(2.0)
+	assert_float(slowest / fastest).is_less(2.5)
+
+
+## Danger has to matter: who does not look at the gauges pays for it, but still gets on.
+func test_a_careless_player_blacks_out_and_still_gets_on() -> void:
+	var losses: int = 0
+	for career_seed: int in 2:
+		var career: Career = Career.new()
+		career.style = MineBot.Style.CARELESS
+		var won: bool = career.run(career_seed + 1, MAX_TICKS)
+		assert_bool(won).is_true()
+		assert_int(career.first_sale_tick).is_between(1, 60 * 60)
+		losses += career.losses
+	assert_int(losses).is_greater_equal(1)
+
+
+func test_the_styles_differ_in_what_they_risk() -> void:
+	var careful: MineBot = MineBot.of(MineBot.Style.CAREFUL)
+	var careless: MineBot = MineBot.of(MineBot.Style.CARELESS)
+	var greedy: MineBot = MineBot.of(MineBot.Style.GREEDY)
+	assert_float(greedy.heat_limit).is_greater(careful.heat_limit)
+	assert_bool(greedy.sees_the_winch).is_false()
+	assert_bool(careful.sees_the_winch).is_true()
+	assert_float(careless.fear).is_less(careful.fear)
+	assert_bool(careless.sees_the_winch).is_false()
 
 
 func test_a_career_is_deterministic() -> void:

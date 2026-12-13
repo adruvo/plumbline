@@ -5,13 +5,18 @@ extends RefCounted
 const DEMO_CABLES: int = 2
 const DEMO_CONTRACTS: int = 4
 const WALL_LAYER: int = 3
-const LAST_LAYER: int = 4
+const LAST_LAYER: int = 5
 
 
 ## The layer that ends a descent as a win. The daily dig ends at the hall for everybody,
 ## so one leaderboard holds comparable runs.
 static func goal_layer(full_game: bool, daily: bool) -> int:
 	return LAST_LAYER if full_game and not daily else WALL_LAYER
+
+
+## Harder shifts, the weekly dig and starts below the Ember Hall belong to the full game.
+static func deep_modes_allowed(full_game: bool) -> bool:
+	return full_game
 
 
 static func cable_allowed(cable: int, full_game: bool) -> bool:

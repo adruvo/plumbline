@@ -35,10 +35,10 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
-tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, extras
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, modes, walls, poses, extras
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
-tools\balance.cmd [careers] [cable]  bot careers per cable type: time to first sale, per layer
+tools\balance.cmd [careers] [cable] [style] [shift]  bot careers: time to first sale, blackouts per layer
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
 tools\android.cmd debug|run|log       Android debug APK, install and start, see docs\mobile.md
@@ -116,8 +116,13 @@ tools\steam_check.cmd                check the Steam adapter against the running
 - `MineSim` talks to the view only through `events` (one tick) and `dirty_cells`. New
   feedback goes into `MineFeedback`, never into the sim.
 - `mine_sim.gd` is close to the 600 line lint limit. Put new rules in `MineCable`,
-  `MineHazards`, `MineFluids`, `MineItems`, `MineAir` or a new static helper.
+  `MineMagnets`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`, `MineItems`,
+  `MineAir` or a new static helper.
 - No upgrade, relic or cable may let the player ignore the cable (length, bends, heat, cuts).
+- Layer 4 belongs to `VaultGenerator` with its own random numbers. Its magnet ribs must keep
+  a free lane (`mine_vault_test.gd`).
+- The miner must never lie under a HUD panel: a new panel goes into `GameHud.blockers()`,
+  then run `tools\autoplay.cmd WxH walls`.
 - A change of `MineGenerator` changes every seed: run `contract_test.gd`, the contracts are
   fixed mines. Every hot seam must keep a cool column (`mine_world_test.gd`).
 - What the demo holds is decided only in `DemoRules`.

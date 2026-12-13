@@ -26,12 +26,21 @@ static func update(sim: MineSim) -> void:
 static func drain(sim: MineSim) -> float:
 	if sim.gear.has_relic(RelicTable.AIRPIN) and near_piton(sim):
 		return 0.0
-	var amount: float = sim.gear.air_drain
+	var amount: float = sim.gear.air_drain * MineShift.drain(sim)
 	if sim.in_gas() and not sim.gear.gas_proof:
 		amount *= MineSim.GAS_DRAIN
 	if sim.in_water():
 		amount *= MineSim.WATER_DRAIN
 	return amount
+
+
+## Seconds of air the winch needs to bring the miner home from here, as things stand.
+## 0 at a winch, and without a cable: then nobody can tell.
+static func way_home(sim: MineSim) -> float:
+	if sim.at_base() or sim.cable_cut:
+		return 0.0
+	var ticks: float = sim.rope.length() * float(MineCable.reel_ticks(sim))
+	return ticks * sim.gear.air_drain * MineShift.drain(sim) / float(Loadout.TICKS_PER_SECOND)
 
 
 static func near_piton(sim: MineSim) -> bool:
@@ -55,4 +64,4 @@ static func _ring_bell(sim: MineSim) -> void:
 	MineCable.restring(sim, sim.anchor)
 	sim.light_dirty = true
 	sim.emit(MineSim.Ev.RESCUE, sim.cell)
-	sim.arrive_at_base()
+	MineHalls.arrive(sim)

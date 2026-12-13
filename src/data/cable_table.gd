@@ -9,25 +9,33 @@ const LINE: int = 0
 const SPRING: int = 1
 ## Heavy links: shorter, slow to carry, hard to cut, saws twice as fast.
 const CHAIN: int = 2
-const COUNT: int = 3
+## Long, light and not made of iron. Every bend it runs over frays it.
+const HEMP: int = 3
+const COUNT: int = 4
 
-const IDS: PackedStringArray = ["line", "spring", "chain"]
-const PRICE: PackedInt32Array = [0, 250, 450]
+const IDS: PackedStringArray = ["line", "spring", "chain", "hemp"]
+const PRICE: PackedInt32Array = [0, 250, 450, 900]
 ## Share of the cable length upgrade this type gives.
-const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88]
+const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88, 1.12]
 ## How far past its length it can be pulled, as a share of the length.
-const STRETCH: PackedFloat32Array = [0.0, 0.3, 0.0]
+const STRETCH: PackedFloat32Array = [0.0, 0.3, 0.0, 0.0]
 ## Multiplier of the friction every bend adds to the winch.
-const BEND: PackedFloat32Array = [1.0, 1.3, 1.35]
+const BEND: PackedFloat32Array = [1.0, 1.3, 1.35, 0.8]
 ## Damage a bend does to the rock it is wrapped around, per tile reeled in.
-const SAW: PackedInt32Array = [1, 1, 2]
+const SAW: PackedInt32Array = [1, 1, 2, 0]
 ## Multiplier of how fast hot rock heats it.
-const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6]
+const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6, 1.6]
 ## Cuts it shrugs off per trip on top of the steel sheath.
-const ARMOR: PackedInt32Array = [0, 0, 2]
+const ARMOR: PackedInt32Array = [0, 0, 2, 0]
 ## Extra ticks a step sideways or up costs per tile of cable that is out.
-const WEIGHT: PackedFloat32Array = [0.0, 0.0, 0.045]
-const SPLICE: PackedInt32Array = [1, 0, 0]
+const WEIGHT: PackedFloat32Array = [0.0, 0.0, 0.045, 0.0]
+## Extra ticks the winch needs per tile for every tile of cable that is out.
+const LIFT: PackedFloat32Array = [0.0, 0.0, 0.022, 0.0]
+## Tiles of cable every tile next to magnet rock holds on to.
+const GRIP: PackedFloat32Array = [1.0, 1.0, 1.6, 0.0]
+## Wear of one tile of cable pulled over one bend. At 1.0 the cable parts at a bend.
+const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.003]
+const SPLICE: PackedInt32Array = [1, 0, 0, 0]
 ## Tiles of cable a splice costs until the miner is back at a winch.
 const SPLICE_LOSS: float = 3.0
 

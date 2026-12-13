@@ -27,7 +27,8 @@ func _draw() -> void:
 	if sim == null or view == null:
 		return
 	var middle: Vector2i = Vector2i((view.camera / CELL).floor())
-	_draw_station()
+	for number: int in MineWorld.STATIONS.size():
+		_draw_station(number)
 	_draw_items(middle)
 	_draw_water(middle)
 	_draw_lava(middle)
@@ -220,13 +221,15 @@ func _box(at: Vector2, x: float, y: float, width: float, height: float, color: C
 	draw_rect(Rect2(at + Vector2(x, y), Vector2(width, height)), color)
 
 
-## The old winch in the Ember Hall: dark until the first miner gets there.
-func _draw_station() -> void:
-	if absf(view.camera.y / CELL - float(MineWorld.STATION.y)) > 16.0:
+## The old winch of a lower hall: dark until the first miner gets there.
+func _draw_station(number: int) -> void:
+	var place: Vector2i = MineWorld.STATIONS[number]
+	if absf(view.camera.y / CELL - float(place.y)) > 16.0:
 		return
-	var at: Vector2 = (Vector2(MineWorld.STATION) + Vector2(0.5, 1.0)) * CELL
-	var dark: float = 0.0 if sim.station_open else 0.55
-	if sim.station_open:
+	var runs: bool = sim.stations > number
+	var at: Vector2 = (Vector2(place) + Vector2(0.5, 1.0)) * CELL
+	var dark: float = 0.0 if runs else 0.55
+	if runs:
 		LampGlow.draw(self, at + Vector2(0.0, -22.0), 62.0, Color(1.0, 0.75, 0.4, 0.3))
 	for side: float in [-1.0, 1.0]:
 		_box(at, side * 20.0 - 2.0, -38.0, 4.0, 38.0, WOOD.darkened(dark))
@@ -238,21 +241,21 @@ func _draw_station() -> void:
 	draw_circle(hub, 7.0, METAL_DARK.darkened(dark))
 	draw_circle(hub, 5.0, MineActors.cable_color(sim.cable).darkened(dark + 0.2))
 	draw_circle(hub, 2.0, METAL.darkened(dark))
-	var turn: float = clock * 5.0 if sim.reeling and sim.anchor == MineWorld.STATION else 0.4
+	var turn: float = clock * 5.0 if sim.reeling and sim.anchor == place else 0.4
 	for spoke: int in 4:
 		var arm: Vector2 = Vector2.RIGHT.rotated(turn + float(spoke) * TAU / 4.0)
 		draw_line(hub, hub + arm * 7.0, METAL.darkened(dark), 1.0)
-	if sim.anchor == MineWorld.STATION and not sim.cable_cut:
+	if sim.anchor == place and not sim.cable_cut:
 		# From the drum down to where the line of the sim begins.
-		var start: Vector2 = (Vector2(MineWorld.STATION) + Vector2(0.5, 0.5)) * CELL
+		var start: Vector2 = (Vector2(place) + Vector2(0.5, 0.5)) * CELL
 		draw_line(hub, start, Color(0.02, 0.02, 0.03, 0.8), 2.2, true)
 		draw_line(hub, start, MineActors.cable_color(sim.cable), 1.1, true)
 	for side: float in [-1.0, 1.0]:
 		var lamp: Vector2 = at + Vector2(side * 14.0, -36.0)
 		_box(lamp, -1.0, -2.0, 3.0, 2.0, METAL_DARK.darkened(dark))
-		var glow: Color = MineActors.LAMP if sim.station_open else Color("3a302a")
+		var glow: Color = MineActors.LAMP if runs else Color("3a302a")
 		_box(lamp, -1.0, 0.0, 3.0, 3.0, glow)
-		if sim.station_open:
+		if runs:
 			LampGlow.draw(self, lamp + Vector2(0.5, 1.5), 12.0, Color(1.0, 0.85, 0.5, 0.5))
 
 
@@ -296,6 +299,9 @@ func _draw_motes() -> void:
 			2:
 				drift = Vector2(0.0, clock * 95.0 * speed)
 				length = 4.0
+			4:
+				# Iron dust on its way along the field.
+				drift = Vector2(clock * 9.0 * speed, sin(clock * 0.7 * speed + float(mote)) * 9.0)
 			_:
 				drift.y = -clock * 11.0 * speed
 				drift.x *= 2.0
@@ -312,6 +318,10 @@ func _draw_motes() -> void:
 				if mote % 3 == 0:
 					var drop: Rect2 = Rect2(at.floor(), Vector2(1.0, length))
 					draw_rect(drop, Color(0.6, 0.9, 1.0, 0.4 * lit))
+			4:
+				var spark: float = 0.5 + 0.5 * sin(clock * 3.0 * speed + float(mote) * 1.7)
+				var dust: Color = Color(0.62, 0.66, 1.0, 0.12 + 0.4 * spark * lit)
+				draw_rect(Rect2(at.floor(), Vector2(2.0, 1.0)), dust)
 			_:
 				var glow: float = 0.5 + 0.5 * sin(clock * 4.0 * speed + float(mote))
 				var color: Color = Color(1.0, 0.5 + 0.3 * glow, 0.2, 0.25 + 0.5 * glow)

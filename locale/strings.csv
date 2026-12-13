@@ -163,8 +163,8 @@ ORE_SILVER,Silver,Striebro
 ORE_GOLD,Gold,Zlato
 ORE_AZURITE,Azurite,Azurit
 ORE_STARGLASS,Starglass,Hviezdne sklo
-END_WIN_TITLE,The gate is open,Brána je otvorená
-END_WIN_TEXT,The Kiln lies behind you. The find pays a bonus of {bonus}.,Výheň je za tebou. Za nález je prémia {bonus}.
+END_WIN_TITLE,The lock is open,Zámok je otvorený
+END_WIN_TEXT,The Magnet Vault lies behind you. The find pays a bonus of {bonus}.,Magnetová klenba je za tebou. Za nález je prémia {bonus}.
 END_WIN_MORE,Deeper layers are still being dug. Your gear stays for the next mine.,Hlbšie vrstvy sa ešte kopú. Výbava ti ostáva do ďalšej bane.
 END_LOSS_TITLE,Blackout,Bezvedomie
 END_LOSS_TEXT,The air ran out. What you carried is lost. Sold ore and upgrades are safe.,"Došiel vzduch. Čo si niesol, je preč. Predaná ruda a vylepšenia ostávajú."
@@ -193,7 +193,7 @@ MENU_CONTRACTS,Contracts,Zákazky
 HINT_TAKE,Take it,Vziať
 GAME_HEAT,Heat,Teplo
 GAME_KILN,The Kiln,Výheň
-GAME_LAYER_4,Below the gate,Pod bránou
+GAME_LAYER_4,Iron Hall,Železná sieň
 GAME_SAWN,Sawn through,Prepílené
 GAME_SPLICED,Spliced,Zviazané
 GAME_HOT_CABLE,Cable is hot,Lano sa páli
@@ -214,15 +214,15 @@ CABLE_LOCKED,Full game,Plná hra
 CABLE_LINE,Splice line,Zväzovacie lano
 CABLE_LINE_TEXT,Light rope with loose strands. Cut? Climb to the broken end and tie it again.,Ľahké lano z voľných prameňov. Pretrhlo sa? Vylez k odtrhnutému koncu a zviaž ho.
 CABLE_LINE_GOOD,Full length. Can be spliced.,Plná dĺžka. Dá sa zviazať.
-CABLE_LINE_BAD,Heats up quickly.,Rýchlo sa zohreje.
+CABLE_LINE_BAD,One falling rock cuts it. Heats up quickly.,Pretrhne ho jediný padajúci kameň. Rýchlo sa hreje.
 CABLE_SPRING,Spring line,Pružinové lano
 CABLE_SPRING_TEXT,Stretches almost a third past its end and snaps you back when you let go.,"Natiahne sa takmer o tretinu za svoj koniec a keď pustíš, vystrelí ťa späť."
-CABLE_SPRING_GOOD,Longest reach. Fast way back.,Najväčší dosah. Rýchly návrat.
-CABLE_SPRING_BAD,Bends slow the winch more.,Ohyby viac brzdia navijak.
+CABLE_SPRING_GOOD,Reaches past its end. Fast way back.,Siahne za svoj koniec. Rýchly návrat.
+CABLE_SPRING_BAD,Snapping back from a far stretch spills ore.,Návrat z veľkého natiahnutia vysype rudu.
 CABLE_CHAIN,Anchor chain,Kotvová reťaz
 CABLE_CHAIN_TEXT,"Iron links. Two cuts per trip bounce off, and it saws corners twice as fast.",Železné články. Dve pretrhnutia za cestu odrazí a rohy píli dvakrát rýchlejšie.
 CABLE_CHAIN_GOOD,Hard to cut. Stays cool.,Ťažko sa pretrhne. Málo sa hreje.
-CABLE_CHAIN_BAD,"Shorter, and heavy when a lot is out.","Kratšia a ťažká, keď je jej veľa vonku."
+CABLE_CHAIN_BAD,"Short, slow to winch up, magnets hold it hard.","Krátka, pomaly sa navíja a magnety ju držia pevne."
 CONTRACTS_TITLE,Contracts,Zákazky
 CONTRACTS_SUB,Fixed mines with a kit on loan. The full reward is paid once.,Pevne dané bane s požičanou výbavou. Plná odmena sa vypláca raz.
 CONTRACT_TITLE,Contract,Zákazka
@@ -306,3 +306,54 @@ ORE_SUNSTONE,Sunstone,Slnečný kameň
 DEMO_SEAL,You broke the seal of the Ember Hall. The find pays a bonus of {bonus}.,Prerazil si pečať Žeravej siene. Za nález je prémia {bonus}.
 DEMO_UNLOCK,Unlock the full game,Odomknúť plnú hru
 DEMO_UNLOCKED,The full game is yours. Start a new descent!,Plná hra je tvoja. Začni nový zostup!
+MENU_WEEKLY,Weekly dig,Týždenná šachta
+MENU_WEEKLY_BEST,This week {score},Tento týždeň {score}
+WEEKLY_FULL_GAME,The weekly dig is part of the full game,Týždenná šachta patrí k plnej hre
+WEEKLY_LOCKED,Reach the Ember Hall once to join the weekly dig,"Do týždennej šachty sa dostaneš, keď raz dôjdeš do Žeravej siene"
+WEEKLY_BOARD,Your best digs this week,Tvoje najlepšie zostupy tento týždeň
+END_WEEKLY_TITLE,Weekly dig finished,Týždenná šachta dokončená
+END_WEEKLY_TEXT,"Every try counts until Sunday night. On Monday a new mine, a new cable and a new shift wait.","Do nedele večera sa ráta každý pokus. V pondelok čaká nová baňa, nové lano a nová zmena."
+TIP_WEEKLY,"One mine for the whole week, lent gear. Only what you sell at a winch counts.","Jedna baňa na celý týždeň, požičaná výbava. Ráta sa len to, čo predáš pri navijaku."
+END_SHIFT_OPEN,A harder shift is open now: {name}. It pays better.,Otvorila sa ťažšia zmena: {name}. Platí sa na nej viac.
+GAME_LAYER_5,Above the core,Nad jadrom
+GAME_VAULT,The Magnet Vault,Magnetová klenba
+GAME_GRIPPED,Cable held,Lano drží magnet
+GAME_FRAYING,Rope is fraying,Lano sa strapká
+GAME_SPILLED,Ore shaken out,Ruda sa vysypala
+GAME_QUAKE,The ground shakes,Zem sa trasie
+TIP_MAGNET,Magnet rock holds the cable that lies beside it. Held cable is used up and slows the winch. Leave a free tile between.,"Magnetovec drží lano, ktoré leží pri ňom. Držané lano ti chýba a brzdí navijak. Nechaj medzi nimi voľné políčko."
+TIP_GRIP,The magnets hold your cable. Dig the magnet rock out or find a free lane.,Magnety držia tvoje lano. Vykop magnetovec alebo nájdi voľnú cestu.
+TIP_PULSE,"Pulse stones hum, then drag you in and stop the winch. Stay out of their line.","Pulzné kamene zahučia, potom ťa pritiahnu a zastavia navijak. Nestoj im v línii."
+TIP_SPARK,A spark vein beside the cable sends shocks down to you. Each one costs air.,Iskrivá žila pri lane posiela výboje až k tebe. Každý stojí vzduch.
+TIP_FRAY,Every bend frays a hemp rope. Dig straight and return to the winch for a fresh one.,Konopné lano sa strapká na každom ohybe. Kop rovno a po nové sa vráť k navijaku.
+TIP_SPILL,A far stretched spring line shakes ore out of the bag when it snaps back.,Silno natiahnuté pružinové lano pri návrate vytrasie rudu z vaku.
+TIP_LOCK,The lock above the core. It takes the two best drills.,Zámok nad jadrom. Zvládnu ho len dva najlepšie vrtáky.
+CABLE_HEMP,Hemp rope,Konopné lano
+CABLE_HEMP_TEXT,"Long and light, and no magnet can hold it. Every bend it runs over frays it until it parts.","Dlhé, ľahké a magnet ho neudrží. Každý ohyb ho strapká, kým sa nepretrhne."
+CABLE_HEMP_GOOD,Longest cable. Ignores magnets and sparks.,Najdlhšie lano. Magnety a iskry naň neplatia.
+CABLE_HEMP_BAD,"Frays at bends, burns fast, cannot saw.","Strapká sa na ohyboch, rýchlo horí, nepíli."
+ROOM_VAULT,Magnet chamber,Magnetová komora
+ROOM_VAULT_TEXT,Rich walls that will not let go,"Bohaté steny, ktoré nepustia"
+ROOM_COILS,Coil gallery,Cievková chodba
+ROOM_COILS_TEXT,Two pulse stones pull in turn,Dva pulzné kamene ťahajú na striedačku
+ROOM_CAGE,Spark cage,Iskrová klietka
+ROOM_CAGE_TEXT,A relic behind live veins,Relikvia za živými žilami
+ROOM_DEPOT,Forgotten depot,Zabudnutý sklad
+ROOM_DEPOT_TEXT,Full crates and a tank of air,Plné debny a fľaša vzduchu
+ORE_STARIRON,Star iron,Hviezdne železo
+ORE_AURORITE,Aurorite,Aurorit
+SHIFT_0,Day shift,Denná zmena
+SHIFT_0_TEXT,The mine as you know it.,"Baňa, ako ju poznáš."
+SHIFT_1,Shift 1: Loose rock,Zmena 1: Voľná hornina
+SHIFT_1_TEXT,Loose rock falls twice as soon.,Voľná hornina padá dvakrát skôr.
+SHIFT_2,Shift 2: Short cable,Zmena 2: Krátke lano
+SHIFT_2_TEXT,Every cut costs 6 m of cable for good.,Každé pretrhnutie ťa navždy stojí 6 m lana.
+SHIFT_3,Shift 3: Heavy bag,Zmena 3: Ťažký vak
+SHIFT_3_TEXT,Over half a bag you breathe faster.,S viac než pol vakom dýchaš rýchlejšie.
+SHIFT_4,Shift 4: Quakes,Zmena 4: Otrasy
+SHIFT_4_TEXT,Every 90 s rock breaks thin ceilings.,Každých 90 s hornina prerazí tenké stropy.
+SHIFT_PAY,+{percent}% pay,+{percent}% k cene
+START_AT,Start: {place},Začiatok: {place}
+START_SURFACE,Surface,Povrch
+START_FREE,Free. All relic chests lie ahead of you.,Zadarmo. Všetky truhlice s relikviami máš pred sebou.
+START_PRICE,Lift down for {price}. You skip what lies above.,"Výťah dole za {price}. Vynecháš, čo je nad tebou."

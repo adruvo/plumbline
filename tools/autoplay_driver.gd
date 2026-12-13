@@ -9,10 +9,14 @@ const DIRECTIONS: Dictionary[Vector2i, StringName] = {
 	Vector2i.RIGHT: &"move_right",
 }
 
+const FAST: float = 4.0
+
 var _out_dir: String = "res://out/autoplay"
 var _prefix: String = ""
 var _shot_index: int = 0
 var _failed: bool = false
+## Frame times are only counted while this is set.
+var _measuring: bool = false
 var _bot: MineBot = MineBot.new()
 var _pending_shot: String = ""
 var _relic_shot: bool = false
@@ -101,6 +105,14 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 		)
 	)
 	return false
+
+
+## Takes a picture with this name at the next chance, but only once per list.
+func _want(label: String, shots: Dictionary[String, bool]) -> void:
+	if label.is_empty() or shots.has(label):
+		return
+	shots[label] = true
+	_pending_shot = label
 
 
 func _apply(move: Vector2i, reel: bool, piton: bool, dynamite: bool) -> void:

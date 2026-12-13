@@ -1,11 +1,24 @@
 extends "res://tools/autoplay_driver.gd"
 ## Staged scenes of the visual playtest: descents that are set up by hand to look at one
-## thing (the walls, the poses of the miner). The played tour is in autoplay.gd.
+## thing: the walls, the poses of the miner, layer 4, the harder modes.
+## The played tour is in autoplay.gd.
 
 const SHEET_CELL: Vector2i = Vector2i(300, 300)
 const SHEET_COLUMNS: int = 4
 const LATE_LEVELS: Dictionary = {
 	"cable": 5, "drill": 4, "tank": 4, "bag": 1, "winch": 3, "grease": 2, "lamp": 2, "jacket": 1
+}
+
+const VAULT_LEVELS: Dictionary = {
+	"cable": 5,
+	"drill": 4,
+	"tank": 5,
+	"bag": 3,
+	"winch": 4,
+	"grease": 3,
+	"lamp": 3,
+	"jacket": 2,
+	"sheath": 1
 }
 
 var _sheet: Array[Image] = []
@@ -35,8 +48,8 @@ func _veteran(cable: int = CableTable.LINE) -> Profile:
 
 
 ## Digs a shaft and a tunnel by hand and lets the miner walk to its end without drawing.
-func _walked(from_row: int, row: int, column: int) -> MineSim:
-	var sim: MineSim = MineSim.new(43, LATE_LEVELS)
+func _walked(from_row: int, row: int, column: int, cable: int = CableTable.LINE) -> MineSim:
+	var sim: MineSim = MineSim.new(43, LATE_LEVELS, null, cable)
 	sim.goal_layer = 9
 	if from_row > 0:
 		sim.begin_at_station()
@@ -50,6 +63,7 @@ func _walked(from_row: int, row: int, column: int) -> MineSim:
 			break
 		sim.air = float(sim.gear.air_ticks)
 		sim.heat = 0.0
+		sim.fray = 0.0
 		var down: bool = sim.cell.y < row
 		sim.step(Vector2i.DOWN if down else Vector2i(side, 0), false, false, false)
 	sim.rocks.clear()
@@ -66,10 +80,12 @@ func _walls() -> void:
 		Vector3i(MineWorld.KILN_ROW, 96, 1),
 		Vector3i(MineWorld.KILN_ROW, 96, MineWorld.WIDTH - 2)
 	]:
-		var sim: MineSim = _walked(place.x, place.y, place.z)
+		# Hemp has the longest list of gauges.
+		var cable: int = CableTable.HEMP if place.x > 0 else CableTable.LINE
+		var sim: MineSim = _walked(place.x, place.y, place.z, cable)
 		sim.heat = 0.4 if place.x > 0 else 0.0
 		sim.cargo[2] = 5
-		var game: Game = await _continue_with(sim, _veteran())
+		var game: Game = await _continue_with(sim, _veteran(cable))
 		if game == null:
 			return
 		var side: String = "left" if place.z == 1 else "right"
@@ -196,3 +212,132 @@ func _save_sheet(label: String) -> void:
 	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]
 	if all.save_png(ProjectSettings.globalize_path(file)) != OK:
 		_fail("cannot save %s" % file)
+
+
+## Layer 4 with late equipment, from the winch in the Iron Hall to the lock.
+func _vault(cable: int) -> void:
+	var sim: MineSim = MineSim.new(60 + cable, VAULT_LEVELS, null, cable)
+	sim.begin_at_station(2)
+	var profile: Profile = _veteran(cable)
+	profile.deepest_layer = 4
+	var game: Game = await _continue_with(sim, profile)
+	if game == null:
+		return
+	var label: String = CableTable.IDS[cable]
+	await _shot("vault_station_%s" % label)
+	var shots: Dictionary[String, bool] = {}
+	var look: Callable = func() -> void: _vault_shots(game, shots, label)
+	_measuring = true
+	await _bot_play(func() -> bool: return game.sim.depth() > MineWorld.VAULT_ROW + 9, 40.0, look)
+	_measuring = false
+	Engine.time_scale = FAST
+	await _bot_play(func() -> bool: return game.sim.state != MineSim.State.PLAYING, 200.0, look)
+	Engine.time_scale = 1.0
+	if game.sim.state == MineSim.State.PLAYING:
+		await _leave_to_menu()
+		return
+	await _wait(2.4)
+	_expect_node("RunEndScreen")
+	await _shot("vault_end_%s" % label)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	_expect_scene("MainMenu")
+
+
+func _vault_shots(game: Game, shots: Dictionary[String, bool], label: String) -> void:
+	var sim: MineSim = game.sim
+	var wanted: String = ""
+	if sim.depth() >= MineWorld.VAULT_ROW + 3:
+		wanted = "vault_banner_"
+	if sim.depth() >= MineWorld.VAULT_ROW + 14:
+		wanted = "vault_deep_"
+	if sim.held_cells.size() >= 4:
+		wanted = "vault_grip_"
+	if sim.fray > 0.6:
+		wanted = "vault_fray_"
+	if sim.cable_cut:
+		wanted = "vault_cut_"
+	if sim.depth() >= MineWorld.LOCK_ROW - 2:
+		wanted = "vault_lock_"
+	for event: Vector4i in sim.events:
+		match event.x:
+			MineSim.Ev.SPARK:
+				wanted = "vault_spark_"
+			MineSim.Ev.PULSE_HIT:
+				wanted = "vault_pulse_"
+			MineSim.Ev.SPILL:
+				wanted = "vault_spill_"
+			MineSim.Ev.ROOM:
+				wanted = "vault_room_%d_" % event.w
+	if not wanted.is_empty():
+		_want(wanted + label, shots)
+
+
+## The choice before a mine for an old hand, then a start in the Iron Hall on shift 4.
+func _choices() -> void:
+	var profile: Profile = _veteran()
+	profile.money = 9000
+	profile.deepest_layer = 5
+	profile.shifts_open = ShiftTable.LAST
+	profile.levels = VAULT_LEVELS.duplicate()
+	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE", "TIP_REEL"])
+	Save.data["mine"] = profile.to_dict()
+	Save.data["run"] = {}
+	Save.data["trial"] = {}
+	await _focus_menu("Play")
+	await _key(KEY_ENTER)
+	await _wait(1.6)
+	var game: Game = _game()
+	if game == null or not game.overlay() is CableScreen:
+		_fail("the choice of cable is open")
+		return
+	var screen: CableScreen = game.overlay()
+	await _shot("choice_day_shift")
+	await _key(KEY_UP)
+	await _shot("choice_options_focused")
+	for step: int in ShiftTable.LAST:
+		screen.next_shift()
+	screen.next_start()
+	screen.next_start()
+	await _shot("choice_shift_4")
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	_check(game.sim.shift == ShiftTable.LAST, "the mine runs on shift 4")
+	_check(game.sim.cell.y == MineWorld.DEEP_STATION.y, "the miner starts in the Iron Hall")
+	_check(game.profile.money < 9000, "the start is paid")
+	await _shot("shift_4_start")
+	await _leave_to_menu()
+
+
+func _weekly_dig() -> void:
+	await _focus_menu("Weekly")
+	await _shot("menu_weekly")
+	for attempt: int in 2:
+		await _focus_menu("Weekly")
+		await _key(KEY_ENTER)
+		await _wait(1.2)
+		var game: Game = _game()
+		if game == null:
+			return
+		_check(game.weekly, "the weekly dig starts from the menu")
+		if attempt == 0:
+			await _shot("weekly_start")
+		Engine.time_scale = FAST
+		await _bot_play(func() -> bool: return game.sim.dives >= 1, 90.0)
+		await _climb_out(game)
+		Engine.time_scale = 1.0
+		await _wait(0.3)
+		if game.sim.state == MineSim.State.PLAYING:
+			await _key(KEY_E)
+		else:
+			await _wait(2.0)
+		await _wait(0.8)
+		_expect_node("RunEndScreen")
+		await _shot("weekly_board_%d" % (attempt + 1))
+		await _key(KEY_DOWN)
+		await _key(KEY_ENTER)
+		await _wait(1.5)
+		_expect_scene("MainMenu")
+	await _shot("menu_with_weekly_score")

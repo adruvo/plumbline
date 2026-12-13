@@ -6,7 +6,7 @@ extends Control
 signal again_pressed
 signal menu_pressed
 
-enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED }
+enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY }
 
 var mode: Mode = Mode.WIN
 var depth: int = 0
@@ -15,6 +15,12 @@ var score: int = 0
 var bonus: int = 0
 var is_record: bool = false
 var board_name: String = ""
+## Who keeps the list: the platform, or the best lists on this device.
+var board_source: PlatformBackend
+## Id of the attempt on the list that was just made.
+var own_row: String = ""
+## Number of the shift this win has opened, 0 for none.
+var opened_shift: int = 0
 ## Translation key of the contract this is about.
 var subject: String = ""
 ## True where the full game is one purchase away (mobile) instead of another store page.
@@ -44,7 +50,7 @@ func _ready() -> void:
 	_panel.add_child(column)
 	_build_texts(column)
 	_build_stats(column)
-	if mode == Mode.DAILY:
+	if mode == Mode.DAILY or mode == Mode.WEEKLY:
 		_build_board(column)
 	_build_buttons(column)
 	UiOverlay.focus(_again)
@@ -65,7 +71,8 @@ func title_key() -> String:
 		"DEMO_TITLE",
 		"END_DAILY_TITLE",
 		"CONTRACT_DONE_TITLE",
-		"CONTRACT_FAILED_TITLE"
+		"CONTRACT_FAILED_TITLE",
+		"END_WEEKLY_TITLE"
 	]
 	return keys[mode]
 
@@ -92,7 +99,7 @@ func _build_texts(column: VBoxContainer) -> void:
 	title.uppercase = true
 	if mode == Mode.LOSS or mode == Mode.CONTRACT_FAILED:
 		title.add_theme_color_override("font_color", Palette.negative())
-	elif mode != Mode.DAILY:
+	elif mode != Mode.DAILY and mode != Mode.WEEKLY:
 		title.add_theme_color_override("font_color", Palette.lamp())
 	column.add_child(title)
 	var text: Label = Label.new()
@@ -101,13 +108,18 @@ func _build_texts(column: VBoxContainer) -> void:
 	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	match mode:
 		Mode.WIN:
-			text.text = "%s %s" % [tr("END_WIN_TEXT").format({"bonus": bonus}), tr("END_WIN_MORE")]
+			var more: String = tr("END_WIN_MORE")
+			if opened_shift > 0:
+				more = tr("END_SHIFT_OPEN").format({"name": tr(ShiftTable.name_key(opened_shift))})
+			text.text = "%s %s" % [tr("END_WIN_TEXT").format({"bonus": bonus}), more]
 		Mode.LOSS:
 			text.text = tr("END_LOSS_TEXT")
 		Mode.DEMO:
 			text.text = "%s %s" % [tr("DEMO_SEAL").format({"bonus": bonus}), tr("DEMO_TEXT")]
 		Mode.DAILY:
 			text.text = tr("TIP_DAILY")
+		Mode.WEEKLY:
+			text.text = tr("END_WEEKLY_TEXT")
 		Mode.CONTRACT_DONE:
 			var paid: String = tr("CONTRACT_DONE_TEXT").format({"bonus": bonus})
 			text.text = "%s: %s" % [tr(subject), paid]
@@ -150,14 +162,15 @@ func _stat(row: HBoxContainer, caption: String, value: String, color: Color) -> 
 func _build_board(column: VBoxContainer) -> void:
 	var caption: Label = Label.new()
 	caption.theme_type_variation = &"SectionLabel"
-	caption.text = "DAILY_BOARD"
+	caption.text = "WEEKLY_BOARD" if mode == Mode.WEEKLY else "DAILY_BOARD"
 	caption.uppercase = true
 	column.add_child(caption)
 	_board = VBoxContainer.new()
 	_board.add_theme_constant_override("separation", 4)
 	column.add_child(_board)
-	Platform.backend.leaderboard_received.connect(_on_board)
-	Platform.backend.fetch_top(board_name, 5)
+	var source: PlatformBackend = board_source if board_source != null else Platform.backend
+	source.leaderboard_received.connect(_on_board)
+	source.fetch_top(board_name, WeeklyRules.ROWS)
 
 
 func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -> void:
@@ -182,7 +195,7 @@ func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -
 		var player: String = tr("DAILY_YOU") if entry.is_local_player else entry.player_name
 		who.text = "%d.  %s" % [entry.rank, player]
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if entry.is_local_player:
+		if entry.is_local_player or (entry.player_id == own_row and own_row != ""):
 			who.add_theme_color_override("font_color", Palette.ACCENT)
 		row.add_child(who)
 		var points: Label = Label.new()

@@ -73,10 +73,12 @@ static func all() -> Dictionary[StringName, AudioStreamWAV]:
 	)
 	_add_rock_sounds()
 	_add_cable_sounds()
+	_add_vault_sounds()
 	_cache[&"reel"] = _reel_loop()
 	_cache[&"ambient"] = _ambient_loop()
 	_cache[&"ambient_shale"] = _drip_loop()
 	_cache[&"ambient_kiln"] = _kiln_loop()
+	_cache[&"ambient_vault"] = _vault_loop()
 	return _cache
 
 
@@ -214,6 +216,49 @@ static func _reel_loop() -> AudioStreamWAV:
 			saw * 0.16 + sin(time * TAU * 176.0) * 0.08 + rng.randf_range(-1, 1) * click * 0.16
 		)
 	return _wav(buffer, RATE, true)
+
+
+## Iron that rings, coils that hum, and the ways a cable gives up.
+static func _add_vault_sounds() -> void:
+	_cache[&"dig_iron"] = _make(
+		0.14,
+		[[0.0, 0.14, 760.0, 740.0, 0.22, 0.03, 3.4], [0.0, 0.06, 190.0, 95.0, 0.55, 0.35, 2.2]]
+	)
+	_cache[&"break_iron"] = _make(
+		0.34, [[0.0, 0.34, 540.0, 515.0, 0.2, 0.02, 2.6], [0.0, 0.26, 105.0, 48.0, 0.6, 0.6, 1.8]]
+	)
+	_cache[&"hum"] = _make(
+		1.4, [[0.0, 1.4, 92.0, 148.0, 0.35, 0.02, 0.5], [0.0, 1.4, 184.0, 296.0, 0.16, 0.0, 0.5]]
+	)
+	_cache[&"pulse"] = _make(
+		0.9, [[0.0, 0.9, 210.0, 64.0, 0.6, 0.06, 1.4], [0.0, 0.3, 840.0, 260.0, 0.2, 0.1, 2.0]]
+	)
+	_cache[&"spark"] = _make(
+		0.22,
+		[[0.0, 0.05, 3400.0, 1800.0, 0.35, 0.8, 1.2], [0.06, 0.14, 2600.0, 900.0, 0.3, 0.85, 1.6]]
+	)
+	_cache[&"grip"] = _make(
+		0.3, [[0.0, 0.3, 420.0, 180.0, 0.35, 0.05, 2.4], [0.02, 0.1, 1300.0, 1250.0, 0.2, 0.0, 3.0]]
+	)
+	_cache[&"fray"] = _make(
+		0.4, [[0.0, 0.1, 900.0, 500.0, 0.3, 0.95, 1.4], [0.14, 0.2, 1200.0, 420.0, 0.35, 0.95, 1.6]]
+	)
+	_cache[&"spill"] = _notes([1320.0, 1100.0, 880.0, 740.0], 0.05, 0.16, 0.2)
+	_cache[&"rumble"] = _make(2.2, [[0.0, 2.2, 38.0, 62.0, 0.8, 0.5, 0.4]])
+
+
+## The Magnet Vault: two close tones that beat against each other like a big coil.
+static func _vault_loop() -> AudioStreamWAV:
+	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(frames)
+	for frame: int in frames:
+		var time: float = float(frame) / float(AMBIENT_RATE)
+		var swell: float = 0.5 + 0.5 * sin(time * TAU * 2.0 / AMBIENT_SECONDS)
+		var coil: float = sin(time * TAU * 60.0) * 0.32 + sin(time * TAU * 60.5) * 0.28
+		coil += sin(time * TAU * 120.0) * 0.12 * swell + sin(time * TAU * 181.0) * 0.05
+		buffer[frame] = coil * 0.6 + sin(time * TAU * 723.0) * 0.012 * swell
+	return _wav(buffer, AMBIENT_RATE, true)
 
 
 ## Cave air: low drone with slow beating, loops without a seam.

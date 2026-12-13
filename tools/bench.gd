@@ -1,5 +1,5 @@
 extends Node
-## Performance bench of the real game at its heaviest: a fully upgraded descent in the Kiln
+## Performance bench of the real game at its heaviest: a fully upgraded descent in the Vault
 ## played by the bot, with a dynamite blast next to the miner every BLAST_EVERY frames
 ## (light update, chunk redraws, hundreds of particles, shake, a long bent cable).
 ## Prints average, p95 and worst frame time. Vsync is off for the run.
@@ -10,7 +10,7 @@ extends Node
 const WARMUP_FRAMES: int = 180
 const BLAST_EVERY: int = 40
 const WARM_TICKS: int = 60000
-const DEEP_ENOUGH: int = 84
+const DEEP_ENOUGH: int = 140
 const SAVE_PATH: String = "user://bench_save.json"
 const SETTINGS_PATH: String = "user://bench_settings.cfg"
 const DIRECTIONS: Dictionary[Vector2i, StringName] = {
@@ -83,10 +83,10 @@ func _process(_delta: float) -> void:
 		_report(game)
 
 
-## Plays the sim ahead without drawing until the miner is deep in the Kiln on a long cable.
+## Plays the sim ahead without drawing until the miner is deep in the Magnet Vault on a long cable.
 func _descend(sim: MineSim) -> void:
 	sim.goal_layer = 9
-	sim.begin_at_station()
+	sim.begin_at_station(2)
 	for tick: int in WARM_TICKS:
 		if sim.depth() >= DEEP_ENOUGH or sim.state != MineSim.State.PLAYING:
 			break

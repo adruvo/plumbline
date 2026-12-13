@@ -27,6 +27,13 @@ const DIG_SOUNDS: Dictionary[int, StringName] = {
 	Tiles.EMBER: &"dig_basalt",
 	Tiles.OPAL: &"dig_basalt",
 	Tiles.SUNSTONE: &"dig_glass",
+	Tiles.FERRITE: &"dig_iron",
+	Tiles.STEELROCK: &"dig_iron",
+	Tiles.MAGNET: &"dig_iron",
+	Tiles.LOCK: &"dig_iron",
+	Tiles.STARIRON: &"dig_iron",
+	Tiles.SPARK: &"dig_glass",
+	Tiles.AURORITE: &"dig_glass",
 	Tiles.TIMBER: &"dig_wood",
 	Tiles.RELIC: &"dig_wood",
 }
@@ -35,9 +42,10 @@ const BREAK_SOUNDS: Dictionary[StringName, StringName] = {
 	&"dig_glass": &"break_shale",
 	&"dig_basalt": &"break_basalt",
 	&"dig_wood": &"break_wood",
+	&"dig_iron": &"break_iron",
 }
 const LAYER_COLORS: Array[Color] = [
-	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("ffd66b")
+	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("9db4ff"), Color("ffd66b")
 ]
 
 var sim: MineSim
@@ -55,6 +63,7 @@ var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
 var _kiln_shown: bool = false
+var _vault_shown: bool = false
 
 
 func handle(event: Vector4i) -> void:
@@ -81,6 +90,10 @@ func handle(event: Vector4i) -> void:
 				_kiln_shown = true
 				_banner("GAME_KILN", "GAME_LAYER_REACHED", 3)
 				tip.call("TIP_HEAT", &"")
+			elif not _vault_shown and at.y > MineWorld.VAULT_ROW and at.y < MineWorld.LOCK_ROW:
+				_vault_shown = true
+				_banner("GAME_VAULT", "GAME_LAYER_REACHED", 4)
+				tip.call("TIP_MAGNET", &"")
 		MineSim.Ev.TAUT:
 			Audio.play_sfx(&"taut")
 			view.actors.taut_flash = 1.0
@@ -195,7 +208,8 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 			_near_sound(&"hiss", center, 0.7, -10.0)
 		MineSim.Ev.VENT:
 			_near_sound(&"vent", center, 1.0, -4.0)
-			tip.call("TIP_VENT", &"")
+			if center.distance_to(_miner_center()) < CELL * 7.0:
+				tip.call("TIP_VENT", &"")
 		MineSim.Ev.SCALD:
 			Audio.play_sfx(&"hurt")
 			view.actors.hurt_left = MineActors.HURT_SECONDS
@@ -228,6 +242,66 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 			view.fx.burst(center, Color("e3a5ff"), 18, 100.0, 0.5, 0.8)
 		MineSim.Ev.RECOIL:
 			Audio.play_sfx(&"recoil", 0.08)
+		_:
+			_handle_vault(kind, center, value)
+
+
+## The Magnet Vault, the ways the cables fail and the rules of the harder shifts.
+func _handle_vault(kind: int, center: Vector2, value: int) -> void:
+	match kind:
+		MineSim.Ev.PULSE_WARN:
+			_near_sound(&"hum", center, 1.0, -8.0)
+		MineSim.Ev.PULSE:
+			_near_sound(&"pulse", center, 1.0, -4.0)
+			if center.distance_to(_miner_center()) < CELL * 8.0:
+				tip.call("TIP_PULSE", &"")
+		MineSim.Ev.PULSE_HIT:
+			_hurt(center, Color("ffb35c"))
+		MineSim.Ev.SPARK:
+			Audio.play_sfx(&"spark", 0.08)
+			_hurt(_miner_center(), Color("7df9ff"))
+			view.fx.burst(center, Color("7df9ff"), 14, 100.0, 0.1, 0.35)
+			view.vault.shock = 1.0
+			tip.call("TIP_SPARK", &"")
+		MineSim.Ev.GRIPPED:
+			Audio.play_sfx(&"grip")
+			_say(center, "GAME_GRIPPED", Color("a99aff"))
+			tip.call("TIP_GRIP", &"")
+		MineSim.Ev.FRAY_WARN:
+			Audio.play_sfx(&"fray")
+			_say(center, "GAME_FRAYING", MineActors.cable_color(CableTable.HEMP))
+			tip.call("TIP_FRAY", &"")
+		MineSim.Ev.FRAYED:
+			Audio.play_sfx(&"fray")
+			view.fx.burst(center, MineActors.cable_color(CableTable.HEMP), 24, 70.0, 0.5, 0.8)
+		MineSim.Ev.SPILL:
+			Audio.play_sfx(&"spill")
+			_say(center, "GAME_SPILLED", Palette.gold())
+			view.fx.burst(center, Palette.gold(), 8 + value * 2, 110.0, 1.0, 0.7)
+			shake.add_trauma(0.3)
+			tip.call("TIP_SPILL", &"")
+		MineSim.Ev.QUAKE_WARN:
+			Audio.play_sfx(&"rumble")
+			hud.show_banner(tree.root.tr("GAME_QUAKE"), "", Palette.lamp())
+			shake.add_trauma(0.3)
+		MineSim.Ev.QUAKE:
+			Audio.play_sfx(&"boom")
+			shake.add_trauma(0.95)
+			for pebble: int in 8:
+				var spot: Vector2 = _miner_center() + Vector2(randf_range(-110.0, 110.0), -60.0)
+				view.fx.burst(spot, Color("918a80"), 4, 30.0, 1.4, 0.9)
+
+
+func _miner_center() -> Vector2:
+	return (Vector2(sim.cell) + Vector2(0.5, 0.5)) * CELL
+
+
+func _hurt(center: Vector2, color: Color) -> void:
+	Audio.play_sfx(&"hurt")
+	view.actors.hurt_left = MineActors.HURT_SECONDS
+	_flash(color, 0.35)
+	view.fx.burst(center, color, 12, 70.0, 0.1, 0.5)
+	shake.add_trauma(0.28)
 
 
 func _near_sound(sound: StringName, center: Vector2, pitch: float, volume_db: float) -> void:
@@ -250,6 +324,9 @@ func _on_break(center: Vector2, kind: int) -> void:
 			# Flat chips that fly far and drop.
 			view.fx.burst(center, color, 12, 95.0, 1.2, 0.5)
 			view.fx.burst(center, color.darkened(0.3), 8, 40.0, 1.0, 0.7)
+		&"dig_iron":
+			view.fx.burst(center, color, 12, 70.0, 1.3, 0.6)
+			view.fx.burst(center, Color("ffe9b0"), 7, 130.0, 0.5, 0.25)
 		&"dig_glass":
 			view.fx.burst(center, color, 14, 110.0, 0.8, 0.45)
 			view.fx.burst(center, Color(1.0, 1.0, 1.0, 0.8), 5, 120.0, 0.5, 0.3)
@@ -286,6 +363,8 @@ func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 		tip.call("TIP_SEAL", &"")
 	elif kind == Tiles.GATE:
 		tip.call("TIP_GATE", &"")
+	elif kind == Tiles.LOCK:
+		tip.call("TIP_LOCK", &"")
 
 
 func _on_blocked(center: Vector2, kind: int) -> void:

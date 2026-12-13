@@ -9,6 +9,8 @@ const AUTOSAVE_SECONDS: float = 8.0
 const LATCH_TICKS: int = 14
 ## Set by the menu before the scene loads: the next descent is the daily dig.
 static var daily_next: bool = false
+## Set by the menu: the next descent is the weekly dig.
+static var weekly_next: bool = false
 ## Set by the menu: the next game is this contract, -1 for a normal descent.
 static var contract_next: int = -1
 ## Tests pin the world with this. Below zero means a fresh random mine.
@@ -16,7 +18,11 @@ static var forced_seed: int = -1
 
 var sim: MineSim
 var profile: Profile
+## A mine everybody gets, with a lent kit: the daily dig, or the weekly one.
 var daily: bool = false
+var weekly: bool = false
+## The week this dig belongs to. It may end on a Monday.
+var week: int = WeeklyRules.week_of(int(Time.get_unix_time_from_system()))
 ## The contract being played, -1 for none.
 var contract: int = -1
 var view: MineView
@@ -41,7 +47,9 @@ var _touch: TouchControls
 
 func _ready() -> void:
 	Audio.register_all(MineSounds.all())
-	daily = daily_next
+	weekly = weekly_next
+	daily = daily_next or weekly
+	weekly_next = false
 	contract = contract_next
 	daily_next = false
 	contract_next = -1
@@ -68,6 +76,11 @@ func _ready() -> void:
 		hud.show_tip.call_deferred(tr(ContractTable.text_key(contract)))
 	else:
 		show_tip.call_deferred("TIP_DAILY" if daily else "TIP_START", &"")
+	if weekly:
+		var rule: String = tr(ShiftTable.name_key(sim.shift))
+		var about: String = "%s, %s" % [tr(CableTable.name_key(sim.cable)), rule]
+		hud.show_banner.call_deferred(tr("MENU_WEEKLY"), about, Palette.lamp())
+		hud.show_tip.call_deferred(tr("TIP_WEEKLY"))
 
 
 ## Hands the sim to everything that shows it.
@@ -197,16 +210,10 @@ func store_progress() -> void:
 
 
 func _load_or_create_sim() -> MineSim:
+	if weekly:
+		return WeeklyRules.start(week)
 	if daily:
-		var today: Dictionary = Time.get_date_dict_from_system(true)
-		var year: int = today["year"]
-		var month: int = today["month"]
-		var day: int = today["day"]
-		var dig: MineSim = MineSim.new(
-			SimRng.daily_seed(year, month, day), UpgradeTable.DAILY_LEVELS
-		)
-		dig.goal_layer = DemoRules.goal_layer(false, true)
-		return dig
+		return WeeklyRules.start_daily(Time.get_date_dict_from_system(true))
 	if contract >= 0:
 		return _load_or_start_contract()
 	var saved: Dictionary = _dict(Save.data.get("run"))
@@ -223,7 +230,7 @@ func _load_or_create_sim() -> MineSim:
 
 
 func _new_sim(world_seed: int) -> MineSim:
-	var fresh: MineSim = MineSim.new(world_seed, profile.levels, null, profile.cable)
+	var fresh: MineSim = MineSim.new(world_seed, profile.levels, null, profile.cable, profile.shift)
 	fresh.goal_layer = _goal_layer()
 	return fresh
 
@@ -245,13 +252,15 @@ func _open_cable_screen() -> void:
 	var screen: CableScreen = CableScreen.new()
 	screen.profile = profile
 	screen.full_game = Platform.entitlements.is_full_game()
-	screen.chosen.connect(_on_cable_chosen)
+	screen.chosen.connect(_on_cable_chosen.bind(screen))
 	_open_overlay(screen)
 
 
-func _on_cable_chosen(_cable: int) -> void:
-	if profile.cable != sim.cable:
+func _on_cable_chosen(_cable: int, screen: CableScreen) -> void:
+	if profile.cable != sim.cable or profile.shift != sim.shift or screen.start > 0:
 		sim = _new_sim(sim.world.seed_value)
+		if screen.start > 0:
+			sim.begin_at_station(screen.start)
 		_bind_sim()
 	store_progress()
 	Save.save_game()
@@ -284,7 +293,7 @@ func _play(delta: float) -> void:
 	if Input.is_action_just_pressed(&"use_dynamite"):
 		_bomb_latch = LATCH_TICKS
 	if Input.is_action_just_pressed(&"open_shop"):
-		if daily and sim.at_surface() and sim.dives > 0:
+		if daily and sim.at_base() and sim.dives > 0:
 			_finish(RunEndScreen.Mode.DAILY)
 			return
 		open_shop()
@@ -446,10 +455,13 @@ func _finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 	screen.banked = sim.banked
 	screen.score = sim.score()
 	screen.bonus = bonus
-	if daily:
+	if weekly:
+		mode = RunEndScreen.Mode.WEEKLY
+		finish_weekly(screen)
+	elif daily:
 		_ended = true
 		mode = RunEndScreen.Mode.DAILY
-		screen.board_name = _daily_board()
+		screen.board_name = WeeklyRules.daily_board(Time.get_date_string_from_system(true))
 		var details: PackedInt32Array = PackedInt32Array([sim.max_depth, sim.banked])
 		if _platform_writes():
 			Platform.backend.submit_score(screen.board_name, sim.score(), details)
@@ -468,6 +480,8 @@ func _finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 			Audio.play_sfx(&"win")
 		store_progress()
 	else:
+		if mode == RunEndScreen.Mode.WIN and Platform.entitlements.is_full_game():
+			screen.opened_shift = profile.shifts_open if profile.finish_shift(sim.shift) else 0
 		screen.is_record = _record_descent(mode == RunEndScreen.Mode.WIN)
 		if mode == RunEndScreen.Mode.WIN and not Platform.entitlements.is_full_game():
 			mode = RunEndScreen.Mode.DEMO
@@ -483,15 +497,33 @@ func _finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 	UiOverlay.open(hud, screen, self)
 
 
-func _daily_board() -> String:
-	return "%s_%s" % [GameConfig.LEADERBOARD_DAILY, Time.get_date_string_from_system(true)]
+## Every attempt goes on the list of this device, the best one to the platform.
+func finish_weekly(screen: RunEndScreen) -> void:
+	_ended = true
+	screen.board_name = WeeklyRules.board(week)
+	screen.board_source = Platform.local_boards
+	var now: String = Time.get_datetime_string_from_system(false, true).left(16)
+	var label: String = "%s   %d m" % [now, sim.max_depth]
+	# An id of its own for every attempt, so the list keeps all of them.
+	screen.own_row = "try_%d" % int(Time.get_unix_time_from_system() * 100.0)
+	var boards: NullBackend = Platform.local_boards
+	boards.add_local_score(screen.board_name, screen.own_row, label, sim.score())
+	boards.store_stats()
+	if _platform_writes() and Platform.backend != Platform.local_boards:
+		var details: PackedInt32Array = PackedInt32Array([sim.max_depth, sim.banked])
+		Platform.backend.submit_score(screen.board_name, sim.score(), details)
+	var weeks: Dictionary = _dict(Save.data.get("weekly"))
+	weeks[str(week)] = maxi(_whole(weeks.get(str(week), 0)), sim.score())
+	Save.data["weekly"] = weeks
+	store_progress()
 
 
 func _on_again() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	daily_next = daily
+	daily_next = daily and not weekly
+	weekly_next = weekly
 	contract_next = contract
 	SceneRouter.go_to_game()
 

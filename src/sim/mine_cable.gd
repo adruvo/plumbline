@@ -18,16 +18,29 @@ const HEAT_AFTER_SHEATH: float = 0.45
 const RECOIL_TICKS: int = 34
 const STRETCH_SLOWDOWN: float = 8.0
 const SNAP_SPEED: float = 1.9
+## Share of its time the winch loses to a full bag.
+const LOAD_SLOW: float = 0.4
+## A spring line stretched further than this shakes the bag when it snaps back.
+const WHIP_STRAIN: float = 0.5
+const WHIP_SHARE: float = 0.2
+const FRAY_WARN: float = 0.6
+## Wear left when a sheath held the last threads together.
+const FRAY_AFTER_SHEATH: float = 0.5
 
 
 ## Tiles of cable the miner has with him on this trip.
 static func limit(sim: MineSim) -> float:
-	return maxf(sim.gear.cable_length + sim.spare_cable - sim.splice_loss, 1.0)
+	return maxf(sim.gear.cable_length + sim.spare_cable - sim.splice_loss - sim.cut_loss, 8.0)
 
 
 ## The same with the stretch of a spring line.
 static func reach(sim: MineSim) -> float:
 	return limit(sim) * (1.0 + sim.gear.stretch)
+
+
+## Tiles of cable in use, with what magnet rock holds on to.
+static func used(sim: MineSim, rope: CableRope) -> float:
+	return rope.length() + MineMagnets.grip(sim, rope)
 
 
 ## 0 up to the normal length, 1 when stretched as far as it goes.
@@ -50,13 +63,22 @@ static func drag(sim: MineSim, length: float, move: Vector2i) -> int:
 ## Ticks the winch needs for the next tile.
 static func reel_ticks(sim: MineSim) -> int:
 	var ticks: float = float(sim.gear.reel_ticks(sim.rope.corner_count()))
-	if strain(sim, sim.rope.length()) > 0.0:
+	ticks += sim.gear.lift * sim.rope.length()
+	ticks *= 1.0 + sim.grip * MineMagnets.GRIP_SLOW
+	if strain(sim, sim.cable_used()) > 0.0:
 		ticks /= SNAP_SPEED
 	if sim.gear.has_relic(RelicTable.BALLAST):
-		ticks /= 1.0 + float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
+		ticks /= 1.0 + load_share(sim)
+	else:
+		ticks *= 1.0 + load_share(sim) * LOAD_SLOW
 	if sim.gear.has_relic(RelicTable.COIL):
 		ticks /= 1.0 + sim.heat
 	return maxi(ceili(ticks), 2)
+
+
+## 0 empty bag .. 1 full bag.
+static func load_share(sim: MineSim) -> float:
+	return float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
 
 
 ## The rope one cell shorter: its end in the open neighbor that shortens it the most.
@@ -85,6 +107,9 @@ static func pulled(sim: MineSim, rope: CableRope) -> CableRope:
 ## One tile of cable ran over every bend: the Shale Deeps rule. Soft rock wears away under
 ## the cable until the bend falls out of it.
 static func saw(sim: MineSim) -> void:
+	if sim.gear.saw_power <= 0 and not sim.gear.saws_any_rock:
+		return
+	var bite: int = maxi(sim.gear.saw_power, 1)
 	for at: int in range(sim.rope.points.size() - 1, 0, -1):
 		if at >= sim.rope.points.size():
 			continue
@@ -96,7 +121,7 @@ static func saw(sim: MineSim) -> void:
 		if not Tiles.sawable(kind, layer, sim.gear.saws_any_rock):
 			continue
 		var key: int = MineWorld.index(tile.x, tile.y)
-		var left: int = sim.damage.get(key, Tiles.hp(kind)) - sim.gear.saw_power
+		var left: int = sim.damage.get(key, Tiles.hp(kind)) - bite
 		if left > 0:
 			sim.damage[key] = left
 			sim.dirty_cells.append(tile)
@@ -109,12 +134,52 @@ static func saw(sim: MineSim) -> void:
 			return
 
 
+## One tile of rope ran over every bend. A hemp rope loses threads on each of them and
+## parts at the last one when none are left.
+static func wear(sim: MineSim) -> void:
+	if sim.gear.fray <= 0.0 or sim.cable_cut:
+		return
+	var before: float = sim.fray
+	sim.fray += sim.gear.fray * float(sim.rope.corner_count())
+	if before < FRAY_WARN and sim.fray >= FRAY_WARN:
+		sim.emit(MineSim.Ev.FRAY_WARN, sim.cell)
+	if sim.fray < 1.0:
+		return
+	var at: Vector2i = sim.cell
+	for point: int in range(sim.rope.points.size() - 1, 0, -1):
+		if sim.rope.kinds[point] == CableRope.CORNER:
+			at = sim.rope.points[point] / CableRope.UNIT
+			break
+	sim.emit(MineSim.Ev.FRAYED, at)
+	sim.fray = 0.0 if sim.cut_cable(at) else FRAY_AFTER_SHEATH
+
+
+## A spring line that was stretched far snaps back: ore jumps out of the bag.
+static func whip(sim: MineSim) -> void:
+	var cargo: int = sim.cargo_count()
+	if cargo == 0 or sim.whipped or strain(sim, sim.cable_used()) < WHIP_STRAIN:
+		return
+	sim.whipped = true
+	var lost: int = ceili(float(cargo) * WHIP_SHARE)
+	sim.emit(MineSim.Ev.SPILL, sim.cell, lost)
+	sim.count("spilled", lost)
+	# The best pieces lie on top.
+	for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):
+		var amount: int = mini(sim.cargo[ore], lost)
+		if amount > 0:
+			sim.cargo[ore] -= amount
+			lost -= amount
+			MineItems.add_drop(sim, sim.cell, ore, amount)
+
+
 ## The Kiln rule: cable that lies beside hot rock heats up, and at full heat it burns
 ## through at the hottest place.
 static func update_heat(sim: MineSim) -> void:
 	if sim.ticks % HEAT_STEP != 0:
 		return
 	sim.hot_cells.clear()
+	if strain(sim, sim.cable_used()) <= 0.0:
+		sim.whipped = false
 	var load_sum: float = 0.0
 	if not sim.cable_cut and not sim.at_base():
 		for cell: Vector2i in sim.rope.cells():
@@ -198,13 +263,15 @@ static func restring(sim: MineSim, winch: Vector2i) -> void:
 	sim.stump = null
 	sim.splice_loss = 0.0
 	sim.heat = 0.0
+	sim.fray = 0.0
+	sim.grip = 0.0
 	sim.rope.reset(winch)
 	var corners: Array[Vector2i] = [sim.cell]
-	if winch == MineWorld.STATION:
+	if winch != MineSim.ANCHOR:
 		# Along the ceiling of the hall, over the stumps of rock on its floor.
 		corners = [
-			Vector2i(winch.x, MineWorld.LAYER3_ROW),
-			Vector2i(sim.cell.x, MineWorld.LAYER3_ROW),
+			Vector2i(winch.x, MineWorld.range_below(winch).x),
+			Vector2i(sim.cell.x, MineWorld.range_below(winch).x),
 			sim.cell,
 		]
 	var at: Vector2i = winch

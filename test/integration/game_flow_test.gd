@@ -333,25 +333,47 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	assert_object(game.overlay()).is_instanceof(ShopScreen)
 
 
-func test_the_gate_ends_the_descent_with_a_win() -> void:
+func test_the_lock_ends_the_descent_with_a_win_and_opens_a_shift() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
-	game.sim.begin_at_station()
-	for y: int in range(MineWorld.KILN_ROW, MineWorld.LAYER4_ROW):
+	game.sim.begin_at_station(2)
+	for y: int in range(MineWorld.VAULT_ROW, MineWorld.LAYER5_ROW):
 		game.sim.world.set_tile(X, y, Tiles.EMPTY)
+	game.sim.pulses.clear()
 	game.sim.gear.cable_length = 300.0
-	while game.sim.cell.y < MineWorld.LAYER4_ROW - 2:
+	while game.sim.cell.y < MineWorld.LAYER5_ROW - 2:
 		game.sim.air = 1000.0
-		game.sim.heat = 0.0
 		game.sim.step(Vector2i.DOWN, false, false, false)
-	await _walk_to(runner, &"move_down", Vector2i(X, MineWorld.LAYER4_ROW))
+	await _walk_to(runner, &"move_down", Vector2i(X, MineWorld.LAYER5_ROW))
 	await runner.simulate_frames(5)
 	assert_int(game.sim.state).is_equal(MineSim.State.WON)
 	var screen: RunEndScreen = runner.find_child("RunEndScreen")
 	assert_int(screen.mode).is_equal(RunEndScreen.Mode.WIN)
-	assert_int(screen.bonus).is_equal(MineSim.GATE_BONUS)
+	assert_int(screen.bonus).is_equal(MineSim.CORE_BONUS)
+	assert_int(screen.opened_shift).is_equal(1)
+	assert_int(game.profile.shifts_open).is_equal(1)
 	assert_int(game.profile.wins).is_equal(1)
-	assert_int(game.profile.money).is_equal(MineSim.GATE_BONUS)
+	assert_int(game.profile.deepest_layer).is_equal(5)
+	assert_int(game.profile.money).is_equal(MineSim.CORE_BONUS)
+
+
+## The weekly dig is nobody's career: lent kit, own list, no money.
+func test_the_weekly_dig_keeps_a_list_of_every_try() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	var week: int = game.week
+	game.weekly = true
+	game.daily = true
+	game.sim = WeeklyRules.start(week)
+	game.sim.banked = 4200
+	var screen: RunEndScreen = RunEndScreen.new()
+	game.finish_weekly(screen)
+	assert_str(screen.board_name).is_equal(WeeklyRules.board(week))
+	assert_str(screen.own_row).is_not_empty()
+	var weeks: Dictionary = Save.data["weekly"]
+	assert_int(int(str(weeks[str(week)]))).is_greater_equal(4200)
+	assert_int(game.profile.money).is_equal(0)
+	screen.free()
 
 
 func test_the_second_mine_starts_with_the_choice_of_cable() -> void:

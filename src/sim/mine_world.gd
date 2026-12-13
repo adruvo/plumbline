@@ -5,7 +5,7 @@ extends RefCounted
 ## sky. MineGenerator fills it from a seed.
 
 const WIDTH: int = 31
-const HEIGHT: int = 124
+const HEIGHT: int = 176
 const SHAFT_X: int = 15
 const SURFACE_ROW: int = -1
 const LAYER2_ROW: int = 28
@@ -16,9 +16,16 @@ const HALL_ROWS: int = 3
 ## First row of rock of the Kiln, under the hall.
 const KILN_ROW: int = 65
 const GATE_ROW: int = 116
+## The Iron Hall, the open cavern at the top of layer 4.
 const LAYER4_ROW: int = 118
-## Where the lower winch stands in the Ember Hall.
+## First row of rock of the Magnet Vault, under the hall.
+const VAULT_ROW: int = 121
+const LOCK_ROW: int = 168
+const LAYER5_ROW: int = 170
+## Where the lower winches stand, in the Ember Hall and in the Iron Hall.
 const STATION: Vector2i = Vector2i(SHAFT_X, 64)
+const DEEP_STATION: Vector2i = Vector2i(SHAFT_X, 120)
+const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION]
 
 var tiles: PackedByteArray = PackedByteArray()
 var seed_value: int = 0
@@ -48,8 +55,10 @@ static func in_grid(x: int, y: int) -> bool:
 	return x >= 0 and x < WIDTH and y >= 0 and y < HEIGHT
 
 
-## Layer number 1..4 of a row.
+## Layer number 1..5 of a row. Layer 5 is only the hall over the core so far.
 static func layer_of(y: int) -> int:
+	if y >= LAYER5_ROW:
+		return 5
 	if y >= LAYER4_ROW:
 		return 4
 	if y >= LAYER3_ROW:
@@ -72,6 +81,25 @@ func is_solid(x: int, y: int) -> bool:
 func set_tile(x: int, y: int, kind: int) -> void:
 	if in_grid(x, y):
 		tiles[y * WIDTH + x] = kind
+
+
+## Rows a miner digs through from the winch at anchor: (first, last).
+static func range_below(anchor: Vector2i) -> Vector2i:
+	if anchor == DEEP_STATION:
+		return Vector2i(LAYER4_ROW, LAYER5_ROW)
+	if anchor == STATION:
+		return Vector2i(LAYER3_ROW, LAYER4_ROW)
+	return Vector2i(0, LAYER3_ROW)
+
+
+## True for a cell with a tile of this kind on one of its four sides.
+func beside(x: int, y: int, kind: int) -> bool:
+	return (
+		tile(x - 1, y) == kind
+		or tile(x + 1, y) == kind
+		or tile(x, y - 1) == kind
+		or tile(x, y + 1) == kind
+	)
 
 
 ## True for a cell with hot rock on one of its four sides.
@@ -104,4 +132,6 @@ func duplicate_world() -> MineWorld:
 static func generate(
 	world_seed: int, wanted_rooms: PackedInt32Array = PackedInt32Array(), strongbox: bool = false
 ) -> MineWorld:
-	return MineGenerator.new(world_seed, wanted_rooms, strongbox).build()
+	return (
+		VaultGenerator.new(MineGenerator.new(world_seed, wanted_rooms, strongbox).build()).build()
+	)

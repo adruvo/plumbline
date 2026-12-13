@@ -1,18 +1,23 @@
 class_name CableScreen
 extends Control
-## The choice before a mine: which cable to hang on. Three cards with a moving picture,
-## what it does well and what it costs the player.
+## The choice before a mine: which cable to hang on, and for old hands the shift and where
+## to start. One card per cable with a moving picture, what it does well and what it costs.
 
 ## The profile already owns the cable and has it picked.
 signal chosen(cable: int)
 
-const CARD: Vector2 = Vector2(540.0, 700.0)
+const CARD: Vector2 = Vector2(415.0, 690.0)
 
 var profile: Profile
 var full_game: bool = true
+## Where the mine starts: 0 surface, 1 Ember Hall, 2 Iron Hall.
+var start: int = 0
 
 var _panel: VBoxContainer
 var _cards: Array[Button] = []
+var _shift_button: Button
+var _start_button: Button
+var _money: Label
 
 
 func _ready() -> void:
@@ -30,7 +35,8 @@ func _ready() -> void:
 	center.add_child(_panel)
 	_build_header()
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 16)
+	_build_options()
 	_panel.add_child(row)
 	for cable: int in CableTable.COUNT:
 		var button: Button = _build_card(cable)
@@ -60,7 +66,10 @@ func card(cable: int) -> Button:
 func pick(cable: int) -> void:
 	if is_queued_for_deletion():
 		return
-	if not DemoRules.cable_allowed(cable, full_game) or not profile.take_cable(cable):
+	var price: int = ShiftTable.START_PRICE[start]
+	price += 0 if profile.owns_cable(cable) else CableTable.PRICE[cable]
+	var allowed: bool = DemoRules.cable_allowed(cable, full_game) and profile.money >= price
+	if not allowed or not profile.take_cable(cable) or not profile.pay_start(start):
 		var button: Button = _cards[cable]
 		button.pivot_offset = button.size * 0.5
 		Juice.punch(button, -0.03, 0.2)
@@ -92,8 +101,67 @@ func _build_header() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	purse.add_child(row)
 	row.add_child(HudIcon.create(HudIcon.Kind.COIN, 42.0))
-	var money: Label = _label(row, &"GoldLabel", str(profile.money))
-	money.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_money = _label(row, &"GoldLabel", str(profile.money))
+	_money.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+
+
+## Two buttons that step through the shifts and the starts. Hidden until there is a choice.
+func _build_options() -> void:
+	var deep: bool = DemoRules.deep_modes_allowed(full_game)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.visible = deep and (profile.shifts_open > 0 or profile.deepest_layer >= 3)
+	_panel.add_child(row)
+	_shift_button = _option(row, "Shift", next_shift)
+	_shift_button.visible = profile.shifts_open > 0
+	_start_button = _option(row, "Start", next_start)
+	_start_button.visible = profile.deepest_layer >= 3
+	if not deep:
+		profile.shift = 0
+	_show_options()
+
+
+func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
+	var button: Button = Button.new()
+	button.name = id
+	button.theme_type_variation = &"SmallButton"
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.custom_minimum_size = Vector2(0.0, 96.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.pressed.connect(action)
+	row.add_child(button)
+	return button
+
+
+func next_shift() -> void:
+	profile.shift = (profile.shift + 1) % (profile.shifts_open + 1)
+	Audio.play_ui(&"ui_confirm")
+	_show_options()
+
+
+## Steps to the next start the miner knows and can pay.
+func next_start() -> void:
+	for step: int in ShiftTable.START_PRICE.size():
+		start = (start + 1) % ShiftTable.START_PRICE.size()
+		if profile.can_start_at(start):
+			break
+	Audio.play_ui(&"ui_confirm")
+	_show_options()
+
+
+func _show_options() -> void:
+	var shift: int = profile.shift
+	var pay: int = roundi((ShiftTable.pay(shift) - 1.0) * 100.0)
+	var rule: String = tr(ShiftTable.text_key(shift))
+	if pay > 0:
+		rule = "%s  %s" % [rule, tr("SHIFT_PAY").format({"percent": pay})]
+	_shift_button.text = "%s\n%s" % [tr(ShiftTable.name_key(shift)), rule]
+	var place: String = tr("START_AT").format({"place": tr(ShiftTable.start_key(start))})
+	var price: String = tr("START_FREE")
+	if start > 0:
+		price = tr("START_PRICE").format({"price": ShiftTable.START_PRICE[start]})
+	_start_button.text = "%s\n%s" % [place, price]
 
 
 func _build_card(cable: int) -> Button:
@@ -103,19 +171,19 @@ func _build_card(cable: int) -> Button:
 	button.custom_minimum_size = CARD
 	button.pressed.connect(pick.bind(cable))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 18)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 12)
 	button.add_child(box)
 	var preview: CablePreview = CablePreview.new()
 	preview.cable = cable
-	preview.custom_minimum_size = Vector2(0.0, 270.0)
+	preview.custom_minimum_size = Vector2(0.0, 176.0)
 	preview.clip_contents = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(preview)
 	var title: Label = _label(box, &"AccentLabel", CableTable.name_key(cable))
 	title.uppercase = true
-	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", MineActors.cable_color(cable))
 	_paragraph(box, CableTable.text_key(cable), Palette.TEXT)
 	_point(box, "+", CableTable.good_key(cable), Palette.positive())

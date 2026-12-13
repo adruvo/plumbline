@@ -8,6 +8,8 @@ extends "res://tools/autoplay_scenes.gd"
 ##   start   quick, then pause, save and continue, a blackout, the choice of cable
 ##   career  a bot career from nothing through the seal into the Ember Hall
 ##   kiln    layer 3 on every cable type, the gate and the win
+##   vault   layer 4 on every cable type, the lock and the win
+##   modes   the shift and start choice, every shift, the weekly dig
 ##   extras  contracts, the daily dig, the demo end screen
 ##   walls   the miner at both walls: nothing of the HUD may cover him
 ##   poses   a contact sheet of everything the miner does
@@ -16,7 +18,6 @@ extends "res://tools/autoplay_scenes.gd"
 
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
-const FAST: float = 4.0
 
 ## Scenario name from --autoplay=NAME.
 var argument: String = "smoke"
@@ -24,7 +25,6 @@ var argument: String = "smoke"
 var _slowest_frame_msec: float = 0.0
 var _frame_sum_msec: float = 0.0
 var _frames: int = 0
-var _measuring: bool = false
 var _dives_seen: int = 0
 
 
@@ -95,6 +95,14 @@ func _tour() -> void:
 		for cable: int in [CableTable.LINE, CableTable.SPRING, CableTable.CHAIN]:
 			print("AUTOPLAY: the Kiln on the %s" % CableTable.IDS[cable])
 			await _kiln(cable)
+	if all or argument == "vault":
+		for cable: int in CableTable.COUNT:
+			print("AUTOPLAY: the Magnet Vault on the %s" % CableTable.IDS[cable])
+			await _vault(cable)
+	if all or argument == "modes":
+		print("AUTOPLAY: shifts, deeper starts, the weekly dig")
+		await _choices()
+		await _weekly_dig()
 	if all or argument == "walls":
 		print("AUTOPLAY: the miner at both walls")
 		await _walls()
@@ -337,13 +345,6 @@ func _career_shots(game: Game, shots: Dictionary[String, bool]) -> void:
 		elif event.x == MineSim.Ev.ROOM:
 			wanted = "game_room_%d" % event.w
 	_want(wanted, shots)
-
-
-func _want(label: String, shots: Dictionary[String, bool]) -> void:
-	if label.is_empty() or shots.has(label):
-		return
-	shots[label] = true
-	_pending_shot = label
 
 
 ## Layer 3 with late equipment: continues a saved descent that stands at the lower winch.

@@ -4,7 +4,7 @@ extends RefCounted
 ## gas clouds and dynamite. Static functions that work on the sim's state.
 
 const BLAST_PROOF: PackedInt32Array = [
-	Tiles.BEDROCK, Tiles.RELIC, Tiles.EMBER, Tiles.VENT, Tiles.GATE
+	Tiles.BEDROCK, Tiles.RELIC, Tiles.EMBER, Tiles.VENT, Tiles.GATE, Tiles.PULSE, Tiles.LOCK
 ]
 
 
@@ -108,7 +108,7 @@ static func _fall_step(sim: MineSim, at: int) -> void:
 
 
 static func _burst_into_ore(sim: MineSim, at: Vector2i) -> void:
-	var layer: int = clampi(MineWorld.layer_of(at.y), 1, 3)
+	var layer: int = clampi(MineWorld.layer_of(at.y), 1, 4)
 	var ore: int = Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1])
 	MineItems.add_drop(sim, at, ore, 2)
 	sim.emit(MineSim.Ev.SHATTER, at)

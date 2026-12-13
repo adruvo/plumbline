@@ -45,10 +45,24 @@ func test_fixture_v2_loads_and_migrates() -> void:
 	assert_int(SaveProfile.runs(data)).is_equal(5)
 
 
-func test_fixture_v5_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v5.json")
+func test_fixture_v6_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v6.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	var mine: Dictionary = data["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.cable).is_equal(CableTable.HEMP)
+	assert_int(profile.deepest_layer).is_equal(5)
+	assert_int(profile.shifts_open).is_equal(2)
+	assert_int(profile.shift).is_equal(1)
+	var weekly: Dictionary = data["weekly"]
+	assert_int(int(str(weekly["2971"]))).is_equal(5400)
+
+
+func test_fixture_v5_migrates() -> void:
+	var store: SaveStore = _store_with("v5.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	var mine: Dictionary = data["mine"]
 	var profile: Profile = Profile.from_dict(mine)
 	assert_int(profile.money).is_equal(85)
@@ -56,7 +70,36 @@ func test_fixture_v5_loads_unchanged() -> void:
 	assert_bool(profile.owns_cable(CableTable.CHAIN)).is_false()
 	assert_int(profile.contracts_done.size()).is_equal(2)
 	assert_int(profile.deepest_layer).is_equal(3)
+	assert_int(profile.shifts_open).is_equal(0)
 	assert_dict(data["trial"]).is_empty()
+	assert_dict(data["weekly"]).is_empty()
+
+
+## A descent of v0.2.0 in the Kiln: the mine above stays, the Magnet Vault lies under it.
+func test_fixture_v5_with_a_descent_goes_on_above_the_vault() -> void:
+	var store: SaveStore = _store_with("v5_run.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var mine: Dictionary = data["mine"]
+	# He had broken the gate, which was the end of the game then.
+	assert_int(Profile.from_dict(mine).shifts_open).is_equal(1)
+	var run: Dictionary = data["run"]
+	var sim: MineSim = MineSnapshot.restore(run)
+	assert_object(sim).is_not_null()
+	assert_object(sim.cell).is_equal(Vector2i(18, 84))
+	assert_object(sim.anchor).is_equal(MineWorld.STATION)
+	assert_int(sim.stations).is_equal(1)
+	assert_int(sim.cargo[5]).is_equal(7)
+	assert_int(sim.shift).is_equal(0)
+	assert_int(sim.world.tiles.size()).is_equal(MineWorld.WIDTH * MineWorld.HEIGHT)
+	assert_int(sim.world.tile(4, MineWorld.GATE_ROW)).is_equal(Tiles.GATE)
+	assert_int(sim.world.tile(4, MineWorld.LOCK_ROW)).is_equal(Tiles.LOCK)
+	assert_int(sim.world.count_of(Tiles.MAGNET)).is_greater(40)
+	var money: int = sim.banked
+	for tick: int in 900:
+		sim.step(Vector2i.ZERO, true, false, false)
+	assert_bool(sim.at_base()).is_true()
+	assert_int(sim.banked).is_greater(money)
 
 
 func test_fixture_v4_with_a_descent_goes_on_in_the_deeper_mine() -> void:

@@ -1,11 +1,14 @@
 class_name MineGenerator
 extends RefCounted
-## Digs a MineWorld out of a seed: strata, caves, set-piece rooms, veins, hazards, relic
-## chests, the two seals and the open halls under them. Same seed, same world.
+## Digs layers 1 to 3 of a MineWorld out of a seed, VaultGenerator adds the rest: strata,
+## caves, set-piece rooms, veins, hazards, relic chests, the two seals and the open halls
+## under them. Same seed, same world.
 
 const NOISE_CELL: int = 4
 const WIDTH: int = MineWorld.WIDTH
-const HEIGHT: int = MineWorld.HEIGHT
+## Rows this generator works on. The contracts are fixed mines: changing it, or the order in
+## which random numbers are drawn here, changes every one of them.
+const HEIGHT: int = 124
 const SHAFT_X: int = MineWorld.SHAFT_X
 ## First rows of the hot seams that cross the Kiln.
 const SEAM_ROWS: PackedInt32Array = [74, 86, 98, 109]
@@ -15,6 +18,8 @@ const LOOT_PIECES: int = 4
 
 var world: MineWorld = MineWorld.new()
 var rng: SimRng
+## set_if_soft leaves this row and everything under it alone.
+var last_soft_row: int = MineWorld.GATE_ROW
 
 var _wanted: PackedInt32Array
 var _strongbox: bool
@@ -137,7 +142,7 @@ func _carve_caves() -> void:
 		var y: int = rng.range_int(first_row, last_row)
 		for step: int in rng.range_int(7, 15):
 			if absi(x - SHAFT_X) > 1 or y > 6:
-				_set_if_soft(x, y, Tiles.EMPTY)
+				set_if_soft(x, y, Tiles.EMPTY)
 			if rng.chance(0.7):
 				x = clampi(x + rng.range_int(-1, 1), 2, WIDTH - 3)
 			else:
@@ -154,7 +159,7 @@ func _place_lumps() -> void:
 			continue
 		for dy: int in 2:
 			for dx: int in rng.range_int(1, 2):
-				_set_if_soft(x + dx, y + dy, Tiles.BEDROCK)
+				set_if_soft(x + dx, y + dy, Tiles.BEDROCK)
 
 
 func _place_rooms() -> void:
@@ -176,11 +181,11 @@ func _place_rooms() -> void:
 			pool.push_front(RoomTable.FURNACE)
 		for pick: int in RoomTable.PER_LAYER[layer]:
 			var kind: int = pool[pick]
-			_try_room(kind, layer, rows[layer])
+			try_room(kind, layer, rows[layer])
 	world.rooms.sort_custom(func(a: Vector4i, b: Vector4i) -> bool: return a.z < b.z)
 
 
-func _try_room(kind: int, layer: int, rows: Vector2i) -> void:
+func try_room(kind: int, layer: int, rows: Vector2i) -> void:
 	var size: Vector2i = RoomTable.size(kind)
 	for attempt: int in 60:
 		var x: int = rng.range_int(2, WIDTH - 2 - size.x)
@@ -229,7 +234,7 @@ func _stamp(kind: int, layer: int, origin: Vector2i) -> void:
 func _room_tile(mark: String, layer: int, ground: int) -> int:
 	match mark:
 		"#":
-			return ground if ground != Tiles.EMPTY else _plain(layer)
+			return ground if ground != Tiles.EMPTY else plain(layer)
 		"a":
 			return RoomTable.GOOD_ORE[layer]
 		"b":
@@ -237,30 +242,30 @@ func _room_tile(mark: String, layer: int, ground: int) -> int:
 	return RoomTable.MARKS.get(mark, Tiles.EMPTY)
 
 
-static func _plain(layer: int) -> int:
-	return [Tiles.DIRT, Tiles.SHALE, Tiles.BASALT][layer]
+static func plain(layer: int) -> int:
+	return [Tiles.DIRT, Tiles.SHALE, Tiles.BASALT, Tiles.FERRITE][layer]
 
 
 func _place_ores() -> void:
 	var layer2: int = MineWorld.LAYER2_ROW
 	var kiln: int = MineWorld.KILN_ROW
-	_veins(Tiles.COPPER, 44, 1, layer2 - 1, 5)
-	_veins(Tiles.SILVER, 22, 9, layer2 + 8, 4)
-	_veins(Tiles.GOLD, 30, layer2, MineWorld.SEAL_ROW - 1, 4)
-	_veins(Tiles.AZURITE, 18, layer2 + 8, MineWorld.SEAL_ROW - 1, 3)
-	_veins(Tiles.STARGLASS, 8, layer2 + 18, MineWorld.SEAL_ROW - 1, 2)
-	_veins(Tiles.AZURITE, 12, kiln, kiln + 18, 3)
-	_veins(Tiles.STARGLASS, 12, kiln + 2, kiln + 34, 2)
-	_veins(Tiles.OPAL, 30, kiln + 6, MineWorld.GATE_ROW - 1, 3)
-	_veins(Tiles.SUNSTONE, 13, kiln + 22, MineWorld.GATE_ROW - 1, 2)
+	veins(Tiles.COPPER, 44, 1, layer2 - 1, 5)
+	veins(Tiles.SILVER, 22, 9, layer2 + 8, 4)
+	veins(Tiles.GOLD, 30, layer2, MineWorld.SEAL_ROW - 1, 4)
+	veins(Tiles.AZURITE, 18, layer2 + 8, MineWorld.SEAL_ROW - 1, 3)
+	veins(Tiles.STARGLASS, 8, layer2 + 18, MineWorld.SEAL_ROW - 1, 2)
+	veins(Tiles.AZURITE, 12, kiln, kiln + 18, 3)
+	veins(Tiles.STARGLASS, 12, kiln + 2, kiln + 34, 2)
+	veins(Tiles.OPAL, 30, kiln + 6, MineWorld.GATE_ROW - 1, 3)
+	veins(Tiles.SUNSTONE, 13, kiln + 22, MineWorld.GATE_ROW - 1, 2)
 
 
-func _veins(kind: int, count: int, first_row: int, last_row: int, size: int) -> void:
+func veins(kind: int, count: int, first_row: int, last_row: int, size: int) -> void:
 	for vein: int in count:
 		var x: int = rng.range_int(1, WIDTH - 2)
 		var y: int = rng.range_int(first_row, last_row)
 		for step: int in rng.range_int(maxi(size - 2, 1), size):
-			_set_if_soft(x, y, kind)
+			set_if_soft(x, y, kind)
 			if rng.chance(0.5):
 				x = clampi(x + (1 if rng.chance(0.5) else -1), 1, WIDTH - 2)
 			else:
@@ -275,19 +280,19 @@ func _place_hazards() -> void:
 			y = rng.range_int(MineWorld.KILN_ROW + 3, MineWorld.GATE_ROW - 3)
 		if absi(x - SHAFT_X) <= 1 and y < 14:
 			continue
-		_set_if_soft(x, y, Tiles.BOULDER)
+		set_if_soft(x, y, Tiles.BOULDER)
 	for pocket: int in 10:
 		var x: int = rng.range_int(1, WIDTH - 2)
 		var y: int = rng.range_int(MineWorld.LAYER2_ROW + 1, MineWorld.SEAL_ROW - 2)
-		_set_if_soft(x, y, Tiles.GAS)
+		set_if_soft(x, y, Tiles.GAS)
 	for pocket: int in 13:
 		var x: int = rng.range_int(2, WIDTH - 3)
 		var y: int = rng.range_int(MineWorld.KILN_ROW + 5, MineWorld.GATE_ROW - 4)
-		_set_if_soft(x, _off_the_seams(y), Tiles.MAGMA)
+		set_if_soft(x, _off_the_seams(y), Tiles.MAGMA)
 	for vent: int in 11:
 		var x: int = rng.range_int(2, WIDTH - 3)
 		var y: int = rng.range_int(MineWorld.KILN_ROW + 7, MineWorld.GATE_ROW - 3)
-		_set_if_soft(x, y, Tiles.VENT)
+		set_if_soft(x, y, Tiles.VENT)
 
 
 ## Moves a row out of the hot seams, so nothing hot lands in their cool gaps.
@@ -312,7 +317,7 @@ func _place_relics() -> void:
 			var x: int = rng.range_int(2, WIDTH - 3)
 			var y: int = rng.range_int(first_row, last_row)
 			if [Tiles.DIRT, Tiles.STONE, Tiles.SHALE, Tiles.BASALT].has(world.tile(x, y)):
-				if not _in_room(x, y):
+				if not in_room(x, y):
 					world.set_tile(x, y, Tiles.RELIC)
 					break
 
@@ -349,7 +354,7 @@ func _finish() -> void:
 		world.set_tile(x, MineWorld.KILN_ROW, Tiles.BASALT)
 
 
-func _in_room(x: int, y: int) -> bool:
+func in_room(x: int, y: int) -> bool:
 	for room: Vector4i in world.rooms:
 		var area: Rect2i = Rect2i(Vector2i(room.y, room.z), RoomTable.size(room.x))
 		if area.has_point(Vector2i(x, y)):
@@ -359,8 +364,8 @@ func _in_room(x: int, y: int) -> bool:
 
 ## Replaces only plain ground outside the rooms, so features never overwrite each other,
 ## a set piece, the seals or the halls.
-func _set_if_soft(x: int, y: int, kind: int) -> void:
-	if x < 1 or x >= WIDTH - 1 or y < 0 or y >= MineWorld.GATE_ROW or _in_room(x, y):
+func set_if_soft(x: int, y: int, kind: int) -> void:
+	if x < 1 or x >= WIDTH - 1 or y < 0 or y >= last_soft_row or in_room(x, y):
 		return
 	var current: int = world.tile(x, y)
 	var soft: bool = (
@@ -372,6 +377,9 @@ func _set_if_soft(x: int, y: int, kind: int) -> void:
 		or current == Tiles.BASALT
 		or current == Tiles.OBSIDIAN
 		or current == Tiles.SLAG
+		or current == Tiles.FERRITE
+		or current == Tiles.STEELROCK
+		or current == Tiles.RUST
 	)
 	if soft:
 		world.set_tile(x, y, kind)

@@ -1,6 +1,6 @@
 extends Control
-## Main menu: descend, contracts, daily dig, settings, quit, over a live mine dug by the bot.
-## Works with keyboard, gamepad, mouse and touch.
+## Main menu over a live mine dug by the bot: descend, contracts, the daily and the weekly
+## dig, settings, quit. Works with keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 
@@ -8,6 +8,7 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 @onready var _play: Button = %Play
 @onready var _contracts: Button = %Contracts
 @onready var _daily: Button = %Daily
+@onready var _weekly: Button = %Weekly
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
 @onready var _best_score: Label = %BestScore
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_play.pressed.connect(_on_play)
 	_contracts.pressed.connect(_on_contracts)
 	_daily.pressed.connect(_on_daily)
+	_weekly.pressed.connect(_on_weekly)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
 	_demo_badge.visible = Platform.entitlements.is_demo()
@@ -61,6 +63,11 @@ func _refresh_best_score() -> void:
 	var today: int = _whole(_dict(Save.data.get("daily")).get(_today(), 0))
 	if today > 0:
 		parts.append(tr("MENU_DAILY_BEST").format({"score": today}))
+	var week: int = WeeklyRules.week_of(int(Time.get_unix_time_from_system()))
+	var best_week: int = _whole(_dict(Save.data.get("weekly")).get(str(week), 0))
+	if best_week > 0:
+		parts.append(tr("MENU_WEEKLY_BEST").format({"score": best_week}))
+	_weekly.modulate.a = 1.0 if _weekly_lock(profile).is_empty() else 0.55
 	_best_score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_best_score.text = "    ".join(parts)
 	_play.text = "MENU_PLAY" if _dict(Save.data.get("run")).is_empty() else "MENU_CONTINUE"
@@ -80,6 +87,26 @@ func _on_play() -> void:
 func _on_daily() -> void:
 	Audio.play_ui(&"ui_confirm")
 	Game.daily_next = true
+	Game.contract_next = -1
+	SceneRouter.go_to_game()
+
+
+## Why the weekly dig is still closed, an empty text when it is open.
+func _weekly_lock(profile: Profile) -> String:
+	if not DemoRules.deep_modes_allowed(Platform.entitlements.is_full_game()):
+		return "WEEKLY_FULL_GAME"
+	return "" if profile.deepest_layer >= ContractTable.LAYER_STATION else "WEEKLY_LOCKED"
+
+
+func _on_weekly() -> void:
+	var lock: String = _weekly_lock(Profile.from_dict(_dict(Save.data.get("mine"))))
+	if not lock.is_empty():
+		Audio.play_ui(&"ui_error")
+		Events.toast_requested.emit(lock)
+		return
+	Audio.play_ui(&"ui_confirm")
+	Game.daily_next = false
+	Game.weekly_next = true
 	Game.contract_next = -1
 	SceneRouter.go_to_game()
 
