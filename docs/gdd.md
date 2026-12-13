@@ -1,10 +1,10 @@
 # Plumbline - game design
 
-Mining roguelite on a cable. Target: Steam, 7.99 USD, a 6 to 8 hour arc; mobile later.
+Mining roguelite on a cable. Target: Steam, 12.99 to 14.99 USD at 1.0; mobile later.
 References: Dome Keeper, A Game About Digging A Hole, Wall World, SteamWorld Dig.
 
-This document describes what is in the repository now (the vertical slice) and marks what
-is only planned. Numbers live in `src/data/`; when they disagree with this text, the data
+This document describes what is in the repository now (three layers) and marks what is only
+planned (see "1.0 roadmap" at the end). Numbers live in `src/data/`; when they disagree with this text, the data
 is right and this text is stale.
 
 ## The hook
@@ -23,13 +23,19 @@ route: it bends around every corner the miner turned, and it is the lifeline.
 
 So every block is a question: one more block means more cable, one more bend and less air.
 
+**Rule for everything we add: no upgrade, relic or cable may let the player ignore the
+cable.** Upgrades make it longer, faster or tougher. None removes length, bends, heat or
+the danger of a cut.
+
 ## Core loop
 
 1. Dig down from the winch. Push into a tile to dig it. Four directions, grid locked.
 2. Fill the bag with ore. Copper, silver, gold in layer 1; azurite and starglass deeper.
 3. Reel in (or walk) back to the surface. Ore is sold on arrival, air and items refill.
-4. Spend the money in the winch house on twelve upgrade lines.
-5. Dive again, deeper. Break the seal under layer 2 and enter the Ember Hall to win.
+4. Spend the money in the winch house on fifteen upgrade lines.
+5. Dive again, deeper. Break the seal under layer 2 and start the old winch in the Ember
+   Hall: a second surface with its own shop, where the cable starts again.
+6. From there cross the Kiln and break the gate under it to win.
 
 Money and upgrades belong to the profile and stay between descents. The mine belongs to
 the descent: a blackout, a win or "open a new mine" in the shop digs a fresh one from a
@@ -37,17 +43,47 @@ new seed. Relics belong to the mine too.
 
 ## World
 
-31 tiles wide, 68 deep, generated from one seed (`MineWorld.generate`).
+31 tiles wide, 124 deep, generated from one seed (`MineGenerator`).
 
-| Rows | Layer | Rock | Holds |
-| --- | --- | --- | --- |
-| 0 to 27 | 1 Topsoil | dirt, stone, caves | copper, silver, gold, boulders, relic chests |
-| 28 to 59 | 2 Shale Deeps | shale, hard rock | gold, azurite, starglass, gas pockets, boulders |
-| 60 to 61 | Seal | armored seal plates | needs drill power 3 or dynamite |
-| 62 and below | 3 Ember Hall | open cavern | entering it wins the slice |
+| Rows | Layer | Rock | Holds | The cable |
+| --- | --- | --- | --- | --- |
+| 0 to 27 | 1 Topsoil | dirt, stone, caves | copper, silver, gold, boulders | bends and length |
+| 28 to 59 | 2 Shale Deeps | shale, hard rock, gravel | gold, azurite, starglass, gas | saws through shale |
+| 60 to 61 | Seal | armored seal plates | needs drill power 3 or dynamite | |
+| 62 to 64 | Ember Hall | open cavern | the lower winch, the demo ends here | starts again |
+| 65 to 115 | 3 Kiln | basalt, obsidian, slag, hot seams | fire opal, sunstone, magma, vents | heats up |
+| 116 to 117 | Gate | needs the best drill | breaking it wins | |
 
 Tiles have hit points and armor. Drill power minus armor is the damage per hit; a drill
 that cannot beat the armor only clangs.
+
+### One cable rule per layer
+
+- **Layer 2 saws.** Reeling in pulls the cable through the shale corners it bends around.
+  After enough pull the tile breaks: the route gets straighter by itself, but what lay on
+  that tile comes down. Bending around shale on purpose is a tool.
+- **Layer 3 burns.** Cable that lies beside glowing rock heats up, from 0 to 100 percent.
+  At 100 it burns through. Four hot seams cross the whole Kiln, each with cool gaps, and
+  the generator guarantees one column through every seam with no hot rock beside it. Reeling
+  in, a cooler route or the winch cool the cable.
+
+### Rooms (8)
+
+Two or three handmade rooms are stamped into each layer, different ones in every mine: old
+camp, lost cargo (strongbox), flooded pocket, broken winch (spare cable), rockfall vault,
+crystal cave, relic shrine, old furnace. Shapes and contents: `RoomTable`. A contract can
+ask the generator for certain rooms.
+
+## Cables (3)
+
+Chosen on a screen before every mine from the second one on. The first is free, the others
+are bought once. They replace "one character".
+
+| Cable | Good | Bad | What it changes |
+| --- | --- | --- | --- |
+| Splice line | full length, a cut can be tied again at the broken end | heats up quickly | a cut is a climb, not the end of the dive |
+| Spring line | stretches almost a third past its end and snaps back | shorter, bends slow it more | reach for one more ore, then let go |
+| Anchor chain | two cuts per trip bounce off, saws twice as fast, stays cool | short and heavy when a lot is out | straight, brutal routes |
 
 ## Hazards
 
@@ -55,25 +91,59 @@ that cannot beat the armor only clangs.
   On the miner they cost air. On the cable they cut it.
 - **Gas pockets** (layer 2) flood nearby tunnels for a few seconds. Air drains five times
   faster in the cloud.
+- **Water** (flooded pockets) slows the miner, uses more air, drains when opened from below
+  and turns lava into slag.
+- **Crystal** shatters as a whole cluster when one tile breaks.
+- **Magma** (layer 3) runs down every open tunnel when its pocket is opened, burns the
+  cable and sets into slag after a while.
+- **Steam vents** (layer 3) blow on a fixed beat, with a hiss before every blast. The jet
+  costs air and heats the cable.
 - **Dynamite** is the player's own hazard: a 3 by 3 blast on a fuse, which loosens
   everything above it.
 
-## Upgrades (12 lines, 37 levels)
+## Upgrades (15 lines)
 
 Cable length, drill bit, air tank, cargo bag, headlamp, winch motor, cable grease, spiked
-boots, pitons, dynamite, ore scanner, steel sheath. Values and prices: `UpgradeTable`.
+boots, pitons, dynamite, ore scanner, steel sheath, heat jacket, rescue beacon, survey map.
+Values and prices: `UpgradeTable`.
 
 - **Pitons** pin the cable where the miner stands: bends above the piton stop counting for
   winch friction. They are picked up again when the miner reels past them.
 - **Steel sheath** saves the cable from one cut per trip.
 - **Ore scanner** makes ore glint through unexplored rock around the miner.
+- **Heat jacket** slows the heating of the cable, it never stops it.
+- **Rescue beacon** sells a part of the bag after a blackout.
+- **Survey map** shows the old rooms of a mine before the first dig.
 
-## Relics (5)
+## Relics (14)
 
-Found in chests, one effect each for the rest of that mine: Lodestone (ore sells for 25%
-more), Silk spool (bends slow the winch half as much), Iron lung (30% more air), Hungry bit
-(drill power +2, air drains 20% faster), Brass canary (gas does no harm). Fixed, known
-effects; nothing is sold as a random reward.
+Found in chests, one effect each for the rest of that mine. Ten of them change a rule:
+
+| Relic | Effect |
+| --- | --- |
+| Wire saw | the cable saws ordinary rock in every layer |
+| Splicing knife | any cable can be tied again after a cut |
+| Drag hook | ore that falls within three tiles jumps into the bag |
+| Breathing pin | no air is used beside a set piton |
+| Counterweight | the fuller the bag, the faster the winch |
+| Geode heart | falling boulders burst into ore |
+| Guardian bell | the first blackout brings the miner home without the bag |
+| Ember coil | the hotter the cable, the faster the winch |
+| Shaped charge | dynamite blasts a shaft five tiles down |
+| Brass canary | gas does no harm |
+
+The other four change numbers: Lodestone, Silk spool, Iron lung, Hungry bit. A relic that
+would do nothing (a knife on the splice line, the coil above the Kiln) is not offered.
+Fixed, known effects; nothing is sold as a random reward.
+
+## Contracts (10)
+
+Handmade goals on fixed seeds, opened from the main menu. The client lends the kit and the
+cable, so a contract tests the player, not the shop. Ore sold in a contract is not paid out;
+the reward is paid in full once and a quarter of it on repeats. They unlock with the deepest
+layer reached. Goals: copper in four dives, depth with one bend, a fast sale, a strongbox,
+silver without a cut, sawing, visiting rooms, gold on the smallest tank, opals below 60
+percent heat, the gate. Data: `ContractTable`.
 
 ## Controls
 
@@ -83,7 +153,7 @@ effects; nothing is sold as a random reward.
 | Reel in (hold) | Space | A | Reel in button |
 | Set piton | Shift | X | Piton button |
 | Dynamite | Q | Y | Dynamite button |
-| Shop (at the surface) | E | RB | Shop button |
+| Shop (at a winch) | E | RB | Shop button |
 | Pause | Escape | Start | Pause button |
 
 All game actions can be rebound in the settings.
@@ -97,6 +167,10 @@ tightens and turns from mint to amber to red as it runs out. Dust on every hit, 
 stages on tiles, rising pitch on ore streaks, shake and hit-stop on cave-ins and blasts,
 a red edge and a beeping tank when the air is low. Two diegetic gauges arc around the
 miner (air left, cable right); the same numbers are in the HUD.
+
+Each layer has its own ambience loop, back wall and tint; the Kiln glows from the seams
+themselves. Every rock has its own dig and break sound. The three cables are drawn
+differently (twisted rope, coils, links) and glow when they are hot.
 
 Palette: umber black, bone white text, verdigris accent, lamp amber and coin gold.
 Fonts: Big Shoulders (display) and Outfit (text), both OFL.
@@ -113,12 +187,34 @@ Fonts: Big Shoulders (display) and Outfit (text), both OFL.
 
 ## Demo and money
 
-Premium game with a demo. The demo is the slice: it ends when the Ember Hall is reached,
-with a "wishlist the full game" screen. No in-game purchases are planned for the PC
-version. On mobile the model is free to try with one unlock (`Entitlements`).
+Premium game with a demo. The demo ends when layer 3 is reached (the Ember Hall), with a
+"wishlist the full game" screen. It has two of the three cables and the first four
+contracts. All limits are in one place: `DemoRules`. No in-game purchases are planned for
+the PC version. On mobile the model is free to try with one unlock (`Entitlements`); the
+same wall offers the unlock there.
 
-## Planned for the full game (not in the repository)
+## 1.0 roadmap
 
-Layers 3 to 6 with their own rock, ore and hazards (lava, flooding, cave-ins that follow
-the player), about 25 relics, cable types (elastic, armored, conductive), anchors that
-move the winch, a contract board, cosmetics, music.
+What "finished" means. Own designs only: no content, names or art from other games.
+
+| | Now | 1.0 |
+| --- | --- | --- |
+| Layers | 3 | 5 and a finale |
+| Cable types | 3 | 6 |
+| Relics | 14 | 30 |
+| Contracts | 10 | 30 |
+| Set-piece rooms | 8 | 25 |
+| Hazards | 7 | 12 |
+| Difficulty steps | 1 | 8 |
+| Seeded modes | daily | daily and weekly |
+| After the ending | a new mine | endless depth |
+| Price | | 12.99 to 14.99 USD |
+
+Why: players of comparable games praise the loop, the digging, the pixel art and the music.
+They complain about doing the same thing all the time, runs that look alike, a single
+character, no save during a run, an abrupt ending, money without use at the end and upgrades
+that make digging itself irrelevant. Each layer therefore adds one new rule for the cable,
+cables stand in for characters, rooms and contracts make mines differ, a descent is always
+saved, and no upgrade goes around the cable.
+
+**Not planned:** waves of enemies against a base, co-op at 1.0, paid random rewards.

@@ -34,10 +34,11 @@ tools\lint.cmd --fix                 reformat first
 tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI runs)
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
-tools\autoplay.cmd [WxH]             full played tour (10 to 25 min), screenshots in out\autoplay
+tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, extras
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
-tools\balance.cmd                    ten bot careers: time to first sale, to the win
+tools\balance.cmd [careers] [cable]  bot careers per cable type: time to first sale, per layer
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
 tools\android.cmd debug|run|log       Android debug APK, install and start, see docs\mobile.md
@@ -111,11 +112,16 @@ tools\steam_check.cmd                check the Steam adapter against the running
   test that checks the rope never passes through rock.
 - Numbers (prices, hit points, cable lengths) are in `src/data/`. After changing them run
   `tools\balance.cmd` and keep `test/unit/balance_test.gd` green: every bot career must
-  still reach the Ember Hall, with the first sale inside the first minutes.
+  still get through the gate on every cable type, with the first sale in the first minute.
 - `MineSim` talks to the view only through `events` (one tick) and `dirty_cells`. New
   feedback goes into `MineFeedback`, never into the sim.
-- `mine_sim.gd` is close to the 600 line lint limit. Put new hazards in `MineHazards` or a
-  new static helper.
+- `mine_sim.gd` is close to the 600 line lint limit. Put new rules in `MineCable`,
+  `MineHazards`, `MineFluids`, `MineItems`, `MineAir` or a new static helper.
+- No upgrade, relic or cable may let the player ignore the cable (length, bends, heat, cuts).
+- A change of `MineGenerator` changes every seed: run `contract_test.gd`, the contracts are
+  fixed mines. Every hot seam must keep a cool column (`mine_world_test.gd`).
+- What the demo holds is decided only in `DemoRules`.
+- A running descent is saved. New state in `MineSim` goes into `MineSnapshot` too.
 - One-shot actions (shop, piton, dynamite) are polled with `is_action_just_pressed` in
   `Game._play`. A script that presses them from a timer must send a real `InputEvent`
   (see `tools/autoplay.gd`), `Input.action_press` from a timer is missed.

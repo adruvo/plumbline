@@ -113,6 +113,7 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 ```
 tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
+tools\autoplay.cmd 1280x800 kiln   one part: quick, start, career, kiln, extras
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
@@ -123,14 +124,18 @@ step and saves a PNG with `get_viewport().get_texture().get_image()` after
 own settings and save files. Exit code 0 and the line `AUTOPLAY OK` mean every step saw
 what it expected.
 
-What the `smoke` tour does, in order: menu and settings (also in Slovak); a first dive by
-hand; `MineBot` finishes the dive through the same input actions and the first sale must
-come within five minutes of game time; the shop, bought card by card; pause, leave to the
-menu, "Continue descent" and a check that the descent came back from the save; standing
-below until the air is gone (blackout screen); then descent after descent with the bot
-and the shop until the seal breaks (win screen); the daily dig to its board; the demo end
-screen. The long parts run at four times speed. It takes 10 to 25 minutes.
-`-- --autoplay=quick` stops after the first shop visit (about one minute); CI runs that.
+The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
+
+| Part | What it does |
+| --- | --- |
+| `quick` | menu and settings (also in Slovak), a first dive by hand, the bot finishes it through the same input actions, first sale within five minutes of game time, the shop card by card. CI runs this. |
+| `start` | `quick`, then pause, leave, "Continue descent" with a check of the restored descent, a blackout, the choice of cable |
+| `career` | dive after dive with the bot and the shop until the lower winch in the Ember Hall runs |
+| `kiln` | layer 3 on each of the three cables from a saved descent at the lower winch, to the gate |
+| `extras` | the contract board, one contract to its end, the daily dig, the demo end screen |
+
+The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
+screenshot and bot helpers.
 
 Screenshots go to `out/autoplay/`, or `out/autoplay_small/` for windows under 1500 px.
 
@@ -146,14 +151,17 @@ To cover a new screen add a step function to `_tour()`.
 tools\bench.cmd 900
 ```
 
-`tools/bench.gd` loads the real game with every upgrade bought, lets the bot dig and sets
-off a dynamite blast next to the miner every 40 frames: light update, chunk redraws, a
-few hundred particles, shake and a long bent cable at once. It prints average, p95 and
-worst frame time plus `Performance` monitors. Vsync is off for the run. The argument is
-the number of measured frames. The last measured numbers are in the README.
+`tools/bench.gd` loads the real game with every upgrade bought, starts in the Kiln (the
+heaviest layer: lava, vents, glow), lets the bot dig and sets off a dynamite blast next to
+the miner every 40 frames. It prints average, p95 and worst frame time plus `Performance`
+monitors. Vsync is off for the run. The argument is the number of measured frames. The last
+measured numbers are in the README.
 
-There is also `tools\balance.cmd`: ten bot careers with first sale time, time to layer 2,
-descents, losses and minutes to the win. `test/unit/balance_test.gd` asserts the bounds.
+There is also `tools\balance.cmd [careers] [cable 0-2]`: bot careers for every cable type
+with first sale time, time to layers 2 and 3, minutes, cuts and ore per layer, descents and
+losses. `test/unit/balance_test.gd` asserts the bounds on a few seeds. `contract_test.gd`
+lets the bot finish the contracts it understands, so a change of the generator cannot make
+them impossible unnoticed.
 
 ## CI
 

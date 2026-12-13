@@ -111,7 +111,7 @@ Game code asks `owns(...)` and never calls a store SDK.
 `SaveStore` (JSON):
 
 - every file has an integer `version`; `SaveMigrations.migrate()` upgrades step by step
-  (`_v1_to_v2`, `_v2_to_v3`, `_v3_to_v4`) and fills keys that are missing;
+  (`_v1_to_v2` to `_v4_to_v5`) and fills keys that are missing;
 - atomic write: write `save.json.tmp`, parse it back, move the old file to `save.json.bak`,
   rename the temp file over `save.json`;
 - recovery: broken main file is moved to `save.json.corrupt` and the backup is used; with
@@ -160,16 +160,24 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 
 | Class | Job |
 | --- | --- |
-| `Tiles`, `UpgradeTable`, `RelicTable` | Data: tile kinds with hit points and armor, ore values, the 12 upgrade lines, the 5 relics |
-| `MineWorld` | The tile grid and its generation from a seed |
+| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 14 relics, 3 cable types |
+| `RoomTable`, `ContractTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, what the demo holds |
+| `MineWorld`, `MineGenerator` | The tile grid with its rooms, items and water; building it from a seed |
 | `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons |
 | `LightField` | Which tiles the lamp lights and which were seen |
-| `Loadout` | Gear numbers from upgrade levels and relics |
-| `MineSim` | One descent: moving, digging, air, cargo, the surface, events for the view |
-| `MineHazards` | Falling rock, gas, dynamite (static functions on a `MineSim`) |
+| `Loadout` | Gear numbers from upgrade levels, relics and the cable type |
+| `MineSim` | One descent: moving, digging, air, cargo, the two winches, counters (`tally`), events for the view |
+| `MineCable` | What the cable does: stretch, weight, sawing, heat, cut ends and splicing |
+| `MineHazards` | Falling rock, gas, dynamite, crystals |
+| `MineFluids` | Water, lava and steam vents |
+| `MineItems`, `MineAir` | Drops, things in rooms, selling; air use and blackouts |
+| `ContractRules` | Starts the mine of a contract and judges it from the counters |
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
 | `MineBot`, `Career` | A player made of code: plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
+
+`MineCable`, `MineHazards`, `MineFluids`, `MineItems` and `MineAir` hold static functions on a
+`MineSim`, so the state of a descent stays in one object that `MineSnapshot` can save.
 
 The sim reports what happened as events (`MineSim.Ev`, a `Vector4i` of kind, x, y, value)
 that are valid for one tick. Nothing in the sim knows about sound or pixels.
@@ -180,18 +188,23 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | --- | --- |
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
-| `TileAtlas` | Paints the color atlas and the normal + glow atlas in code |
+| `MineProps` | Station, water, lava, steam, items, the cut cable end |
+| `GameMood` | Ambience loop and tint per layer |
+| `TileAtlas`, `TilePalette` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
 | `MineFx` | Fixed size particle and floating text buffers |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
 | `GameHud`, `GaugeBar`, `HudIcon` | The HUD |
+| `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
+| `ContractsScreen` | The contract board in the menu |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
 | `MenuWorld` | The live mine behind the main menu |
 
-Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 68 RGBA
+Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 124 RGBA
 texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
-A dusk light that falls down shafts open to the sky (recomputed when a tile changes). The
+A dusk light that falls down shafts open to the sky (recomputed when a tile
+changes); in the Kiln the same channel holds the glow of hot rock and lava. The
 canvas shader on the chunks does the rest: a lamp cone toward the facing direction with a
 soft spill past the line of sight, per pixel shading from the normal atlas, ambient for
 explored rock, a cool dim silhouette for rock nobody has seen, and glints from the glow

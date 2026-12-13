@@ -6,17 +6,21 @@ the winch slower, your air runs down, and falling rock can cut the line and stra
 cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
-game template. Status: first playable vertical slice (version 0.1.0).
+game template. Status: three layers playable, on the way to 1.0
+(version 0.2.0).
 
 ## What is playable
 
-- Two layers (Topsoil, Blue Shale) of a 31 by 68 mine made from a seed, ending at the seal
-  of the Ember Hall. Breaking the seal wins the slice (and ends the demo).
+- Three layers of a 31 by 124 mine made from a seed, each with its own rule for the cable:
+  it bends in the Topsoil, saws through the Shale Deeps and burns in the Kiln. The demo ends
+  at the Ember Hall above the Kiln.
 - The cable: wraps and unwraps around tile corners, length limit, bend friction on the
-  winch, pitons that pin a bend for free, reel-in along the laid line, cuts by falling rock.
-- Air, bag weight, six ores, loose boulders, gas pockets, dynamite, hard rock that needs a
-  better drill.
-- Winch house with 12 upgrade lines, 5 relics found in the rock, a new mine on demand.
+  winch, pitons, reel-in along the laid line, cuts by falling rock, lava and heat.
+- Three cable types, chosen before each mine: a line that can be spliced, a spring that
+  stretches, an armored chain.
+- Seven ores, boulders, gas, water, crystals, magma, steam vents, dynamite.
+- Eight handmade rooms, 14 relics, 15 upgrade lines, ten contracts on fixed mines.
+- A second winch with a shop in the Ember Hall.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
 - Darkness with a headlamp cone, glinting ore, a cable that changes color with tension,
@@ -34,7 +38,7 @@ The design is in [docs/gdd.md](docs/gdd.md), open work in [docs/plan.md](docs/pl
 | Reel in along the cable | Space | A |
 | Set a piton | Shift | X |
 | Dynamite | Q | Y |
-| Winch house (at the surface) | E | RB |
+| Winch house (at a winch) | E | RB |
 | Pause | Escape | Start |
 
 ## Requirements
@@ -53,10 +57,10 @@ The design is in [docs/gdd.md](docs/gdd.md), open work in [docs/plan.md](docs/pl
 tools\lint.cmd                    format check, lint, type check
 tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
-tools\autoplay.cmd                played tour with screenshots in out\autoplay (10 to 25 min)
+tools\autoplay.cmd                played tour with screenshots in out\autoplay (15 to 30 min)
 tools\autoplay.cmd 1280x800       the same at Steam Deck size, in out\autoplay_small
 tools\bench.cmd 3000              frame times of the real game under dynamite blasts
-tools\balance.cmd                 ten bot careers: first sale, layer 2, time to the win
+tools\balance.cmd 10              bot careers per cable type: first sale, layers, time to the win
 tools\android.cmd debug           Android debug APK, then: tools\android.cmd run
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
@@ -67,10 +71,14 @@ repository root. Add `-- --no-steam` to stay off Steam.
 
 ## Measured
 
-Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1920x1080, vsync off, `tools\bench.cmd 3000`
-(every upgrade, a dynamite blast next to the miner every 40 frames, up to 424 particles):
-average 2.6 ms, 95th percentile 3.5 ms, worst frame 25.3 ms (1 of 3000 frames over
-16.7 ms).
+Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1600x900 window, vsync off, `tools\bench.cmd 3000`
+(every upgrade, in the Kiln, a dynamite blast next to the miner every 40 frames, up to 430
+particles): average 2.5 ms, 95th percentile 4.4 ms, worst frame 24.4 ms (3 of 3000 frames
+over 16.7 ms).
+
+`tools\balance.cmd 8`, bot minutes from nothing through the gate, 8 careers per cable, all
+won: splice line 16.3, spring line 13.6, anchor chain 15.9. The bot sees the whole map;
+people will take longer.
 
 ## Steam
 
