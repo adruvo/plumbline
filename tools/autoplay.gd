@@ -1,7 +1,7 @@
-extends "res://tools/autoplay_driver.gd"
+extends "res://tools/autoplay_scenes.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
-## of every distinct screen to out/autoplay/ (out/autoplay_small/ for windows under
-## 1500 px). Needs a real window (not --headless).
+## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
+## Needs a real window (not --headless).
 ##
 ## Run: tools\autoplay.cmd [WxH] [scenario]      (or: godot --path . -- --autoplay=smoke)
 ##   quick   menu, settings, first dive by hand, shop
@@ -9,6 +9,8 @@ extends "res://tools/autoplay_driver.gd"
 ##   career  a bot career from nothing through the seal into the Ember Hall
 ##   kiln    layer 3 on every cable type, the gate and the win
 ##   extras  contracts, the daily dig, the demo end screen
+##   walls   the miner at both walls: nothing of the HUD may cover him
+##   poses   a contact sheet of everything the miner does
 ##   smoke   all of it
 ## Exit code 0 means every step saw the screen it expected.
 
@@ -28,8 +30,11 @@ var _dives_seen: int = 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if get_window().size.x < 1500:
-		_out_dir = "res://out/autoplay_small"
+	var size: Vector2i = get_window().size
+	if Mobile.is_phone():
+		_out_dir = "res://out/autoplay_phone_%d" % size.x
+	elif size.x != 1920:
+		_out_dir = "res://out/autoplay_%d" % size.x
 	_prefix = "" if argument == "smoke" else argument + "_"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
 	# Keeps Godot from importing the screenshots as project assets.
@@ -90,6 +95,12 @@ func _tour() -> void:
 		for cable: int in [CableTable.LINE, CableTable.SPRING, CableTable.CHAIN]:
 			print("AUTOPLAY: the Kiln on the %s" % CableTable.IDS[cable])
 			await _kiln(cable)
+	if all or argument == "walls":
+		print("AUTOPLAY: the miner at both walls")
+		await _walls()
+	if all or argument == "poses":
+		print("AUTOPLAY: the poses of the miner")
+		await _poses()
 	if all or argument == "extras":
 		print("AUTOPLAY: contracts, daily dig, demo end")
 		await _contracts()
@@ -412,30 +423,6 @@ func _kiln_shots(game: Game, shots: Dictionary[String, bool], label: String) -> 
 			wanted = "kiln_room_%d_" % event.w
 	if not wanted.is_empty():
 		_want(wanted + label, shots)
-
-
-## Pause, "main menu", confirm.
-func _leave_to_menu() -> void:
-	_release_all()
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
-	await _wait(0.5)
-	await _key(KEY_RIGHT)
-	await _key(KEY_ENTER)
-	await _wait(1.5)
-	_expect_scene("MainMenu")
-
-
-func _focus_menu(button: String) -> void:
-	_expect_scene("MainMenu")
-	var node: Node = get_tree().current_scene.find_child(button, true, false)
-	if node is Button:
-		var target: Button = node
-		target.grab_focus()
-	await _wait(0.1)
 
 
 ## The board with every contract open, then one contract played by the bot to its end.

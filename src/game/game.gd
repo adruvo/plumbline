@@ -87,6 +87,7 @@ func _process(delta: float) -> void:
 	view.shake_offset = _shake.update(delta)
 	view.actors.dig_shake = move_toward(view.actors.dig_shake, 0.0, delta * 7.0)
 	view.actors.taut_flash = move_toward(view.actors.taut_flash, 0.0, delta * 2.5)
+	view.side_margins = MineView.margins_of(_blockers(), _world.size, SafeArea.insets(hud))
 	view.update_view(delta, _world.size)
 	hud.refresh(delta)
 	_update_prompt()
@@ -123,6 +124,22 @@ func overlay() -> Control:
 
 func has_ended() -> bool:
 	return _ended
+
+
+## The panel or button that covers the miner, an empty rectangle when he is in plain sight.
+func covered_by() -> Rect2:
+	var half: Vector2 = Vector2(MineView.CELL, MineView.CELL) * view.zoom * 0.5
+	var miner: Rect2 = Rect2(view.to_screen(view.miner_position()) - half, half * 2.0)
+	for panel: Rect2 in _blockers():
+		if panel.intersects(miner):
+			return panel
+	return Rect2()
+
+
+func _blockers() -> Array[Rect2]:
+	var covered: Array[Rect2] = hud.blockers()
+	covered.append_array(_touch.blockers())
+	return covered
 
 
 ## Shows a tip once per profile. action names the key the text mentions.

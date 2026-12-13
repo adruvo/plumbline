@@ -54,6 +54,7 @@ var _prompt: PanelContainer
 var _prompt_hints: HintBar
 var _prompt_action: StringName = &""
 var _cache: Dictionary[StringName, String] = {}
+var _solid: Array[Control] = []
 
 
 func _ready() -> void:
@@ -130,6 +131,15 @@ func set_prompt(action: StringName, label: String) -> void:
 	_prompt.visible = action != &""
 	if action != &"":
 		_prompt_hints.set_hints([action], [label])
+
+
+## Panels that could cover the miner, in canvas units. The camera keeps him clear of them.
+func blockers() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for panel: Control in _solid:
+		if panel.is_visible_in_tree():
+			rects.append(panel.get_global_rect())
+	return rects
 
 
 func punch_money() -> void:
@@ -281,40 +291,38 @@ func _build_left() -> void:
 	_depth = _label(depth_box, &"ScoreLabel")
 	_record = _label(depth_box, &"DimLabel")
 	var gauges: VBoxContainer = VBoxContainer.new()
-	gauges.add_theme_constant_override("separation", 8)
-	_panel(column).add_child(gauges)
-	var air: Array = _gauge_row(gauges, HudIcon.Kind.AIR, "GAME_AIR", AIR_COLOR, 14)
+	gauges.add_theme_constant_override("separation", 2)
+	var gauge_panel: PanelContainer = _panel(column)
+	gauge_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	gauge_panel.add_child(gauges)
+	_solid.append_array([depth_panel, gauge_panel])
+	var air: Array = _gauge_row(gauges, HudIcon.Kind.AIR, AIR_COLOR, 10)
 	_air_bar = air[0]
 	_air_text = air[1]
-	var cable: Array = _gauge_row(gauges, HudIcon.Kind.CABLE, "GAME_CABLE", CABLE_COLOR, 14)
+	var cable: Array = _gauge_row(gauges, HudIcon.Kind.CABLE, CABLE_COLOR, 10)
 	_cable_bar = cable[0]
 	_cable_text = cable[1]
-	var bag: Array = _gauge_row(gauges, HudIcon.Kind.BAG, "GAME_BAG", BAG_COLOR, 6)
+	var bag: Array = _gauge_row(gauges, HudIcon.Kind.BAG, BAG_COLOR, 6)
 	_bag_bar = bag[0]
 	_bag_text = bag[1]
-	var heat: Array = _gauge_row(gauges, HudIcon.Kind.HEAT, "GAME_HEAT", HEAT_COLOR, 14)
+	var heat: Array = _gauge_row(gauges, HudIcon.Kind.HEAT, HEAT_COLOR, 10)
 	_heat_bar = heat[0]
 	_heat_text = heat[1]
 	_heat_row = _heat_bar.get_parent_control()
 
 
-func _gauge_row(
-	parent: Control, icon: HudIcon.Kind, caption: String, color: Color, segments: int
-) -> Array:
+## An icon, a bar and a number. No words: the panel has to stay narrow, see blockers().
+func _gauge_row(parent: Control, icon: HudIcon.Kind, color: Color, segments: int) -> Array:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(row)
 	row.add_child(HudIcon.create(icon, 35.0))
-	var name_label: Label = _label(row, &"SectionLabel", caption)
-	name_label.uppercase = true
-	name_label.custom_minimum_size = Vector2(118.0, 0.0)
-	name_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
-	var bar: GaugeBar = GaugeBar.create(color, segments, 230.0)
+	var bar: GaugeBar = GaugeBar.create(color, segments, 130.0)
 	row.add_child(bar)
 	var text: Label = _label(row, &"NumberLabel")
 	text.add_theme_font_size_override("font_size", 32)
-	text.custom_minimum_size = Vector2(110.0, 0.0)
+	text.custom_minimum_size = Vector2(92.0, 0.0)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return [bar, text]
 
@@ -357,6 +365,7 @@ func _build_right() -> void:
 	_goal_cost.add_theme_color_override("font_color", Palette.gold())
 	_goal_limit = _label(goal_box, &"DimLabel")
 	_goal_limit.visible = false
+	_solid.append_array([_money_panel, _goal_panel])
 
 
 func _build_bottom() -> void:

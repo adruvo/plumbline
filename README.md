@@ -58,7 +58,7 @@ tools\lint.cmd                    format check, lint, type check
 tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
 tools\autoplay.cmd                played tour with screenshots in out\autoplay (15 to 30 min)
-tools\autoplay.cmd 1280x800       the same at Steam Deck size, in out\autoplay_small
+tools\autoplay.cmd 1280x800       the same at Steam Deck size, in out\autoplay_1280
 tools\bench.cmd 3000              frame times of the real game under dynamite blasts
 tools\balance.cmd 10              bot careers per cable type: first sale, layers, time to the win
 tools\android.cmd debug           Android debug APK, then: tools\android.cmd run

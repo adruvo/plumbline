@@ -152,6 +152,30 @@ func _open_new_mine(game: Game) -> void:
 	await _wait(1.6)
 
 
+## Pause, "main menu", confirm.
+func _leave_to_menu() -> void:
+	_release_all()
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	_expect_scene("MainMenu")
+
+
+func _focus_menu(button: String) -> void:
+	_expect_scene("MainMenu")
+	var node: Node = get_tree().current_scene.find_child(button, true, false)
+	if node is Button:
+		var target: Button = node
+		target.grab_focus()
+	await _wait(0.1)
+
+
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 

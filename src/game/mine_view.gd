@@ -6,6 +6,12 @@ extends Node2D
 
 const CELL: float = 16.0
 const MARGIN_TILES: int = 16
+## Part of the screen height the miner stays in, from the top.
+const BAND: Vector2 = Vector2(0.3, 0.7)
+## Room around the miner's middle that nothing of the HUD may touch, in canvas units, and
+## the room he gets while the camera rests: enough for the words that rise from him.
+const CLEAR: float = 92.0
+const COMFORT: float = 170.0
 const LIGHT_SPEED: float = 7.0
 const LIGHT_WINDOW: int = 18
 ## Rows the sky light is followed down.
@@ -88,6 +94,8 @@ var focus_offset: Vector2 = Vector2(0.0, 0.8)
 var sky_tiles: float = 9.0
 ## Fraction of the current tick that has passed, for drawing between ticks.
 var alpha: float = 0.0
+## Canvas units at the left (x) and right (y) edge that panels cover.
+var side_margins: Vector2 = Vector2.ZERO
 var actors: MineActors
 var props: MineProps
 var fx: MineFx
@@ -229,6 +237,24 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_surface.queue_redraw()
 
 
+## How far panels reach in from the left and the right at the height of the miner. notch:
+## insets of the screen (SafeArea.insets), he may not stand behind a camera hole either.
+static func margins_of(
+	blockers: Array[Rect2], screen_size: Vector2, notch: Vector4 = Vector4.ZERO
+) -> Vector2:
+	var top: float = screen_size.y * BAND.x - CLEAR
+	var bottom: float = screen_size.y * BAND.y + CLEAR
+	var margins: Vector2 = Vector2(notch.x, notch.z)
+	for rect: Rect2 in blockers:
+		if rect.end.y < top or rect.position.y > bottom:
+			continue
+		if rect.get_center().x < screen_size.x * 0.5:
+			margins.x = maxf(margins.x, rect.end.x)
+		else:
+			margins.y = maxf(margins.y, screen_size.x - rect.position.x)
+	return margins
+
+
 func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 	var visible_size: Vector2 = screen_size / zoom
 	var target: Vector2 = (miner + focus_offset) * CELL
@@ -238,15 +264,33 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 	else:
 		target.x = clampf(target.x, visible_size.x * 0.5, world_width - visible_size.x * 0.5)
 	var top: float = -sky_tiles * CELL + visible_size.y * 0.5
-	var bottom: float = float(MineWorld.HEIGHT - 1) * CELL - visible_size.y * 0.5
+	var bottom: float = float(MineWorld.HEIGHT + 3) * CELL - visible_size.y * 0.5
 	target.y = clampf(target.y, top, maxf(bottom, top))
+	target.x = _clear_of_panels(target.x, miner.x * CELL, screen_size.x, COMFORT)
 	if not _camera_ready:
 		_camera_ready = true
 		camera = target
 	else:
 		camera = camera.lerp(target, clampf(delta * 6.0, 0.0, 1.0))
+		# A fast winch may not carry him under a panel while the camera is still behind.
+		camera.x = _clear_of_panels(camera.x, miner.x * CELL, screen_size.x, CLEAR)
+		if side_margins != Vector2.ZERO:
+			var low: float = miner.y * CELL + (0.5 - BAND.y) * visible_size.y
+			camera.y = clampf(camera.y, low, low + (BAND.y - BAND.x) * visible_size.y)
 	scale = Vector2(zoom, zoom)
 	position = (screen_size * 0.5 - camera * zoom + shake_offset).round()
+
+
+## The camera nearest to x that keeps the miner out of the side margins.
+func _clear_of_panels(x: float, miner_x: float, width: float, room: float) -> float:
+	if side_margins == Vector2.ZERO:
+		return x
+	var left: float = side_margins.x + room
+	var right: float = width - side_margins.y - room
+	if left > right:
+		left = (left + right) * 0.5
+		right = left
+	return clampf(x, miner_x + (width * 0.5 - right) / zoom, miner_x + (width * 0.5 - left) / zoom)
 
 
 func _redraw_around(cell: Vector2i) -> void:

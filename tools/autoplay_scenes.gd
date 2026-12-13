@@ -1,0 +1,198 @@
+extends "res://tools/autoplay_driver.gd"
+## Staged scenes of the visual playtest: descents that are set up by hand to look at one
+## thing (the walls, the poses of the miner). The played tour is in autoplay.gd.
+
+const SHEET_CELL: Vector2i = Vector2i(300, 300)
+const SHEET_COLUMNS: int = 4
+const LATE_LEVELS: Dictionary = {
+	"cable": 5, "drill": 4, "tank": 4, "bag": 1, "winch": 3, "grease": 2, "lamp": 2, "jacket": 1
+}
+
+var _sheet: Array[Image] = []
+
+
+## A profile and a descent become the save, then the game continues them from the menu.
+func _continue_with(sim: MineSim, profile: Profile) -> Game:
+	profile.levels = sim.levels.duplicate()
+	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE", "TIP_REEL"])
+	Save.data["mine"] = profile.to_dict()
+	Save.data["run"] = MineSnapshot.save(sim)
+	Save.data["trial"] = {}
+	await _focus_menu("Play")
+	await _key(KEY_ENTER)
+	await _wait(1.6)
+	return _game()
+
+
+func _veteran(cable: int = CableTable.LINE) -> Profile:
+	var profile: Profile = Profile.new()
+	profile.descents = 4
+	profile.money = 640
+	profile.best_depth = 107
+	profile.deepest_layer = 3
+	profile.take_cable(cable)
+	return profile
+
+
+## Digs a shaft and a tunnel by hand and lets the miner walk to its end without drawing.
+func _walked(from_row: int, row: int, column: int) -> MineSim:
+	var sim: MineSim = MineSim.new(43, LATE_LEVELS)
+	sim.goal_layer = 9
+	if from_row > 0:
+		sim.begin_at_station()
+	for y: int in range(from_row, row + 1):
+		sim.world.set_tile(MineWorld.SHAFT_X, y, Tiles.EMPTY)
+	var side: int = signi(column - MineWorld.SHAFT_X)
+	for x: int in range(MineWorld.SHAFT_X, column + side, side):
+		sim.world.set_tile(x, row, Tiles.EMPTY)
+	for tick: int in 6000:
+		if sim.cell == Vector2i(column, row) and sim.move_left == 0:
+			break
+		sim.air = float(sim.gear.air_ticks)
+		sim.heat = 0.0
+		var down: bool = sim.cell.y < row
+		sim.step(Vector2i.DOWN if down else Vector2i(side, 0), false, false, false)
+	sim.rocks.clear()
+	sim.wobbles.clear()
+	_check(sim.cell == Vector2i(column, row), "the miner stands at the wall")
+	return sim
+
+
+func _walls() -> void:
+	TouchControls.force_visible = Mobile.is_phone()
+	for place: Vector3i in [
+		Vector3i(0, 14, 1),
+		Vector3i(0, 14, MineWorld.WIDTH - 2),
+		Vector3i(MineWorld.KILN_ROW, 96, 1),
+		Vector3i(MineWorld.KILN_ROW, 96, MineWorld.WIDTH - 2)
+	]:
+		var sim: MineSim = _walked(place.x, place.y, place.z)
+		sim.heat = 0.4 if place.x > 0 else 0.0
+		sim.cargo[2] = 5
+		var game: Game = await _continue_with(sim, _veteran())
+		if game == null:
+			return
+		var side: String = "left" if place.z == 1 else "right"
+		game.hud.show_tip(tr("TIP_HEAT_HIGH").format({"key": "Space"}))
+		# Out and back at full speed: the camera may never fall so far behind.
+		var away: StringName = &"move_right" if place.z == 1 else &"move_left"
+		var back: StringName = &"move_left" if place.z == 1 else &"move_right"
+		await _hold_watched(game, away, 1.0)
+		await _hold_watched(game, back, 1.3)
+		game.view.fx.float_text(
+			(Vector2(game.sim.cell) + Vector2(0.5, -0.2)) * MineView.CELL,
+			tr("GAME_HOT_CABLE"),
+			MineActors.ROPE_HOT
+		)
+		await _hold_watched(game, back, 0.35)
+		await _shot("wall_%s_row_%d" % [side, place.y])
+		await _leave_to_menu()
+	TouchControls.force_visible = false
+
+
+## Holds an action and checks in every frame that no panel covers the miner.
+func _hold_watched(game: Game, action: StringName, seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	Input.action_press(action)
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		if game.covered_by() != Rect2():
+			_fail("a panel covers the miner at %s" % game.sim.cell)
+			break
+	Input.action_release(action)
+
+
+## Everything the miner does, in one picture.
+func _poses() -> void:
+	var sim: MineSim = _walked(MineWorld.KILN_ROW, 80, MineWorld.SHAFT_X + 6)
+	for x: int in range(MineWorld.SHAFT_X + 1, MineWorld.SHAFT_X + 12):
+		sim.world.set_tile(x, 81, Tiles.OBSIDIAN)
+		sim.world.set_tile(x, 79, Tiles.BASALT)
+	for y: int in range(76, 81):
+		sim.world.set_tile(MineWorld.SHAFT_X + 7, y, Tiles.OBSIDIAN)
+	var game: Game = await _continue_with(sim, _veteran())
+	if game == null:
+		return
+	_sheet.clear()
+	await _wait(0.5)
+	await _pose_shot(game)
+	Input.action_press(&"move_left")
+	await _wait(0.2)
+	await _pose_shot(game)
+	await _wait(0.07)
+	await _pose_shot(game)
+	Input.action_release(&"move_left")
+	await _wait(0.3)
+	for action: StringName in [&"move_down", &"move_up"]:
+		await _hold(action, 0.2)
+		await _pose_shot(game)
+	await _hold(&"move_right", 1.2)
+	await _hold(&"move_right", 0.1)
+	await _pose_shot(game)
+	game.feedback.handle(Vector4i(MineSim.Ev.ROCK_HIT, game.sim.cell.x, game.sim.cell.y, 0))
+	await _wait(0.1)
+	await _pose_shot(game)
+	game.sim.cargo[2] = game.sim.gear.bag_size
+	await _wait(0.6)
+	await _pose_shot(game)
+	Input.action_press(&"move_left")
+	await _wait(0.2)
+	await _pose_shot(game)
+	Input.action_release(&"move_left")
+	Input.action_press(&"action_primary")
+	await _wait(0.12)
+	await _pose_shot(game)
+	for frame: int in 400:
+		if game.sim.cell.x == MineWorld.SHAFT_X and game.sim.cell.y < 78:
+			break
+		await get_tree().process_frame
+	await _pose_shot(game)
+	Input.action_release(&"action_primary")
+	await _wait(0.4)
+	await _pose_shot(game)
+	Input.action_press(&"move_up")
+	await _wait(0.15)
+	await _pose_shot(game)
+	Input.action_release(&"move_up")
+	await _wait(0.2)
+	await _hold(&"move_down", 0.6)
+	Input.action_press(&"move_down")
+	await _wait(0.2)
+	Input.action_release(&"move_down")
+	game.sim.cut_cable(game.sim.cell + Vector2i(0, -6))
+	await _wait(0.5)
+	await _pose_shot(game)
+	game.sim.air = 1.0
+	await _wait(0.4)
+	await _pose_shot(game)
+	_save_sheet("poses")
+	await _wait(2.5)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	_expect_scene("MainMenu")
+
+
+## Cuts the miner out of the screen.
+func _pose_shot(game: Game) -> void:
+	await RenderingServer.frame_post_draw
+	var image: Image = get_viewport().get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	var ratio: float = float(image.get_width()) / get_viewport().get_visible_rect().size.x
+	var at: Vector2 = game.view.to_screen(game.view.miner_position()) * ratio
+	var corner: Vector2i = Vector2i(at) - SHEET_CELL / 2
+	_sheet.append(image.get_region(Rect2i(corner, SHEET_CELL)))
+
+
+func _save_sheet(label: String) -> void:
+	var rows: int = ceili(float(_sheet.size()) / float(SHEET_COLUMNS))
+	var all: Image = Image.create_empty(
+		SHEET_CELL.x * SHEET_COLUMNS, SHEET_CELL.y * rows, false, Image.FORMAT_RGBA8
+	)
+	for at: int in _sheet.size():
+		var spot: Vector2i = Vector2i(at % SHEET_COLUMNS, at / SHEET_COLUMNS) * SHEET_CELL
+		all.blit_rect(_sheet[at], Rect2i(Vector2i.ZERO, SHEET_CELL), spot)
+	_shot_index += 1
+	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]
+	if all.save_png(ProjectSettings.globalize_path(file)) != OK:
+		_fail("cannot save %s" % file)

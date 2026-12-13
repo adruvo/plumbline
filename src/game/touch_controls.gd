@@ -37,6 +37,15 @@ func button(action: StringName) -> Button:
 	return _buttons[action]
 
 
+## The buttons as rectangles in canvas units, none while they are hidden.
+func blockers() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for control: Button in _buttons.values():
+		if control.is_visible_in_tree():
+			rects.append(control.get_global_rect())
+	return rects
+
+
 func _add(action: StringName, text: String, offset: Vector2, right: bool) -> void:
 	var control: Button = Button.new()
 	control.text = text

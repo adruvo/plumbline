@@ -115,6 +115,7 @@ func handle(event: Vector4i) -> void:
 			shake.add_trauma(0.32)
 		MineSim.Ev.ROCK_HIT:
 			Audio.play_sfx(&"hurt")
+			view.actors.hurt_left = MineActors.HURT_SECONDS
 			shake.add_trauma(0.6)
 			HitStop.trigger(tree, 0.07)
 			_flash(Palette.negative(), 0.5)
@@ -197,6 +198,7 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 			tip.call("TIP_VENT", &"")
 		MineSim.Ev.SCALD:
 			Audio.play_sfx(&"hurt")
+			view.actors.hurt_left = MineActors.HURT_SECONDS
 			_flash(Color("ff8a3c"), 0.35)
 			view.fx.burst(center, Color("e6eef2"), 10, 50.0, -0.4, 0.6)
 			shake.add_trauma(0.22)

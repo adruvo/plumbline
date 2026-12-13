@@ -6,11 +6,14 @@ extends Control
 ## Screen pixels per world unit, a tile is 16 units.
 const ZOOM: float = 6.0
 const CELL: float = 16.0
-## World units per pixel of the small miner.
-const DOT: float = 0.9
 
 var cable: int = CableTable.LINE
 var _clock: float = 0.0
+var _miner: MinerPainter = MinerPainter.new()
+
+
+func _init() -> void:
+	_miner.pose = MinerPainter.Pose.HANG
 
 
 func _process(delta: float) -> void:
@@ -86,20 +89,5 @@ func _draw_winch(at: Vector2) -> void:
 
 
 func _draw_miner(at: Vector2) -> void:
-	_dot(at, -4, 6, 8, 8, MineActors.SUIT)
-	_dot(at, -4, 6, 2, 8, MineActors.SUIT_DARK)
-	_dot(at, -3, 14, 2, 2, MineActors.BOOT)
-	_dot(at, 1, 14, 2, 2, MineActors.BOOT)
-	_dot(at, -3, 3, 6, 3, MineActors.SKIN)
-	_dot(at, 1, 3, 2, 2, MineActors.VISOR)
-	_dot(at, -4, 0, 8, 3, MineActors.HELMET)
-	_dot(at, -4, 2, 9, 1, MineActors.HELMET_DARK)
-	_dot(at, 4, 0, 2, 2, MineActors.LAMP)
-	_dot(at, -1, 9, 2, 2, MineActors.HARNESS)
-
-
-func _dot(at: Vector2, x: int, y: int, width: int, height: int, color: Color) -> void:
-	draw_rect(
-		Rect2(at + Vector2(float(x), float(y)) * DOT, Vector2(float(width), float(height)) * DOT),
-		color
-	)
+	_miner.clock = 0.0 if Juice.reduced_motion else _clock
+	_miner.paint(self, at + Vector2(0.0, 10.0))

@@ -9,24 +9,15 @@ const ROPE_COLORS: Array[Color] = [Color("9be8d6"), Color("c8b0ff"), Color("c9d3
 const ROPE_HOT: Color = Color("ff7a1e")
 const ROPE_WARM: Color = Color("ffc45e")
 const ROPE_TAUT: Color = Color("ff5340")
-const SUIT: Color = Color("2f9c8c")
-const SUIT_DARK: Color = Color("1d6b62")
-const HELMET: Color = Color("f2b33d")
-const HELMET_DARK: Color = Color("b87a1e")
-const VISOR: Color = Color("14161c")
 const LAMP: Color = Color("fff3c4")
 const METAL: Color = Color("c3ccd6")
 const METAL_DARK: Color = Color("6f7a86")
-const BAG: Color = Color("8a5730")
-const BAG_DARK: Color = Color("5a3620")
-const SUIT_LIGHT: Color = Color("4fc4b0")
-const SKIN: Color = Color("f0bf94")
-const SKIN_DARK: Color = Color("c48f6a")
-const BOOT: Color = Color("3a2a22")
-const BELT: Color = Color("1f2a30")
-const HARNESS: Color = Color("f08a3c")
 ## World units per art pixel: the miner is painted on the same 28 px grid as the tiles.
-const ART: float = 16.0 / 28.0
+const ART: float = MinerPainter.ART
+## Seconds the hurt pose stays after a hit.
+const HURT_SECONDS: float = 0.45
+## How far the miner swings on the cable, in radians.
+const MAX_SWING: float = 0.28
 
 var sim: MineSim
 var view: MineView
@@ -36,28 +27,30 @@ var dig_shake: float = 0.0
 ## Set by the game: blinks the cable when it was just pulled taut.
 var taut_flash: float = 0.0
 var show_gauges: bool = true
+## Seconds left of the hurt pose, set by the feedback.
+var hurt_left: float = 0.0
+var miner: MinerPainter = MinerPainter.new()
 
 var _rope_points: PackedVector2Array = PackedVector2Array()
 var _rope_colors: PackedColorArray = PackedColorArray()
-var _walk_phase: float = 0.0
 var _last_miner: Vector2 = Vector2.ZERO
-var _flip: float = 1.0
+var _last_clock: float = 0.0
+var _swing_speed: float = 0.0
 
 
 func _draw() -> void:
 	if sim == null or view == null:
 		return
-	var miner: Vector2 = view.miner_position() * CELL
-	_walk_phase += miner.distance_to(_last_miner) * 0.4
-	_last_miner = miner
+	var at: Vector2 = view.miner_position() * CELL
+	_pose_miner(at)
 	_draw_gas()
 	_draw_bombs()
 	if not sim.cable_cut:
-		_draw_rope(miner)
+		_draw_rope(at)
 	_draw_rocks()
-	_draw_miner(miner)
+	_draw_miner(at)
 	if show_gauges and not sim.at_base():
-		_draw_gauges(miner)
+		_draw_gauges(at)
 
 
 ## 0 slack .. 1 at the very end of the cable.
@@ -79,7 +72,7 @@ func rope_color() -> Color:
 	return slack.lerp(ROPE_WARM, 0.6).lerp(ROPE_TAUT, (pull - 0.7) / 0.3)
 
 
-func _draw_rope(miner: Vector2) -> void:
+func _draw_rope(at_miner: Vector2) -> void:
 	var line: PackedVector2Array = sim.rope.polyline()
 	var count: int = line.size()
 	_rope_points.clear()
@@ -88,7 +81,7 @@ func _draw_rope(miner: Vector2) -> void:
 	var base: Color = rope_color()
 	if taut_flash > 0.0:
 		base = base.lerp(Color.WHITE, taut_flash * (0.5 + 0.5 * sin(clock * 50.0)))
-	var hook: Vector2 = hook_point(miner)
+	var hook: Vector2 = hook_point(at_miner)
 	var hot: Dictionary[Vector2i, bool] = {}
 	for cell: Vector2i in sim.hot_cells:
 		hot[cell] = true
@@ -192,105 +185,60 @@ func _draw_gas() -> void:
 			draw_circle(center + offset, 6.5 + sin(phase * 1.3) * 1.5, color)
 
 
+## Picks the pose and lets the body swing on the cable like a weight on a string.
+func _pose_miner(at: Vector2) -> void:
+	var delta: float = clampf(clock - _last_clock, 0.0, 0.05)
+	_last_clock = clock
+	var moved: Vector2 = at - _last_miner
+	_last_miner = at
+	if moved.length() > CELL * 2.0:
+		moved = Vector2.ZERO
+	hurt_left = maxf(hurt_left - delta, 0.0)
+	miner.clock = clock
+	miner.stride += moved.length() / CELL
+	if sim.facing.x != 0 and not sim.reeling:
+		miner.flip = signf(float(sim.facing.x))
+	miner.pose = MinerPainter.pick(sim, dig_shake > 0.05, hurt_left > 0.0)
+	miner.hooked = not sim.cable_cut
+	miner.lamp_on = sim.state != MineSim.State.LOST
+	miner.load_share = clampf(float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1)), 0, 1)
+	for ore: int in Tiles.ORE_COUNT:
+		if sim.cargo[ore] > 0:
+			miner.ore = TileAtlas.ore_color(ore)
+	var tie: Vector2i = sim.rope.points[sim.rope.points.size() - 1]
+	var toward: Vector2 = Vector2(tie) / float(CableRope.UNIT) * CELL - at
+	var pull: Vector2 = toward.normalized() if toward.length() > 2.0 else Vector2.UP
+	miner.pull = miner.pull.lerp(pull, clampf(delta * 14.0, 0.0, 1.0)).normalized()
+	if not MinerPainter.hangs(miner.pose):
+		miner.swing = 0.0
+		_swing_speed = 0.0
+		return
+	var stiff: float = 46.0 / maxf(sqrt(maxf(toward.length(), CELL) / CELL), 1.0)
+	var calm: float = 0.35 if Juice.reduced_motion else 1.0
+	_swing_speed += (-miner.swing * stiff - _swing_speed * 2.6) * delta
+	_swing_speed -= moved.x * 0.22 * calm
+	_swing_speed += sin(clock * 1.3) * 0.25 * delta * calm
+	miner.swing = clampf(miner.swing + _swing_speed * delta, -MAX_SWING, MAX_SWING)
+
+
 func _draw_miner(at: Vector2) -> void:
-	var facing: Vector2i = sim.facing
-	if facing.x != 0:
-		_flip = -1.0 if facing.x < 0 else 1.0
-	var moving: bool = sim.move_left > 0 and not sim.reeling
 	var digging: bool = dig_shake > 0.05
-	var swing: float = sin(_walk_phase) * 2.0 if moving else 0.0
-	if sim.reeling:
-		swing = sin(clock * 5.0)
-	var breath: float = roundf(sin(clock * 2.4) * 0.6)
 	var recoil: Vector2 = Vector2(sin(clock * 90.0), cos(clock * 70.0)) * dig_shake * 0.5
-	var origin: Vector2 = at + recoil - Vector2(facing) * (0.6 if digging else 0.0)
-	origin = (origin / ART).round() * ART
-	# Warm pool of lamp light so he never disappears in the dark.
-	LampGlow.draw(self, origin + Vector2(4.0 * _flip, -6.0), 18.0, Color(1.0, 0.83, 0.52, 0.2))
-	draw_set_transform(origin, 0.0, Vector2(ART * _flip, ART))
-	var load_share: float = float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
-	var bag: float = 7.0 + roundf(load_share * 3.0)
-	_px(-10.0, 6.0 - bag, 5.0, bag, BAG)
-	_px(-10.0, 6.0 - bag, 1.0, bag, BAG_DARK)
-	_px(-10.0, 6.0 - bag, 5.0, 2.0, BAG_DARK)
-	_px(-8.0, 9.0 - bag, 2.0, 1.0, HARNESS)
-	if load_share > 0.0:
-		_px(-9.0, 5.0 - bag, 3.0, 1.0, Color("f0a25a"))
-		_px(-8.0, 4.0 - bag, 1.0, 1.0, Color("ffd9a8"))
-	var step_a: float = roundf(maxf(swing, 0.0))
-	var step_b: float = roundf(maxf(-swing, 0.0))
-	_px(-4.0, 7.0, 3.0, 4.0 - step_a, SUIT_DARK)
-	_px(-4.0, 11.0 - step_a, 5.0, 2.0, BOOT)
-	_px(1.0, 7.0, 3.0, 4.0 - step_b, SUIT_DARK)
-	_px(1.0, 11.0 - step_b, 5.0, 2.0, BOOT)
-	_px(-5.0, -3.0 + breath, 10.0, 10.0 - breath, SUIT)
-	_px(-5.0, -3.0 + breath, 2.0, 10.0 - breath, SUIT_DARK)
-	_px(2.0, -2.0 + breath, 2.0, 5.0, SUIT_LIGHT)
-	_px(-5.0, 5.0, 10.0, 2.0, BELT)
-	_px(0.0, 5.0, 2.0, 2.0, HARNESS)
-	# Harness: a strap over the shoulder to the ring the cable is clipped to.
-	_px(-3.0, -3.0 + breath, 2.0, 8.0 - breath, HARNESS)
-	_px(-6.0, -4.0 + breath, 3.0, 2.0, HARNESS)
-	if not sim.cable_cut:
-		_px(-8.0, -7.0 + breath, 3.0, 3.0, Color("ffd66b"))
-		_px(-7.0, -6.0 + breath, 1.0, 1.0, VISOR)
-	_px(-3.0, -8.0 + breath, 8.0, 5.0, SKIN)
-	_px(-3.0, -4.0 + breath, 8.0, 1.0, SKIN_DARK)
-	_px(-3.0, -7.0 + breath, 4.0, 1.0, VISOR)
-	_px(1.0, -8.0 + breath, 5.0, 3.0, VISOR)
-	_px(4.0, -8.0 + breath, 1.0, 1.0, Color("6fd3ff"))
-	_px(2.0, -7.0 + breath, 1.0, 1.0, Color("3a6c8a"))
-	_px(-4.0, -13.0 + breath, 10.0, 5.0, HELMET)
-	_px(-3.0, -14.0 + breath, 8.0, 1.0, HELMET)
-	_px(-4.0, -12.0 + breath, 2.0, 4.0, HELMET_DARK)
-	_px(-1.0, -13.0 + breath, 3.0, 1.0, Color("ffe08a"))
-	_px(-5.0, -9.0 + breath, 12.0, 1.0, HELMET_DARK)
-	_px(5.0, -13.0 + breath, 2.0, 3.0, METAL_DARK)
-	var flicker: float = 0.85 + 0.15 * sin(clock * 17.0)
-	_px(7.0, -13.0 + breath, 2.0, 3.0, Color(LAMP, flicker))
-	_draw_drill(facing, digging, breath)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var origin: Vector2 = at + recoil
+	if digging:
+		origin -= Vector2(sim.facing) * 0.6
+	if not MinerPainter.hangs(miner.pose):
+		origin = (origin / ART).round() * ART
+	if miner.lamp_on:
+		# Warm pool of lamp light so he never disappears in the dark.
+		var lamp: Vector2 = origin + Vector2(4.0 * miner.flip, -6.0)
+		LampGlow.draw(self, lamp, 18.0, Color(1.0, 0.83, 0.52, 0.2))
+	miner.paint(self, origin)
 
 
-## The drill arm points where he faces. The bit shows two frames while it bites.
-func _draw_drill(facing: Vector2i, digging: bool, breath: float) -> void:
-	var aim: Vector2 = Vector2(1.0, 0.0) if facing.x != 0 else Vector2(0.0, float(facing.y))
-	if facing.y < 0 and not digging:
-		# Carried level while he climbs or stands: a drill held overhead hides the face.
-		aim = Vector2(1.0, 0.0)
-	var shoulder: Vector2 = Vector2(1.0, -1.0 + breath)
-	if sim.reeling:
-		# A hand on the cable while the winch pulls.
-		_px(-6.0, -9.0 + breath, 2.0, 6.0, SUIT_LIGHT)
-		_px(-6.0, -10.0 + breath, 2.0, 2.0, SKIN)
-		aim = Vector2(0.0, 1.0)
-	var frame: int = int(clock * 24.0) % 2 if digging else 0
-	var jitter: float = float(frame) if digging else 0.0
-	_box(shoulder + aim * 2.0, 3.0, SUIT_LIGHT)
-	_box(shoulder + aim * 5.0, 3.0, SUIT_LIGHT)
-	_box(shoulder + aim * 6.0, 2.0, SKIN)
-	_box(shoulder + aim * 9.0, 6.0, METAL_DARK)
-	_box(shoulder + aim * 9.0 + Vector2(-1.0, -1.0), 2.0, HARNESS)
-	_box(shoulder + aim * (13.0 + jitter), 4.0, METAL)
-	var stripe: Vector2 = Vector2(aim.y, aim.x) * (1.0 if frame == 0 else -1.0)
-	_box(shoulder + aim * (13.0 + jitter) + stripe, 2.0, METAL_DARK)
-	_box(shoulder + aim * (16.0 + jitter), 2.0, LAMP if digging and frame == 1 else METAL)
-
-
-## A rectangle in art pixels, in the miner's own space.
-func _px(x: float, y: float, width: float, height: float, color: Color) -> void:
-	if width > 0.0 and height > 0.0:
-		draw_rect(Rect2(x, y, width, height), color)
-
-
-func _box(center: Vector2, size: float, color: Color) -> void:
-	var corner: Vector2 = (center - Vector2(size, size) * 0.5).round()
-	draw_rect(Rect2(corner, Vector2(size, size)), color)
-
-
-## Where the cable is clipped to the harness, in world units.
-func hook_point(miner: Vector2) -> Vector2:
-	return miner + Vector2(-6.5 * _flip, -5.5) * ART
+## Where the cable is clipped to the miner, in world units.
+func hook_point(at: Vector2) -> Vector2:
+	return at + miner.hook()
 
 
 ## Two small arcs around the miner: air on the left, cable left on the right.

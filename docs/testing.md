@@ -137,7 +137,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
 screenshot and bot helpers.
 
-Screenshots go to `out/autoplay/`, or `out/autoplay_small/` for windows under 1500 px.
+Screenshots go to `out/autoplay/`, or `out/autoplay_<width>/` for other widths.
 
 The screenshots are for looking at. After any visible change open them and check: nothing
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
