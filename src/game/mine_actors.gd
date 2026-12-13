@@ -5,6 +5,8 @@ extends Node2D
 
 const CELL: float = 16.0
 const ROPE_SLACK: Color = Color("9be8d6")
+const ROPE_COLORS: Array[Color] = [Color("9be8d6"), Color("c8b0ff"), Color("c9d3dc")]
+const ROPE_HOT: Color = Color("ff7a1e")
 const ROPE_WARM: Color = Color("ffc45e")
 const ROPE_TAUT: Color = Color("ff5340")
 const SUIT: Color = Color("2f9c8c")
@@ -54,7 +56,7 @@ func _draw() -> void:
 		_draw_rope(miner)
 	_draw_rocks()
 	_draw_miner(miner)
-	if show_gauges and not sim.at_surface():
+	if show_gauges and not sim.at_base():
 		_draw_gauges(miner)
 
 
@@ -62,14 +64,19 @@ func _draw() -> void:
 func tension() -> float:
 	if sim == null or sim.cable_cut:
 		return 0.0
-	return clampf(sim.cable_used() / maxf(sim.gear.cable_length, 1.0), 0.0, 1.0)
+	return clampf(sim.cable_used() / maxf(MineCable.reach(sim), 1.0), 0.0, 1.0)
+
+
+static func cable_color(cable: int) -> Color:
+	return ROPE_COLORS[clampi(cable, 0, ROPE_COLORS.size() - 1)]
 
 
 func rope_color() -> Color:
 	var pull: float = tension()
+	var slack: Color = cable_color(sim.cable)
 	if pull < 0.7:
-		return ROPE_SLACK.lerp(ROPE_WARM, pull / 0.7 * 0.6)
-	return ROPE_SLACK.lerp(ROPE_WARM, 0.6).lerp(ROPE_TAUT, (pull - 0.7) / 0.3)
+		return slack.lerp(ROPE_WARM, pull / 0.7 * 0.6)
+	return slack.lerp(ROPE_WARM, 0.6).lerp(ROPE_TAUT, (pull - 0.7) / 0.3)
 
 
 func _draw_rope(miner: Vector2) -> void:
@@ -82,6 +89,10 @@ func _draw_rope(miner: Vector2) -> void:
 	if taut_flash > 0.0:
 		base = base.lerp(Color.WHITE, taut_flash * (0.5 + 0.5 * sin(clock * 50.0)))
 	var hook: Vector2 = hook_point(miner)
+	var hot: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in sim.hot_cells:
+		hot[cell] = true
+	base = base.lerp(ROPE_HOT, sim.heat * 0.55)
 	for at: int in count - 1:
 		var from: Vector2 = line[at] * CELL
 		var to: Vector2 = hook if at == count - 2 else line[at + 1] * CELL
@@ -100,18 +111,20 @@ func _draw_rope(miner: Vector2) -> void:
 			var lit: float = (
 				1.0 if cell.y < 1 else float(sim.light.light_at(cell.x, cell.y)) / 255.0
 			)
-			_rope_colors.append(base.darkened(0.32 * (1.0 - lit)))
+			var shade: Color = base.darkened(0.32 * (1.0 - lit))
+			if hot.has(cell):
+				var pulse: float = 0.75 + 0.25 * sin(clock * 8.0 + float(_rope_points.size()))
+				shade = shade.lerp(ROPE_HOT.lerp(LAMP, sim.heat), (0.35 + 0.65 * sim.heat) * pulse)
+			_rope_colors.append(shade)
 	if _rope_points.size() < 2:
 		return
 	# A faint glow along the whole line: the way home is always readable.
 	draw_polyline(_rope_points, Color(base, 0.07), 5.0, true)
-	draw_polyline(_rope_points, Color(0.02, 0.02, 0.03, 0.8), 2.3, true)
-	draw_polyline_colors(_rope_points, _rope_colors, 1.15, true)
-	# Twist marks so it reads as rope, not as a laser.
-	for at: int in range(1, _rope_points.size() - 1, 2):
-		var mark: Color = _rope_colors[at].lightened(0.35)
-		mark.a = 0.55
-		draw_circle(_rope_points[at], 0.55, mark)
+	if sim.heat > 0.3:
+		draw_polyline(_rope_points, Color(ROPE_HOT, 0.16 * sim.heat), 7.0, true)
+	RopePainter.paint(
+		self, sim.cable, _rope_points, _rope_colors, MineCable.strain(sim, sim.cable_used())
+	)
 	for at: int in range(1, count - 1):
 		var point: Vector2 = line[at] * CELL
 		if sim.rope.kinds[at] == CableRope.PITON:
@@ -193,8 +206,7 @@ func _draw_miner(at: Vector2) -> void:
 	var origin: Vector2 = at + recoil - Vector2(facing) * (0.6 if digging else 0.0)
 	origin = (origin / ART).round() * ART
 	# Warm pool of lamp light so he never disappears in the dark.
-	draw_circle(origin + Vector2(3.0 * _flip, -5.0), 15.0, Color(1.0, 0.8, 0.5, 0.05))
-	draw_circle(origin + Vector2(4.0 * _flip, -6.0), 7.0, Color(1.0, 0.85, 0.55, 0.08))
+	LampGlow.draw(self, origin + Vector2(4.0 * _flip, -6.0), 18.0, Color(1.0, 0.83, 0.52, 0.2))
 	draw_set_transform(origin, 0.0, Vector2(ART * _flip, ART))
 	var load_share: float = float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
 	var bag: float = 7.0 + roundf(load_share * 3.0)

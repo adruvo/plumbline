@@ -1,6 +1,6 @@
 class_name ShopScreen
 extends Control
-## The winch house: twelve upgrade lines as cards. Emits what the player wants, the game
+## The winch house: fifteen upgrade lines as cards. Emits what the player wants, the game
 ## applies it to the profile and calls refresh().
 
 signal buy_requested(id: StringName)
@@ -20,8 +20,11 @@ const UNITS: Dictionary[StringName, String] = {
 	&"dynamite": "%d",
 	&"scanner": "%d",
 	&"sheath": "%d",
+	&"jacket": "-%d%%",
+	&"beacon": "%d%%",
+	&"survey": "%d",
 }
-const COLUMNS: int = 4
+const COLUMNS: int = 5
 
 var profile: Profile
 ## True when the mine has nothing left in reach: the new mine button is highlighted.
@@ -185,7 +188,7 @@ func _build_card(id: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "Card_%s" % id
 	button.theme_type_variation = &"CardButton"
-	button.custom_minimum_size = Vector2(396.0, 150.0)
+	button.custom_minimum_size = Vector2(336.0, 150.0)
 	button.pressed.connect(buy_requested.emit.bind(id))
 	button.focus_entered.connect(_show_detail.bind(id))
 	button.mouse_entered.connect(_show_detail.bind(id))
@@ -259,9 +262,17 @@ func _stat_text(id: StringName, level: int) -> String:
 	var stat: float = UpgradeTable.value(id, level)
 	if id == UpgradeTable.GREASE:
 		stat = 100.0 * (1.0 - stat / UpgradeTable.value(id, 0))
+	elif id == UpgradeTable.JACKET:
+		stat = 100.0 * (1.0 - stat)
+	elif id == UpgradeTable.BEACON:
+		stat *= 100.0
+	elif id == UpgradeTable.CABLE:
+		stat *= CableTable.LENGTH[profile.cable]
 	elif id == UpgradeTable.BOOTS:
 		stat = 100.0 * (UpgradeTable.value(id, 0) / stat - 1.0)
 	var pattern: String = UNITS[id]
+	if roundi(stat) == 0:
+		pattern = pattern.trim_prefix("-")
 	if pattern.contains("%.1f"):
 		return pattern % stat
 	return pattern % roundi(stat)

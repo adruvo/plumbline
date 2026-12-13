@@ -144,7 +144,7 @@ UPGRADE_DYNAMITE_TEXT,Blasts a 3 by 3 hole through anything soft enough.,"Vytrhn
 UPGRADE_SCANNER,Ore scanner,Detektor rudy
 UPGRADE_SCANNER_TEXT,Ore glints through the dark around you.,Ruda okolo teba presvitá tmou.
 UPGRADE_SHEATH,Steel sheath,Oceľový oplet
-UPGRADE_SHEATH_TEXT,Saves the cable from a cut once per trip.,Raz za cestu zachráni lano pred pretrhnutím.
+UPGRADE_SHEATH_TEXT,"Saves the cable from a cut, once per trip and level.","Zachráni lano pred pretrhnutím, raz za cestu a úroveň."
 RELIC_FOUND,Relic found,Nájdená relikvia
 RELIC_CONTINUE,Keep digging,Kopať ďalej
 RELIC_HINT,Lasts until this mine is finished.,"Platí, kým neopustíš túto baňu."
@@ -163,8 +163,8 @@ ORE_SILVER,Silver,Striebro
 ORE_GOLD,Gold,Zlato
 ORE_AZURITE,Azurite,Azurit
 ORE_STARGLASS,Starglass,Hviezdne sklo
-END_WIN_TITLE,Ember Hall reached,Žeravá sieň dosiahnutá
-END_WIN_TEXT,You broke the seal. The find pays a bonus of {bonus}.,Prerazil si pečať. Za nález je prémia {bonus}.
+END_WIN_TITLE,The gate is open,Brána je otvorená
+END_WIN_TEXT,The Kiln lies behind you. The find pays a bonus of {bonus}.,Výheň je za tebou. Za nález je prémia {bonus}.
 END_WIN_MORE,Deeper layers are still being dug. Your gear stays for the next mine.,Hlbšie vrstvy sa ešte kopú. Výbava ti ostáva do ďalšej bane.
 END_LOSS_TITLE,Blackout,Bezvedomie
 END_LOSS_TEXT,The air ran out. What you carried is lost. Sold ore and upgrades are safe.,"Došiel vzduch. Čo si niesol, je preč. Predaná ruda a vylepšenia ostávajú."
@@ -176,7 +176,7 @@ END_RECORD,New depth record,Nový rekord hĺbky
 END_AGAIN,New descent,Nový zostup
 END_MENU,Main menu,Hlavné menu
 DEMO_TITLE,You reached the end of the demo,Došiel si na koniec dema
-DEMO_TEXT,"Layer 3 and everything below wait in the full game: new layers, relics and dangers.","Vrstva 3 a všetko pod ňou čaká v plnej hre: nové vrstvy, relikvie a nebezpečenstvá."
+DEMO_TEXT,"The Kiln waits in the full game: glowing seams that burn the cable, lava, steam, a third cable and more contracts.","Výheň čaká v plnej hre: žeravé pásy, ktoré pália lano, láva, para, tretie lano a ďalšie zákazky."
 DEMO_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
 DEMO_THANKS,Thank you! Search for Plumbline in your store.,Ďakujeme! Hľadaj Plumbline vo svojom obchode.
 DEMO_KEEP,Keep playing the demo,Hrať demo ďalej
@@ -189,3 +189,120 @@ TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola p
 TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
 TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
 TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
+MENU_CONTRACTS,Contracts,Zákazky
+HINT_TAKE,Take it,Vziať
+GAME_HEAT,Heat,Teplo
+GAME_KILN,The Kiln,Výheň
+GAME_LAYER_4,Below the gate,Pod bránou
+GAME_SAWN,Sawn through,Prepílené
+GAME_SPLICED,Spliced,Zviazané
+GAME_HOT_CABLE,Cable is hot,Lano sa páli
+GAME_RESCUED,The bell pulled you up,Zvon ťa vytiahol
+TIP_SHALE,Shale is soft. Hold {key} and the cable saws through the corners it bends around.,"Bridlica je mäkká. Podrž {key} a lano prepíli rohy, okolo ktorých sa ohýba."
+TIP_SAW,"The cable sawed through a corner. The route is straighter, but loose rock above may fall.","Lano prepílilo roh. Cesta je rovnejšia, no uvoľnená hornina nad ním môže spadnúť."
+TIP_HEAT,Glowing rock heats the cable that lies next to it. Cross the hot seams through the dark gaps.,"Žeravá hornina zohrieva lano, ktoré leží pri nej. Horúce pásy prejdi tmavými medzerami."
+TIP_HEAT_HIGH,The cable is getting too hot. Hold {key} to shorten it before it burns through.,"Lano sa prehrieva. Podrž {key} a skráť ho, kým neprehorí."
+TIP_LAVA,Lava! It runs down every open tunnel and burns the cable. Keep above it until it sets.,"Láva! Tečie dole každou chodbou a páli lano. Drž sa nad ňou, kým stuhne."
+TIP_VENT,Steam vents blow in a steady rhythm. The hiss comes first.,Parné prieduchy fúkajú v pravidelnom rytme. Najprv zasyčia.
+TIP_GATE,The gate under the Kiln. Only the best drill bites it.,Brána pod Výhňou. Zahryzne sa do nej len najlepší vrták.
+TIP_STATION,"The lower winch runs again. Sell here, take air and open the shop with {key}.","Dolný navijak znova beží. Tu predávaš, naberáš vzduch a klávesom {key} otvoríš obchod."
+CABLE_TITLE,Choose your cable,Vyber si lano
+CABLE_SUB,It stays with you until this mine is finished.,"Ostane ti, kým neopustíš túto baňu."
+CABLE_TAKE,Take it,Vziať
+CABLE_BUY,Buy for {price},Kúpiť za {price}
+CABLE_LOCKED,Full game,Plná hra
+CABLE_LINE,Splice line,Zväzovacie lano
+CABLE_LINE_TEXT,Light rope with loose strands. Cut? Climb to the broken end and tie it again.,Ľahké lano z voľných prameňov. Pretrhlo sa? Vylez k odtrhnutému koncu a zviaž ho.
+CABLE_LINE_GOOD,Full length. Can be spliced.,Plná dĺžka. Dá sa zviazať.
+CABLE_LINE_BAD,Heats up quickly.,Rýchlo sa zohreje.
+CABLE_SPRING,Spring line,Pružinové lano
+CABLE_SPRING_TEXT,Stretches almost a third past its end and snaps you back when you let go.,"Natiahne sa takmer o tretinu za svoj koniec a keď pustíš, vystrelí ťa späť."
+CABLE_SPRING_GOOD,Longest reach. Fast way back.,Najväčší dosah. Rýchly návrat.
+CABLE_SPRING_BAD,Bends slow the winch more.,Ohyby viac brzdia navijak.
+CABLE_CHAIN,Anchor chain,Kotvová reťaz
+CABLE_CHAIN_TEXT,"Iron links. Two cuts per trip bounce off, and it saws corners twice as fast.",Železné články. Dve pretrhnutia za cestu odrazí a rohy píli dvakrát rýchlejšie.
+CABLE_CHAIN_GOOD,Hard to cut. Stays cool.,Ťažko sa pretrhne. Málo sa hreje.
+CABLE_CHAIN_BAD,"Shorter, and heavy when a lot is out.","Kratšia a ťažká, keď je jej veľa vonku."
+CONTRACTS_TITLE,Contracts,Zákazky
+CONTRACTS_SUB,Fixed mines with a kit on loan. The full reward is paid once.,Pevne dané bane s požičanou výbavou. Plná odmena sa vypláca raz.
+CONTRACT_TITLE,Contract,Zákazka
+CONTRACT_RUNNING,Running,Rozohraná
+CONTRACT_REACH,Reach layer {layer},Dosiahni vrstvu {layer}
+CONTRACT_AGAIN,Try again,Skúsiť znova
+CONTRACT_DIVES,Dives left {count},Zostáva ponorov {count}
+CONTRACT_LIMIT_PLUMB,Bends {now} / {most},Ohyby {now} / {most}
+CONTRACT_LIMIT_SILVER,Cuts {now} / {most},Pretrhnutia {now} / {most}
+CONTRACT_LIMIT_OPAL,Heat {now} / {most} %,Teplo {now} / {most} %
+CONTRACT_DONE_TITLE,Contract done,Zákazka splnená
+CONTRACT_DONE_TEXT,The client pays {bonus}.,Zákazník platí {bonus}.
+CONTRACT_FAILED_TITLE,Contract lost,Zákazka stratená
+CONTRACT_FAILED_TEXT,The kit goes back to the client. You can try the same mine again.,Výbava sa vracia zákazníkovi. Tú istú baňu môžeš skúsiť znova.
+CONTRACT_COPPER,Copper order,Objednávka medi
+CONTRACT_COPPER_TEXT,Bring up 18 pieces of copper in 4 dives.,Vynes 18 kusov medi na 4 ponory.
+CONTRACT_PLUMB,Plumb line,Olovnica
+CONTRACT_PLUMB_TEXT,Reach 26 m and come back. The cable may bend only once.,Dostaň sa do 26 m a vráť sa. Lano sa smie ohnúť len raz.
+CONTRACT_RUSH,Rush sale,Rýchly predaj
+CONTRACT_RUSH_TEXT,Sell ore worth 160 within two and a half minutes.,Predaj rudu za 160 do dva a pol minúty.
+CONTRACT_STRONGBOX,The strongbox,Trezor
+CONTRACT_STRONGBOX_TEXT,Find the lost cargo on your map and bring the strongbox up in 3 dives.,Nájdi na mape stratený náklad a vynes trezor na 3 ponory.
+CONTRACT_SILVER,Clean silver,Čisté striebro
+CONTRACT_SILVER_TEXT,Bring up 10 silver without a single cut of the cable.,Vynes 10 kusov striebra bez jediného pretrhnutia lana.
+CONTRACT_SAW,The saw,Píla
+CONTRACT_SAW_TEXT,Let the chain saw through 12 rocks. Bend it around shale and reel in.,Nechaj reťaz prepíliť 12 skál. Ohni ju okolo bridlice a navíjaj.
+CONTRACT_ROOMS,Old places,Staré miesta
+CONTRACT_ROOMS_TEXT,Visit 5 forgotten rooms in 3 dives. They are marked on your map.,Navštív 5 zabudnutých miest na 3 ponory. Na mape ich máš vyznačené.
+CONTRACT_GOLD,Short breath,Krátky dych
+CONTRACT_GOLD_TEXT,Bring up 8 gold with the smallest tank.,Vynes 8 kusov zlata s najmenšou fľašou.
+CONTRACT_OPAL,Cold hands,Chladné ruky
+CONTRACT_OPAL_TEXT,Bring 5 fire opals to the lower winch. The cable must stay at 60 % heat or less.,Prines k dolnému navijaku 5 ohnivých opálov. Lano sa nesmie zohriať nad 60 %.
+CONTRACT_GATE,Through the gate,Cez bránu
+CONTRACT_GATE_TEXT,Break the gate under the Kiln in 6 dives on the chain.,Preraz bránu pod Výhňou na 6 ponorov s reťazou.
+ROOM_CAMP,Old camp,Starý tábor
+ROOM_CAMP_TEXT,Someone left air and dynamite,Niekto tu nechal vzduch a dynamit
+ROOM_LOST,Lost cargo,Stratený náklad
+ROOM_LOST_TEXT,A dead end with a full load,Slepá chodba s plným nákladom
+ROOM_FLOODED,Flooded pocket,Zatopená dutina
+ROOM_FLOODED_TEXT,Open it from below and it drains,Otvor ju zospodu a vytečie
+ROOM_WINCH,Broken winch,Pokazený navijak
+ROOM_WINCH_TEXT,Its cable still holds,Jeho lano ešte drží
+ROOM_ROCKFALL,Rockfall vault,Zavalená komora
+ROOM_ROCKFALL_TEXT,Rich ore under loose boulders,Bohatá ruda pod voľnými balvanmi
+ROOM_CRYSTAL,Crystal cave,Krištáľová jaskyňa
+ROOM_CRYSTAL_TEXT,One crack and it all shatters,Jedna puklina a všetko sa roztriešti
+ROOM_SHRINE,Relic shrine,Svätyňa relikvie
+ROOM_SHRINE_TEXT,A winding way that eats cable,"Kľukatá cesta, ktorá žerie lano"
+ROOM_FURNACE,Old furnace,Stará pec
+ROOM_FURNACE_TEXT,Sunstone between two steam vents,Slnečný kameň medzi dvoma prieduchmi
+ITEM_AIR,Air refilled,Vzduch doplnený
+ITEM_SPARE_CABLE,8 m more cable,O 8 m lana viac
+ITEM_DYNAMITE,2 dynamite,2 dynamity
+ITEM_STRONGBOX,Strongbox. Bring it up!,Trezor. Vynes ho!
+UPGRADE_JACKET,Heat jacket,Tepelný plášť
+UPGRADE_JACKET_TEXT,The cable heats up more slowly beside glowing rock.,Lano sa pri žeravej hornine zohrieva pomalšie.
+UPGRADE_BEACON,Rescue beacon,Záchranný maják
+UPGRADE_BEACON_TEXT,After a blackout a part of your bag is still sold.,Po bezvedomí sa časť vaku aj tak predá.
+UPGRADE_SURVEY,Survey map,Banská mapa
+UPGRADE_SURVEY_TEXT,Shows old rooms in a new mine before you dig.,"Ukáže staré miesta v bani skôr, než začneš kopať."
+RELIC_SAW,Wire saw,Drôtená píla
+RELIC_SAW_TEXT,"Your cable saws through every ordinary rock it bends around, in every layer.","Lano prepíli každú obyčajnú horninu, okolo ktorej sa ohýba, v každej vrstve."
+RELIC_KNIFE,Splicing knife,Zväzovací nôž
+RELIC_KNIFE_TEXT,A cut cable can be tied again where it broke.,"Pretrhnuté lano môžeš zviazať tam, kde prasklo."
+RELIC_HOOK,Drag hook,Ťažný hák
+RELIC_HOOK_TEXT,Ore that falls within three tiles of you jumps into the bag.,"Ruda, ktorá spadne do troch políčok od teba, skočí do vaku."
+RELIC_AIRPIN,Breathing pin,Dýchajúca skoba
+RELIC_AIRPIN_TEXT,No air is used within two tiles of a set piton. Comes with one piton.,Do dvoch políčok od zatlčenej skoby sa nemíňa vzduch. Dostaneš k nej jednu skobu.
+RELIC_BALLAST,Counterweight,Protizávažie
+RELIC_BALLAST_TEXT,"The fuller the bag, the faster the winch pulls.","Čím plnší vak, tým rýchlejšie navijak ťahá."
+RELIC_GEODE,Geode heart,Srdce geódy
+RELIC_GEODE_TEXT,Falling boulders burst into ore when they land.,Padajúce balvany sa pri dopade rozpadnú na rudu.
+RELIC_BELL,Guardian bell,Strážny zvon
+RELIC_BELL_TEXT,The first blackout pulls you back to the winch. The bag is lost.,Prvé bezvedomie ťa vytiahne k navijaku. Vak je stratený.
+RELIC_COIL,Ember coil,Žeravá cievka
+RELIC_COIL_TEXT,"The hotter the cable, the faster the winch pulls.","Čím horúcejšie lano, tým rýchlejšie navijak ťahá."
+RELIC_CHARGE,Shaped charge,Smerovaná nálož
+RELIC_CHARGE_TEXT,Dynamite blasts a shaft five tiles straight down. Comes with one stick.,Dynamit vyrazí šachtu päť políčok rovno dole. Dostaneš k nemu jeden kus.
+ORE_OPAL,Fire opal,Ohnivý opál
+ORE_SUNSTONE,Sunstone,Slnečný kameň
+DEMO_SEAL,You broke the seal of the Ember Hall. The find pays a bonus of {bonus}.,Prerazil si pečať Žeravej siene. Za nález je prémia {bonus}.
+DEMO_UNLOCK,Unlock the full game,Odomknúť plnú hru
+DEMO_UNLOCKED,The full game is yours. Start a new descent!,Plná hra je tvoja. Začni nový zostup!

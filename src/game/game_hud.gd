@@ -10,10 +10,13 @@ const BANNER_SECONDS: float = 2.8
 const AIR_COLOR: Color = Color("6fd3ff")
 const CABLE_COLOR: Color = Color("9be8d6")
 const BAG_COLOR: Color = Color("f0a25a")
+const HEAT_COLOR: Color = Color("ff9a3d")
 
 var sim: MineSim
 var profile: Profile
 var daily: bool = false
+## The contract being played, -1 for none.
+var contract: int = -1
 
 var _depth: Label
 var _record: Label
@@ -26,10 +29,14 @@ var _cable_bar: GaugeBar
 var _cable_text: Label
 var _bag_bar: GaugeBar
 var _bag_text: Label
+var _heat_row: Control
+var _heat_bar: GaugeBar
+var _heat_text: Label
 var _goal_panel: PanelContainer
 var _goal_name: Label
 var _goal_bar: GaugeBar
 var _goal_cost: Label
+var _goal_limit: Label
 var _items: HBoxContainer
 var _piton_box: PanelContainer
 var _piton_count: Label
@@ -143,7 +150,7 @@ func _show(label: Label, key: StringName, text: String) -> void:
 
 
 func _refresh_money(delta: float) -> void:
-	var target: float = float(sim.banked if daily else profile.money)
+	var target: float = float(sim.banked if daily or contract >= 0 else profile.money)
 	if _shown_money < 0.0:
 		_shown_money = target
 	var speed: float = maxf(absf(target - _shown_money) * 5.0, 40.0)
@@ -154,7 +161,7 @@ func _refresh_money(delta: float) -> void:
 func _refresh_gauges() -> void:
 	var air: float = sim.air_fraction()
 	_air_bar.value = air
-	_air_bar.alarm = air < 0.3 and not sim.at_surface()
+	_air_bar.alarm = air < 0.3 and not sim.at_base()
 	_air_bar.color = AIR_COLOR.lerp(Palette.negative(), clampf((0.35 - air) / 0.25, 0.0, 1.0))
 	_show(_air_text, &"air", "%d s" % ceili(sim.air / float(Loadout.TICKS_PER_SECOND)))
 	if sim.cable_cut:
@@ -162,21 +169,64 @@ func _refresh_gauges() -> void:
 		_cable_bar.alarm = false
 		_show(_cable_text, &"cable", tr("GAME_CABLE_CUT"))
 	else:
-		var left: float = sim.cable_left() / maxf(sim.gear.cable_length, 1.0)
+		var left: float = sim.cable_left() / MineCable.limit(sim)
+		var strain: float = MineCable.strain(sim, sim.cable_used())
 		_cable_bar.value = left
 		_cable_bar.alarm = left < 0.2
 		_cable_bar.color = CABLE_COLOR.lerp(
 			Palette.negative(), clampf((0.3 - left) / 0.2, 0.0, 1.0)
 		)
-		_show(_cable_text, &"cable", "%d m" % floori(sim.cable_left()))
+		if strain > 0.0:
+			# A stretched spring line: the bar fills again, in the color of danger.
+			_cable_bar.value = strain
+			_cable_bar.color = Palette.negative()
+			_show(_cable_text, &"cable", "+%d m" % ceili(sim.cable_used() - MineCable.limit(sim)))
+		else:
+			_show(_cable_text, &"cable", "%d m" % floori(sim.cable_left()))
 	var load_share: float = float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
 	_bag_bar.value = load_share
 	_bag_bar.segments = mini(sim.gear.bag_size, 15)
 	_bag_bar.color = BAG_COLOR if load_share < 1.0 else Palette.gold()
 	_show(_bag_text, &"bag", "%d / %d" % [sim.cargo_count(), sim.gear.bag_size])
 
+	_heat_row.visible = sim.deepest_layer >= 3 or sim.heat > 0.01
+	_heat_bar.value = sim.heat
+	_heat_bar.alarm = sim.heat > MineCable.WARM
+	_heat_bar.color = HEAT_COLOR.lerp(Palette.negative(), clampf(sim.heat * 1.4 - 0.4, 0.0, 1.0))
+	_show(_heat_text, &"heat", "%d%%" % roundi(sim.heat * 100.0))
+
+
+## The goal panel of a contract: what is asked for, how far it is, and what may go wrong.
+func _refresh_contract() -> void:
+	_goal_panel.visible = true
+	var done: Vector2i = ContractRules.progress(contract, sim)
+	_show(_goal_name, &"goal", tr(ContractTable.name_key(contract)))
+	_show(_goal_cost, &"goal_cost", "%d / %d" % [done.x, done.y])
+	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
+	var limits: PackedStringArray = PackedStringArray()
+	var seconds: int = ContractRules.seconds_left(contract, sim)
+	if seconds >= 0:
+		limits.append("%d:%02d" % [seconds / 60, seconds % 60])
+	var dives: int = ContractRules.dives_left(contract, sim)
+	if dives >= 0:
+		limits.append(tr("CONTRACT_DIVES").format({"count": dives}))
+	var cap: Vector2i = ContractRules.cap(contract, sim)
+	if cap.x >= 0:
+		var pattern: String = tr("CONTRACT_LIMIT_%s" % ContractTable.id_of(contract).to_upper())
+		limits.append(pattern.format({"now": cap.x, "most": cap.y}))
+	_show(_goal_limit, &"goal_limit", "   ".join(limits))
+	_goal_limit.visible = not limits.is_empty()
+	var close: bool = seconds >= 0 and seconds < 30
+	close = close or (cap.y > 0 and cap.x * 4 >= cap.y * 3)
+	_goal_limit.add_theme_color_override(
+		"font_color", Palette.negative() if close else Palette.lamp()
+	)
+
 
 func _refresh_goal() -> void:
+	if contract >= 0:
+		_refresh_contract()
+		return
 	var goal: StringName = &"" if daily else profile.next_goal()
 	_goal_panel.visible = goal != &""
 	if goal == &"":
@@ -242,6 +292,10 @@ func _build_left() -> void:
 	var bag: Array = _gauge_row(gauges, HudIcon.Kind.BAG, "GAME_BAG", BAG_COLOR, 6)
 	_bag_bar = bag[0]
 	_bag_text = bag[1]
+	var heat: Array = _gauge_row(gauges, HudIcon.Kind.HEAT, "GAME_HEAT", HEAT_COLOR, 14)
+	_heat_bar = heat[0]
+	_heat_text = heat[1]
+	_heat_row = _heat_bar.get_parent_control()
 
 
 func _gauge_row(
@@ -301,6 +355,8 @@ func _build_right() -> void:
 	goal_row.add_child(_goal_bar)
 	_goal_cost = _label(goal_row, &"DimLabel")
 	_goal_cost.add_theme_color_override("font_color", Palette.gold())
+	_goal_limit = _label(goal_box, &"DimLabel")
+	_goal_limit.visible = false
 
 
 func _build_bottom() -> void:

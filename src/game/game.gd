@@ -7,32 +7,18 @@ extends Control
 const TICKS_PER_SECOND: int = 60
 const AUTOSAVE_SECONDS: float = 8.0
 const LATCH_TICKS: int = 14
-const VIGNETTE_CODE: String = """
-shader_type canvas_item;
-uniform float danger = 0.0;
-uniform float gas = 0.0;
-uniform vec3 flash_color = vec3(1.0);
-uniform float flash = 0.0;
-
-void fragment() {
-	vec2 offset = UV - vec2(0.5);
-	float edge = smoothstep(0.35, 0.85, length(offset * vec2(1.0, 0.8)) * 1.5);
-	vec3 color = mix(vec3(0.0), vec3(0.75, 0.05, 0.03), danger);
-	color = mix(color, vec3(0.45, 0.6, 0.1), gas * 0.6);
-	float alpha = edge * (0.28 + 0.6 * danger + 0.3 * gas);
-	color = mix(color, flash_color, flash);
-	COLOR = vec4(color, max(alpha, flash * 0.55));
-}
-"""
-
 ## Set by the menu before the scene loads: the next descent is the daily dig.
 static var daily_next: bool = false
+## Set by the menu: the next game is this contract, -1 for a normal descent.
+static var contract_next: int = -1
 ## Tests pin the world with this. Below zero means a fresh random mine.
 static var forced_seed: int = -1
 
 var sim: MineSim
 var profile: Profile
 var daily: bool = false
+## The contract being played, -1 for none.
+var contract: int = -1
 var view: MineView
 var hud: GameHud
 var feedback: MineFeedback = MineFeedback.new()
@@ -46,36 +32,51 @@ var _ended: bool = false
 var _piton_latch: int = 0
 var _bomb_latch: int = 0
 var _autosave: float = 0.0
-var _beep: float = 0.0
-var _danger: float = 0.0
+var _choose_cable: bool = false
 var _record_announced: bool = false
 var _world: Control
-var _vignette: ColorRect
-var _vignette_material: ShaderMaterial
-var _reel_player: AudioStreamPlayer
-var _ambient: AudioStreamPlayer
+var _mood: GameMood
 var _touch: TouchControls
 
 
 func _ready() -> void:
 	Audio.register_all(MineSounds.all())
 	daily = daily_next
+	contract = contract_next
 	daily_next = false
+	contract_next = -1
 	profile = Profile.from_dict(_dict(Save.data.get("mine")))
 	sim = _load_or_create_sim()
 	_build_scene()
-	view.bind(sim)
-	hud.sim = sim
 	hud.profile = profile
 	hud.daily = daily
-	feedback.sim = sim
+	hud.contract = contract
 	feedback.view = view
 	feedback.hud = hud
 	feedback.shake = _shake
 	feedback.tree = get_tree()
 	feedback.tip = show_tip
+	_mood.feedback = feedback
+	_mood.tip = show_tip
+	_bind_sim()
+	if _choose_cable:
+		_open_cable_screen.call_deferred()
+	if contract >= 0:
+		hud.show_banner.call_deferred(
+			tr(ContractTable.name_key(contract)), tr("CONTRACT_TITLE"), Palette.lamp()
+		)
+		hud.show_tip.call_deferred(tr(ContractTable.text_key(contract)))
+	else:
+		show_tip.call_deferred("TIP_DAILY" if daily else "TIP_START", &"")
+
+
+## Hands the sim to everything that shows it.
+func _bind_sim() -> void:
+	view.bind(sim)
+	hud.sim = sim
+	feedback.sim = sim
+	_mood.sim = sim
 	_record_announced = profile.best_depth == 0 or sim.max_depth > profile.best_depth
-	show_tip.call_deferred("TIP_DAILY" if daily else "TIP_START", &"")
 
 
 func _process(delta: float) -> void:
@@ -89,7 +90,7 @@ func _process(delta: float) -> void:
 	view.update_view(delta, _world.size)
 	hud.refresh(delta)
 	_update_prompt()
-	_update_mood(delta)
+	_mood.update(delta, not _ended and _overlay == null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -141,16 +142,18 @@ func open_pause() -> void:
 		return
 	get_tree().paused = true
 	Events.pause_changed.emit(true)
-	_reel_player.stop()
+	_mood.hush()
 	_pause_menu = PauseMenu.new()
 	_pause_menu.resumed.connect(_on_resumed)
 	_pause_menu.menu_requested.connect(_on_menu_requested)
 	UiOverlay.open(hud, _pause_menu, self)
 
 
-## Opens the winch house. Only at the surface, standing still.
+## Opens the winch house. Only at a winch, standing still.
 func open_shop() -> void:
-	if _overlay != null or _ended or daily or not sim.at_surface() or sim.move_left > 0:
+	if _overlay != null or _ended or sim.move_left > 0 or not sim.at_base():
+		return
+	if daily or contract >= 0:
 		return
 	var shop: ShopScreen = ShopScreen.new()
 	shop.profile = profile
@@ -167,6 +170,12 @@ func store_progress() -> void:
 	Save.data["mine"] = profile.to_dict()
 	if daily:
 		return
+	if contract >= 0:
+		var trial: Dictionary = {
+			"contract": ContractTable.id_of(contract), "run": MineSnapshot.save(sim)
+		}
+		Save.data["trial"] = {} if _ended else trial
+		return
 	Save.data["run"] = {} if _ended else MineSnapshot.save(sim)
 
 
@@ -176,15 +185,60 @@ func _load_or_create_sim() -> MineSim:
 		var year: int = today["year"]
 		var month: int = today["month"]
 		var day: int = today["day"]
-		return MineSim.new(SimRng.daily_seed(year, month, day), UpgradeTable.DAILY_LEVELS)
+		var dig: MineSim = MineSim.new(
+			SimRng.daily_seed(year, month, day), UpgradeTable.DAILY_LEVELS
+		)
+		dig.goal_layer = DemoRules.goal_layer(false, true)
+		return dig
+	if contract >= 0:
+		return _load_or_start_contract()
 	var saved: Dictionary = _dict(Save.data.get("run"))
 	if not saved.is_empty():
 		var restored: MineSim = MineSnapshot.restore(saved)
 		if restored != null and restored.state == MineSim.State.PLAYING:
+			restored.goal_layer = _goal_layer()
 			restored.set_levels(profile.levels)
 			return restored
 	var world_seed: int = forced_seed if forced_seed >= 0 else int(randi())
-	return MineSim.new(world_seed, profile.levels)
+	# The very first mine starts at once, the choice of cable comes with the second.
+	_choose_cable = profile.descents > 0
+	return _new_sim(world_seed)
+
+
+func _new_sim(world_seed: int) -> MineSim:
+	var fresh: MineSim = MineSim.new(world_seed, profile.levels, null, profile.cable)
+	fresh.goal_layer = _goal_layer()
+	return fresh
+
+
+func _goal_layer() -> int:
+	return DemoRules.goal_layer(Platform.entitlements.is_full_game(), daily)
+
+
+func _load_or_start_contract() -> MineSim:
+	var trial: Dictionary = _dict(Save.data.get("trial"))
+	if str(trial.get("contract", "")) == ContractTable.id_of(contract):
+		var restored: MineSim = MineSnapshot.restore(_dict(trial.get("run")))
+		if restored != null and restored.state == MineSim.State.PLAYING:
+			return restored
+	return ContractRules.start(contract)
+
+
+func _open_cable_screen() -> void:
+	var screen: CableScreen = CableScreen.new()
+	screen.profile = profile
+	screen.full_game = Platform.entitlements.is_full_game()
+	screen.chosen.connect(_on_cable_chosen)
+	_open_overlay(screen)
+
+
+func _on_cable_chosen(_cable: int) -> void:
+	if profile.cable != sim.cable:
+		sim = _new_sim(sim.world.seed_value)
+		_bind_sim()
+	store_progress()
+	Save.save_game()
+	_on_overlay_closed()
 
 
 func _build_scene() -> void:
@@ -196,31 +250,13 @@ func _build_scene() -> void:
 	add_child(_world)
 	view = MineView.new()
 	_world.add_child(view)
-	_vignette = ColorRect.new()
-	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader: Shader = Shader.new()
-	shader.code = VIGNETTE_CODE
-	_vignette_material = ShaderMaterial.new()
-	_vignette_material.shader = shader
-	_vignette.material = _vignette_material
-	add_child(_vignette)
+	_mood = GameMood.new()
+	add_child(_mood)
 	hud = GameHud.new()
 	hud.pause_pressed.connect(open_pause)
 	add_child(hud)
 	_touch = TouchControls.new()
 	add_child(_touch)
-	_reel_player = AudioStreamPlayer.new()
-	_reel_player.stream = Audio.stream_of(&"reel")
-	_reel_player.bus = Settings.BUS_SFX
-	_reel_player.volume_db = -9.0
-	add_child(_reel_player)
-	_ambient = AudioStreamPlayer.new()
-	_ambient.stream = Audio.stream_of(&"ambient")
-	_ambient.bus = Settings.BUS_MUSIC
-	_ambient.volume_db = -30.0
-	add_child(_ambient)
-	_ambient.play()
 
 
 func _play(delta: float) -> void:
@@ -243,7 +279,9 @@ func _play(delta: float) -> void:
 		_bomb_latch = maxi(_bomb_latch - 1, 0)
 		for event: Vector4i in sim.events:
 			_on_event(event)
-		if sim.state != MineSim.State.PLAYING or _overlay != null:
+		if contract >= 0 and not _ended:
+			_judge_contract()
+		if sim.state != MineSim.State.PLAYING or _overlay != null or _ended:
 			break
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
@@ -271,7 +309,7 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.ORE:
 			_stat(GameConfig.STAT_ORE)
 		MineSim.Ev.SOLD:
-			if not daily:
+			if _counts():
 				profile.earn(event.w)
 				_achieve(GameConfig.ACHIEVEMENT_FIRST_SALE)
 		MineSim.Ev.SURFACE:
@@ -279,19 +317,40 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.RELIC:
 			_on_relic(event.w)
 		MineSim.Ev.LAYER:
+			if _counts():
+				profile.reach_layer(event.w)
 			if event.w >= 2:
 				_achieve(GameConfig.ACHIEVEMENT_LAYER_2)
-		MineSim.Ev.BLACKOUT:
-			_finish(RunEndScreen.Mode.LOSS)
-		MineSim.Ev.WIN:
-			if not daily:
+			if event.w >= 3:
+				_achieve(GameConfig.ACHIEVEMENT_EMBER_HALL)
+		MineSim.Ev.STATION:
+			if _counts():
 				profile.earn(event.w)
-			_achieve(GameConfig.ACHIEVEMENT_EMBER_HALL)
-			_finish(RunEndScreen.Mode.WIN)
-	if not _record_announced and sim.max_depth > profile.best_depth and not daily:
+		MineSim.Ev.BLACKOUT:
+			if contract < 0:
+				_finish(RunEndScreen.Mode.LOSS)
+		MineSim.Ev.WIN:
+			if _counts():
+				profile.earn(event.w)
+			if contract < 0:
+				_finish(RunEndScreen.Mode.WIN, event.w)
+	if not _record_announced and sim.max_depth > profile.best_depth and _counts():
 		_record_announced = true
 		Events.toast_requested.emit("TOAST_NEW_BEST")
 		Audio.play_sfx(&"sold")
+
+
+## False for the daily dig and for contracts: they pay no ore money and set no records.
+func _counts() -> bool:
+	return not daily and contract < 0
+
+
+func _judge_contract() -> void:
+	match ContractRules.status(contract, sim):
+		ContractRules.Status.DONE:
+			_finish(RunEndScreen.Mode.CONTRACT_DONE)
+		ContractRules.Status.FAILED:
+			_finish(RunEndScreen.Mode.CONTRACT_FAILED)
 
 
 func _on_surface() -> void:
@@ -299,6 +358,8 @@ func _on_surface() -> void:
 		return
 	store_progress()
 	Save.save_game()
+	if contract >= 0:
+		return
 	_store_stats()
 	if sim.empty_dives >= 2:
 		show_tip("TIP_EMPTY", &"")
@@ -318,7 +379,7 @@ func _on_relic(relic: int) -> void:
 
 func _open_overlay(screen: Control) -> void:
 	_overlay = screen
-	_reel_player.stop()
+	_mood.hush()
 	UiOverlay.open(hud, screen, self)
 
 
@@ -360,14 +421,14 @@ func _record_descent(won: bool) -> bool:
 	return is_record
 
 
-func _finish(mode: RunEndScreen.Mode) -> void:
+func _finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 	if _ended:
 		return
 	var screen: RunEndScreen = RunEndScreen.new()
 	screen.depth = sim.max_depth
 	screen.banked = sim.banked
 	screen.score = sim.score()
-	screen.bonus = MineSim.WIN_BONUS
+	screen.bonus = bonus
 	if daily:
 		_ended = true
 		mode = RunEndScreen.Mode.DAILY
@@ -380,15 +441,25 @@ func _finish(mode: RunEndScreen.Mode) -> void:
 		days[key] = maxi(_whole(days.get(key, 0)), sim.score())
 		Save.data["daily"] = days
 		store_progress()
+	elif contract >= 0:
+		_ended = true
+		screen.subject = ContractTable.name_key(contract)
+		if mode == RunEndScreen.Mode.CONTRACT_DONE:
+			screen.bonus = ContractTable.reward(contract, profile.is_contract_done(contract))
+			profile.earn(screen.bonus)
+			profile.finish_contract(contract)
+			Audio.play_sfx(&"win")
+		store_progress()
 	else:
 		screen.is_record = _record_descent(mode == RunEndScreen.Mode.WIN)
-		if mode == RunEndScreen.Mode.WIN and Platform.entitlements.is_demo():
+		if mode == RunEndScreen.Mode.WIN and not Platform.entitlements.is_full_game():
 			mode = RunEndScreen.Mode.DEMO
+			screen.can_unlock = not Platform.entitlements.is_demo()
 	Save.save_game()
 	screen.mode = mode
 	screen.again_pressed.connect(_on_again)
 	screen.menu_pressed.connect(_on_end_menu)
-	_reel_player.stop()
+	_mood.hush()
 	_overlay = screen
 	if not daily and not Juice.reduced_motion and not DevTools.force_automated:
 		await get_tree().create_timer(1.1).timeout
@@ -404,6 +475,7 @@ func _on_again() -> void:
 		return
 	_leaving = true
 	daily_next = daily
+	contract_next = contract
 	SceneRouter.go_to_game()
 
 
@@ -429,8 +501,8 @@ func _on_menu_requested() -> void:
 
 
 func _update_prompt() -> void:
-	var standing: bool = sim.at_surface() and sim.move_left == 0 and _overlay == null
-	if not standing or _ended:
+	var standing: bool = sim.at_base() and sim.move_left == 0 and _overlay == null
+	if not standing or _ended or contract >= 0:
 		hud.set_prompt(&"", "")
 	elif daily:
 		if sim.dives > 0:
@@ -439,40 +511,6 @@ func _update_prompt() -> void:
 			hud.set_prompt(&"", "")
 	else:
 		hud.set_prompt(&"open_shop", "HINT_SHOP")
-
-
-## Winch sound, low air beeps, the red edge of the screen and the cave drone.
-func _update_mood(delta: float) -> void:
-	var playing: bool = not _ended and _overlay == null
-	var winching: bool = playing and sim.reeling and sim.move_left > 0
-	if winching and not _reel_player.playing:
-		_reel_player.play()
-	elif not winching and _reel_player.playing:
-		_reel_player.stop()
-	if winching:
-		var speed: float = 12.0 / float(maxi(sim.move_total, 2))
-		_reel_player.pitch_scale = clampf(0.7 + speed * 0.5, 0.6, 1.8)
-	var air: float = sim.air_fraction()
-	var below: bool = not sim.at_surface()
-	var danger: float = clampf((0.3 - air) / 0.3, 0.0, 1.0) if below else 0.0
-	if sim.state == MineSim.State.LOST:
-		danger = 1.0
-	_danger = move_toward(_danger, danger, delta * 1.5)
-	if danger > 0.0 and playing:
-		show_tip("TIP_AIR", &"")
-		_beep -= delta
-		if _beep <= 0.0:
-			_beep = lerpf(1.1, 0.35, danger)
-			Audio.play_sfx_pitched(&"low_air", 1.0 + danger * 0.3, -6.0)
-	var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
-	_vignette_material.set_shader_parameter("danger", _danger * pulse)
-	_vignette_material.set_shader_parameter("gas", 1.0 if sim.in_gas() and below else 0.0)
-	feedback.flash = move_toward(feedback.flash, 0.0, delta * 2.2)
-	_vignette_material.set_shader_parameter("flash", feedback.flash)
-	var tint: Color = feedback.flash_color
-	_vignette_material.set_shader_parameter("flash_color", Vector3(tint.r, tint.g, tint.b))
-	var deep: float = clampf(float(sim.depth()) / 12.0, 0.0, 1.0)
-	_ambient.volume_db = lerpf(-34.0, -15.0, deep)
 
 
 ## See GameConfig.may_write_to_platform: nothing is written to Valve's test app.

@@ -1,0 +1,123 @@
+class_name GameMood
+extends Control
+## The feeling around the descent: the edge of the screen (danger, gas, heat, flashes),
+## the winch motor, the low air beeps and the sound of the layer the miner is in.
+
+const VIGNETTE_CODE: String = """
+shader_type canvas_item;
+uniform float danger = 0.0;
+uniform float gas = 0.0;
+uniform float heat = 0.0;
+uniform float wet = 0.0;
+uniform vec3 flash_color = vec3(1.0);
+uniform float flash = 0.0;
+
+void fragment() {
+	vec2 offset = UV - vec2(0.5);
+	float edge = smoothstep(0.35, 0.85, length(offset * vec2(1.0, 0.8)) * 1.5);
+	float rim = edge * smoothstep(0.1, 0.9, abs(offset.x) * 2.0);
+	vec3 color = mix(vec3(0.0), vec3(0.75, 0.05, 0.03), danger);
+	color = mix(color, vec3(0.45, 0.6, 0.1), gas * 0.6);
+	color = mix(color, vec3(0.05, 0.35, 0.6), wet * 0.7);
+	color = mix(color, vec3(1.0, 0.38, 0.05), heat * 0.7);
+	float alpha = edge * (0.28 + 0.6 * danger + 0.3 * gas + 0.25 * wet) + rim * 0.35 * heat;
+	color = mix(color, flash_color, flash);
+	COLOR = vec4(color, max(alpha, flash * 0.55));
+}
+"""
+const LOOPS: Array[StringName] = [&"ambient", &"ambient_shale", &"ambient_kiln"]
+const SILENT_DB: float = -60.0
+
+var sim: MineSim
+var feedback: MineFeedback
+## Shows a tip once, see Game.show_tip.
+var tip: Callable
+
+var _material: ShaderMaterial
+var _reel_player: AudioStreamPlayer
+var _loops: Array[AudioStreamPlayer] = []
+var _beep: float = 0.0
+var _danger: float = 0.0
+var _heat: float = 0.0
+
+
+func _ready() -> void:
+	name = "Mood"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vignette: ColorRect = ColorRect.new()
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shader: Shader = Shader.new()
+	shader.code = VIGNETTE_CODE
+	_material = ShaderMaterial.new()
+	_material.shader = shader
+	vignette.material = _material
+	add_child(vignette)
+	_reel_player = _player(&"reel", Settings.BUS_SFX, -9.0)
+	for loop: StringName in LOOPS:
+		var player: AudioStreamPlayer = _player(loop, Settings.BUS_MUSIC, SILENT_DB)
+		player.play()
+		_loops.append(player)
+
+
+## Stops the winch at once, for menus.
+func hush() -> void:
+	_reel_player.stop()
+
+
+func update(delta: float, playing: bool) -> void:
+	_update_winch(playing)
+	_update_loops(delta)
+	var air: float = sim.air_fraction()
+	var below: bool = not sim.at_base()
+	var danger: float = clampf((0.3 - air) / 0.3, 0.0, 1.0) if below else 0.0
+	if sim.state == MineSim.State.LOST:
+		danger = 1.0
+	_danger = move_toward(_danger, danger, delta * 1.5)
+	if danger > 0.0 and playing:
+		tip.call("TIP_AIR", &"")
+		_beep -= delta
+		if _beep <= 0.0:
+			_beep = lerpf(1.1, 0.35, danger)
+			Audio.play_sfx_pitched(&"low_air", 1.0 + danger * 0.3, -6.0)
+	var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
+	_heat = move_toward(_heat, clampf((sim.heat - 0.35) / 0.65, 0.0, 1.0), delta)
+	_material.set_shader_parameter("danger", _danger * pulse)
+	_material.set_shader_parameter("heat", _heat * pulse)
+	_material.set_shader_parameter("gas", 1.0 if sim.in_gas() and below else 0.0)
+	_material.set_shader_parameter("wet", 1.0 if sim.in_water() else 0.0)
+	feedback.flash = move_toward(feedback.flash, 0.0, delta * 2.2)
+	_material.set_shader_parameter("flash", feedback.flash)
+	var tint: Color = feedback.flash_color
+	_material.set_shader_parameter("flash_color", Vector3(tint.r, tint.g, tint.b))
+
+
+func _update_winch(playing: bool) -> void:
+	var winching: bool = playing and sim.reeling and sim.move_left > 0
+	if winching and not _reel_player.playing:
+		_reel_player.play()
+	elif not winching and _reel_player.playing:
+		_reel_player.stop()
+	if winching:
+		var speed: float = 12.0 / float(maxi(sim.move_total, 2))
+		_reel_player.pitch_scale = clampf(0.7 + speed * 0.5, 0.6, 1.8)
+
+
+## Fades from the sound of one layer to the next.
+func _update_loops(delta: float) -> void:
+	var layer: int = clampi(MineWorld.layer_of(sim.cell.y), 1, 3) - 1
+	var deep: float = clampf(float(sim.depth()) / 12.0, 0.0, 1.0)
+	for loop: int in _loops.size():
+		var wanted: float = lerpf(-34.0, -15.0, deep) if loop == layer else SILENT_DB
+		var speed: float = 30.0 if loop == layer else 18.0
+		_loops[loop].volume_db = move_toward(_loops[loop].volume_db, wanted, delta * speed)
+
+
+func _player(sound: StringName, bus: StringName, volume_db: float) -> AudioStreamPlayer:
+	var player: AudioStreamPlayer = AudioStreamPlayer.new()
+	player.stream = Audio.stream_of(sound)
+	player.bus = bus
+	player.volume_db = volume_db
+	add_child(player)
+	return player

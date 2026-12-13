@@ -40,7 +40,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 4
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="DemoBadge" type="PanelContainer" parent="Content/Column"]
 unique_name_in_owner = true
@@ -71,35 +71,42 @@ layout_mode = 2
 
 [node name="Play" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 84)
+custom_minimum_size = Vector2(460, 74)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_type_variation = &"PrimaryButton"
 text = "MENU_PLAY"
 
+[node name="Contracts" type="Button" parent="Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 74)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "MENU_CONTRACTS"
+
 [node name="Daily" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 84)
+custom_minimum_size = Vector2(460, 74)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_DAILY"
 
 [node name="Settings" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 84)
+custom_minimum_size = Vector2(460, 74)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_SETTINGS"
 
 [node name="Quit" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 84)
+custom_minimum_size = Vector2(460, 74)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_QUIT"
 
 [node name="Gap2" type="Control" parent="Content/Column"]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
 [node name="BestScore" type="Label" parent="Content/Column"]

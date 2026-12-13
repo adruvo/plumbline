@@ -92,9 +92,7 @@ func _draw_derrick() -> void:
 		draw_line(hub, Vector2(x, -8.0), Color("9be8d6", 0.7), 1.0)
 	# Lantern on the frame.
 	var glow: float = 0.75 + 0.25 * sin(clock * 5.0 + sin(clock * 13.0))
-	draw_circle(Vector2(x + 13.0, -20.0), 26.0, Color(1.0, 0.72, 0.3, 0.05 * glow))
-	draw_circle(Vector2(x + 13.0, -20.0), 14.0, Color(1.0, 0.72, 0.3, 0.09 * glow))
-	draw_circle(Vector2(x + 13.0, -20.0), 7.0, Color(1.0, 0.78, 0.4, 0.16 * glow))
+	LampGlow.draw(self, Vector2(x + 13.0, -20.0), 30.0, Color(1.0, 0.74, 0.34, 0.34 * glow))
 	draw_line(Vector2(x + 13.5, -27.0), Vector2(x + 13.5, -22.0), WOOD_DARK, 1.0)
 	draw_rect(Rect2(x + 12.0, -22.0, 3.0, 4.0), Color(1.0, 0.82, 0.45, glow))
 
@@ -114,8 +112,7 @@ func _draw_hut() -> void:
 	draw_rect(Rect2(x + 8.0, -18.0, 10.0, 9.0), Color(1.0, 0.78, 0.36, glow))
 	draw_rect(Rect2(x + 12.5, -18.0, 1.0, 9.0), WOOD_DARK)
 	draw_rect(Rect2(x + 26.0, -17.0, 11.0, 17.0), WOOD_DARK)
-	draw_circle(Vector2(x + 13.0, -13.0), 30.0, Color(1.0, 0.72, 0.3, 0.05 * glow))
-	draw_circle(Vector2(x + 13.0, -13.0), 16.0, Color(1.0, 0.72, 0.3, 0.09 * glow))
+	LampGlow.draw(self, Vector2(x + 13.0, -13.0), 34.0, Color(1.0, 0.72, 0.3, 0.26 * glow))
 	# Light from the window and the open door lies on the ground.
 	var pool: PackedVector2Array = PackedVector2Array(
 		[

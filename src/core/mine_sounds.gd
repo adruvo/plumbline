@@ -71,9 +71,84 @@ static func all() -> Dictionary[StringName, AudioStreamWAV]:
 	_cache[&"blackout"] = _make(
 		1.3, [[0.0, 1.3, 220.0, 52.0, 0.5, 0.05, 1.2], [0.0, 1.2, 111.0, 40.0, 0.35, 0.1, 1.0]]
 	)
+	_add_rock_sounds()
+	_add_cable_sounds()
 	_cache[&"reel"] = _reel_loop()
 	_cache[&"ambient"] = _ambient_loop()
+	_cache[&"ambient_shale"] = _drip_loop()
+	_cache[&"ambient_kiln"] = _kiln_loop()
 	return _cache
+
+
+## Every rock answers the drill in its own voice: shale snaps, basalt thuds, glass rings.
+static func _add_rock_sounds() -> void:
+	_cache[&"dig_shale"] = _make(
+		0.09,
+		[[0.0, 0.05, 620.0, 260.0, 0.4, 0.55, 2.4], [0.03, 0.05, 1450.0, 900.0, 0.16, 0.5, 2.0]]
+	)
+	_cache[&"dig_basalt"] = _make(
+		0.11, [[0.0, 0.11, 115.0, 62.0, 0.7, 0.35, 2.2], [0.0, 0.03, 820.0, 400.0, 0.2, 0.4, 2.0]]
+	)
+	_cache[&"dig_glass"] = _make(
+		0.13,
+		[[0.0, 0.13, 2350.0, 2300.0, 0.2, 0.04, 3.2], [0.0, 0.05, 540.0, 260.0, 0.35, 0.5, 2.0]]
+	)
+	_cache[&"dig_wood"] = _make(
+		0.1, [[0.0, 0.1, 240.0, 165.0, 0.5, 0.25, 2.6], [0.0, 0.04, 900.0, 500.0, 0.15, 0.8, 2.0]]
+	)
+	_cache[&"break_shale"] = _make(
+		0.26,
+		[
+			[0.0, 0.2, 320.0, 120.0, 0.45, 0.7, 1.8],
+			[0.05, 0.08, 1300.0, 700.0, 0.2, 0.7, 2.0],
+			[0.12, 0.1, 980.0, 520.0, 0.16, 0.7, 2.0]
+		]
+	)
+	_cache[&"break_basalt"] = _make(
+		0.34, [[0.0, 0.34, 88.0, 34.0, 0.8, 0.55, 1.8], [0.02, 0.1, 480.0, 190.0, 0.2, 0.8, 2.0]]
+	)
+	_cache[&"break_wood"] = _make(
+		0.24, [[0.0, 0.07, 420.0, 180.0, 0.5, 0.6, 1.8], [0.07, 0.16, 260.0, 120.0, 0.4, 0.5, 2.0]]
+	)
+	_cache[&"shatter"] = _make(
+		0.5,
+		[
+			[0.0, 0.3, 2640.0, 2610.0, 0.16, 0.05, 2.6],
+			[0.04, 0.3, 3520.0, 3480.0, 0.13, 0.05, 2.8],
+			[0.09, 0.36, 1980.0, 1950.0, 0.13, 0.05, 2.6],
+			[0.0, 0.08, 900.0, 400.0, 0.3, 0.8, 1.6]
+		]
+	)
+	_cache[&"lava"] = _make(
+		0.9, [[0.0, 0.9, 70.0, 42.0, 0.6, 0.4, 1.2], [0.0, 0.6, 1700.0, 900.0, 0.12, 0.95, 1.4]]
+	)
+	_cache[&"hiss"] = _make(0.7, [[0.0, 0.7, 3200.0, 2100.0, 0.16, 0.97, 1.5]])
+	_cache[&"vent"] = _make(
+		0.95, [[0.0, 0.95, 1900.0, 1200.0, 0.34, 0.96, 1.0], [0.0, 0.4, 95.0, 60.0, 0.4, 0.3, 1.6]]
+	)
+
+
+static func _add_cable_sounds() -> void:
+	_cache[&"saw"] = _make(
+		0.12,
+		[[0.0, 0.12, 420.0, 560.0, 0.2, 0.75, 1.0], [0.0, 0.1, 1250.0, 1500.0, 0.08, 0.4, 1.2]]
+	)
+	_cache[&"sawn"] = _make(
+		0.4,
+		[
+			[0.0, 0.2, 260.0, 90.0, 0.55, 0.7, 1.8],
+			[0.02, 0.38, 587.0, 587.0, 0.16, 0.0, 2.6],
+			[0.08, 0.3, 880.0, 880.0, 0.12, 0.0, 3.0]
+		]
+	)
+	_cache[&"heat"] = _make(
+		0.6, [[0.0, 0.6, 2600.0, 3400.0, 0.1, 0.9, 1.0], [0.0, 0.5, 440.0, 620.0, 0.2, 0.05, 1.6]]
+	)
+	_cache[&"recoil"] = _make(0.3, [[0.0, 0.3, 160.0, 420.0, 0.35, 0.03, 1.8]])
+	_cache[&"splice"] = _notes([392.0, 587.0, 784.0], 0.07, 0.3, 0.26)
+	_cache[&"room"] = _notes([294.0, 440.0], 0.16, 0.9, 0.2)
+	_cache[&"item"] = _notes([659.0, 988.0], 0.07, 0.3, 0.26)
+	_cache[&"station"] = _notes([196.0, 294.0, 392.0, 587.0, 784.0], 0.12, 0.9, 0.24)
 
 
 ## Pitch factor for the n-th ore in a streak: climbs a pentatonic scale.
@@ -156,6 +231,61 @@ static func _ambient_loop() -> AudioStreamWAV:
 		drone += sin(time * TAU * 110.5) * 0.1 + sin(time * TAU * 165.0) * 0.05 * (1.0 - swell)
 		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.04)
 		buffer[frame] = drone * 0.6 + smooth * 0.35
+	return _wav(buffer, AMBIENT_RATE, true)
+
+
+## The Shale Deeps: a thinner drone with water dripping at uneven times.
+static func _drip_loop() -> AudioStreamWAV:
+	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(frames)
+	for frame: int in frames:
+		var time: float = float(frame) / float(AMBIENT_RATE)
+		var swell: float = 0.5 + 0.5 * sin(time * TAU / AMBIENT_SECONDS + 1.2)
+		buffer[frame] = (
+			sin(time * TAU * 73.5) * 0.2
+			+ sin(time * TAU * 110.0) * 0.12 * swell
+			+ sin(time * TAU * 147.5) * 0.05 * (1.0 - swell)
+		)
+	for drop: Vector2 in [
+		Vector2(0.35, 1180.0),
+		Vector2(1.5, 1570.0),
+		Vector2(1.72, 1320.0),
+		Vector2(3.1, 990.0),
+		Vector2(4.4, 1760.0),
+		Vector2(5.05, 1250.0)
+	]:
+		for echo: int in 3:
+			var first: int = int((drop.x + float(echo) * 0.21) * float(AMBIENT_RATE))
+			for frame: int in int(0.14 * float(AMBIENT_RATE)):
+				var time: float = float(frame) / float(AMBIENT_RATE)
+				var tone: float = sin(time * TAU * (drop.y + time * 2600.0)) * exp(-time * 38.0)
+				buffer[(first + frame) % frames] += tone * 0.3 * pow(0.4, float(echo))
+	return _wav(buffer, AMBIENT_RATE, true)
+
+
+## The Kiln: a deep rumble that breathes, with the crackle of hot rock.
+static func _kiln_loop() -> AudioStreamWAV:
+	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(frames)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 17
+	var smooth: float = 0.0
+	for frame: int in frames:
+		var time: float = float(frame) / float(AMBIENT_RATE)
+		var swell: float = 0.55 + 0.45 * sin(time * TAU * 2.0 / AMBIENT_SECONDS)
+		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.025)
+		buffer[frame] = (
+			sin(time * TAU * 41.0) * 0.32
+			+ sin(time * TAU * 61.5) * 0.16 * swell
+			+ smooth * (0.7 + 0.8 * swell)
+		)
+	for crackle: int in 46:
+		var first: int = rng.randi_range(0, frames - 1)
+		var loud: float = rng.randf_range(0.08, 0.3)
+		for frame: int in rng.randi_range(12, 50):
+			buffer[(first + frame) % frames] += rng.randf_range(-loud, loud)
 	return _wav(buffer, AMBIENT_RATE, true)
 
 

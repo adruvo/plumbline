@@ -27,6 +27,7 @@ func before_test() -> void:
 	Save.use_path(save_path)
 	Game.forced_seed = 11
 	Game.daily_next = false
+	Game.contract_next = -1
 	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 
 
@@ -295,34 +296,137 @@ func test_running_out_of_air_ends_the_descent_with_the_blackout_screen() -> void
 	assert_object(game.overlay()).is_same(screen)
 
 
-func test_breaking_into_layer_three_wins_and_pays_the_bonus() -> void:
-	var runner: GdUnitSceneRunner = await _start()
+## Drops the miner down an open shaft to just above a row, then plays the last steps.
+func _fall_to(runner: GdUnitSceneRunner, row: int) -> void:
 	var game: Game = _game(runner)
-	_open_shaft(game, MineWorld.LAYER3_ROW)
-	game.sim.gear.cable_length = 200.0
+	_open_shaft(game, row)
+	game.sim.gear.cable_length = 300.0
 	game.sim.gear.air_ticks = 100000
 	game.sim.air = 100000.0
-	# Most of the way down without the view, the last steps through the real game loop.
-	while game.sim.cell.y < MineWorld.LAYER3_ROW - 3:
+	while game.sim.cell.y < row - 3:
 		game.sim.step(Vector2i.DOWN, false, false, false)
 	Input.action_press(&"move_down")
 	for step: int in 200:
-		if game.sim.state != MineSim.State.PLAYING:
+		var landed: bool = game.sim.cell.y >= row and game.sim.move_left == 0
+		if game.sim.state != MineSim.State.PLAYING or landed:
 			break
 		await _ticks(runner, 3)
 	Input.action_release(&"move_down")
 	await runner.simulate_frames(5)
-	assert_int(game.sim.state).is_equal(MineSim.State.WON)
-	var screen: RunEndScreen = runner.find_child("RunEndScreen")
-	assert_int(screen.mode).is_equal(RunEndScreen.Mode.WIN)
-	assert_int(game.profile.wins).is_equal(1)
+
+
+func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await _fall_to(runner, MineWorld.LAYER3_ROW)
+	assert_int(game.sim.state).is_equal(MineSim.State.PLAYING)
+	assert_bool(game.sim.station_open).is_true()
 	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS)
+	assert_int(game.profile.deepest_layer).is_equal(3)
 	assert_str(game.hud.banner_text()).is_equal("Ember Hall")
 	(
 		assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_EMBER_HALL))
 		. is_true()
 	)
 	assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_LAYER_2)).is_true()
+	await _key(runner, KEY_E)
+	assert_object(game.overlay()).is_instanceof(ShopScreen)
+
+
+func test_the_gate_ends_the_descent_with_a_win() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.sim.begin_at_station()
+	for y: int in range(MineWorld.KILN_ROW, MineWorld.LAYER4_ROW):
+		game.sim.world.set_tile(X, y, Tiles.EMPTY)
+	game.sim.gear.cable_length = 300.0
+	while game.sim.cell.y < MineWorld.LAYER4_ROW - 2:
+		game.sim.air = 1000.0
+		game.sim.heat = 0.0
+		game.sim.step(Vector2i.DOWN, false, false, false)
+	await _walk_to(runner, &"move_down", Vector2i(X, MineWorld.LAYER4_ROW))
+	await runner.simulate_frames(5)
+	assert_int(game.sim.state).is_equal(MineSim.State.WON)
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.WIN)
+	assert_int(screen.bonus).is_equal(MineSim.GATE_BONUS)
+	assert_int(game.profile.wins).is_equal(1)
+	assert_int(game.profile.money).is_equal(MineSim.GATE_BONUS)
+
+
+func test_the_second_mine_starts_with_the_choice_of_cable() -> void:
+	var known: Profile = Profile.new()
+	known.descents = 1
+	known.money = CableTable.PRICE[CableTable.SPRING] + 10
+	Save.data["mine"] = known.to_dict()
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	var screen: CableScreen = runner.find_child("CableScreen")
+	assert_object(screen).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(screen.card(CableTable.LINE))
+	# Too expensive: the screen stays.
+	screen.pick(CableTable.CHAIN)
+	assert_object(game.overlay()).is_same(screen)
+	await _key(runner, KEY_RIGHT)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(game.overlay()).is_null()
+	assert_int(game.sim.cable).is_equal(CableTable.SPRING)
+	assert_int(game.profile.money).is_equal(10)
+	assert_int(game.sim.world.seed_value).is_equal(11)
+	assert_float(game.sim.gear.cable_length).is_equal_approx(17.0, 0.01)
+	assert_object(game.view.sim).is_same(game.sim)
+	assert_int(_saved_profile().cable).is_equal(CableTable.SPRING)
+
+
+func test_the_demo_locks_the_third_cable() -> void:
+	var screen: CableScreen = auto_free(CableScreen.new())
+	var rich: Profile = Profile.new()
+	rich.money = 10000
+	screen.profile = rich
+	screen.full_game = false
+	add_child(screen)
+	screen.pick(CableTable.CHAIN)
+	assert_bool(rich.owns_cable(CableTable.CHAIN)).is_false()
+	assert_int(rich.money).is_equal(10000)
+
+
+func test_a_contract_runs_on_its_own_kit_and_pays_once() -> void:
+	Game.contract_next = ContractTable.find("copper")
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	assert_int(Game.contract_next).is_equal(-1)
+	assert_int(game.sim.world.seed_value).is_equal(1101)
+	await _key(runner, KEY_E)
+	assert_object(game.overlay()).is_null()
+	game.store_progress()
+	assert_str(str(Save.data["trial"]["contract"])).is_equal("copper")
+	assert_dict(Save.data["run"]).is_empty()
+	game.sim.tally["ore_0"] = 18
+	await _ticks(runner, 5)
+	await runner.simulate_frames(5)
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.CONTRACT_DONE)
+	assert_int(screen.bonus).is_equal(120)
+	assert_int(game.profile.money).is_equal(120)
+	assert_bool(_saved_profile().is_contract_done(0)).is_true()
+	assert_dict(Save.data["trial"]).is_empty()
+	assert_int(game.profile.descents).is_equal(0)
+
+
+func test_a_blackout_loses_the_contract_and_nothing_else() -> void:
+	Game.contract_next = ContractTable.find("copper")
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	_open_shaft(game, 4)
+	await _walk_to(runner, &"move_down", Vector2i(X, 2))
+	game.sim.air = 3.0
+	await _ticks(runner, 10)
+	await runner.simulate_frames(5)
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.CONTRACT_FAILED)
+	assert_int(game.profile.descents).is_equal(0)
+	assert_int(game.profile.money).is_equal(0)
 
 
 func test_a_saved_descent_continues_where_it_stopped() -> void:

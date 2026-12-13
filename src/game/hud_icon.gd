@@ -3,7 +3,7 @@ extends Control
 ## Small pictograms for the HUD and the shop, drawn in code on an 8x8 grid of chunky
 ## pixels so they match the world.
 
-enum Kind { COIN, AIR, CABLE, BAG, PITON, DYNAMITE, RELIC }
+enum Kind { COIN, AIR, CABLE, BAG, PITON, DYNAMITE, RELIC, HEAT, CHECK, LOCK }
 
 const ROWS: Dictionary[int, Array] = {
 	Kind.COIN:
@@ -83,6 +83,39 @@ const ROWS: Dictionary[int, Array] = {
 		"...b....",
 		"........"
 	],
+	Kind.HEAT:
+	[
+		"...a....",
+		"..aa....",
+		"..aba...",
+		".aabaa..",
+		".abbba..",
+		".abbba..",
+		"..aaa...",
+		"........"
+	],
+	Kind.CHECK:
+	[
+		"........",
+		".....aa.",
+		"....aa..",
+		"aa.aa...",
+		"aaaa....",
+		".aa.....",
+		"........",
+		"........"
+	],
+	Kind.LOCK:
+	[
+		"..aaa...",
+		".a...a..",
+		".a...a..",
+		".bbbbb..",
+		".bbabb..",
+		".bbabb..",
+		".bbbbb..",
+		"........"
+	],
 }
 const COLORS: Dictionary[int, Array] = {
 	Kind.COIN: ["ffd66b", "b8862b"],
@@ -92,6 +125,9 @@ const COLORS: Dictionary[int, Array] = {
 	Kind.PITON: ["c3ccd6", "ffd66b"],
 	Kind.DYNAMITE: ["d8383c", "ffe38a"],
 	Kind.RELIC: ["5fd6b5", "e9fff8"],
+	Kind.HEAT: ["ff7a1e", "ffe08a"],
+	Kind.CHECK: ["5fd6b5", "e9fff8"],
+	Kind.LOCK: ["b3a391", "7a6656"],
 }
 
 var kind: Kind = Kind.COIN

@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 func test_every_game_sound_is_built_once() -> void:
 	var sounds: Dictionary[StringName, AudioStreamWAV] = MineSounds.all()
-	assert_int(sounds.size()).is_greater_equal(25)
+	assert_int(sounds.size()).is_greater_equal(44)
 	for sound: StringName in sounds:
 		assert_int(sounds[sound].data.size()).is_greater(100)
 		assert_int(sounds[sound].format).is_equal(AudioStreamWAV.FORMAT_16_BITS)
@@ -12,7 +12,7 @@ func test_every_game_sound_is_built_once() -> void:
 
 func test_loops_loop_and_one_shots_do_not() -> void:
 	var sounds: Dictionary[StringName, AudioStreamWAV] = MineSounds.all()
-	for loop: StringName in [&"reel", &"ambient"]:
+	for loop: StringName in [&"reel", &"ambient", &"ambient_shale", &"ambient_kiln"]:
 		assert_int(sounds[loop].loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 		assert_int(sounds[loop].loop_end).is_equal(sounds[loop].data.size() / 2 - 1)
 	assert_int(sounds[&"boom"].loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)

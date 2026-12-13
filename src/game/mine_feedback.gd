@@ -4,10 +4,41 @@ extends RefCounted
 ## floating numbers, banners and one-time tips. Changes nothing in the sim.
 
 const CELL: float = 16.0
-const HARD_KINDS: PackedInt32Array = [
-	Tiles.STONE, Tiles.HARDROCK, Tiles.BEDROCK, Tiles.BOULDER, Tiles.SEAL, Tiles.EMBER
+## How every rock sounds under the drill. What is missing sounds like soil.
+const DIG_SOUNDS: Dictionary[int, StringName] = {
+	Tiles.STONE: &"dig_hard",
+	Tiles.BOULDER: &"dig_hard",
+	Tiles.BEDROCK: &"dig_hard",
+	Tiles.SEAL: &"dig_hard",
+	Tiles.GATE: &"dig_hard",
+	Tiles.COPPER: &"dig_hard",
+	Tiles.SILVER: &"dig_hard",
+	Tiles.SHALE: &"dig_shale",
+	Tiles.GAS: &"dig_shale",
+	Tiles.GOLD: &"dig_shale",
+	Tiles.AZURITE: &"dig_shale",
+	Tiles.HARDROCK: &"dig_glass",
+	Tiles.OBSIDIAN: &"dig_glass",
+	Tiles.CRYSTAL: &"dig_glass",
+	Tiles.STARGLASS: &"dig_glass",
+	Tiles.BASALT: &"dig_basalt",
+	Tiles.HOTROCK: &"dig_basalt",
+	Tiles.MAGMA: &"dig_basalt",
+	Tiles.EMBER: &"dig_basalt",
+	Tiles.OPAL: &"dig_basalt",
+	Tiles.SUNSTONE: &"dig_glass",
+	Tiles.TIMBER: &"dig_wood",
+	Tiles.RELIC: &"dig_wood",
+}
+const BREAK_SOUNDS: Dictionary[StringName, StringName] = {
+	&"dig_shale": &"break_shale",
+	&"dig_glass": &"break_shale",
+	&"dig_basalt": &"break_basalt",
+	&"dig_wood": &"break_wood",
+}
+const LAYER_COLORS: Array[Color] = [
+	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("ffd66b")
 ]
-const LAYER_COLORS: Array[Color] = [Color("d9a066"), Color("7fd0c8"), Color("ff8a3c")]
 
 var sim: MineSim
 var view: MineView
@@ -23,6 +54,7 @@ var flash_color: Color = Color.WHITE
 var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
+var _kiln_shown: bool = false
 
 
 func handle(event: Vector4i) -> void:
@@ -34,9 +66,7 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.DIG_BLOCKED:
 			_on_blocked(center, event.w)
 		MineSim.Ev.BREAK:
-			view.fx.burst(center, TileAtlas.dust_color(event.w), 16, 70.0, 1.0, 0.7)
-			Audio.play_sfx(&"break", 0.12)
-			shake.add_trauma(0.1)
+			_on_break(center, event.w)
 		MineSim.Ev.ORE:
 			_on_ore(center, event.w)
 		MineSim.Ev.BAG_FULL:
@@ -47,6 +77,10 @@ func handle(event: Vector4i) -> void:
 			view.fx.burst(
 				center + Vector2(0.0, 7.0), Color(0.5, 0.42, 0.36, 0.5), 2, 14.0, -0.1, 0.4
 			)
+			if not _kiln_shown and at.y > MineWorld.KILN_ROW and at.y < MineWorld.GATE_ROW:
+				_kiln_shown = true
+				_banner("GAME_KILN", "GAME_LAYER_REACHED", 3)
+				tip.call("TIP_HEAT", &"")
 		MineSim.Ev.TAUT:
 			Audio.play_sfx(&"taut")
 			view.actors.taut_flash = 1.0
@@ -120,6 +154,109 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.CABLE_BACK:
 			Audio.play_sfx(&"sheath")
 			_say(center, "GAME_NEW_CABLE", MineActors.ROPE_SLACK)
+		_:
+			_handle_deep(event.x, center, event.w)
+
+
+## The events of the cable types, the set pieces and the Kiln.
+func _handle_deep(kind: int, center: Vector2, value: int) -> void:
+	match kind:
+		MineSim.Ev.SAW:
+			Audio.play_sfx_pitched(&"saw", randf_range(0.85, 1.2), -9.0)
+			view.fx.burst(center, TileAtlas.dust_color(value), 3, 40.0, 0.8, 0.4)
+			view.fx.burst(center, Color("ffe38a"), 2, 55.0, 0.6, 0.2)
+		MineSim.Ev.SAWN:
+			Audio.play_sfx(&"sawn", 0.06)
+			_say(center, "GAME_SAWN", MineActors.cable_color(sim.cable))
+			shake.add_trauma(0.16)
+			tip.call("TIP_SAW", &"")
+		MineSim.Ev.SPLICE:
+			Audio.play_sfx(&"splice")
+			_say(center, "GAME_SPLICED", MineActors.cable_color(sim.cable))
+			view.fx.burst(center, MineActors.cable_color(sim.cable), 20, 70.0, 0.1, 0.6)
+		MineSim.Ev.HEAT_WARN:
+			Audio.play_sfx(&"heat")
+			_say(center, "GAME_HOT_CABLE", MineActors.ROPE_HOT)
+			tip.call("TIP_HEAT_HIGH", &"action_primary")
+		MineSim.Ev.BURN:
+			Audio.play_sfx(&"hiss")
+			view.fx.burst(center, MineActors.ROPE_HOT, 26, 90.0, -0.2, 0.8)
+		MineSim.Ev.LAVA:
+			Audio.play_sfx(&"lava")
+			view.fx.burst(center, Color("ff7a1e"), 34, 95.0, 0.9, 0.9)
+			_flash(Color("ff8a3c"), 0.3)
+			shake.add_trauma(0.4)
+			tip.call("TIP_LAVA", &"")
+		MineSim.Ev.HARDEN:
+			view.fx.burst(center, Color("a89a8c"), 6, 22.0, -0.4, 0.8)
+			Audio.play_sfx_pitched(&"hiss", 1.2, -16.0)
+		MineSim.Ev.VENT_WARN:
+			_near_sound(&"hiss", center, 0.7, -10.0)
+		MineSim.Ev.VENT:
+			_near_sound(&"vent", center, 1.0, -4.0)
+			tip.call("TIP_VENT", &"")
+		MineSim.Ev.SCALD:
+			Audio.play_sfx(&"hurt")
+			_flash(Color("ff8a3c"), 0.35)
+			view.fx.burst(center, Color("e6eef2"), 10, 50.0, -0.4, 0.6)
+			shake.add_trauma(0.22)
+		MineSim.Ev.ITEM:
+			Audio.play_sfx(&"item")
+			_say(center, RoomTable.item_key(value), Palette.lamp())
+			view.fx.burst(center, Palette.lamp(), 22, 75.0, -0.1, 0.8)
+		MineSim.Ev.ROOM:
+			Audio.play_sfx(&"room")
+			hud.show_banner(
+				tree.root.tr(RoomTable.name_key(value)),
+				tree.root.tr(RoomTable.text_key(value)),
+				Palette.lamp()
+			)
+		MineSim.Ev.STATION:
+			Audio.play_sfx(&"station")
+			view.fx.burst(center, Palette.lamp(), 50, 120.0, -0.2, 1.2)
+			view.fx.float_text(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
+			hud.punch_money()
+			tip.call("TIP_STATION", &"open_shop")
+		MineSim.Ev.RESCUE:
+			Audio.play_sfx(&"relic")
+			_flash(Palette.ACCENT_BRIGHT, 0.7)
+			_say(center, "GAME_RESCUED", Palette.ACCENT_BRIGHT)
+		MineSim.Ev.SHATTER:
+			Audio.play_sfx(&"shatter", 0.08)
+			view.fx.burst(center, Color("e3a5ff"), 18, 100.0, 0.5, 0.8)
+		MineSim.Ev.RECOIL:
+			Audio.play_sfx(&"recoil", 0.08)
+
+
+func _near_sound(sound: StringName, center: Vector2, pitch: float, volume_db: float) -> void:
+	var distance: float = center.distance_to((Vector2(sim.cell) + Vector2(0.5, 0.5)) * CELL) / CELL
+	if distance < 11.0:
+		Audio.play_sfx_pitched(sound, pitch, volume_db - distance * 1.6)
+
+
+static func dig_sound(kind: int) -> StringName:
+	return DIG_SOUNDS.get(kind, &"dig_soft")
+
+
+func _on_break(center: Vector2, kind: int) -> void:
+	var color: Color = TileAtlas.dust_color(kind)
+	var sound: StringName = dig_sound(kind)
+	var crash: StringName = BREAK_SOUNDS.get(sound, &"break")
+	Audio.play_sfx(crash, 0.14)
+	match sound:
+		&"dig_shale":
+			# Flat chips that fly far and drop.
+			view.fx.burst(center, color, 12, 95.0, 1.2, 0.5)
+			view.fx.burst(center, color.darkened(0.3), 8, 40.0, 1.0, 0.7)
+		&"dig_glass":
+			view.fx.burst(center, color, 14, 110.0, 0.8, 0.45)
+			view.fx.burst(center, Color(1.0, 1.0, 1.0, 0.8), 5, 120.0, 0.5, 0.3)
+		&"dig_basalt":
+			view.fx.burst(center, color, 14, 60.0, 1.3, 0.7)
+			view.fx.burst(center, Color("ff8a3c"), 5, 45.0, -0.5, 0.9)
+		_:
+			view.fx.burst(center, color, 16, 70.0, 1.0, 0.7)
+	shake.add_trauma(0.13 if sound == &"dig_basalt" else 0.1)
 
 
 func _say(at: Vector2, key: String, color: Color) -> void:
@@ -137,14 +274,16 @@ func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 	var face: Vector2 = center - Vector2(sim.facing) * 7.0
 	view.fx.burst(face, TileAtlas.dust_color(kind), 4, 48.0, 0.9, 0.45)
 	var health: float = sim.tile_health(at.x, at.y)
-	var sound: StringName = (
-		&"dig_hard" if HARD_KINDS.has(kind) or Tiles.ore_index(kind) >= 0 else &"dig_soft"
-	)
-	Audio.play_sfx_pitched(sound, 0.85 + (1.0 - health) * 0.45, -4.0)
+	var pitch: float = (0.85 + (1.0 - health) * 0.45) * randf_range(0.94, 1.06)
+	Audio.play_sfx_pitched(dig_sound(kind), pitch, -4.0)
+	if Tiles.is_hot(kind):
+		view.fx.burst(face, Color("ffb35c"), 4, 60.0, -0.4, 0.6)
 	view.actors.dig_shake = 1.0
 	shake.add_trauma(0.035)
 	if kind == Tiles.SEAL:
 		tip.call("TIP_SEAL", &"")
+	elif kind == Tiles.GATE:
+		tip.call("TIP_GATE", &"")
 
 
 func _on_blocked(center: Vector2, kind: int) -> void:
@@ -204,11 +343,13 @@ func _on_layer(layer: int) -> void:
 	if layer < 2:
 		return
 	Audio.play_sfx(&"layer")
-	var color: Color = LAYER_COLORS[clampi(layer - 1, 0, 2)]
-	hud.show_banner(
-		tree.root.tr("GAME_LAYER_%d" % layer),
-		tree.root.tr("GAME_LAYER_REACHED").format({"layer": layer}),
-		color
-	)
-	_flash(color, 0.25)
+	_banner("GAME_LAYER_%d" % layer, "GAME_LAYER_REACHED", layer)
+	if layer == 2:
+		tip.call("TIP_SHALE", &"action_primary")
 	shake.add_trauma(0.25)
+
+
+func _banner(title: String, sub: String, layer: int) -> void:
+	var color: Color = LAYER_COLORS[clampi(layer - 1, 0, LAYER_COLORS.size() - 1)]
+	hud.show_banner(tree.root.tr(title), tree.root.tr(sub).format({"layer": layer}), color)
+	_flash(color, 0.25)

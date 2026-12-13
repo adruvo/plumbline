@@ -48,11 +48,17 @@ void fragment() {
 	spill = spill * spill * 0.42;
 	float open_sky = clamp(1.0 - tile.y / 2.6, 0.0, 1.0) * 0.55;
 	float sky = max(open_sky, light.a);
+	// Below the sky the same channel holds the glow of hot rock.
+	float deep = step(41.0, tile.y);
+	float kiln = smoothstep(58.0, 64.0, tile.y);
 	float seen = max(light.g, open_sky);
 	// Rock nobody has seen yet: a cool, dim silhouette that still shows its texture.
 	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
-	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.5) * vec3(0.30, 0.33, 0.48) * unseen_boost;
-	vec3 ambient = vec3(0.40, 0.40, 0.50) * seen + vec3(0.52, 0.40, 0.56) * sky;
+	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.5);
+	unseen *= mix(vec3(0.30, 0.33, 0.48), vec3(0.46, 0.33, 0.36), kiln) * unseen_boost;
+	vec3 air = mix(vec3(0.40, 0.40, 0.50), vec3(0.50, 0.39, 0.38), kiln);
+	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
+	vec3 ambient = air * seen + mix(vec3(0.52, 0.40, 0.56), heat, deep) * sky;
 	vec3 warm = vec3(1.0, 0.80, 0.52);
 	vec3 lit = warm * (lamp * (0.95 + 1.9 * facing) + spill * (0.5 + 1.0 * facing));
 	vec3 color = unseen * (1.0 - 0.6 * seen) + albedo.rgb * (ambient + lit);
@@ -83,6 +89,7 @@ var sky_tiles: float = 9.0
 ## Fraction of the current tick that has passed, for drawing between ticks.
 var alpha: float = 0.0
 var actors: MineActors
+var props: MineProps
 var fx: MineFx
 
 var _material: ShaderMaterial
@@ -123,6 +130,8 @@ func _ready() -> void:
 	_chunk_root = Node2D.new()
 	_chunk_root.material = _material
 	add_child(_chunk_root)
+	props = MineProps.new()
+	add_child(props)
 	actors = MineActors.new()
 	add_child(actors)
 	fx = MineFx.new()
@@ -162,6 +171,8 @@ func bind(mine: MineSim) -> void:
 			_chunks[Vector2i(chunk_x, chunk_y)] = chunk
 	actors.sim = sim
 	actors.view = self
+	props.sim = sim
+	props.view = self
 	_surface.sim = sim
 	sim.dirty_cells.clear()
 	_shown_lit.fill(0.0)
@@ -170,6 +181,7 @@ func bind(mine: MineSim) -> void:
 		_shown_seen[at] = float(sim.light.explored[at])
 	_camera_ready = false
 	_update_sky()
+	_update_glow(MineWorld.LAYER3_ROW, MineWorld.HEIGHT - 1)
 	_update_light(1.0, true)
 
 
@@ -196,7 +208,10 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	for cell: Vector2i in sim.dirty_cells:
 		_redraw_around(cell)
 	if not sim.dirty_cells.is_empty():
-		_update_sky()
+		if sim.cell.y < SKY_DEPTH + 8:
+			_update_sky()
+		else:
+			_update_glow(sim.cell.y - LIGHT_WINDOW, sim.cell.y + LIGHT_WINDOW)
 	sim.dirty_cells.clear()
 	_update_light(delta, false)
 	var miner: Vector2 = miner_position()
@@ -209,6 +224,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_surface.clock = _clock
 	actors.clock = _clock
 	actors.queue_redraw()
+	props.clock = _clock
+	props.queue_redraw()
 	_surface.queue_redraw()
 
 
@@ -274,6 +291,28 @@ func _update_light(delta: float, everything: bool) -> void:
 		MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGBA8, _light_bytes
 	)
 	_light_texture.update(_light_image)
+
+
+## Light that hot rock throws on what is around it, kept in the sky channel of the deep
+## rows.
+func _update_glow(first_row: int, last_row: int) -> void:
+	var width: int = MineWorld.WIDTH
+	var low: int = maxi(first_row, MineWorld.LAYER3_ROW)
+	var high: int = mini(last_row, MineWorld.HEIGHT - 1)
+	for y: int in range(low, high + 1):
+		for x: int in width:
+			_light_bytes[(y * width + x) * 4 + 3] = 0
+	for y: int in range(maxi(low - 2, 0), mini(high + 2, MineWorld.HEIGHT - 1) + 1):
+		for x: int in width:
+			if not Tiles.is_hot(sim.world.tiles[y * width + x]):
+				continue
+			for row: int in range(maxi(y - 2, low), mini(y + 2, high) + 1):
+				for column: int in range(maxi(x - 2, 0), mini(x + 2, width - 1) + 1):
+					var distance: float = Vector2(column - x, row - y).length()
+					var glow: int = int(clampf(1.0 - distance / 2.9, 0.0, 1.0) * 150.0)
+					var at: int = (row * width + column) * 4 + 3
+					if glow > _light_bytes[at]:
+						_light_bytes[at] = glow
 
 
 ## Dusk light that falls down every shaft open to the sky and spills a little sideways.

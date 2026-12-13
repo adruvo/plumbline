@@ -26,7 +26,8 @@ func _draw() -> void:
 			if see_through:
 				var back: int = 0 if y < MineWorld.LAYER2_ROW else 1
 				if y >= MineWorld.LAYER3_ROW:
-					back = 2
+					var hall: bool = y < MineWorld.KILN_ROW or y >= MineWorld.LAYER4_ROW
+					back = 2 if hall else 3
 				_tile(rect, TileAtlas.BACK_FIRST + back * TileAtlas.VARIANTS + variant, tint)
 			if kind == Tiles.EMPTY:
 				for side: int in 4:

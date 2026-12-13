@@ -1,11 +1,12 @@
 extends Control
-## Main menu: descend, daily dig, settings, quit, over a live mine dug by the bot.
+## Main menu: descend, contracts, daily dig, settings, quit, over a live mine dug by the bot.
 ## Works with keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 
 @onready var _content: MarginContainer = %Content
 @onready var _play: Button = %Play
+@onready var _contracts: Button = %Contracts
 @onready var _daily: Button = %Daily
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
@@ -18,6 +19,7 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 func _ready() -> void:
 	SafeArea.keep(_content)
 	_play.pressed.connect(_on_play)
+	_contracts.pressed.connect(_on_contracts)
 	_daily.pressed.connect(_on_daily)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
@@ -71,12 +73,30 @@ func _today() -> String:
 func _on_play() -> void:
 	Audio.play_ui(&"ui_confirm")
 	Game.daily_next = false
+	Game.contract_next = -1
 	SceneRouter.go_to_game()
 
 
 func _on_daily() -> void:
 	Audio.play_ui(&"ui_confirm")
 	Game.daily_next = true
+	Game.contract_next = -1
+	SceneRouter.go_to_game()
+
+
+func _on_contracts() -> void:
+	var screen: ContractsScreen = ContractsScreen.new()
+	screen.profile = Profile.from_dict(_dict(Save.data.get("mine")))
+	screen.full_game = Platform.entitlements.is_full_game()
+	screen.running = str(_dict(Save.data.get("trial")).get("contract", ""))
+	screen.picked.connect(_on_contract_picked)
+	UiOverlay.open(_content, screen, self)
+
+
+func _on_contract_picked(contract: int) -> void:
+	Audio.play_ui(&"ui_confirm")
+	Game.daily_next = false
+	Game.contract_next = contract
 	SceneRouter.go_to_game()
 
 

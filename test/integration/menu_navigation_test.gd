@@ -57,6 +57,8 @@ func test_keyboard_moves_focus_down_and_up() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Contracts")
+	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Daily")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Settings")
@@ -72,7 +74,7 @@ func test_gamepad_moves_focus_and_switches_hints() -> void:
 	var hints: HintBar = runner.find_child("Hints")
 	assert_array(Array(hints.shown_glyphs())).is_equal(["Enter", "Escape"])
 	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
-	assert_str(_focused()).is_equal("Daily")
+	assert_str(_focused()).is_equal("Contracts")
 	assert_array(Array(hints.shown_glyphs())).is_equal(["A", "B"])
 	await _key(runner, KEY_UP)
 	assert_array(Array(hints.shown_glyphs())).is_equal(["Enter", "Escape"])
@@ -81,6 +83,7 @@ func test_gamepad_moves_focus_and_switches_hints() -> void:
 func test_enter_opens_settings_and_escape_returns_focus() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
@@ -96,8 +99,8 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
-	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
+	for step: int in 3:
+		await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	await _pad(runner, JOY_BUTTON_A)
 	assert_object(runner.find_child("SettingsScreen")).is_not_null()
 	await _pad(runner, JOY_BUTTON_B)
@@ -108,6 +111,7 @@ func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 func test_settings_slider_changes_volume_with_keyboard() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
@@ -125,6 +129,7 @@ func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
 	await runner.simulate_frames(3)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	for step: int in 30:
@@ -136,6 +141,7 @@ func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
 func test_language_cycle_switches_texts_live() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
@@ -155,6 +161,7 @@ func test_language_cycle_switches_texts_live() -> void:
 func test_rebinding_a_key_from_the_settings_screen() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
@@ -220,3 +227,23 @@ func test_fresh_save_shows_no_records_and_a_live_mine() -> void:
 	var world: MenuWorld = runner.find_child("Backdrop")
 	assert_int(world.sim.ticks).is_greater(0)
 	assert_int(world.sim.light.explored_count()).is_greater(10)
+
+
+func test_contracts_open_from_the_menu_and_locked_ones_do_not_start() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	var screen: ContractsScreen = runner.find_child("ContractsScreen")
+	assert_object(screen).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(screen.card(0))
+	assert_bool(screen.is_open(0)).is_true()
+	assert_bool(screen.is_open(ContractTable.find("gate"))).is_false()
+	var started: Array[int] = []
+	screen.picked.connect(func(contract: int) -> void: started.append(contract))
+	screen.card(ContractTable.find("gate")).pressed.emit()
+	assert_array(started).is_empty()
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("ContractsScreen", true, false)).is_null()
+	assert_str(_focused()).is_equal("Contracts")
