@@ -20,6 +20,8 @@ const ART: float = MinerPainter.ART
 const HURT_SECONDS: float = 0.45
 ## How far the miner swings on the cable, in radians.
 const MAX_SWING: float = 0.28
+## From where the line of the sim begins to the drum of a lower winch.
+const DRUM: Vector2 = Vector2(0.0, -25.0)
 
 var sim: MineSim
 var view: MineView
@@ -74,6 +76,11 @@ func rope_color() -> Color:
 	return slack.lerp(ROPE_WARM, 0.6).lerp(ROPE_TAUT, (pull - 0.7) / 0.3)
 
 
+## In a hall, level with the winch or above it, the cable comes straight off the drum.
+static func runs_off_the_drum(mine: MineSim) -> bool:
+	return mine.anchor.y > 0 and mine.rope.points.size() == 1 and mine.cell.y <= mine.anchor.y
+
+
 func _draw_rope(at_miner: Vector2) -> void:
 	var line: PackedVector2Array = sim.rope.polyline()
 	var count: int = line.size()
@@ -90,6 +97,8 @@ func _draw_rope(at_miner: Vector2) -> void:
 	base = base.lerp(ROPE_HOT, sim.heat * 0.55)
 	for at: int in count - 1:
 		var from: Vector2 = line[at] * CELL
+		if at == 0 and runs_off_the_drum(sim):
+			from += DRUM
 		var to: Vector2 = hook if at == count - 2 else line[at + 1] * CELL
 		var length: float = from.distance_to(to)
 		var steps: int = clampi(int(length / 6.0), 1, 24)

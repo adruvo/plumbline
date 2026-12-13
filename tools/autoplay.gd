@@ -7,7 +7,7 @@ extends "res://tools/autoplay_scenes.gd"
 ##   quick   menu, settings, first dive by hand, shop
 ##   start   quick, then pause, save and continue, a blackout, the choice of cable
 ##   career  a bot career from nothing through the seal into the Ember Hall
-##   kiln    layer 3 on every cable type, the gate and the win
+##   kiln    layer 3 on three cable types, through the gate
 ##   vault   layer 4 on every cable type, the lock and the win
 ##   modes   the shift and start choice, every shift, the weekly dig
 ##   extras  contracts, the daily dig, the demo end screen
@@ -383,12 +383,15 @@ func _kiln(cable: int) -> void:
 	_measuring = false
 	Engine.time_scale = FAST
 	await _bot_play(
-		func() -> bool: return game.sim.state != MineSim.State.PLAYING,
+		func() -> bool: return game.sim.stations == 2 or game.sim.state != MineSim.State.PLAYING,
 		150.0,
 		func() -> void: _kiln_shots(game, shots, label)
 	)
 	Engine.time_scale = 1.0
 	if game.sim.state == MineSim.State.PLAYING:
+		if game.sim.stations == 2:
+			await _wait(1.0)
+			await _shot("iron_hall_%s" % label)
 		await _leave_to_menu()
 		return
 	await _wait(2.4)

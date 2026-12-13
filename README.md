@@ -78,13 +78,22 @@ repository root. Add `-- --no-steam` to stay off Steam.
 ## Measured
 
 Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1600x900 window, vsync off, `tools\bench.cmd 3000`
-(every upgrade, in the Kiln, a dynamite blast next to the miner every 40 frames, up to 430
-particles): average 2.5 ms, 95th percentile 4.4 ms, worst frame 24.4 ms (3 of 3000 frames
-over 16.7 ms).
+(every upgrade, in the Magnet Vault, a dynamite blast next to the miner every 40 frames, up
+to 430 particles), on a machine with other work running: average 3.9 ms, 95th percentile
+5.4 ms, worst frame 20.5 ms (6 of 3000 frames over 16.7 ms).
 
-`tools\balance.cmd 8`, bot minutes from nothing through the gate, 8 careers per cable, all
-won: splice line 16.3, spring line 13.6, anchor chain 15.9. The bot sees the whole map;
-people will take longer.
+`tools\balance.cmd 8 <cable> <style>`, careers from nothing through the lock under the Magnet
+Vault, 8 for each cell, all won, first sale after 18 seconds at the latest. Average bot
+minutes, then blackouts in all 8 careers (layers 1, 2, 3, 4):
+
+| Cable | Careful | Greedy | Careless |
+| --- | --- | --- | --- |
+| Splice line | 22.9, 2 (0 0 0 2) | 24.6, 3 (0 0 0 3) | 24.3, 7 (2 0 1 4) |
+| Spring line | 22.2, 2 (0 0 0 2) | 23.6, 7 (0 2 0 5) | 22.2, 10 (2 3 1 4) |
+| Anchor chain | 21.6, 1 (0 0 0 1) | 24.5, 4 (0 0 0 4) | 23.7, 6 (1 0 0 5) |
+| Hemp rope | 20.0, 0 | 19.8, 1 (0 0 0 1) | 17.9, 4 (1 2 1 0) |
+
+The bot sees the whole map; people will take longer.
 
 ## Steam
 

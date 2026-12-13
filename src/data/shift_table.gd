@@ -22,7 +22,7 @@ const HEAVY_DRAIN: float = 1.5
 const QUAKE_TICKS: int = 5400
 const QUAKE_WARN: int = 180
 ## Ore sells for this much more per step.
-const PAY_STEP: float = 0.2
+const PAY_STEP: float = 0.1
 
 ## Price of starting a mine at the surface, in the Ember Hall or in the Iron Hall.
 const START_PRICE: PackedInt32Array = [0, 800, 4000]

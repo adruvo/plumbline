@@ -245,7 +245,7 @@ func _draw_station(number: int) -> void:
 	for spoke: int in 4:
 		var arm: Vector2 = Vector2.RIGHT.rotated(turn + float(spoke) * TAU / 4.0)
 		draw_line(hub, hub + arm * 7.0, METAL.darkened(dark), 1.0)
-	if sim.anchor == place and not sim.cable_cut:
+	if sim.anchor == place and not sim.cable_cut and not MineActors.runs_off_the_drum(sim):
 		# From the drum down to where the line of the sim begins.
 		var start: Vector2 = (Vector2(place) + Vector2(0.5, 0.5)) * CELL
 		draw_line(hub, start, Color(0.02, 0.02, 0.03, 0.8), 2.2, true)

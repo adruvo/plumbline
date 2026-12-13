@@ -309,6 +309,7 @@ func _build_left() -> void:
 	depth_box.add_child(gap)
 	_shift = _label(depth_box, &"DimLabel")
 	gap.visible = false
+	_shift.visible = false
 	_shift.visibility_changed.connect(func() -> void: gap.visible = _shift.visible)
 	_shift.add_theme_color_override("font_color", Palette.lamp())
 	var gauges: VBoxContainer = VBoxContainer.new()

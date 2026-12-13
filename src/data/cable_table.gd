@@ -16,7 +16,7 @@ const COUNT: int = 4
 const IDS: PackedStringArray = ["line", "spring", "chain", "hemp"]
 const PRICE: PackedInt32Array = [0, 250, 450, 900]
 ## Share of the cable length upgrade this type gives.
-const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88, 1.12]
+const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88, 1.06]
 ## How far past its length it can be pulled, as a share of the length.
 const STRETCH: PackedFloat32Array = [0.0, 0.3, 0.0, 0.0]
 ## Multiplier of the friction every bend adds to the winch.
@@ -34,7 +34,7 @@ const LIFT: PackedFloat32Array = [0.0, 0.0, 0.022, 0.0]
 ## Tiles of cable every tile next to magnet rock holds on to.
 const GRIP: PackedFloat32Array = [1.0, 1.0, 1.6, 0.0]
 ## Wear of one tile of cable pulled over one bend. At 1.0 the cable parts at a bend.
-const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.003]
+const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.004]
 const SPLICE: PackedInt32Array = [1, 0, 0, 0]
 ## Tiles of cable a splice costs until the miner is back at a winch.
 const SPLICE_LOSS: float = 3.0

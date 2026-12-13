@@ -154,7 +154,7 @@ func handle(event: Vector4i) -> void:
 			_flash(Palette.ACCENT_BRIGHT, 0.35)
 		MineSim.Ev.PICKUP:
 			Audio.play_sfx_pitched(&"ore", 0.8, -4.0)
-			view.fx.float_text(center - Vector2(0.0, 10.0), "+%d" % event.w, Palette.gold())
+			_float(center - Vector2(0.0, 10.0), "+%d" % event.w, Palette.gold())
 			hud.punch_bag()
 		MineSim.Ev.BLACKOUT:
 			Audio.play_sfx(&"blackout")
@@ -230,7 +230,7 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 		MineSim.Ev.STATION:
 			Audio.play_sfx(&"station")
 			view.fx.burst(center, Palette.lamp(), 50, 120.0, -0.2, 1.2)
-			view.fx.float_text(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
+			_float(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
 			hud.punch_money()
 			tip.call("TIP_STATION", &"open_shop")
 		MineSim.Ev.RESCUE:
@@ -338,8 +338,16 @@ func _on_break(center: Vector2, kind: int) -> void:
 	shake.add_trauma(0.13 if sound == &"dig_basalt" else 0.1)
 
 
+## A text that rises from a place in the mine, but never across the miner.
+func _float(at: Vector2, text: String, color: Color) -> void:
+	var miner: Vector2 = _miner_center()
+	if absf(at.x - miner.x) < CELL * 2.0 and absf(at.y - miner.y) < CELL * 1.55:
+		at.y = miner.y - CELL * 1.55
+	view.fx.float_text(at, text, color)
+
+
 func _say(at: Vector2, key: String, color: Color) -> void:
-	view.fx.float_text(at - Vector2(0.0, 12.0), tree.root.tr(key), color)
+	_float(at - Vector2(0.0, 12.0), tree.root.tr(key), color)
 
 
 func _flash(color: Color, amount: float) -> void:
@@ -385,7 +393,7 @@ func _on_ore(center: Vector2, ore: int) -> void:
 	Audio.play_sfx_pitched(&"ore", MineSounds.streak_pitch(sim.ore_streak))
 	view.fx.burst(center, color.lightened(0.3), 12, 85.0, -0.15, 0.8)
 	var value: int = roundi(float(Tiles.ORE_VALUE[ore]) * sim.gear.value_multiplier)
-	view.fx.float_text(center - Vector2(0.0, 8.0), "+%d" % value, color.lightened(0.35))
+	_float(center - Vector2(0.0, 8.0), "+%d" % value, color.lightened(0.35))
 	hud.punch_bag()
 	shake.add_trauma(0.05 + 0.02 * float(mini(sim.ore_streak, 6)))
 	if sim.ore_streak >= 3:
@@ -415,7 +423,7 @@ func _on_cut(center: Vector2) -> void:
 
 func _on_sold(center: Vector2, value: int) -> void:
 	Audio.play_sfx(&"sold")
-	view.fx.float_text(center - Vector2(0.0, 14.0), "+%d" % value, Palette.gold())
+	_float(center - Vector2(0.0, 14.0), "+%d" % value, Palette.gold())
 	view.fx.burst(center, Palette.gold(), 22, 80.0, 0.7, 0.8)
 	hud.punch_money()
 

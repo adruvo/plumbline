@@ -172,7 +172,7 @@ percent heat, the gate. Data: `ContractTable`.
 ## Shifts (difficulty 1 to 4)
 
 Breaking the lock opens the next shift. Each one keeps the rules of those before it and adds
-exactly one; ore pays 20 percent more per step. Data: `ShiftTable`, rules: `MineShift`.
+exactly one; ore pays 10 percent more per step. Data: `ShiftTable`, rules: `MineShift`.
 
 | Shift | Rule |
 | --- | --- |
