@@ -117,7 +117,7 @@ func _tour() -> void:
 
 
 func _menu_and_settings() -> void:
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	await _wait(0.8)
 	await _shot("menu")
 	await _key(KEY_DOWN)
@@ -149,7 +149,7 @@ func _menu_and_settings() -> void:
 func _first_dive() -> void:
 	await _key(KEY_ENTER)
 	await _wait(1.2)
-	_expect_scene("Game")
+	await _expect_scene("Game")
 	var game: Game = _game()
 	if game == null:
 		return
@@ -207,11 +207,11 @@ func _pause_save_and_continue() -> void:
 	await _key(KEY_RIGHT)
 	await _key(KEY_ENTER)
 	await _wait(1.4)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	await _shot("menu_continue")
 	await _key(KEY_ENTER)
 	await _wait(1.4)
-	_expect_scene("Game")
+	await _expect_scene("Game")
 	game = _game()
 	_check(game.sim.dives == dives and game.sim.cell == cell, "descent restored from the save")
 	_check(game.profile.money == money, "money restored from the save")
@@ -242,7 +242,7 @@ func _blackout() -> void:
 	await _shot("end_blackout")
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("Game")
+	await _expect_scene("Game")
 	_check(_game().profile.descents == 1, "the lost descent is recorded")
 	_expect_node("CableScreen")
 	await _shot("cable_choice")
@@ -400,7 +400,7 @@ func _kiln(cable: int) -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 
 
 func _kiln_shots(game: Game, shots: Dictionary[String, bool], label: String) -> void:
@@ -466,14 +466,14 @@ func _contracts() -> void:
 	await _shot("contract_end")
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 
 
 func _daily_dig() -> void:
 	await _focus_menu("Daily")
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("Game")
+	await _expect_scene("Game")
 	var game: Game = _game()
 	_check(game.daily, "the daily dig starts from the menu")
 	await _shot("daily_start")
@@ -491,7 +491,7 @@ func _daily_dig() -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	await _shot("menu_with_daily_score")
 
 

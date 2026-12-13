@@ -176,11 +176,11 @@ func _leave_to_menu() -> void:
 	await _key(KEY_RIGHT)
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 
 
 func _focus_menu(button: String) -> void:
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	var node: Node = get_tree().current_scene.find_child(button, true, false)
 	if node is Button:
 		var target: Button = node
@@ -241,7 +241,15 @@ func _check(condition: bool, what: String) -> void:
 		_fail("expected: %s" % what)
 
 
+## Waits for the fade first: the router takes no input during it, and on a busy machine
+## loading a scene takes longer than the usual pause. A fade that never ends still fails.
 func _expect_scene(scene_name: String) -> void:
+	var left: float = 8.0
+	while SceneRouter.is_transitioning and left > 0.0:
+		await _wait(0.05)
+		left -= 0.05
+	if SceneRouter.is_transitioning:
+		_fail("the change to scene %s does not end" % scene_name)
 	var scene: Node = get_tree().current_scene
 	if scene == null or scene.name != scene_name:
 		_fail("expected scene %s, got %s" % [scene_name, scene.name if scene != null else "null"])

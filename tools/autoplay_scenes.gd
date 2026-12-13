@@ -186,7 +186,7 @@ func _poses() -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 
 
 ## Cuts the miner out of the screen.
@@ -242,7 +242,7 @@ func _vault(cable: int) -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(1.5)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 
 
 func _vault_shots(game: Game, shots: Dictionary[String, bool], label: String) -> void:
@@ -339,5 +339,5 @@ func _weekly_dig() -> void:
 		await _key(KEY_DOWN)
 		await _key(KEY_ENTER)
 		await _wait(1.5)
-		_expect_scene("MainMenu")
+		await _expect_scene("MainMenu")
 	await _shot("menu_with_weekly_score")
