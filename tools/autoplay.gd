@@ -124,6 +124,7 @@ func _menu_and_settings() -> void:
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _shot("menu_gamepad_hints")
 	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(0.5)
 	_expect_node("SettingsScreen")
@@ -140,7 +141,7 @@ func _menu_and_settings() -> void:
 	await _shot("settings_controls")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
-	for step: int in 3:
+	for step: int in 4:
 		await _key(KEY_UP)
 
 
