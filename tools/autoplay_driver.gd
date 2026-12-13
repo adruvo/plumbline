@@ -1,0 +1,222 @@
+extends Node
+## The hands of the visual playtest: presses keys and buttons, lets the bot hold the input
+## actions, saves screenshots and collects failures. The tour itself is in autoplay.gd.
+
+const DIRECTIONS: Dictionary[Vector2i, StringName] = {
+	Vector2i.UP: &"move_up",
+	Vector2i.DOWN: &"move_down",
+	Vector2i.LEFT: &"move_left",
+	Vector2i.RIGHT: &"move_right",
+}
+
+var _out_dir: String = "res://out/autoplay"
+var _prefix: String = ""
+var _shot_index: int = 0
+var _failed: bool = false
+var _bot: MineBot = MineBot.new()
+var _pending_shot: String = ""
+var _relic_shot: bool = false
+var _new_mine_shot: bool = false
+
+
+## The bot heads straight out again after selling; this reels the miner back and stops him.
+func _climb_out(game: Game) -> void:
+	_release_all()
+	var speed: float = Engine.time_scale
+	Engine.time_scale = 1.0
+	for frame: int in 600:
+		if _standing_at_base(game) or game.sim.state != MineSim.State.PLAYING:
+			break
+		var away: bool = not game.sim.at_base()
+		_set_action(&"action_primary", away and not game.sim.cable_cut)
+		_set_action(&"move_up", away and game.sim.cable_cut)
+		await get_tree().process_frame
+	_release_all()
+	Engine.time_scale = speed
+
+
+func _standing_at_base(game: Game) -> bool:
+	return game.sim.at_base() and game.sim.move_left == 0
+
+
+func _game() -> Game:
+	var scene: Node = get_tree().current_scene
+	if scene is Game:
+		var game: Game = scene
+		return game
+	_fail("expected the game scene")
+	return null
+
+
+## Lets the bot hold the input actions until done says so. Returns false on a timeout.
+func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callable()) -> bool:
+	var game: Game = _game()
+	if game == null:
+		return false
+	_bot = MineBot.new()
+	var deadline: int = Time.get_ticks_msec() + int(max_seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if get_tree().current_scene != game:
+			return false
+		if game.overlay() is RelicPopup:
+			_release_all()
+			var speed: float = Engine.time_scale
+			Engine.time_scale = 1.0
+			await _wait(0.5)
+			if not _relic_shot:
+				_relic_shot = true
+				await _shot("relic_found")
+			await _key(KEY_ENTER)
+			await _wait(0.3)
+			Engine.time_scale = speed
+			continue
+		var finished: bool = done.call()
+		if finished:
+			_release_all()
+			return true
+		_bot.decide(game.sim)
+		_apply(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
+		if each_frame.is_valid():
+			each_frame.call()
+		if not _pending_shot.is_empty():
+			var label: String = _pending_shot
+			_pending_shot = ""
+			await _shot(label)
+		await get_tree().process_frame
+	_release_all()
+	var sim: MineSim = game.sim
+	print(
+		(
+			"AUTOPLAY bot timeout: cell %s state %d air %.0f cargo %d banked %d cut %s left %.1f move %s"
+			% [
+				sim.cell,
+				sim.state,
+				sim.air,
+				sim.cargo_count(),
+				sim.banked,
+				sim.cable_cut,
+				sim.cable_left(),
+				_bot.move
+			]
+		)
+	)
+	return false
+
+
+func _apply(move: Vector2i, reel: bool, piton: bool, dynamite: bool) -> void:
+	for direction: Vector2i in DIRECTIONS:
+		_set_action(DIRECTIONS[direction], direction == move)
+	_set_action(&"action_primary", reel)
+	_set_action(&"action_secondary", piton)
+	_set_action(&"use_dynamite", dynamite)
+
+
+func _set_action(action: StringName, pressed: bool) -> void:
+	if pressed and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not pressed and Input.is_action_pressed(action):
+		Input.action_release(action)
+
+
+func _release_all() -> void:
+	_apply(Vector2i.ZERO, false, false, false)
+
+
+## Buys through the shop screen, card by card, what MineBot.shop would buy.
+func _buy_what_the_bot_would(game: Game) -> void:
+	var shop: ShopScreen = game.overlay()
+	if shop == null:
+		_fail("shop is not open")
+		return
+	var copy: Profile = Profile.from_dict(game.profile.to_dict())
+	for id: StringName in MineBot.shop(copy):
+		shop.card(id).grab_focus()
+		await _key(KEY_ENTER)
+	_check(game.profile.money == copy.money, "shop purchases went through the screen")
+
+
+func _open_new_mine(game: Game) -> void:
+	await _key(KEY_E)
+	await _wait(0.5)
+	var shop: ShopScreen = game.overlay()
+	if shop == null:
+		return
+	if not _new_mine_shot:
+		_new_mine_shot = true
+		await _shot("shop_new_mine_suggested")
+	shop.new_mine_button().grab_focus()
+	await _key(KEY_ENTER)
+	await _wait(0.4)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	await _wait(1.6)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+func _key(keycode: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(0.06)
+	await _wait(0.12)
+
+
+func _pad(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(0.06)
+	await _wait(0.12)
+
+
+func _hold(action: StringName, seconds: float) -> void:
+	Input.action_press(action)
+	await _wait(seconds)
+	Input.action_release(action)
+
+
+func _press(action: StringName) -> void:
+	Input.action_press(action)
+	await _wait(0.1)
+	Input.action_release(action)
+	await _wait(0.1)
+
+
+func _shot(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image: Image = get_viewport().get_texture().get_image()
+	_shot_index += 1
+	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]
+	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
+	if error != OK:
+		_fail("cannot save %s" % file)
+
+
+func _check(condition: bool, what: String) -> void:
+	if not condition:
+		_fail("expected: %s" % what)
+
+
+func _expect_scene(scene_name: String) -> void:
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene.name != scene_name:
+		_fail("expected scene %s, got %s" % [scene_name, scene.name if scene != null else "null"])
+
+
+func _expect_node(node_name: String) -> void:
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene.find_child(node_name, true, false) == null:
+		_fail("expected node %s on screen" % node_name)
+
+
+func _fail(message: String) -> void:
+	_failed = true
+	printerr("AUTOPLAY FAIL: %s" % message)

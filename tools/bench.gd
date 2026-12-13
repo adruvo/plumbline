@@ -1,5 +1,5 @@
 extends Node
-## Performance bench of the real game at its heaviest: a deep, fully upgraded descent
+## Performance bench of the real game at its heaviest: a fully upgraded descent in the Kiln
 ## played by the bot, with a dynamite blast next to the miner every BLAST_EVERY frames
 ## (light update, chunk redraws, hundreds of particles, shake, a long bent cable).
 ## Prints average, p95 and worst frame time. Vsync is off for the run.
@@ -10,7 +10,7 @@ extends Node
 const WARMUP_FRAMES: int = 180
 const BLAST_EVERY: int = 40
 const WARM_TICKS: int = 60000
-const DEEP_ENOUGH: int = 34
+const DEEP_ENOUGH: int = 84
 const SAVE_PATH: String = "user://bench_save.json"
 const SETTINGS_PATH: String = "user://bench_settings.cfg"
 const DIRECTIONS: Dictionary[Vector2i, StringName] = {
@@ -48,7 +48,7 @@ func _ready() -> void:
 	var profile: Profile = Profile.new()
 	for id: StringName in UpgradeTable.IDS:
 		profile.levels[String(id)] = UpgradeTable.max_level(id)
-	for hint: String in ["TIP_START"]:
+	for hint: String in ["TIP_START", "TIP_HEAT"]:
 		profile.claim_hint(hint)
 	Save.data["mine"] = profile.to_dict()
 	Game.forced_seed = 4
@@ -83,8 +83,10 @@ func _process(_delta: float) -> void:
 		_report(game)
 
 
-## Plays the sim ahead without drawing until the miner is deep in layer 2 on a long cable.
+## Plays the sim ahead without drawing until the miner is deep in the Kiln on a long cable.
 func _descend(sim: MineSim) -> void:
+	sim.goal_layer = 9
+	sim.begin_at_station()
 	for tick: int in WARM_TICKS:
 		if sim.depth() >= DEEP_ENOUGH or sim.state != MineSim.State.PLAYING:
 			break

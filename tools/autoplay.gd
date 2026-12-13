@@ -1,45 +1,36 @@
-extends Node
-## Scripted visual playtest. Plays the real game through simulated input: menu, settings,
-## a first dive by hand, the shop, pause, save and continue, a blackout, a full bot
-## career to the Ember Hall, the daily dig and the demo end screen. Saves a PNG of every
-## distinct screen to out/autoplay/ (out/autoplay_small/ for windows under 1500 px).
-## Needs a real window (not --headless), screenshots come from the rendered viewport.
+extends "res://tools/autoplay_driver.gd"
+## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
+## of every distinct screen to out/autoplay/ (out/autoplay_small/ for windows under
+## 1500 px). Needs a real window (not --headless).
 ##
-## Run: tools\autoplay.cmd            (or: godot --path . -- --autoplay=smoke)
+## Run: tools\autoplay.cmd [WxH] [scenario]      (or: godot --path . -- --autoplay=smoke)
+##   quick   menu, settings, first dive by hand, shop
+##   start   quick, then pause, save and continue, a blackout, the choice of cable
+##   career  a bot career from nothing through the seal into the Ember Hall
+##   kiln    layer 3 on every cable type, the gate and the win
+##   extras  contracts, the daily dig, the demo end screen
+##   smoke   all of it
 ## Exit code 0 means every step saw the screen it expected.
 
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
 const FAST: float = 4.0
-const DIRECTIONS: Dictionary[Vector2i, StringName] = {
-	Vector2i.UP: &"move_up",
-	Vector2i.DOWN: &"move_down",
-	Vector2i.LEFT: &"move_left",
-	Vector2i.RIGHT: &"move_right",
-}
 
-## Scenario name from --autoplay=NAME. "smoke" is the whole tour, "quick" stops after
-## the first dive and the shop.
+## Scenario name from --autoplay=NAME.
 var argument: String = "smoke"
 
-var _out_dir: String = "res://out/autoplay"
-var _shot_index: int = 0
-var _failed: bool = false
-var _bot: MineBot = MineBot.new()
 var _slowest_frame_msec: float = 0.0
 var _frame_sum_msec: float = 0.0
 var _frames: int = 0
 var _measuring: bool = false
-var _pending_shot: String = ""
 var _dives_seen: int = 0
-var _relic_shot: bool = false
-var _new_mine_shot: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if get_window().size.x < 1500:
 		_out_dir = "res://out/autoplay_small"
+	_prefix = "" if argument == "smoke" else argument + "_"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
 	# Keeps Godot from importing the screenshots as project assets.
 	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
@@ -78,22 +69,32 @@ func _process(delta: float) -> void:
 
 func _tour() -> void:
 	await _wait(1.5)
-	await _menu_and_settings()
-	if argument == "daily":
+	var all: bool = argument == "smoke"
+	if all or argument == "quick" or argument == "start":
+		await _menu_and_settings()
+		await _first_dive()
+	if all or argument == "start":
+		print("AUTOPLAY: pause, save and continue")
+		await _pause_save_and_continue()
+		print("AUTOPLAY: blackout")
+		await _blackout()
+	if all or argument == "career":
+		print("AUTOPLAY: career to the Ember Hall")
+		if not all:
+			await _focus_menu("Play")
+			await _key(KEY_ENTER)
+			await _wait(1.5)
+		await _career_to_the_hall()
+		await _leave_to_menu()
+	if all or argument == "kiln":
+		for cable: int in [CableTable.LINE, CableTable.SPRING, CableTable.CHAIN]:
+			print("AUTOPLAY: the Kiln on the %s" % CableTable.IDS[cable])
+			await _kiln(cable)
+	if all or argument == "extras":
+		print("AUTOPLAY: contracts, daily dig, demo end")
+		await _contracts()
 		await _daily_dig()
-		return
-	await _first_dive()
-	if argument == "quick" or _failed:
-		return
-	print("AUTOPLAY: pause, save and continue")
-	await _pause_save_and_continue()
-	print("AUTOPLAY: blackout")
-	await _blackout()
-	print("AUTOPLAY: career to the Ember Hall")
-	await _career_to_the_hall()
-	print("AUTOPLAY: daily dig")
-	await _daily_dig()
-	await _demo_screen()
+		await _demo_screen()
 
 
 func _menu_and_settings() -> void:
@@ -103,6 +104,7 @@ func _menu_and_settings() -> void:
 	await _key(KEY_DOWN)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _shot("menu_gamepad_hints")
+	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(0.5)
 	_expect_node("SettingsScreen")
@@ -119,8 +121,8 @@ func _menu_and_settings() -> void:
 	await _shot("settings_controls")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
-	await _key(KEY_UP)
-	await _key(KEY_UP)
+	for step: int in 3:
+		await _key(KEY_UP)
 
 
 ## The first minutes as a new player: dig by hand, find ore, reel back, sell, shop.
@@ -222,30 +224,34 @@ func _blackout() -> void:
 	await _wait(1.5)
 	_expect_scene("Game")
 	_check(_game().profile.descents == 1, "the lost descent is recorded")
+	_expect_node("CableScreen")
+	await _shot("cable_choice")
+	await _key(KEY_ENTER)
+	await _wait(0.4)
+	_check(_game().overlay() == null, "a cable is chosen")
 
 
-## Descent after descent with the bot, buying in the shop, until the seal breaks.
+## Dive after dive with the bot, buying in the shop, until the lower winch runs.
 func _career_to_the_hall() -> void:
 	var shots: Dictionary[String, bool] = {}
-	var budget: float = 60.0 * 30.0
-	var used: float = 0.0
-	while used < budget and not _failed:
+	var deadline: int = Time.get_ticks_msec() + 30 * 60 * 1000
+	while Time.get_ticks_msec() < deadline and not _failed:
 		var game: Game = _game()
 		if game == null:
-			_fail("game scene lost during the career")
 			return
+		if game.overlay() is CableScreen:
+			await _key(KEY_ENTER)
+			await _wait(0.4)
 		Engine.time_scale = FAST
 		_dives_seen = game.sim.dives
-		var start: int = Time.get_ticks_msec()
 		await _bot_play(
-			func() -> bool: return _career_stop(game, shots),
+			func() -> bool: return _career_stop(game),
 			120.0,
 			func() -> void: _career_shots(game, shots)
 		)
-		used += float(Time.get_ticks_msec() - start) / 1000.0
 		Engine.time_scale = 1.0
 		_release_all()
-		if game.sim.state == MineSim.State.WON:
+		if game.sim.station_open:
 			break
 		if game.sim.state == MineSim.State.LOST:
 			await _wait(2.2)
@@ -253,35 +259,37 @@ func _career_to_the_hall() -> void:
 			await _wait(1.5)
 			continue
 		await _climb_out(game)
-		if not _standing_up(game):
+		if not _standing_at_base(game):
 			continue
 		if game.sim.empty_dives >= Career.GIVE_UP_DIVES:
 			await _open_new_mine(game)
 			continue
-		await _key(KEY_E)
-		await _wait(0.5)
-		if game.overlay() is ShopScreen:
-			await _buy_what_the_bot_would(game)
-			if not shots.has("shop_late") and game.profile.level(UpgradeTable.CABLE) >= 3:
-				shots["shop_late"] = true
-				await _shot("shop_late_game")
-			await _key(KEY_ESCAPE)
-			await _wait(0.3)
+		await _shop_visit(game, shots)
 	var last: Game = _game()
-	_check(last != null and last.sim.state == MineSim.State.WON, "the bot reaches the Ember Hall")
-	await _wait(2.4)
-	_expect_node("RunEndScreen")
-	await _shot("end_win")
-	await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
-	await _wait(1.5)
-	_expect_scene("MainMenu")
-	await _shot("menu_after_win")
+	_check(last != null and last.sim.station_open, "the bot reaches the Ember Hall")
+	await _wait(1.2)
+	await _shot("game_ember_hall")
+	await _climb_out(last)
+	await _wait(0.6)
+	await _shot("game_station")
 
 
-func _career_stop(game: Game, _shots: Dictionary[String, bool]) -> bool:
+func _shop_visit(game: Game, shots: Dictionary[String, bool]) -> void:
+	await _key(KEY_E)
+	await _wait(0.5)
+	if not game.overlay() is ShopScreen:
+		return
+	await _buy_what_the_bot_would(game)
+	if not shots.has("shop_late") and game.profile.level(UpgradeTable.CABLE) >= 3:
+		shots["shop_late"] = true
+		await _shot("shop_late_game")
+	await _key(KEY_ESCAPE)
+	await _wait(0.3)
+
+
+func _career_stop(game: Game) -> bool:
 	var sim: MineSim = game.sim
-	if sim.state != MineSim.State.PLAYING:
+	if sim.state != MineSim.State.PLAYING or sim.station_open:
 		return true
 	if sim.dives == _dives_seen:
 		return false
@@ -306,18 +314,171 @@ func _career_shots(game: Game, shots: Dictionary[String, bool]) -> void:
 		wanted = "game_dynamite"
 	if sim.cable_cut:
 		wanted = "game_cable_cut"
+	if sim.in_water():
+		wanted = "game_water"
 	if not sim.gas.is_empty() and sim.in_gas():
 		wanted = "game_gas"
 	if sim.depth() >= MineWorld.SEAL_ROW - 1:
 		wanted = "game_seal"
-	if wanted.is_empty() or shots.has(wanted):
+	for event: Vector4i in sim.events:
+		if event.x == MineSim.Ev.SAWN:
+			wanted = "game_sawn"
+		elif event.x == MineSim.Ev.ROOM:
+			wanted = "game_room_%d" % event.w
+	_want(wanted, shots)
+
+
+func _want(label: String, shots: Dictionary[String, bool]) -> void:
+	if label.is_empty() or shots.has(label):
 		return
-	shots[wanted] = true
-	_pending_shot = wanted
+	shots[label] = true
+	_pending_shot = label
+
+
+## Layer 3 with late equipment: continues a saved descent that stands at the lower winch.
+func _kiln(cable: int) -> void:
+	var profile: Profile = Profile.new()
+	profile.descents = 4
+	profile.money = 1500
+	profile.deepest_layer = 3
+	profile.take_cable(cable)
+	profile.levels = {
+		"cable": 5, "drill": 4, "tank": 4, "bag": 2, "winch": 3, "grease": 2, "lamp": 3, "jacket": 1
+	}
+	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE"])
+	var start: MineSim = MineSim.new(40 + cable, profile.levels, null, cable)
+	start.begin_at_station()
+	Save.data["mine"] = profile.to_dict()
+	Save.data["run"] = MineSnapshot.save(start)
+	Save.data["trial"] = {}
+	await _focus_menu("Play")
+	await _key(KEY_ENTER)
+	await _wait(1.6)
+	var game: Game = _game()
+	if game == null:
+		return
+	var label: String = CableTable.IDS[cable]
+	_check(game.sim.cable == cable, "the saved cable type is used")
+	await _shot("kiln_station_%s" % label)
+	_measuring = true
+	var shots: Dictionary[String, bool] = {}
+	await _bot_play(
+		func() -> bool: return game.sim.depth() > MineWorld.KILN_ROW + 8,
+		40.0,
+		func() -> void: _kiln_shots(game, shots, label)
+	)
+	_measuring = false
+	Engine.time_scale = FAST
+	await _bot_play(
+		func() -> bool: return game.sim.state != MineSim.State.PLAYING,
+		150.0,
+		func() -> void: _kiln_shots(game, shots, label)
+	)
+	Engine.time_scale = 1.0
+	if game.sim.state == MineSim.State.PLAYING:
+		await _leave_to_menu()
+		return
+	await _wait(2.4)
+	_expect_node("RunEndScreen")
+	await _shot("kiln_end_%s" % label)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	_expect_scene("MainMenu")
+
+
+func _kiln_shots(game: Game, shots: Dictionary[String, bool], label: String) -> void:
+	var sim: MineSim = game.sim
+	var wanted: String = ""
+	if sim.depth() >= MineWorld.KILN_ROW + 8:
+		wanted = "kiln_deep_"
+	if sim.heat > 0.25:
+		wanted = "kiln_warm_"
+	if sim.heat > 0.6:
+		wanted = "kiln_hot_"
+	if sim.lava.size() >= 4:
+		wanted = "kiln_lava_"
+	if sim.cable_cut:
+		wanted = "kiln_cut_"
+	if sim.depth() >= MineWorld.GATE_ROW - 1:
+		wanted = "kiln_gate_"
+	for event: Vector4i in sim.events:
+		if (
+			event.x == MineSim.Ev.VENT
+			and sim.cell.distance_squared_to(Vector2i(event.y, event.z)) < 36
+		):
+			wanted = "kiln_vent_"
+		elif event.x == MineSim.Ev.ROOM:
+			wanted = "kiln_room_%d_" % event.w
+	if not wanted.is_empty():
+		_want(wanted + label, shots)
+
+
+## Pause, "main menu", confirm.
+func _leave_to_menu() -> void:
+	_release_all()
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	_expect_scene("MainMenu")
+
+
+func _focus_menu(button: String) -> void:
+	_expect_scene("MainMenu")
+	var node: Node = get_tree().current_scene.find_child(button, true, false)
+	if node is Button:
+		var target: Button = node
+		target.grab_focus()
+	await _wait(0.1)
+
+
+## The board with every contract open, then one contract played by the bot to its end.
+func _contracts() -> void:
+	var profile: Profile = Profile.new()
+	profile.deepest_layer = 2
+	profile.descents = 2
+	profile.finish_contract(1)
+	Save.data["mine"] = profile.to_dict()
+	Save.data["run"] = {}
+	await _focus_menu("Contracts")
+	await _key(KEY_ENTER)
+	await _wait(0.6)
+	_expect_node("ContractsScreen")
+	await _shot("contracts")
+	Settings.set_language("sk")
+	await _wait(0.4)
+	await _shot("contracts_slovak")
+	Settings.set_language("en")
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	var game: Game = _game()
+	if game == null:
+		return
+	_check(game.contract == 0, "the first contract runs")
+	await _shot("contract_start")
+	Engine.time_scale = FAST
+	await _bot_play(func() -> bool: return game.sim.dives >= 1, 60.0)
+	Engine.time_scale = 1.0
+	await _shot("contract_progress")
+	Engine.time_scale = FAST
+	await _bot_play(func() -> bool: return game.overlay() is RunEndScreen, 240.0)
+	Engine.time_scale = 1.0
+	await _wait(2.4)
+	_expect_node("RunEndScreen")
+	await _shot("contract_end")
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	_expect_scene("MainMenu")
 
 
 func _daily_dig() -> void:
-	await _key(KEY_DOWN)
+	await _focus_menu("Daily")
 	await _key(KEY_ENTER)
 	await _wait(1.5)
 	_expect_scene("Game")
@@ -359,204 +520,3 @@ func _demo_screen() -> void:
 	await _shot("demo_end_thanks")
 	screen.queue_free()
 	await _wait(0.2)
-
-
-## The bot heads straight back down after selling; this walks the miner back up and stops.
-func _climb_out(game: Game) -> void:
-	_release_all()
-	var speed: float = Engine.time_scale
-	Engine.time_scale = 1.0
-	for frame: int in 600:
-		if _standing_up(game) or game.sim.state != MineSim.State.PLAYING:
-			break
-		_set_action(&"move_up", not game.sim.at_surface())
-		await get_tree().process_frame
-	_release_all()
-	Engine.time_scale = speed
-
-
-func _standing_up(game: Game) -> bool:
-	return game.sim.at_surface() and game.sim.move_left == 0
-
-
-func _game() -> Game:
-	var scene: Node = get_tree().current_scene
-	if scene is Game:
-		var game: Game = scene
-		return game
-	_fail("expected the game scene")
-	return null
-
-
-## Lets the bot hold the input actions until done says so. Returns false on a timeout.
-func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callable()) -> bool:
-	var game: Game = _game()
-	if game == null:
-		return false
-	_bot = MineBot.new()
-	var deadline: int = Time.get_ticks_msec() + int(max_seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
-		if get_tree().current_scene != game:
-			return false
-		if game.overlay() is RelicPopup:
-			_release_all()
-			var speed: float = Engine.time_scale
-			Engine.time_scale = 1.0
-			await _wait(0.5)
-			if not _relic_shot:
-				_relic_shot = true
-				await _shot("relic_found")
-			await _key(KEY_ENTER)
-			await _wait(0.3)
-			Engine.time_scale = speed
-			continue
-		var finished: bool = done.call()
-		if finished:
-			_release_all()
-			return true
-		_bot.decide(game.sim)
-		_apply(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
-		if each_frame.is_valid():
-			each_frame.call()
-		if not _pending_shot.is_empty():
-			var label: String = _pending_shot
-			_pending_shot = ""
-			await _shot(label)
-		await get_tree().process_frame
-	_release_all()
-	var sim: MineSim = game.sim
-	print(
-		(
-			"AUTOPLAY bot timeout: cell %s state %d air %.0f cargo %d banked %d cut %s left %.1f move %s"
-			% [
-				sim.cell,
-				sim.state,
-				sim.air,
-				sim.cargo_count(),
-				sim.banked,
-				sim.cable_cut,
-				sim.cable_left(),
-				_bot.move
-			]
-		)
-	)
-	return false
-
-
-func _apply(move: Vector2i, reel: bool, piton: bool, dynamite: bool) -> void:
-	for direction: Vector2i in DIRECTIONS:
-		_set_action(DIRECTIONS[direction], direction == move)
-	_set_action(&"action_primary", reel)
-	_set_action(&"action_secondary", piton)
-	_set_action(&"use_dynamite", dynamite)
-
-
-func _set_action(action: StringName, pressed: bool) -> void:
-	if pressed and not Input.is_action_pressed(action):
-		Input.action_press(action)
-	elif not pressed and Input.is_action_pressed(action):
-		Input.action_release(action)
-
-
-func _release_all() -> void:
-	_apply(Vector2i.ZERO, false, false, false)
-
-
-## Buys through the shop screen, card by card, what MineBot.shop would buy.
-func _buy_what_the_bot_would(game: Game) -> void:
-	var shop: ShopScreen = game.overlay()
-	if shop == null:
-		_fail("shop is not open")
-		return
-	var copy: Profile = Profile.from_dict(game.profile.to_dict())
-	for id: StringName in MineBot.shop(copy):
-		shop.card(id).grab_focus()
-		await _key(KEY_ENTER)
-	_check(game.profile.money == copy.money, "shop purchases went through the screen")
-
-
-func _open_new_mine(game: Game) -> void:
-	await _key(KEY_E)
-	await _wait(0.5)
-	var shop: ShopScreen = game.overlay()
-	if shop == null:
-		return
-	if not _new_mine_shot:
-		_new_mine_shot = true
-		await _shot("shop_new_mine_suggested")
-	shop.new_mine_button().grab_focus()
-	await _key(KEY_ENTER)
-	await _wait(0.4)
-	await _key(KEY_RIGHT)
-	await _key(KEY_ENTER)
-	await _wait(1.6)
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds, true, false, true).timeout
-
-
-func _key(keycode: Key) -> void:
-	for pressed: bool in [true, false]:
-		var event: InputEventKey = InputEventKey.new()
-		event.keycode = keycode
-		event.physical_keycode = keycode
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _wait(0.06)
-	await _wait(0.12)
-
-
-func _pad(button: JoyButton) -> void:
-	for pressed: bool in [true, false]:
-		var event: InputEventJoypadButton = InputEventJoypadButton.new()
-		event.button_index = button
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _wait(0.06)
-	await _wait(0.12)
-
-
-func _hold(action: StringName, seconds: float) -> void:
-	Input.action_press(action)
-	await _wait(seconds)
-	Input.action_release(action)
-
-
-func _press(action: StringName) -> void:
-	Input.action_press(action)
-	await _wait(0.1)
-	Input.action_release(action)
-	await _wait(0.1)
-
-
-func _shot(label: String) -> void:
-	await RenderingServer.frame_post_draw
-	var image: Image = get_viewport().get_texture().get_image()
-	_shot_index += 1
-	var file: String = "%s/%02d_%s.png" % [_out_dir, _shot_index, label]
-	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
-	if error != OK:
-		_fail("cannot save %s" % file)
-
-
-func _check(condition: bool, what: String) -> void:
-	if not condition:
-		_fail("expected: %s" % what)
-
-
-func _expect_scene(scene_name: String) -> void:
-	var scene: Node = get_tree().current_scene
-	if scene == null or scene.name != scene_name:
-		_fail("expected scene %s, got %s" % [scene_name, scene.name if scene != null else "null"])
-
-
-func _expect_node(node_name: String) -> void:
-	var scene: Node = get_tree().current_scene
-	if scene == null or scene.find_child(node_name, true, false) == null:
-		_fail("expected node %s on screen" % node_name)
-
-
-func _fail(message: String) -> void:
-	_failed = true
-	printerr("AUTOPLAY FAIL: %s" % message)
