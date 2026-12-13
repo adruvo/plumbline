@@ -14,7 +14,7 @@ var _buttons: Dictionary[StringName, Button] = {}
 
 func _ready() -> void:
 	name = "TouchControls"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.keep(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = force_visible or DisplayServer.is_touchscreen_available()
 	var step: float = PAD_SIZE + GAP

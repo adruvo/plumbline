@@ -14,7 +14,7 @@ src/core/       Engine helpers without game rules: object pool, juice, screen sh
                 input glyphs, procedural sounds, dev tool hook.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
                 PlatformLobby with LocalLobby (ENet on localhost) and SteamLobby (co-op).
-src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap).
+src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap, PlayBillingIap).
 src/autoload/   Thin singletons that connect the layers to the engine.
 src/ui/         Theme, screens and widgets.
 src/game/       The game view. Reads input, steps the sim, draws, adds juice.
@@ -49,6 +49,7 @@ Order in `project.godot` matters (later ones use earlier ones).
 | `Save` | `src/autoload/save.gd` | Holds the loaded save dictionary; files are handled by `SaveStore`. |
 | `Audio` | `src/autoload/audio.gd` | Pooled SFX and UI players, music player, automatic button sounds. |
 | `InputHints` | `src/autoload/input_hints.gd` | Tracks the last used device for glyph hints. |
+| `Mobile` | `src/autoload/mobile.gd` | Android back button, safe area changes, phone UI switch. See `docs/mobile.md`. |
 | `SceneRouter` | `src/autoload/scene_router.gd` | Scene changes with a fade, global toast, dev tools hook. |
 
 None of them contain game rules. Each keeps its logic in a plain class that is unit tested

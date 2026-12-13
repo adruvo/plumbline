@@ -171,5 +171,6 @@ static func _wav(buffer: PackedFloat32Array, rate: int, loop: bool) -> AudioStre
 	stream.data = bytes
 	if loop:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = buffer.size()
+		# The last frame that is played. One more reads past the buffer and crashes Android.
+		stream.loop_end = buffer.size() - 1
 	return stream

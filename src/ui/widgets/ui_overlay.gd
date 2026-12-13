@@ -25,10 +25,10 @@ static func close(overlay: Control) -> void:
 	overlay.queue_free()
 	if is_instance_valid(focused) and focused.is_inside_tree():
 		Audio.quiet_ui()
-		focused.grab_focus()
+		focused.grab_focus(InputHints.device == InputGlyphs.Device.TOUCH)
 
 
 ## Moves focus without the hover sound, for focus a screen sets by itself.
 static func focus(control: Control) -> void:
 	Audio.quiet_ui()
-	control.grab_focus()
+	control.grab_focus(InputHints.device == InputGlyphs.Device.TOUCH)

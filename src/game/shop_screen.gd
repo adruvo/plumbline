@@ -46,7 +46,7 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	_content = CenterContainer.new()
-	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.keep(_content)
 	add_child(_content)
 	_panel = PanelContainer.new()
 	_content.add_child(_panel)

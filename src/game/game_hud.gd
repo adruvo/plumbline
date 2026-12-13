@@ -51,7 +51,7 @@ var _cache: Dictionary[StringName, String] = {}
 
 func _ready() -> void:
 	name = "Content"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.keep(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
 		add_theme_constant_override("margin_" + side, 40)

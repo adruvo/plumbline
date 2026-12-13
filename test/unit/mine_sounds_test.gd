@@ -14,7 +14,7 @@ func test_loops_loop_and_one_shots_do_not() -> void:
 	var sounds: Dictionary[StringName, AudioStreamWAV] = MineSounds.all()
 	for loop: StringName in [&"reel", &"ambient"]:
 		assert_int(sounds[loop].loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
-		assert_int(sounds[loop].loop_end).is_equal(sounds[loop].data.size() / 2)
+		assert_int(sounds[loop].loop_end).is_equal(sounds[loop].data.size() / 2 - 1)
 	assert_int(sounds[&"boom"].loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
 	assert_int(sounds[&"ambient"].mix_rate).is_equal(MineSounds.AMBIENT_RATE)
 

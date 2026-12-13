@@ -57,6 +57,7 @@ tools\autoplay.cmd                played tour with screenshots in out\autoplay (
 tools\autoplay.cmd 1280x800       the same at Steam Deck size, in out\autoplay_small
 tools\bench.cmd 3000              frame times of the real game under dynamite blasts
 tools\balance.cmd                 ten bot careers: first sale, layer 2, time to the win
+tools\android.cmd debug           Android debug APK, then: tools\android.cmd run
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
 ```
@@ -85,6 +86,7 @@ achievements or leaderboard scores to Steam. See
 - [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
 - [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, leaderboards, what
   needs the owner's accounts
+- [docs/mobile.md](docs/mobile.md): Android and iOS builds, signing, the purchase
 - [docs/steam-integration.md](docs/steam-integration.md): the GodotSteam adapter
 - [CLAUDE.md](CLAUDE.md): conventions for coding agents
 

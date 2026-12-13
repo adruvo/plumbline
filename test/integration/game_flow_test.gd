@@ -155,6 +155,22 @@ func test_selling_ore_pays_the_profile_and_saves() -> void:
 	)
 
 
+func test_leaving_the_app_opens_a_visible_pause_menu_and_back_closes_it() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	DevTools.force_automated = false
+	# The way the engine sends it: to the whole tree, which is locked meanwhile.
+	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_PAUSED)
+	await runner.simulate_frames(4)
+	DevTools.force_automated = true
+	assert_bool(game.is_pause_open()).is_true()
+	assert_object(runner.find_child("PauseMenu", true, false)).is_not_null()
+	Mobile.press_back()
+	await runner.simulate_frames(3)
+	assert_bool(game.is_pause_open()).is_false()
+	assert_bool(get_tree().paused).is_false()
+
+
 func test_pause_stops_the_sim_and_escape_resumes() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)

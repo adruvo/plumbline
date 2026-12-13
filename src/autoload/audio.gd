@@ -2,6 +2,19 @@ extends Node
 ## Plays sounds through pooled players on the SFX and UI buses and one music player.
 ## Buttons get hover and click sounds automatically. No game rules here.
 
+## What a phone does with its vibrator next to a sound.
+const HAPTICS: Dictionary[StringName, Haptics.Kind] = {
+	&"boom": Haptics.Kind.HEAVY,
+	&"hurt": Haptics.Kind.HEAVY,
+	&"cut": Haptics.Kind.HEAVY,
+	&"rock_land": Haptics.Kind.MEDIUM,
+	&"piton": Haptics.Kind.LIGHT,
+	&"clang": Haptics.Kind.LIGHT,
+	&"buy": Haptics.Kind.LIGHT,
+	&"sold": Haptics.Kind.LIGHT,
+	&"relic": Haptics.Kind.MEDIUM,
+	&"win": Haptics.Kind.HEAVY,
+}
 const SFX_PLAYERS: int = 12
 const UI_PLAYERS: int = 4
 const MUSIC_FADE_SECONDS: float = 0.6
@@ -45,6 +58,8 @@ func has_sound(sound: StringName) -> bool:
 
 func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, pitch_variation)
+	if HAPTICS.has(sound):
+		Haptics.play(HAPTICS[sound])
 
 
 ## Plays at an exact pitch (ore streaks climb a scale) and volume.
