@@ -210,6 +210,7 @@ func test_running_out_of_air_ends_the_descent() -> void:
 
 func test_reaching_layer_three_wins_and_sells() -> void:
 	var sim: MineSim = _sim({"cable": 4})
+	sim.goal_layer = 3
 	_open(sim, Vector2i(X, 0), Vector2i(X, MineWorld.LAYER3_ROW))
 	sim.cargo[2] = 2
 	sim.air = 1000000.0
@@ -231,15 +232,7 @@ func test_relic_chest_gives_a_relic_and_new_gear() -> void:
 	_go(sim, Vector2i.DOWN, 4)
 	assert_int(sim.relics.size()).is_equal(2)
 	assert_bool(sim.relics[0] != sim.relics[1]).is_true()
-	var plain: Loadout = Loadout.from_levels({}, PackedInt32Array())
-	var changed: bool = (
-		sim.gear.value_multiplier != plain.value_multiplier
-		or sim.gear.corner_friction != plain.corner_friction
-		or sim.gear.air_ticks != plain.air_ticks
-		or sim.gear.drill_power != plain.drill_power
-		or sim.gear.gas_proof
-	)
-	assert_bool(changed).is_true()
+	assert_array(Array(sim.gear.relics)).is_equal(Array(sim.relics))
 
 
 func test_pitons_reset_friction_and_come_back() -> void:

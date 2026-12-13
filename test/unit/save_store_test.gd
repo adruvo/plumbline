@@ -45,10 +45,51 @@ func test_fixture_v2_loads_and_migrates() -> void:
 	assert_int(SaveProfile.runs(data)).is_equal(5)
 
 
-func test_fixture_v4_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v4.json")
+func test_fixture_v5_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v5.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	var mine: Dictionary = data["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.money).is_equal(85)
+	assert_int(profile.cable).is_equal(CableTable.SPRING)
+	assert_bool(profile.owns_cable(CableTable.CHAIN)).is_false()
+	assert_int(profile.contracts_done.size()).is_equal(2)
+	assert_int(profile.deepest_layer).is_equal(3)
+	assert_dict(data["trial"]).is_empty()
+
+
+func test_fixture_v4_with_a_descent_goes_on_in_the_deeper_mine() -> void:
+	var store: SaveStore = _store_with("v4_run.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var mine: Dictionary = data["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.money).is_equal(210)
+	assert_int(profile.cable).is_equal(CableTable.LINE)
+	assert_int(profile.deepest_layer).is_equal(2)
+	var run: Dictionary = data["run"]
+	var sim: MineSim = MineSnapshot.restore(run)
+	assert_object(sim).is_not_null()
+	assert_object(sim.cell).is_equal(Vector2i(14, 11))
+	assert_float(sim.cable_used()).is_equal_approx(12.04, 0.01)
+	assert_bool(sim.relics.has(RelicTable.LUNG)).is_true()
+	assert_int(sim.world.tiles.size()).is_equal(MineWorld.WIDTH * MineWorld.HEIGHT)
+	# The old seal is where it was, the Kiln lies under the hall.
+	assert_int(sim.world.tile(4, MineWorld.SEAL_ROW)).is_equal(Tiles.SEAL)
+	assert_int(sim.world.tile(4, MineWorld.LAYER3_ROW)).is_equal(Tiles.EMPTY)
+	assert_int(sim.world.count_of(Tiles.OPAL)).is_greater(10)
+	for room: Vector4i in sim.rooms:
+		assert_int(room.z).is_greater(MineWorld.LAYER3_ROW)
+	for tick: int in 300:
+		sim.step(Vector2i.ZERO, true, false, false)
+	assert_bool(sim.at_surface()).is_true()
+
+
+func test_fixture_v4_migrates() -> void:
+	var store: SaveStore = _store_with("v4.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	assert_int(SaveProfile.best_score(data)).is_equal(311)
 	var mine: Dictionary = data["mine"]
 	var profile: Profile = Profile.from_dict(mine)

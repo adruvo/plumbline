@@ -129,6 +129,43 @@ func crosses_cell(cell: Vector2i) -> bool:
 	return false
 
 
+## The rock a corner pivot is wrapped around, or (-1, -1) when the point is no corner.
+func corner_tile(at: int) -> Vector2i:
+	if at <= 0 or at >= points.size() or kinds[at] != CORNER:
+		return Vector2i(-1, -1)
+	var next: Vector2i = points[at + 1] if at + 1 < points.size() else end
+	var d_in: Vector2i = points[at] - points[at - 1]
+	var d_out: Vector2i = next - points[at]
+	for quadrant: Vector2i in QUADRANTS:
+		if not _quadrant_solid(points[at], quadrant):
+			continue
+		if winds[at] * cross(d_in, quadrant) > 0 and winds[at] * cross(d_out, quadrant) > 0:
+			return Vector2i(
+				points[at].x / UNIT + (-1 if quadrant.x < 0 else 0),
+				points[at].y / UNIT + (-1 if quadrant.y < 0 else 0)
+			)
+	return Vector2i(-1, -1)
+
+
+## The cells the rope runs through, winch first, sampled twice per tile.
+func cells() -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for at: int in points.size():
+		var next: Vector2i = points[at + 1] if at + 1 < points.size() else end
+		var steps: int = maxi(ceili(Vector2(next - points[at]).length() / 2.0), 1)
+		for step: int in steps + 1:
+			var point: Vector2 = Vector2(points[at]).lerp(Vector2(next), float(step) / float(steps))
+			var cell: Vector2i = Vector2i((point / float(UNIT)).floor())
+			if not world.is_solid(cell.x, cell.y) and (found.is_empty() or found[-1] != cell):
+				found.append(cell)
+	return found
+
+
+## The cell the miner end is in.
+func end_cell() -> Vector2i:
+	return Vector2i((Vector2(end) / float(UNIT)).floor())
+
+
 ## Call after a tile was removed: drops pivots that lost their corner and pulls the
 ## rope tight again.
 func relax() -> void:

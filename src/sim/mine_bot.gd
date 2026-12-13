@@ -21,6 +21,9 @@ const SHOP_WEIGHTS: Dictionary[StringName, float] = {
 	UpgradeTable.DYNAMITE: 3.5,
 	UpgradeTable.SCANNER: 4.0,
 	UpgradeTable.SHEATH: 4.0,
+	UpgradeTable.JACKET: 1.5,
+	UpgradeTable.BEACON: 6.0,
+	UpgradeTable.SURVEY: 7.0,
 }
 
 var move: Vector2i = Vector2i.ZERO
@@ -29,6 +32,8 @@ var piton: bool = false
 var dynamite: bool = false
 ## How bold the bot is with its air: 1.0 is careful, lower values cut it closer.
 var caution: float = 1.0
+## Cable heat at which it turns back.
+var heat_limit: float = 0.62
 
 var _path: Array[Vector2i] = []
 var _returning: bool = false
@@ -76,10 +81,10 @@ func decide(sim: MineSim) -> void:
 	move = Vector2i.ZERO
 	piton = false
 	dynamite = false
-	reel = _returning and not sim.at_surface() and not sim.cable_cut
+	reel = _returning and not sim.at_base() and not sim.cable_cut
 	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING:
 		return
-	if sim.at_surface():
+	if sim.at_base():
 		_returning = false
 		reel = false
 		_path.clear()
@@ -109,6 +114,8 @@ func decide(sim: MineSim) -> void:
 
 
 func _should_return(sim: MineSim) -> bool:
+	if sim.heat > heat_limit or sim.carries_strongbox:
+		return true
 	if sim.cargo_count() >= sim.gear.bag_size:
 		return true
 	if sim.in_gas():
@@ -139,26 +146,30 @@ func _next_is_valid(sim: MineSim) -> bool:
 
 func _plan(sim: MineSim, to_surface: bool) -> void:
 	_path.clear()
-	var low: Vector2i = Vector2i(1, 0)
-	var high: Vector2i = Vector2i(MineWorld.WIDTH - 2, MineWorld.SEAL_ROW + 2)
+	var top: int = 0
+	var bottom: int = MineWorld.LAYER3_ROW
+	if sim.anchor == MineWorld.STATION:
+		top = MineWorld.LAYER3_ROW
+		bottom = MineWorld.LAYER4_ROW
+	var low: Vector2i = Vector2i(1, top)
+	var high: Vector2i = Vector2i(MineWorld.WIDTH - 2, bottom)
 	if not to_surface:
-		low = Vector2i(maxi(sim.cell.x - WINDOW_X, 1), maxi(sim.cell.y - WINDOW_UP, 0))
+		low = Vector2i(maxi(sim.cell.x - WINDOW_X, 1), maxi(sim.cell.y - WINDOW_UP, top))
 		high = Vector2i(
-			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2),
-			mini(sim.cell.y + WINDOW_DOWN, MineWorld.LAYER3_ROW)
+			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2), mini(sim.cell.y + WINDOW_DOWN, bottom)
 		)
 	_flood(sim, low, high, to_surface)
 	var goal: int = -1
 	if to_surface:
-		goal = MineWorld.index(MineWorld.SHAFT_X, 0)
+		goal = MineWorld.index(sim.anchor.x, maxi(sim.anchor.y, 0))
 		if _cost[goal] >= UNREACHED:
 			goal = -1
 	else:
 		goal = _best_goal(sim, low, high, true)
 		if goal < 0:
 			# Nothing close by: look over everything the cable can reach.
-			low = Vector2i(1, 0)
-			high = Vector2i(MineWorld.WIDTH - 2, MineWorld.LAYER3_ROW)
+			low = Vector2i(1, top)
+			high = Vector2i(MineWorld.WIDTH - 2, bottom)
 			_flood(sim, low, high, false)
 			goal = _best_goal(sim, low, high, false)
 	if goal < 0:
@@ -170,7 +181,7 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		guard += 1
 		_path.push_front(Vector2i(at % MineWorld.WIDTH, at / MineWorld.WIDTH))
 		at = _from[at]
-	if to_surface:
+	if to_surface and sim.anchor == MineSim.ANCHOR:
 		_path.append(Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW))
 
 
@@ -181,7 +192,9 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 	_cost[start] = 0
 	_from[start] = -1
 	_steps[start] = 0
-	var slack: float = sim.gear.cable_length - sim.rope.length() - 0.6
+	var slack: float = MineCable.reach(sim) - sim.rope.length() - 0.6
+	var hall: bool = sim.anchor == MineWorld.STATION
+	var base_end: int = MineWorld.STATION.y + 3
 	var queue: Array[int] = [start]
 	var head: int = 0
 	while head < queue.size():
@@ -195,6 +208,9 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			if nx < low.x or nx > high.x or ny < low.y or ny > high.y:
 				continue
 			if not ignore_cable and float(_steps[at] + 1) > slack:
+				continue
+			# Ore next to the lower winch: going there is a visit to the base, not a dive.
+			if not ignore_cable and hall and absi(nx - MineWorld.STATION.x) <= 1 and ny < base_end:
 				continue
 			var price: int = _price(sim, nx, ny)
 			if price < 0:
@@ -224,6 +240,10 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 		price += 400
 	if sim.rock_at(Vector2i(x, y)):
 		return -1
+	if kind == Tiles.MAGMA or sim.lava.has(y * MineWorld.WIDTH + x):
+		price += 900
+	elif kind == Tiles.HOTROCK or sim.jets.has(y * MineWorld.WIDTH + x):
+		price += 60
 	return price
 
 
@@ -267,6 +287,8 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 	if kind == Tiles.RELIC:
 		return 80.0
 	var key: int = y * MineWorld.WIDTH + x
+	if sim.items.has(key):
+		return 2000.0 if sim.items[key] == RoomTable.Item.STRONGBOX else 120.0
 	if sim.drops.has(key):
 		var pile: PackedInt32Array = sim.drops[key]
 		var total: float = 0.0

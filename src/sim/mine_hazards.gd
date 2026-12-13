@@ -3,6 +3,10 @@ extends RefCounted
 ## Things that move on their own in a MineSim: loose rock that falls when undermined,
 ## gas clouds and dynamite. Static functions that work on the sim's state.
 
+const BLAST_PROOF: PackedInt32Array = [
+	Tiles.BEDROCK, Tiles.RELIC, Tiles.EMBER, Tiles.VENT, Tiles.GATE
+]
+
 
 static func update(sim: MineSim) -> void:
 	for at: int in range(sim.wobbles.size() - 1, -1, -1):
@@ -50,6 +54,15 @@ static func release_gas(sim: MineSim, origin: Vector2i) -> void:
 	sim.emit(MineSim.Ev.GAS, origin, filled)
 
 
+## One broken crystal takes every crystal it touches with it.
+static func shatter_crystals(sim: MineSim, at: Vector2i) -> void:
+	sim.emit(MineSim.Ev.SHATTER, at)
+	for dir: Vector2i in MineSim.DIRS:
+		var next: Vector2i = at + dir
+		if sim.world.tile(next.x, next.y) == Tiles.CRYSTAL:
+			sim.break_tile(next, false)
+
+
 static func _start_fall(sim: MineSim, at: Vector2i) -> void:
 	var kind: int = sim.world.tile(at.x, at.y)
 	if not Tiles.falls(kind) or sim.world.is_solid(at.x, at.y + 1):
@@ -74,6 +87,9 @@ static func _fall_step(sim: MineSim, at: int) -> void:
 	var below: Vector2i = here + Vector2i.DOWN
 	if sim.world.is_solid(below.x, below.y):
 		sim.rocks.remove_at(at)
+		if rock.z == Tiles.BOULDER and sim.gear.has_relic(RelicTable.GEODE):
+			_burst_into_ore(sim, here)
+			return
 		sim.world.set_tile(here.x, here.y, rock.z)
 		sim.dirty_cells.append(here)
 		sim.light_dirty = true
@@ -91,22 +107,38 @@ static func _fall_step(sim: MineSim, at: int) -> void:
 			sim.rocks.remove_at(at)
 
 
+static func _burst_into_ore(sim: MineSim, at: Vector2i) -> void:
+	var layer: int = clampi(MineWorld.layer_of(at.y), 1, 3)
+	var ore: int = Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1])
+	MineItems.add_drop(sim, at, ore, 2)
+	sim.emit(MineSim.Ev.SHATTER, at)
+
+
+## Cells a blast opens: a square, or a shaft straight down with the Shaped charge.
+static func blast_cells(sim: MineSim, center: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if sim.gear.has_relic(RelicTable.CHARGE):
+		for dy: int in range(0, RelicTable.CHARGE_ROWS + 1):
+			cells.append(center + Vector2i(0, dy))
+		return cells
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			cells.append(center + Vector2i(dx, dy))
+	return cells
+
+
 static func _explode(sim: MineSim, center: Vector2i) -> void:
 	sim.emit(MineSim.Ev.BOOM, center)
-	if absi(sim.cell.x - center.x) <= 1 and absi(sim.cell.y - center.y) <= 1:
+	var cells: Array[Vector2i] = blast_cells(sim, center)
+	if cells.has(sim.cell):
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * MineSim.BLAST_AIR_LOSS, 1.0)
 		sim.emit(MineSim.Ev.ROCK_HIT, sim.cell, Tiles.EMPTY)
-	for dy: int in range(-1, 2):
-		for dx: int in range(-1, 2):
-			var target: Vector2i = center + Vector2i(dx, dy)
-			if not sim.cable_cut and sim.rope.crosses_cell(target):
-				sim.cut_cable(target)
-	for dy: int in range(-1, 2):
-		for dx: int in range(-1, 2):
-			var target: Vector2i = center + Vector2i(dx, dy)
-			if not MineWorld.in_grid(target.x, target.y):
-				continue
-			var kind: int = sim.world.tile(target.x, target.y)
-			var immune: bool = kind == Tiles.BEDROCK or kind == Tiles.RELIC or kind == Tiles.EMBER
-			if kind != Tiles.EMPTY and not immune:
-				sim.break_tile(target, false)
+	for target: Vector2i in cells:
+		if not sim.cable_cut and sim.rope.crosses_cell(target):
+			sim.cut_cable(target)
+	for target: Vector2i in cells:
+		if not MineWorld.in_grid(target.x, target.y):
+			continue
+		var kind: int = sim.world.tile(target.x, target.y)
+		if kind != Tiles.EMPTY and not BLAST_PROOF.has(kind):
+			sim.break_tile(target, false)

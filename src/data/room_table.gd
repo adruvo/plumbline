@@ -1,0 +1,90 @@
+class_name RoomTable
+extends RefCounted
+## Set-piece rooms the generator puts into the mine, drawn as text.
+##
+## #  the rock that is there anyway     .  open        W  timber      B  bedrock
+## O  boulder   C  crystal   H  hot rock   V  steam vent   R  relic chest
+## a  good ore of the layer   b  best ore of the layer   L  a pile of ore on the floor
+## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
+
+## Things lying in rooms that the miner picks up by walking over them.
+enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX }
+
+const CAMP: int = 0
+const LOST: int = 1
+const FLOODED: int = 2
+const WINCH: int = 3
+const ROCKFALL: int = 4
+const CRYSTAL: int = 5
+const SHRINE: int = 6
+const FURNACE: int = 7
+const COUNT: int = 8
+
+const IDS: PackedStringArray = [
+	"camp", "lost", "flooded", "winch", "rockfall", "crystal", "shrine", "furnace"
+]
+
+const SHAPES: Array[Array] = [
+	["WWWWWWW", "W.....W", ".x...y.", "WWWWWWW"],
+	["#BBBBB#", ".....LB", ".s...LB", "#BBBBB#"],
+	["#wwww#", "wwwbww", "wawwaw", "#wwww#"],
+	["WWWWWWW", "W.....W", "...x...", "WWWWWWW"],
+	["#OOO#", "#OOO#", "#bab#", "#aba#"],
+	["#OCCOCO#", "CC....CC", "C......C", "bC.aa.Cb", "#CCCCCC#"],
+	["BBBBBBB", "BR....B", "BBBBB.B", "B.....B", "B.BBBBB", "B......", "BBBBBBB"],
+	["HHHHHHH", "H.V.V.H", "H.....H", "Hba.abH", "HHH.HHH", "###.###"],
+]
+## Tile of every mark that is the same in all layers.
+const MARKS: Dictionary[String, int] = {
+	"W": Tiles.TIMBER,
+	"B": Tiles.BEDROCK,
+	"O": Tiles.BOULDER,
+	"C": Tiles.CRYSTAL,
+	"H": Tiles.HOTROCK,
+	"V": Tiles.VENT,
+	"R": Tiles.RELIC,
+}
+## Item of the x and y marks, -1 for none.
+const ITEMS: Array[Vector2i] = [
+	Vector2i(Item.AIR, Item.DYNAMITE),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.SPARE_CABLE, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+]
+## Rooms that may appear in layer 1, 2 and 3.
+const BY_LAYER: Array[Array] = [
+	[CAMP, LOST, FLOODED, WINCH, ROCKFALL],
+	[CAMP, LOST, FLOODED, WINCH, ROCKFALL, CRYSTAL, SHRINE],
+	[FURNACE, CAMP, LOST, FLOODED, WINCH, CRYSTAL, SHRINE],
+]
+const PER_LAYER: PackedInt32Array = [2, 3, 4]
+## The a and b ore of each layer.
+const GOOD_ORE: PackedInt32Array = [Tiles.SILVER, Tiles.AZURITE, Tiles.OPAL]
+const BEST_ORE: PackedInt32Array = [Tiles.GOLD, Tiles.STARGLASS, Tiles.SUNSTONE]
+## Cable a spare coil adds for the rest of the mine, in tiles.
+const SPARE_CABLE: float = 8.0
+
+
+static func size(kind: int) -> Vector2i:
+	var rows: Array = SHAPES[kind]
+	return Vector2i(str(rows[0]).length(), rows.size())
+
+
+static func mark(kind: int, x: int, y: int) -> String:
+	return str(SHAPES[kind][y])[x]
+
+
+static func name_key(kind: int) -> String:
+	return "ROOM_%s" % IDS[kind].to_upper()
+
+
+static func text_key(kind: int) -> String:
+	return "ROOM_%s_TEXT" % IDS[kind].to_upper()
+
+
+static func item_key(item: int) -> String:
+	return ["ITEM_AIR", "ITEM_SPARE_CABLE", "ITEM_DYNAMITE", "ITEM_STRONGBOX"][item]

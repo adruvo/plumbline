@@ -19,18 +19,43 @@ const STARGLASS: int = 13
 const RELIC: int = 14
 const EMBER: int = 15
 const SEAL: int = 16
-const COUNT: int = 17
+## Layer 3, the Kiln.
+const BASALT: int = 17
+const OBSIDIAN: int = 18
+const HOTROCK: int = 19
+const SLAG: int = 20
+const VENT: int = 21
+const OPAL: int = 22
+const SUNSTONE: int = 23
+## Set pieces and the gate at the bottom of the Kiln.
+const TIMBER: int = 24
+const GATE: int = 25
+const CRYSTAL: int = 26
+const MAGMA: int = 27
+const COUNT: int = 28
 
-const ORE_COUNT: int = 5
+const ORE_COUNT: int = 7
+## Tile kind of every ore index.
+const ORE_KINDS: PackedInt32Array = [COPPER, SILVER, GOLD, AZURITE, STARGLASS, OPAL, SUNSTONE]
 
 ## Hits of drill power 1 needed to break the tile. 0 means it cannot be dug.
-const HP: PackedInt32Array = [0, 3, 6, 8, 14, 0, 10, 3, 3, 4, 6, 9, 12, 16, 8, 30, 12]
+const HP: PackedInt32Array = [
+	0, 3, 6, 8, 14, 0, 10, 3, 3, 4, 6, 9, 12, 16, 8, 30, 12, 16, 26, 9, 5, 0, 18, 24, 3, 16, 3, 8
+]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
-const ARMOR: PackedInt32Array = [0, 0, 0, 0, 1, 99, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 2]
+const ARMOR: PackedInt32Array = [
+	0, 0, 0, 0, 1, 99, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 2, 1, 3, 0, 0, 99, 1, 2, 0, 4, 0, 0
+]
 ## Sale value per ore index (COPPER is ore 0).
-const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140]
+const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240]
 const ORE_NAME_KEYS: PackedStringArray = [
-	"ORE_COPPER", "ORE_SILVER", "ORE_GOLD", "ORE_AZURITE", "ORE_STARGLASS"
+	"ORE_COPPER",
+	"ORE_SILVER",
+	"ORE_GOLD",
+	"ORE_AZURITE",
+	"ORE_STARGLASS",
+	"ORE_OPAL",
+	"ORE_SUNSTONE"
 ]
 
 
@@ -43,11 +68,28 @@ static func falls(kind: int) -> bool:
 	return kind == BOULDER or kind == GRAVEL
 
 
-## Ore index 0..4, or -1 when the tile holds no ore.
+## Ore index 0..6, or -1 when the tile holds no ore.
 static func ore_index(kind: int) -> int:
 	if kind >= COPPER and kind <= STARGLASS:
 		return kind - COPPER
+	if kind == OPAL or kind == SUNSTONE:
+		return kind - OPAL + 5
 	return -1
+
+
+## Rock that heats a cable lying next to it.
+static func is_hot(kind: int) -> bool:
+	return kind == HOTROCK or kind == MAGMA
+
+
+## What a cable saws through where it bends. In the Shale Deeps shale and the ore in it
+## give way; with the Wire saw relic every ordinary rock does, in every layer.
+static func sawable(kind: int, layer: int, any_rock: bool) -> bool:
+	if kind == SHALE or kind == CRYSTAL:
+		return true
+	if ore_index(kind) >= 0 or kind == GAS:
+		return layer == 2 or any_rock
+	return any_rock and [DIRT, STONE, BASALT, HOTROCK, SLAG, TIMBER, HARDROCK].has(kind)
 
 
 static func hp(kind: int) -> int:

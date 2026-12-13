@@ -1,0 +1,53 @@
+class_name CableTable
+extends RefCounted
+## The cable types: the choice a player makes before a mine. Each one changes which routes
+## are worth digging. Pure data.
+
+## Light and quick. Breaks like any other, but the broken end can be spliced.
+const LINE: int = 0
+## Stretches past its length and snaps back.
+const SPRING: int = 1
+## Heavy links: shorter, slow to carry, hard to cut, saws twice as fast.
+const CHAIN: int = 2
+const COUNT: int = 3
+
+const IDS: PackedStringArray = ["line", "spring", "chain"]
+const PRICE: PackedInt32Array = [0, 250, 450]
+## Share of the cable length upgrade this type gives.
+const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88]
+## How far past its length it can be pulled, as a share of the length.
+const STRETCH: PackedFloat32Array = [0.0, 0.3, 0.0]
+## Multiplier of the friction every bend adds to the winch.
+const BEND: PackedFloat32Array = [1.0, 1.3, 1.35]
+## Damage a bend does to the rock it is wrapped around, per tile reeled in.
+const SAW: PackedInt32Array = [1, 1, 2]
+## Multiplier of how fast hot rock heats it.
+const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6]
+## Cuts it shrugs off per trip on top of the steel sheath.
+const ARMOR: PackedInt32Array = [0, 0, 2]
+## Extra ticks a step sideways or up costs per tile of cable that is out.
+const WEIGHT: PackedFloat32Array = [0.0, 0.0, 0.045]
+const SPLICE: PackedInt32Array = [1, 0, 0]
+## Tiles of cable a splice costs until the miner is back at a winch.
+const SPLICE_LOSS: float = 3.0
+
+
+static func is_valid(cable: int) -> bool:
+	return cable >= 0 and cable < COUNT
+
+
+static func name_key(cable: int) -> String:
+	return "CABLE_%s" % IDS[cable].to_upper()
+
+
+## One line that says how it plays.
+static func text_key(cable: int) -> String:
+	return "CABLE_%s_TEXT" % IDS[cable].to_upper()
+
+
+static func good_key(cable: int) -> String:
+	return "CABLE_%s_GOOD" % IDS[cable].to_upper()
+
+
+static func bad_key(cable: int) -> String:
+	return "CABLE_%s_BAD" % IDS[cable].to_upper()

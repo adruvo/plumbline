@@ -20,11 +20,28 @@ var sheath: int = 0
 var value_multiplier: float = 1.0
 var air_drain: float = 1.0
 var gas_proof: bool = false
+## The cable type (CableTable) and what it does.
+var cable: int = CableTable.LINE
+var stretch: float = 0.0
+var saw_power: int = 1
+var saws_any_rock: bool = false
+var heat_rate: float = 1.0
+var weight: float = 0.0
+var can_splice: bool = false
+## Share of the bag that is saved and sold after a blackout.
+var rescue_share: float = 0.0
+## Set-piece rooms known from the start of a mine, from the top.
+var survey: int = 0
+var relics: PackedInt32Array = PackedInt32Array()
 
 
-static func from_levels(levels: Dictionary, relics: PackedInt32Array) -> Loadout:
+static func from_levels(
+	levels: Dictionary, found: PackedInt32Array, cable_type: int = CableTable.LINE
+) -> Loadout:
 	var gear: Loadout = Loadout.new()
-	gear.cable_length = _stat(levels, UpgradeTable.CABLE)
+	gear.relics = found.duplicate()
+	gear.cable = cable_type
+	gear.cable_length = _stat(levels, UpgradeTable.CABLE) * CableTable.LENGTH[cable_type]
 	gear.drill_power = int(_stat(levels, UpgradeTable.DRILL))
 	gear.air_ticks = int(_stat(levels, UpgradeTable.TANK) * float(TICKS_PER_SECOND))
 	gear.bag_size = int(_stat(levels, UpgradeTable.BAG))
@@ -35,18 +52,41 @@ static func from_levels(levels: Dictionary, relics: PackedInt32Array) -> Loadout
 	gear.pitons = int(_stat(levels, UpgradeTable.PITONS))
 	gear.dynamite = int(_stat(levels, UpgradeTable.DYNAMITE))
 	gear.scanner_radius = _stat(levels, UpgradeTable.SCANNER)
-	gear.sheath = int(_stat(levels, UpgradeTable.SHEATH))
-	if relics.has(RelicTable.LODESTONE):
-		gear.value_multiplier = RelicTable.LODESTONE_VALUE
-	if relics.has(RelicTable.SPOOL):
-		gear.corner_friction *= RelicTable.SPOOL_FRICTION
-	if relics.has(RelicTable.LUNG):
-		gear.air_ticks = int(float(gear.air_ticks) * RelicTable.LUNG_AIR)
-	if relics.has(RelicTable.BIT):
-		gear.drill_power += RelicTable.BIT_POWER
-		gear.air_drain = RelicTable.BIT_AIR_DRAIN
-	gear.gas_proof = relics.has(RelicTable.CANARY)
+	gear.sheath = int(_stat(levels, UpgradeTable.SHEATH)) + CableTable.ARMOR[cable_type]
+	gear.heat_rate = _stat(levels, UpgradeTable.JACKET) * CableTable.HEAT[cable_type]
+	gear.rescue_share = _stat(levels, UpgradeTable.BEACON)
+	gear.survey = int(_stat(levels, UpgradeTable.SURVEY))
+	gear.corner_friction *= CableTable.BEND[cable_type]
+	gear.stretch = CableTable.STRETCH[cable_type]
+	gear.saw_power = CableTable.SAW[cable_type]
+	gear.weight = CableTable.WEIGHT[cable_type]
+	gear.can_splice = CableTable.SPLICE[cable_type] == 1
+	gear._apply_relics()
 	return gear
+
+
+func has_relic(relic: int) -> bool:
+	return relics.has(relic)
+
+
+func _apply_relics() -> void:
+	if has_relic(RelicTable.LODESTONE):
+		value_multiplier = RelicTable.LODESTONE_VALUE
+	if has_relic(RelicTable.SPOOL):
+		corner_friction *= RelicTable.SPOOL_FRICTION
+	if has_relic(RelicTable.LUNG):
+		air_ticks = int(float(air_ticks) * RelicTable.LUNG_AIR)
+	if has_relic(RelicTable.BIT):
+		drill_power += RelicTable.BIT_POWER
+		air_drain = RelicTable.BIT_AIR_DRAIN
+	gas_proof = has_relic(RelicTable.CANARY)
+	saws_any_rock = has_relic(RelicTable.SAW)
+	can_splice = can_splice or has_relic(RelicTable.KNIFE)
+	# The relics about pitons and dynamite bring one along, so they are never a dud.
+	if has_relic(RelicTable.AIRPIN):
+		pitons += 1
+	if has_relic(RelicTable.CHARGE):
+		dynamite += 1
 
 
 ## Level of an upgrade line in a levels dictionary (missing or broken entries are 0).

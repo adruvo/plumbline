@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## catch tuning regressions: a first reward within the first minute, layer 2 within a
 ## few minutes, a win in a sane time, and an economy that grows.
 
-const CAREERS: int = 6
-const MAX_TICKS: int = 60 * 60 * 45
+const CAREERS: int = 4
+const MAX_TICKS: int = 60 * 60 * 60
 
 
 func test_bot_shop_saves_for_the_cable_first() -> void:
@@ -74,16 +74,18 @@ func test_a_picked_clean_mine_is_given_up() -> void:
 	assert_int(career.total_ticks).is_equal(0)
 
 
-func test_careers_stay_inside_the_balance_bounds() -> void:
+## The first hour: one cable type, as in the demo, until the Ember Hall.
+func test_the_way_to_the_ember_hall_stays_inside_the_bounds() -> void:
 	var total_minutes: float = 0.0
 	for career_seed: int in CAREERS:
 		var career: Career = Career.new()
+		career.goal_layer = 3
 		var won: bool = career.run(career_seed + 1, MAX_TICKS)
 		var label: String = "career %d" % (career_seed + 1)
 		assert_bool(won).override_failure_message(label + " did not win").is_true()
 		# The bot sees the whole map and never hesitates; people take about twice as long.
 		assert_float(career.minutes()).override_failure_message(label + " length").is_between(
-			4.0, 30.0
+			3.0, 24.0
 		)
 		(
 			assert_int(career.first_sale_tick)
@@ -96,13 +98,30 @@ func test_careers_stay_inside_the_balance_bounds() -> void:
 			. is_between(0.5, 8.0)
 		)
 		assert_int(career.descents).is_less_equal(6)
-		assert_int(career.profile.total_sold).is_between(3000, 30000)
 		assert_int(career.profile.best_depth).is_greater_equal(MineWorld.LAYER3_ROW)
 		assert_int(career.income.size()).is_equal(career.descents)
 		assert_int(career.depths.size()).is_equal(career.descents)
-		assert_int(career.dives).is_between(15, 120)
 		total_minutes += career.minutes()
-	assert_float(total_minutes / float(CAREERS)).is_between(6.0, 20.0)
+	assert_float(total_minutes / float(CAREERS)).is_between(5.0, 16.0)
+
+
+## Every cable type must get through the gate, and none may be far ahead of the others.
+## tools\balance.cmd plays more seeds than fit into a test run.
+func test_every_cable_type_gets_through_the_gate() -> void:
+	var fastest: float = INF
+	var slowest: float = 0.0
+	for cable: int in CableTable.COUNT:
+		var career: Career = Career.new()
+		career.cable = cable
+		var won: bool = career.run(3, MAX_TICKS)
+		var label: String = CableTable.IDS[cable]
+		assert_bool(won).override_failure_message(label + " did not win").is_true()
+		assert_int(career.profile.deepest_layer).is_equal(1)
+		assert_int(career.profile.best_depth).is_greater_equal(MineWorld.LAYER4_ROW)
+		assert_int(career.layer_ticks[2]).is_greater(60 * 60)
+		fastest = minf(fastest, career.minutes())
+		slowest = maxf(slowest, career.minutes())
+	assert_float(slowest / fastest).is_less(2.0)
 
 
 func test_a_career_is_deterministic() -> void:

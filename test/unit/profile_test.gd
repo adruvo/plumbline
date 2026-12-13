@@ -96,3 +96,39 @@ func test_broken_data_gives_a_clean_profile() -> void:
 	assert_int(profile.relics_seen.size()).is_equal(1)
 	assert_int(profile.best_depth).is_equal(0)
 	assert_int(Profile.from_dict({"levels": 3, "hints_seen": 4}).money).is_equal(0)
+
+
+func test_cables_are_bought_once_and_stay() -> void:
+	var profile: Profile = Profile.new()
+	assert_bool(profile.owns_cable(CableTable.LINE)).is_true()
+	assert_bool(profile.take_cable(CableTable.SPRING)).is_false()
+	assert_bool(profile.take_cable(99)).is_false()
+	profile.money = CableTable.PRICE[CableTable.SPRING] + 5
+	assert_bool(profile.take_cable(CableTable.SPRING)).is_true()
+	assert_int(profile.money).is_equal(5)
+	assert_int(profile.cable).is_equal(CableTable.SPRING)
+	assert_bool(profile.take_cable(CableTable.LINE)).is_true()
+	assert_bool(profile.take_cable(CableTable.SPRING)).is_true()
+	assert_int(profile.money).is_equal(5)
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(profile.to_dict()))
+	var copy: Profile = Profile.from_dict(parsed)
+	assert_int(copy.cable).is_equal(CableTable.SPRING)
+	assert_bool(copy.owns_cable(CableTable.CHAIN)).is_false()
+
+
+func test_contracts_and_the_deepest_layer_are_kept() -> void:
+	var profile: Profile = Profile.new()
+	assert_bool(profile.finish_contract(2)).is_true()
+	assert_bool(profile.finish_contract(2)).is_false()
+	profile.reach_layer(3)
+	profile.reach_layer(2)
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(profile.to_dict()))
+	var copy: Profile = Profile.from_dict(parsed)
+	assert_bool(copy.is_contract_done(2)).is_true()
+	assert_bool(copy.is_contract_done(1)).is_false()
+	assert_int(copy.deepest_layer).is_equal(3)
+	var broken: Profile = Profile.from_dict(
+		{"cable": "gold", "cables_owned": ["x", 3], "contracts_done": ["nope", 4, "rush"]}
+	)
+	assert_int(broken.cable).is_equal(CableTable.LINE)
+	assert_int(broken.contracts_done.size()).is_equal(1)

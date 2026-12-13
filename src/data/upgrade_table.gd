@@ -1,6 +1,6 @@
 class_name UpgradeTable
 extends RefCounted
-## The shop: twelve upgrade lines with their values and prices per level. Pure data.
+## The shop: fifteen upgrade lines with their values and prices per level. Pure data.
 ## VALUES[id][level] is the stat at that level, COSTS[id][level] the price to reach
 ## level + 1. Level 0 is what a new miner owns.
 
@@ -16,13 +16,30 @@ const PITONS: StringName = &"pitons"
 const DYNAMITE: StringName = &"dynamite"
 const SCANNER: StringName = &"scanner"
 const SHEATH: StringName = &"sheath"
+const JACKET: StringName = &"jacket"
+const BEACON: StringName = &"beacon"
+const SURVEY: StringName = &"survey"
 
 const IDS: Array[StringName] = [
-	CABLE, DRILL, TANK, BAG, LAMP, WINCH, GREASE, BOOTS, PITONS, DYNAMITE, SCANNER, SHEATH
+	CABLE,
+	DRILL,
+	TANK,
+	BAG,
+	LAMP,
+	WINCH,
+	GREASE,
+	BOOTS,
+	PITONS,
+	DYNAMITE,
+	SCANNER,
+	SHEATH,
+	JACKET,
+	BEACON,
+	SURVEY
 ]
 
 const VALUES: Dictionary[StringName, Array] = {
-	CABLE: [20.0, 30.0, 42.0, 56.0, 72.0],
+	CABLE: [20.0, 30.0, 42.0, 56.0, 72.0, 90.0],
 	DRILL: [1.0, 2.0, 3.0, 5.0, 7.0],
 	TANK: [50.0, 70.0, 95.0, 125.0, 160.0],
 	BAG: [6.0, 10.0, 15.0, 22.0, 30.0],
@@ -34,21 +51,27 @@ const VALUES: Dictionary[StringName, Array] = {
 	DYNAMITE: [0.0, 1.0, 2.0, 3.0],
 	SCANNER: [0.0, 6.0, 10.0],
 	SHEATH: [0.0, 1.0, 2.0],
+	JACKET: [1.0, 0.75, 0.55],
+	BEACON: [0.0, 0.3, 0.6],
+	SURVEY: [0.0, 3.0, 9.0],
 }
 
 const COSTS: Dictionary[StringName, Array] = {
-	CABLE: [50, 180, 520, 1200],
-	DRILL: [60, 220, 600, 1300],
-	TANK: [40, 140, 400, 900],
-	BAG: [45, 160, 440, 950],
-	LAMP: [50, 180, 480],
-	WINCH: [70, 240, 600],
-	GREASE: [60, 200, 520],
-	BOOTS: [60, 220, 560],
-	PITONS: [90, 260, 600],
-	DYNAMITE: [110, 300, 680],
-	SCANNER: [100, 340],
-	SHEATH: [200, 560],
+	CABLE: [50, 180, 520, 1200, 3500],
+	DRILL: [60, 220, 750, 2600],
+	TANK: [40, 140, 450, 1500],
+	BAG: [45, 160, 500, 1600],
+	LAMP: [50, 180, 700],
+	WINCH: [70, 260, 900],
+	GREASE: [60, 220, 800],
+	BOOTS: [60, 240, 850],
+	PITONS: [90, 300, 900],
+	DYNAMITE: [110, 340, 1100],
+	SCANNER: [100, 500],
+	SHEATH: [200, 1200],
+	JACKET: [900, 3000],
+	BEACON: [500, 2200],
+	SURVEY: [150, 900],
 }
 
 ## Fixed kit of the daily run so every player digs with the same gear.
@@ -65,6 +88,9 @@ const DAILY_LEVELS: Dictionary[StringName, int] = {
 	DYNAMITE: 1,
 	SCANNER: 1,
 	SHEATH: 0,
+	JACKET: 0,
+	BEACON: 0,
+	SURVEY: 1,
 }
 
 

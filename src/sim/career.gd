@@ -19,13 +19,24 @@ var first_layer2_tick: int = -1
 ## Money earned in each descent, in order.
 var income: PackedInt32Array = PackedInt32Array()
 var depths: PackedInt32Array = PackedInt32Array()
+## Cable type every descent of this career uses.
+var cable: int = CableTable.LINE
+## Layer that ends the career, 3 plays it like the demo.
+var goal_layer: int = DemoRules.LAST_LAYER
+var first_layer3_tick: int = -1
+## Per layer (0 is layer 1): ticks spent there, cables lost there, ore money dug there.
+var layer_ticks: PackedInt32Array = PackedInt32Array([0, 0, 0])
+var layer_cuts: PackedInt32Array = PackedInt32Array([0, 0, 0])
+var layer_ore: PackedInt32Array = PackedInt32Array([0, 0, 0])
+var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0])
 
 
 ## Runs until a win or until max_ticks of play. Returns true when the bot won.
 func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	var seeds: SimRng = SimRng.new(career_seed)
 	while not won and total_ticks < max_ticks:
-		var sim: MineSim = MineSim.new(seeds.next_int(), profile.levels)
+		var sim: MineSim = MineSim.new(seeds.next_int(), profile.levels, null, cable)
+		sim.goal_layer = goal_layer
 		var bot: MineBot = MineBot.new()
 		bot.caution = caution
 		play_descent(sim, bot, max_ticks - total_ticks)
@@ -42,6 +53,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		bot.decide(sim)
 		sim.step(bot.move, bot.reel, bot.piton, bot.dynamite)
 		used += 1
+		layer_ticks[_layer(sim.cell.y)] += 1
 		for event: Vector4i in sim.events:
 			_on_event(sim, event)
 	total_ticks += used
@@ -53,11 +65,16 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		won = true
 	elif sim.state == MineSim.State.LOST:
 		losses += 1
+		layer_losses[_layer(sim.cell.y)] += 1
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
 
 
 func minutes() -> float:
 	return float(total_ticks) / float(Loadout.TICKS_PER_SECOND) / 60.0
+
+
+static func _layer(row: int) -> int:
+	return clampi(MineWorld.layer_of(row), 1, 3) - 1
 
 
 func _on_event(sim: MineSim, event: Vector4i) -> void:
@@ -66,11 +83,17 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			profile.earn(event.w)
 			if first_sale_tick < 0:
 				first_sale_tick = total_ticks + sim.ticks
-		MineSim.Ev.WIN:
+		MineSim.Ev.WIN, MineSim.Ev.STATION:
 			profile.earn(event.w)
+		MineSim.Ev.ORE:
+			layer_ore[_layer(event.z)] += Tiles.ORE_VALUE[event.w]
+		MineSim.Ev.CUT:
+			layer_cuts[_layer(event.z)] += 1
 		MineSim.Ev.SURFACE:
 			if not MineBot.shop(profile).is_empty():
 				sim.set_levels(profile.levels)
 		MineSim.Ev.LAYER:
 			if event.w == 2 and first_layer2_tick < 0:
 				first_layer2_tick = total_ticks + sim.ticks
+			elif event.w == 3 and first_layer3_tick < 0:
+				first_layer3_tick = total_ticks + sim.ticks

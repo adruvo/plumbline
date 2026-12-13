@@ -34,7 +34,7 @@ func test_tiles_armor_gates_the_drill() -> void:
 
 
 func test_upgrade_table_is_consistent() -> void:
-	assert_int(UpgradeTable.IDS.size()).is_equal(12)
+	assert_int(UpgradeTable.IDS.size()).is_equal(15)
 	for id: StringName in UpgradeTable.IDS:
 		assert_bool(UpgradeTable.VALUES.has(id)).is_true()
 		assert_bool(UpgradeTable.COSTS.has(id)).is_true()
@@ -52,7 +52,7 @@ func test_upgrade_table_is_consistent() -> void:
 	assert_int(UpgradeTable.cost(&"nope", 0)).is_equal(-1)
 	assert_float(UpgradeTable.value(&"nope", 0)).is_equal(0.0)
 	assert_int(UpgradeTable.max_level(&"nope")).is_equal(0)
-	assert_float(UpgradeTable.value(UpgradeTable.CABLE, 99)).is_equal(72.0)
+	assert_float(UpgradeTable.value(UpgradeTable.CABLE, 99)).is_equal(90.0)
 	assert_str(UpgradeTable.name_key(UpgradeTable.CABLE)).is_equal("UPGRADE_CABLE")
 	assert_str(UpgradeTable.text_key(UpgradeTable.CABLE)).is_equal("UPGRADE_CABLE_TEXT")
 

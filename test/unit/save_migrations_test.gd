@@ -84,7 +84,7 @@ func test_v3_gets_an_empty_mine_and_keeps_the_rest() -> void:
 		"version": 3, "profile": {"best_score": 9, "runs": 3, "pickups": 21}, "unlocked": ["hat"]
 	}
 	var data: Dictionary = SaveMigrations.migrate(source)
-	assert_int(SaveMigrations.version_of(data)).is_equal(4)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	assert_int(SaveProfile.best_score(data)).is_equal(9)
 	assert_dict(data["mine"]).is_empty()
 	assert_dict(data["run"]).is_empty()
@@ -104,3 +104,21 @@ func test_v4_mine_profile_survives_migration() -> void:
 	var loaded: Profile = Profile.from_dict(mine)
 	assert_int(loaded.money).is_equal(profile.money)
 	assert_int(loaded.level(UpgradeTable.CABLE)).is_equal(1)
+
+
+func test_v4_gets_one_cable_and_the_layer_it_had_reached() -> void:
+	var cases: Array[Vector3i] = [Vector3i(12, 0, 1), Vector3i(40, 0, 2), Vector3i(62, 1, 3)]
+	for case: Vector3i in cases:
+		var source: Dictionary = {
+			"version": 4, "mine": {"best_depth": case.x, "wins": case.y, "money": 7}, "run": {}
+		}
+		var data: Dictionary = SaveMigrations.migrate(source)
+		assert_dict(data["trial"]).is_empty()
+		var mine: Dictionary = data["mine"]
+		var profile: Profile = Profile.from_dict(mine)
+		assert_int(profile.deepest_layer).is_equal(case.z)
+		assert_int(profile.money).is_equal(7)
+		assert_array(Array(profile.cables_owned)).is_equal([CableTable.LINE])
+		assert_array(profile.contracts_done).is_empty()
+	var empty: Dictionary = SaveMigrations.migrate({"version": 4, "mine": {}, "run": {}})
+	assert_dict(empty["mine"]).is_empty()

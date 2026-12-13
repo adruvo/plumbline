@@ -1,0 +1,136 @@
+class_name MineItems
+extends RefCounted
+## Things that change hands underground: ore piles, the items and set-piece rooms, relics,
+## and what is sold at a winch. Static functions that work on a MineSim.
+
+
+static func value_of(sim: MineSim, ores: PackedInt32Array) -> int:
+	var total: float = 0.0
+	for ore: int in Tiles.ORE_COUNT:
+		total += float(ores[ore] * Tiles.ORE_VALUE[ore])
+	return roundi(total * sim.gear.value_multiplier)
+
+
+## Sells a share of the bag and empties it.
+static func sell(sim: MineSim, share: float = 1.0) -> void:
+	var value: int = roundi(float(sim.cargo_value()) * share)
+	if value > 0:
+		sim.banked += value
+		sim.count("sold", value)
+		sim.emit(MineSim.Ev.SOLD, sim.cell, value)
+	if share >= 1.0:
+		for ore: int in Tiles.ORE_COUNT:
+			if sim.cargo[ore] > 0:
+				sim.count("ore_%d" % ore, sim.cargo[ore])
+	sim.cargo.fill(0)
+
+
+static func add_drop(sim: MineSim, at: Vector2i, ore: int, amount: int) -> void:
+	if sim.gear.has_relic(RelicTable.HOOK) and not sim.cable_cut:
+		var gap: Vector2i = (at - sim.cell).abs()
+		if maxi(gap.x, gap.y) <= RelicTable.HOOK_REACH and sim.cargo_count() < sim.gear.bag_size:
+			var taken: int = mini(amount, sim.gear.bag_size - sim.cargo_count())
+			sim.cargo[ore] += taken
+			amount -= taken
+			sim.emit(MineSim.Ev.PICKUP, sim.cell, taken)
+	if amount <= 0:
+		return
+	var key: int = MineWorld.index(at.x, at.y)
+	if not sim.drops.has(key):
+		var empty: PackedInt32Array = PackedInt32Array()
+		empty.resize(Tiles.ORE_COUNT)
+		sim.drops[key] = empty
+	sim.drops[key][ore] += amount
+	sim.dirty_cells.append(at)
+
+
+## Everything the miner does by just being in a cell: ore, items, rooms.
+static func arrive(sim: MineSim) -> void:
+	if sim.cell.y < 0:
+		return
+	_collect_drops(sim)
+	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
+	if sim.items.has(key):
+		var item: int = sim.items[key]
+		sim.items.erase(key)
+		_use(sim, item)
+	for at: int in sim.rooms.size():
+		var room: Vector4i = sim.rooms[at]
+		if room.w != 0:
+			continue
+		var area: Rect2i = Rect2i(Vector2i(room.y, room.z), RoomTable.size(room.x))
+		if area.has_point(sim.cell):
+			room.w = 1
+			sim.rooms[at] = room
+			sim.count("rooms")
+			sim.emit(MineSim.Ev.ROOM, sim.cell, room.x)
+
+
+static func _collect_drops(sim: MineSim) -> void:
+	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
+	if not sim.drops.has(key):
+		return
+	var pile: PackedInt32Array = sim.drops[key]
+	var taken: int = 0
+	var rest: int = 0
+	for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):
+		var amount: int = mini(pile[ore], sim.gear.bag_size - sim.cargo_count())
+		pile[ore] -= amount
+		sim.cargo[ore] += amount
+		taken += amount
+		rest += pile[ore]
+	if rest == 0:
+		sim.drops.erase(key)
+	else:
+		sim.drops[key] = pile
+	if taken > 0:
+		sim.dirty_cells.append(sim.cell)
+		sim.emit(MineSim.Ev.PICKUP, sim.cell, taken)
+
+
+static func _use(sim: MineSim, item: int) -> void:
+	match item:
+		RoomTable.Item.AIR:
+			sim.air = float(sim.gear.air_ticks)
+		RoomTable.Item.SPARE_CABLE:
+			sim.spare_cable += RoomTable.SPARE_CABLE
+		RoomTable.Item.DYNAMITE:
+			sim.dynamite_left += 2
+		RoomTable.Item.STRONGBOX:
+			sim.carries_strongbox = true
+	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
+
+
+## Relics still to be found in a chest of this layer.
+static func relics_on_offer(sim: MineSim, layer: int) -> Array[int]:
+	var missing: Array[int] = []
+	for relic: int in RelicTable.COUNT:
+		if not sim.relics.has(relic) and RelicTable.is_useful(relic, layer, sim.gear.cable):
+			missing.append(relic)
+	return missing
+
+
+static func grant_relic(sim: MineSim, at: Vector2i) -> void:
+	var missing: Array[int] = relics_on_offer(sim, MineWorld.layer_of(at.y))
+	if missing.is_empty():
+		return
+	var relic: int = missing[sim.rng.pick_index(missing.size())]
+	var before: Loadout = sim.gear
+	sim.relics.append(relic)
+	var share: float = sim.air_fraction()
+	sim.gear = Loadout.from_levels(sim.levels, sim.relics, sim.cable)
+	sim.air = share * float(sim.gear.air_ticks)
+	sim.pitons_left += sim.gear.pitons - before.pitons
+	sim.dynamite_left += sim.gear.dynamite - before.dynamite
+	sim.count("relics")
+	sim.emit(MineSim.Ev.RELIC, at, relic)
+
+
+## Marks the rooms the survey map shows as seen, so the view draws them from the start.
+static func survey(sim: MineSim) -> void:
+	for at: int in mini(sim.gear.survey, sim.rooms.size()):
+		var room: Vector4i = sim.rooms[at]
+		var size: Vector2i = RoomTable.size(room.x)
+		for y: int in range(room.z, room.z + size.y):
+			for x: int in range(room.y, room.y + size.x):
+				sim.light.explored[MineWorld.index(x, y)] = 1

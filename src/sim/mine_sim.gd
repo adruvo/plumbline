@@ -35,6 +35,22 @@ enum Ev {
 	WIN,
 	LAYER,
 	CABLE_BACK,
+	SAW,
+	SAWN,
+	SPLICE,
+	HEAT_WARN,
+	BURN,
+	LAVA,
+	HARDEN,
+	VENT_WARN,
+	VENT,
+	SCALD,
+	ITEM,
+	ROOM,
+	STATION,
+	RESCUE,
+	SHATTER,
+	RECOIL,
 }
 
 const HIT_TICKS: int = 9
@@ -48,7 +64,13 @@ const CUT_SLOWDOWN: float = 1.6
 const ROCK_AIR_LOSS: float = 0.25
 const BLAST_AIR_LOSS: float = 0.3
 const SURFACE_REFILL_TICKS: float = 75.0
+## Tiles from the winch that make a trip a dive, even with an empty bag.
+const DIVE_REACH: int = 5
 const WIN_BONUS: int = 150
+## Paid for breaking the gate under the Kiln.
+const GATE_BONUS: int = 600
+const WATER_SLOWDOWN: float = 1.6
+const WATER_DRAIN: float = 2.0
 const TAUT_REPEAT_TICKS: int = 24
 const DIRS: Array[Vector2i] = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]
 const ANCHOR: Vector2i = Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW)
@@ -59,7 +81,11 @@ var light: LightField = LightField.new()
 var gear: Loadout
 var levels: Dictionary = {}
 var relics: PackedInt32Array = PackedInt32Array()
+## Cable type of this mine, see CableTable.
+var cable: int = CableTable.LINE
 var rng: SimRng
+## Reaching this layer ends the descent as a win: 3 in the demo and the daily dig.
+var goal_layer: int = 4
 
 var state: State = State.PLAYING
 var ticks: int = 0
@@ -80,6 +106,19 @@ var max_depth: int = 0
 var dives: int = 0
 var deepest_layer: int = 0
 var ore_streak: int = 0
+## The winch the cable runs to: the surface, or the station in the Ember Hall.
+var anchor: Vector2i = ANCHOR
+var station_open: bool = false
+## 0 cold .. 1 burns through.
+var heat: float = 0.0
+var spare_cable: float = 0.0
+var splice_loss: float = 0.0
+## The broken end that still hangs from the winch after a cut, null when there is none.
+var stump: CableRope
+var carries_strongbox: bool = false
+var bell_used: bool = false
+## Counters for contracts and stats: cuts, sawn, rooms, relics, ore_0, heat_peak and so on.
+var tally: Dictionary[String, int] = {}
 ## Dives in a row that came back with nothing to sell: the mine is picked clean in reach.
 var empty_dives: int = 0
 
@@ -89,25 +128,50 @@ var gas: Dictionary[int, int] = {}
 var bombs: Array[Vector3i] = []
 var wobbles: Array[Vector3i] = []
 var rocks: Array[Vector4i] = []
+var rooms: Array[Vector4i] = []
+var items: Dictionary[int, int] = {}
+var water: Dictionary[int, int] = {}
+var lava: Dictionary[int, int] = {}
+var lava_volume: int = 0
+var vents: Array[Vector2i] = []
+## Cells full of steam right now.
+var jets: Dictionary[int, int] = {}
+## Cells where the cable lies beside hot rock.
+var hot_cells: Array[Vector2i] = []
 var events: Array[Vector4i] = []
 ## Cells whose look changed since the view last cleared this list.
 var dirty_cells: Array[Vector2i] = []
 var light_dirty: bool = true
 
 var _dig_cooldown: int = 0
-var _was_below: bool = false
+## How far from the winch the miner has been since he last stood at it.
+var _away: int = 0
 var _last_taut_tick: int = -1000
+var _hang_ticks: int = 0
 
 
-func _init(world_seed: int = 0, upgrade_levels: Dictionary = {}, mine: MineWorld = null) -> void:
+func _init(
+	world_seed: int = 0,
+	upgrade_levels: Dictionary = {},
+	mine: MineWorld = null,
+	cable_type: int = CableTable.LINE
+) -> void:
 	world = mine if mine != null else MineWorld.generate(world_seed)
+	cable = cable_type
 	rng = SimRng.new(world_seed ^ 0x5EED)
 	rope = CableRope.new(world, ANCHOR)
 	cargo.resize(Tiles.ORE_COUNT)
 	levels = upgrade_levels.duplicate()
-	gear = Loadout.from_levels(levels, relics)
+	gear = Loadout.from_levels(levels, relics, cable)
 	air = float(gear.air_ticks)
+	rooms = world.rooms.duplicate()
+	items = world.items.duplicate()
+	drops = world.loot.duplicate(true)
+	for key: int in world.water:
+		water[key] = 1
+	_find_vents()
 	_restock()
+	MineItems.survey(self)
 	light.update(world, cell, gear.lamp_radius)
 
 
@@ -119,7 +183,9 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	ticks += 1
 	_dig_cooldown = maxi(_dig_cooldown - 1, 0)
 	MineHazards.update(self)
-	_update_air()
+	MineFluids.update(self)
+	MineCable.update_heat(self)
+	MineAir.update(self)
 	if state != State.PLAYING:
 		return
 	if move_left > 0:
@@ -136,15 +202,35 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 ## New gear after a purchase. Refills what the surface refills.
 func set_levels(upgrade_levels: Dictionary) -> void:
 	levels = upgrade_levels.duplicate()
-	gear = Loadout.from_levels(levels, relics)
+	gear = Loadout.from_levels(levels, relics, cable)
 	air = minf(air, float(gear.air_ticks))
-	if at_surface():
+	if at_base():
 		_restock()
+	MineItems.survey(self)
 	light_dirty = true
 
 
 func at_surface() -> bool:
 	return cell.y <= MineWorld.SURFACE_ROW
+
+
+## True at a winch: on the surface, or at the station in the Ember Hall once it runs.
+func at_base() -> bool:
+	if at_surface():
+		return true
+	var gap: Vector2i = (cell - MineWorld.STATION).abs()
+	return station_open and gap.x <= 1 and cell.y >= MineWorld.LAYER3_ROW and gap.y <= 2
+
+
+## Starts the descent in the Ember Hall with the lower winch running.
+func begin_at_station() -> void:
+	station_open = true
+	deepest_layer = 3
+	cell = MineWorld.STATION
+	prev_cell = cell
+	max_depth = depth()
+	MineCable.restring(self, cell)
+	light.update(world, cell, gear.lamp_radius)
 
 
 ## Rows below the surface, 0 on the surface.
@@ -160,7 +246,7 @@ func cargo_count() -> int:
 
 
 func cargo_value() -> int:
-	return _value_of(cargo)
+	return MineItems.value_of(self, cargo)
 
 
 func cable_used() -> float:
@@ -168,7 +254,7 @@ func cable_used() -> float:
 
 
 func cable_left() -> float:
-	return maxf(gear.cable_length - cable_used(), 0.0)
+	return maxf(MineCable.limit(self) - cable_used(), 0.0)
 
 
 func air_fraction() -> float:
@@ -204,6 +290,19 @@ func move_progress() -> float:
 	return 1.0 - float(move_left) / float(maxi(move_total, 1))
 
 
+## Adds to a counter of this descent.
+func count(key: String, amount: int = 1) -> void:
+	var before: int = tally.get(key, 0)
+	tally[key] = before + amount
+
+
+## Keeps the highest value a counter ever had.
+func peak(key: String, value: int) -> void:
+	var best: int = tally.get(key, 0)
+	if value > best:
+		tally[key] = value
+
+
 func emit(kind: Ev, at: Vector2i, value: int = 0) -> void:
 	events.append(Vector4i(kind, at.x, at.y, value))
 
@@ -214,18 +313,16 @@ func _restock() -> void:
 	sheath_left = gear.sheath
 
 
-func _update_air() -> void:
-	if at_surface():
-		air = minf(air + float(gear.air_ticks) / SURFACE_REFILL_TICKS, float(gear.air_ticks))
-		return
-	var drain: float = gear.air_drain
-	if in_gas() and not gear.gas_proof:
-		drain *= GAS_DRAIN
-	air -= drain
-	if air <= 0.0:
-		air = 0.0
-		state = State.LOST
-		emit(Ev.BLACKOUT, cell)
+func in_water() -> bool:
+	return cell.y >= 0 and water.has(MineWorld.index(cell.x, cell.y))
+
+
+func _find_vents() -> void:
+	vents.clear()
+	var at: int = world.tiles.find(Tiles.VENT)
+	while at >= 0:
+		vents.append(MineWorld.cell_of(at))
+		at = world.tiles.find(Tiles.VENT, at + 1)
 
 
 func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> void:
@@ -234,10 +331,12 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		_place_piton()
 	if use_dynamite:
 		_place_bomb()
-	if reel and not cable_cut and not at_surface() and _reel_step():
+	if reel and not cable_cut and cell != anchor and _reel_step():
 		return
 	if move == Vector2i.ZERO:
+		_hang()
 		return
+	_hang_ticks = 0
 	facing = move
 	var target: Vector2i = cell + move
 	if target.y < MineWorld.SURFACE_ROW or target.x < 1 or target.x > MineWorld.WIDTH - 2:
@@ -246,6 +345,17 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		_dig(target)
 	else:
 		_walk(target)
+
+
+## A stretched spring line pulls the miner back when he stops pushing.
+func _hang() -> void:
+	if cable_cut or MineCable.strain(self, rope.length()) <= 0.0:
+		_hang_ticks = 0
+		return
+	_hang_ticks += 1
+	if _hang_ticks >= MineCable.RECOIL_TICKS:
+		emit(Ev.RECOIL, cell)
+		_reel_step()
 
 
 func _walk(target: Vector2i) -> void:
@@ -257,13 +367,18 @@ func _walk(target: Vector2i) -> void:
 	else:
 		var moved: CableRope = rope.duplicate_rope()
 		moved.move_end(target)
-		if moved.length() > gear.cable_length + 0.001 and moved.length() > rope.length():
+		var length: float = moved.length()
+		if length > MineCable.reach(self) + 0.001 and length > rope.length():
 			if ticks - _last_taut_tick >= TAUT_REPEAT_TICKS:
 				_last_taut_tick = ticks
 				emit(Ev.TAUT, cell)
 			return
 		rope = moved
-	_start_move(target, ticks_needed)
+		peak("bends_peak", rope.total_corners())
+		ticks_needed += MineCable.drag(self, length, target - cell)
+	if target.y >= 0 and water.has(MineWorld.index(target.x, target.y)):
+		ticks_needed = ceili(float(ticks_needed) * WATER_SLOWDOWN)
+	_start_move(target, maxi(ticks_needed, 2))
 	emit(Ev.STEP, target)
 
 
@@ -274,68 +389,80 @@ func _start_move(target: Vector2i, ticks_needed: int) -> void:
 	move_left = move_total
 	max_depth = maxi(max_depth, depth())
 	light_dirty = true
-	if cell.y >= 0:
-		_was_below = true
+	if not at_base():
+		_away = maxi(_away, absi(cell.x - anchor.x) + absi(cell.y - anchor.y))
 
 
 func _arrive() -> void:
-	_collect_drops()
+	MineItems.arrive(self)
 	if not cable_cut and rope.take_piton_at_end():
 		pitons_left = mini(pitons_left + 1, gear.pitons)
 		emit(Ev.PITON_TAKEN, cell)
-	if at_surface():
-		_surface()
+	MineCable.try_splice(self)
+	if at_base():
+		arrive_at_base()
 	var layer: int = MineWorld.layer_of(cell.y) if cell.y >= 0 else 0
 	if layer > deepest_layer:
 		deepest_layer = layer
 		emit(Ev.LAYER, cell, layer)
-	if cell.y >= MineWorld.LAYER3_ROW:
-		_sell(Ev.SOLD)
+		if layer >= goal_layer:
+			if layer == 4:
+				count("gate")
+			_win(WIN_BONUS if layer == 3 else GATE_BONUS)
+			return
+	if goal_layer > 3 and layer == 3 and cell.y < MineWorld.KILN_ROW:
+		_enter_hall()
+
+
+func _win(bonus: int) -> void:
+	MineItems.sell(self)
+	banked += bonus
+	state = State.WON
+	emit(Ev.WIN, cell, bonus)
+
+
+## The lower winch in the Ember Hall takes over the cable of everybody who comes in. From
+## the first time on it is a second surface, with its own air and shop.
+func _enter_hall() -> void:
+	if not station_open:
+		station_open = true
 		banked += WIN_BONUS
-		state = State.WON
-		emit(Ev.WIN, cell, WIN_BONUS)
+		emit(Ev.STATION, cell, WIN_BONUS)
+	if anchor != MineWorld.STATION or cable_cut:
+		var was_cut: bool = cable_cut
+		cable_cut = false
+		MineCable.restring(self, MineWorld.STATION)
+		if was_cut:
+			emit(Ev.CABLE_BACK, cell)
+	if at_base():
+		arrive_at_base()
 
 
-func _surface() -> void:
+func arrive_at_base() -> void:
+	var winch: Vector2i = ANCHOR if at_surface() else MineWorld.STATION
 	if cable_cut:
 		cable_cut = false
-		_restring()
+		MineCable.restring(self, winch)
 		emit(Ev.CABLE_BACK, cell)
+	elif anchor != winch:
+		MineCable.restring(self, winch)
+	splice_loss = 0.0
+	heat = 0.0
+	peak("depth_home", max_depth)
+	if carries_strongbox:
+		carries_strongbox = false
+		count("strongbox")
 	var sold_before: int = banked
-	_sell(Ev.SOLD)
+	MineItems.sell(self)
 	_restock()
 	air = float(gear.air_ticks)
-	if _was_below:
-		_was_below = false
-		dives += 1
+	if _away > 0:
+		# A step out and back is no dive: contracts count them.
+		dives += 1 if _away >= DIVE_REACH or banked > sold_before else 0
+		_away = 0
 		empty_dives = 0 if banked > sold_before else empty_dives + 1
 		ore_streak = 0
 		emit(Ev.SURFACE, cell, dives)
-
-
-## A fresh cable from the winch along the surface to the miner.
-func _restring() -> void:
-	rope.reset(ANCHOR)
-	var x: int = ANCHOR.x
-	while x != cell.x:
-		x += signi(cell.x - x)
-		rope.move_end(Vector2i(x, MineWorld.SURFACE_ROW))
-
-
-func _sell(kind: Ev) -> void:
-	var value: int = cargo_value()
-	if value <= 0:
-		return
-	banked += value
-	emit(kind, cell, value)
-	cargo.fill(0)
-
-
-func _value_of(ores: PackedInt32Array) -> int:
-	var total: float = 0.0
-	for ore: int in Tiles.ORE_COUNT:
-		total += float(ores[ore] * Tiles.ORE_VALUE[ore])
-	return roundi(total * gear.value_multiplier)
 
 
 func _dig(target: Vector2i) -> void:
@@ -371,71 +498,28 @@ func break_tile(target: Vector2i, by_miner: bool) -> void:
 			ore_streak += 1
 			emit(Ev.ORE, target, ore)
 		else:
-			_add_drop(target, ore, 1)
+			MineItems.add_drop(self, target, ore, 1)
 			if by_miner:
 				emit(Ev.BAG_FULL, target, ore)
 	elif by_miner:
 		ore_streak = 0
-	if kind == Tiles.RELIC and by_miner:
-		_grant_relic(target)
-	if kind == Tiles.GAS:
-		MineHazards.release_gas(self, target)
+	match kind:
+		Tiles.RELIC:
+			if by_miner:
+				MineItems.grant_relic(self, target)
+		Tiles.GAS:
+			MineHazards.release_gas(self, target)
+		Tiles.MAGMA:
+			MineFluids.release_lava(self, target)
+		Tiles.CRYSTAL:
+			MineHazards.shatter_crystals(self, target)
 	if not cable_cut:
 		rope.relax()
 	loosen_above(target)
 
 
-func _grant_relic(at: Vector2i) -> void:
-	var missing: Array[int] = []
-	for relic: int in RelicTable.COUNT:
-		if not relics.has(relic):
-			missing.append(relic)
-	if missing.is_empty():
-		return
-	var relic: int = missing[rng.pick_index(missing.size())]
-	relics.append(relic)
-	var share: float = air_fraction()
-	gear = Loadout.from_levels(levels, relics)
-	air = share * float(gear.air_ticks)
-	emit(Ev.RELIC, at, relic)
-
-
-func _add_drop(at: Vector2i, ore: int, amount: int) -> void:
-	var key: int = MineWorld.index(at.x, at.y)
-	if not drops.has(key):
-		var empty: PackedInt32Array = PackedInt32Array()
-		empty.resize(Tiles.ORE_COUNT)
-		drops[key] = empty
-	drops[key][ore] += amount
-	dirty_cells.append(at)
-
-
-func _collect_drops() -> void:
-	var key: int = MineWorld.index(cell.x, cell.y)
-	if cell.y < 0 or not drops.has(key):
-		return
-	var pile: PackedInt32Array = drops[key]
-	var taken: int = 0
-	for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):
-		var room: int = gear.bag_size - cargo_count()
-		var amount: int = mini(pile[ore], room)
-		pile[ore] -= amount
-		cargo[ore] += amount
-		taken += amount
-	var rest: int = 0
-	for amount: int in pile:
-		rest += amount
-	if rest == 0:
-		drops.erase(key)
-	else:
-		drops[key] = pile
-	if taken > 0:
-		dirty_cells.append(cell)
-		emit(Ev.PICKUP, cell, taken)
-
-
 func _place_piton() -> void:
-	if pitons_left <= 0 or at_surface() or cable_cut:
+	if pitons_left <= 0 or at_base() or cable_cut:
 		return
 	if rope.place_piton():
 		pitons_left -= 1
@@ -443,7 +527,7 @@ func _place_piton() -> void:
 
 
 func _place_bomb() -> void:
-	if dynamite_left <= 0 or at_surface():
+	if dynamite_left <= 0 or at_base():
 		return
 	for bomb: Vector3i in bombs:
 		if bomb.x == cell.x and bomb.y == cell.y:
@@ -453,34 +537,19 @@ func _place_bomb() -> void:
 	emit(Ev.BOMB_SET, cell)
 
 
-## One cell back along the cable: the open neighbor that shortens the rope the most.
+## One cell back along the cable. The cable runs over every bend and saws at it.
 func _reel_step() -> bool:
-	var best_length: float = rope.length() - 0.0001
-	if best_length <= 0.0:
+	var ticks_needed: int = MineCable.reel_ticks(self)
+	var shorter: CableRope = MineCable.pulled(self, rope)
+	if shorter == null:
 		return false
-	var best: CableRope = null
-	var best_dir: Vector2i = Vector2i.ZERO
-	for dir: Vector2i in DIRS:
-		var target: Vector2i = cell + dir
-		if target.y < MineWorld.SURFACE_ROW or world.is_solid(target.x, target.y):
-			continue
-		if rock_at(target):
-			continue
-		var moved: CableRope = rope.duplicate_rope()
-		moved.move_end(target)
-		var length: float = moved.length()
-		if length < best_length:
-			best_length = length
-			best = moved
-			best_dir = dir
-	if best == null:
-		return false
-	var ticks_needed: int = gear.reel_ticks(rope.corner_count())
-	rope = best
-	facing = best_dir
+	var target: Vector2i = shorter.end_cell()
+	rope = shorter
+	facing = target - cell
 	reeling = true
-	_start_move(cell + best_dir, ticks_needed)
+	_start_move(target, ticks_needed)
 	emit(Ev.REEL, cell)
+	MineCable.saw(self)
 	return true
 
 
@@ -501,14 +570,16 @@ func cut_cable(at: Vector2i) -> bool:
 		sheath_left -= 1
 		emit(Ev.SHEATH, at)
 		return false
+	count("cuts")
+	MineCable.keep_stump(self, at)
 	cable_cut = true
 	reeling = false
-	rope.reset(ANCHOR)
+	rope.reset(anchor)
 	emit(Ev.CUT, at)
 	if cargo_count() > 0 and cell.y >= 0:
 		for ore: int in Tiles.ORE_COUNT:
 			if cargo[ore] > 0:
-				_add_drop(cell, ore, cargo[ore])
+				MineItems.add_drop(self, cell, ore, cargo[ore])
 		cargo.fill(0)
 		emit(Ev.STRANDED, cell)
 	return true

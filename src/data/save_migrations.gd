@@ -10,8 +10,11 @@ extends RefCounted
 ## v3: {version, profile: {best_score, runs, pickups}, unlocked: [], daily: {}}
 ## v4: v3 plus mine: {} (Profile: money, upgrade levels, records) and run: {} (a descent
 ##     in progress as a MineSnapshot, empty when there is none)
+## v5: v4 plus trial: {} (a contract in progress: {contract, run}). mine gains cables_owned,
+##     cable, contracts_done and deepest_layer. A running descent keeps its old snapshot,
+##     MineSnapshot digs the new layer under it when it is restored.
 
-const CURRENT_VERSION: int = 4
+const CURRENT_VERSION: int = 5
 
 
 static func defaults() -> Dictionary:
@@ -22,6 +25,7 @@ static func defaults() -> Dictionary:
 		"daily": {},
 		"mine": {},
 		"run": {},
+		"trial": {},
 	}
 
 
@@ -58,6 +62,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v2_to_v3(result)
 			3:
 				result = _v3_to_v4(result)
+			4:
+				result = _v4_to_v5(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -87,6 +93,28 @@ static func _v3_to_v4(data: Dictionary) -> Dictionary:
 	result["version"] = 4
 	result["mine"] = {}
 	result["run"] = {}
+	return result
+
+
+## A player of v4 had two layers, won at the Ember Hall and used one cable.
+static func _v4_to_v5(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	result["version"] = 5
+	result["trial"] = {}
+	var mine: Dictionary = {}
+	if result.get("mine") is Dictionary:
+		mine = result["mine"]
+	if not mine.is_empty():
+		var layer: int = 1
+		if _int_of(mine.get("best_depth", 0)) > 28:
+			layer = 2
+		if _int_of(mine.get("wins", 0)) > 0:
+			layer = 3
+		mine["cables_owned"] = ["line"]
+		mine["cable"] = "line"
+		mine["contracts_done"] = []
+		mine["deepest_layer"] = layer
+	result["mine"] = mine
 	return result
 
 
