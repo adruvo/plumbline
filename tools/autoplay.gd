@@ -22,9 +22,6 @@ const SAVE_PATH: String = "user://autoplay_save.json"
 ## Scenario name from --autoplay=NAME.
 var argument: String = "smoke"
 
-var _slowest_frame_msec: float = 0.0
-var _frame_sum_msec: float = 0.0
-var _frames: int = 0
 var _dives_seen: int = 0
 
 
@@ -47,29 +44,19 @@ func _ready() -> void:
 	Settings.set_language("en")
 	Save.use_path(SAVE_PATH)
 	Game.forced_seed = 4
+	_watch = FrameWatch.new()
+	add_child(_watch)
 	await _tour()
+	print("AUTOPLAY WATCH: %s" % _watch.report())
+	for hitch: String in _watch.hitches:
+		_fail("hitch, %s" % hitch)
 	_release_all()
 	Engine.time_scale = 1.0
 	if _failed:
 		get_tree().quit(1)
 		return
 	print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, _out_dir])
-	if _frames > 0:
-		print(
-			(
-				"AUTOPLAY FRAMES: %d frames at normal speed, average %.2f ms, slowest %.2f ms"
-				% [_frames, _frame_sum_msec / float(_frames), _slowest_frame_msec]
-			)
-		)
 	get_tree().quit(0)
-
-
-func _process(delta: float) -> void:
-	if _measuring:
-		var msec: float = delta * 1000.0 / maxf(Engine.time_scale, 0.001)
-		_frames += 1
-		_frame_sum_msec += msec
-		_slowest_frame_msec = maxf(_slowest_frame_msec, msec)
 
 
 func _tour() -> void:
@@ -154,7 +141,6 @@ func _first_dive() -> void:
 	if game == null:
 		return
 	await _shot("game_surface_start")
-	_measuring = true
 	await _hold(&"move_down", 2.2)
 	await _shot("game_first_dig")
 	await _hold(&"move_down", 1.6)
@@ -164,7 +150,6 @@ func _first_dive() -> void:
 	await _shot("game_cable_bends")
 	await _hold(&"action_primary", 0.7)
 	await _shot("game_reeling")
-	_measuring = false
 	# The bot finishes the dive through the same input actions a player uses.
 	Engine.time_scale = FAST
 	await _bot_play(func() -> bool: return game.sim.banked > 0, 120.0)
@@ -373,14 +358,12 @@ func _kiln(cable: int) -> void:
 	var label: String = CableTable.IDS[cable]
 	_check(game.sim.cable == cable, "the saved cable type is used")
 	await _shot("kiln_station_%s" % label)
-	_measuring = true
 	var shots: Dictionary[String, bool] = {}
 	await _bot_play(
 		func() -> bool: return game.sim.depth() > MineWorld.KILN_ROW + 8,
 		40.0,
 		func() -> void: _kiln_shots(game, shots, label)
 	)
-	_measuring = false
 	Engine.time_scale = FAST
 	await _bot_play(
 		func() -> bool: return game.sim.stations == 2 or game.sim.state != MineSim.State.PLAYING,

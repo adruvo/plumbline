@@ -220,8 +220,8 @@ Fonts: Big Shoulders (display) and Outfit (text), both OFL.
 
 - Depth record in the HUD and the menu, toast on a new record.
 - Layer reveal banner on first entry into a layer.
-- "Next goal" in the HUD: the cheapest upgrade not yet owned with a progress bar that
-  counts the ore in the bag.
+- The goal panel in the HUD counts the ore in the bag. It names the best thing the money
+  buys right now, else the nearest thing to save for, else a cable, else the next depth.
 - Daily dig: the same mine for everybody on a UTC day, a fixed kit, one descent. Score is
   sold value plus five per meter of depth, sent to a per day leaderboard through
   `Platform.backend`.

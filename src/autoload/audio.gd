@@ -46,6 +46,11 @@ func _ready() -> void:
 	register(&"ui_error", SfxSynth.error())
 	register(&"pickup", SfxSynth.pickup())
 	get_tree().node_added.connect(_on_node_added)
+	MineSounds.prepare()
+
+
+func _exit_tree() -> void:
+	MineSounds.all()
 
 
 func register(sound: StringName, stream: AudioStream) -> void:

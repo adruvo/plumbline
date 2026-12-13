@@ -49,6 +49,7 @@ func _veteran(cable: int = CableTable.LINE) -> Profile:
 
 ## Digs a shaft and a tunnel by hand and lets the miner walk to its end without drawing.
 func _walked(from_row: int, row: int, column: int, cable: int = CableTable.LINE) -> MineSim:
+	var began: int = Time.get_ticks_usec()
 	var sim: MineSim = MineSim.new(43, LATE_LEVELS, null, cable)
 	sim.goal_layer = 9
 	if from_row > 0:
@@ -69,6 +70,7 @@ func _walked(from_row: int, row: int, column: int, cable: int = CableTable.LINE)
 	sim.rocks.clear()
 	sim.wobbles.clear()
 	_check(sim.cell == Vector2i(column, row), "the miner stands at the wall")
+	FrameWatch.exclude(began)
 	return sim
 
 
@@ -95,11 +97,11 @@ func _walls() -> void:
 		var back: StringName = &"move_left" if place.z == 1 else &"move_right"
 		await _hold_watched(game, away, 1.0)
 		await _hold_watched(game, back, 1.3)
-		game.view.fx.float_text(
-			(Vector2(game.sim.cell) + Vector2(0.5, -0.2)) * MineView.CELL,
-			tr("GAME_HOT_CABLE"),
-			MineActors.ROPE_HOT
-		)
+		for warning: int in 2:
+			game.feedback.handle(
+				Vector4i(MineSim.Ev.HEAT_WARN, game.sim.cell.x, game.sim.cell.y, 0)
+			)
+		_check(game.view.fx.texts().count(tr("GAME_HOT_CABLE")) == 1, "a warning is said once")
 		await _hold_watched(game, back, 0.35)
 		await _shot("wall_%s_row_%d" % [side, place.y])
 		await _leave_to_menu()
@@ -227,9 +229,7 @@ func _vault(cable: int) -> void:
 	await _shot("vault_station_%s" % label)
 	var shots: Dictionary[String, bool] = {}
 	var look: Callable = func() -> void: _vault_shots(game, shots, label)
-	_measuring = true
 	await _bot_play(func() -> bool: return game.sim.depth() > MineWorld.VAULT_ROW + 9, 40.0, look)
-	_measuring = false
 	Engine.time_scale = FAST
 	await _bot_play(func() -> bool: return game.sim.state != MineSim.State.PLAYING, 200.0, look)
 	Engine.time_scale = 1.0

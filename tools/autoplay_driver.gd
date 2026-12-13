@@ -15,12 +15,11 @@ var _out_dir: String = "res://out/autoplay"
 var _prefix: String = ""
 var _shot_index: int = 0
 var _failed: bool = false
-## Frame times are only counted while this is set.
-var _measuring: bool = false
 var _bot: MineBot = MineBot.new()
 var _pending_shot: String = ""
 var _relic_shot: bool = false
 var _new_mine_shot: bool = false
+var _watch: FrameWatch
 
 
 ## The bot heads straight out again after selling; this reels the miner back and stops him.
@@ -78,7 +77,9 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 		if finished:
 			_release_all()
 			return true
+		var began: int = Time.get_ticks_usec()
 		_bot.decide(game.sim)
+		FrameWatch.exclude(began)
 		_apply(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
 		if each_frame.is_valid():
 			each_frame.call()
@@ -228,6 +229,7 @@ func _press(action: StringName) -> void:
 
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
+	FrameWatch.note("~screenshot")
 	var image: Image = get_viewport().get_texture().get_image()
 	_shot_index += 1
 	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]

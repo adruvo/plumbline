@@ -339,15 +339,15 @@ func _on_break(center: Vector2, kind: int) -> void:
 
 
 ## A text that rises from a place in the mine, but never across the miner.
-func _float(at: Vector2, text: String, color: Color) -> void:
+func _float(at: Vector2, text: String, color: Color, once: bool = false) -> void:
 	var miner: Vector2 = _miner_center()
 	if absf(at.x - miner.x) < CELL * 2.0 and absf(at.y - miner.y) < CELL * 1.55:
 		at.y = miner.y - CELL * 1.55
-	view.fx.float_text(at, text, color)
+	view.fx.float_text(at, text, color, once)
 
 
 func _say(at: Vector2, key: String, color: Color) -> void:
-	_float(at - Vector2(0.0, 12.0), tree.root.tr(key), color)
+	_float(at - Vector2(0.0, 12.0), tree.root.tr(key), color, true)
 
 
 func _flash(color: Color, amount: float) -> void:

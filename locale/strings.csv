@@ -81,6 +81,9 @@ GAME_BAG,Bag,Vak
 GAME_CABLE_CUT,Cut,Pretrhnuté
 GAME_PAUSE,Pause,Pauza
 GAME_NEXT_GOAL,Next: {name},Ďalej: {name}
+GAME_GOAL_BUY,At the winch: {name},Pri navijaku: {name}
+GAME_GOAL_MORE,{price} and {count} more,{price} a ďalšie {count}
+GAME_GOAL_DEPTH,reach {depth} m,dosiahnuť {depth} m
 GAME_LAYER_1,Topsoil,Ornica
 GAME_LAYER_2,Shale Deeps,Bridlicové hlbiny
 GAME_LAYER_3,Ember Hall,Žeravá sieň

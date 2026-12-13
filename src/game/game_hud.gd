@@ -250,18 +250,30 @@ func _refresh_goal() -> void:
 	if contract >= 0:
 		_refresh_contract()
 		return
-	var goal: StringName = &"" if daily else profile.next_goal()
-	_goal_panel.visible = goal != &""
-	if goal == &"":
+	_goal_panel.visible = not daily
+	if daily:
 		return
-	var cost: int = profile.next_cost(goal)
-	var have: int = profile.money + sim.cargo_value()
-	_show(
-		_goal_name, &"goal", tr("GAME_NEXT_GOAL").format({"name": tr(UpgradeTable.name_key(goal))})
-	)
-	_show(_goal_cost, &"goal_cost", "%d / %d" % [mini(have, cost), cost])
-	_goal_bar.value = float(have) / float(maxi(cost, 1))
-	_goal_bar.color = Palette.gold() if have >= cost else Palette.TEXT_DIM
+	var full_game: bool = Platform.entitlements.is_full_game()
+	var goal: GoalRules = GoalRules.next(profile, sim.cargo_value(), sim.depth(), full_game)
+	var title: String = "GAME_NEXT_GOAL"
+	var what: String = tr(UpgradeTable.name_key(goal.upgrade))
+	var progress: String = "%d / %d" % [mini(goal.have, goal.need), goal.need]
+	match goal.kind:
+		GoalRules.Kind.BUY:
+			title = "GAME_GOAL_BUY"
+			progress = str(goal.need)
+			if goal.more > 0:
+				progress = tr("GAME_GOAL_MORE").format({"price": goal.need, "count": goal.more})
+		GoalRules.Kind.CABLE:
+			what = tr(CableTable.name_key(goal.cable))
+		GoalRules.Kind.DEPTH:
+			what = tr("GAME_GOAL_DEPTH").format({"depth": goal.need})
+			progress = "%d m" % goal.have
+	_show(_goal_name, &"goal", tr(title).format({"name": what}))
+	_show(_goal_cost, &"goal_cost", progress)
+	_goal_bar.visible = goal.kind != GoalRules.Kind.BUY
+	_goal_bar.value = goal.share()
+	_goal_bar.color = Palette.gold() if goal.share() >= 1.0 else Palette.TEXT_DIM
 
 
 func _panel(parent: Control) -> PanelContainer:

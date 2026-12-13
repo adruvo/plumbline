@@ -28,6 +28,7 @@ var contract: int = -1
 var view: MineView
 var hud: GameHud
 var feedback: MineFeedback = MineFeedback.new()
+var ending: DescentEnd = DescentEnd.new()
 
 var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND)
 var _shake: ScreenShake = ScreenShake.new()
@@ -59,6 +60,7 @@ func _ready() -> void:
 	hud.profile = profile
 	hud.daily = daily
 	hud.contract = contract
+	ending.game = self
 	feedback.view = view
 	feedback.hud = hud
 	feedback.shake = _shake
@@ -93,8 +95,11 @@ func _bind_sim() -> void:
 
 
 func _process(delta: float) -> void:
+	var began: int = Time.get_ticks_usec()
 	if _overlay == null and not _ended:
 		_play(delta)
+	FrameWatch.span("play", began)
+	began = Time.get_ticks_usec()
 	view.alpha = _ticker.alpha()
 	_shake.strength = Settings.data.screen_shake
 	view.shake_offset = _shake.update(delta)
@@ -105,6 +110,7 @@ func _process(delta: float) -> void:
 	hud.refresh(delta)
 	_update_prompt()
 	_mood.update(delta, not _ended and _overlay == null)
+	FrameWatch.span("view", began)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -137,6 +143,22 @@ func overlay() -> Control:
 
 func has_ended() -> bool:
 	return _ended
+
+
+## Nothing moves and nothing is saved as a running descent from here on.
+func stop() -> void:
+	_ended = true
+	_mood.hush()
+
+
+## Puts the last screen of a descent up.
+func show_end(screen: RunEndScreen, wait: float) -> void:
+	screen.again_pressed.connect(_on_again)
+	screen.menu_pressed.connect(_on_end_menu)
+	_overlay = screen
+	if wait > 0.0 and not Juice.reduced_motion and not DevTools.force_automated:
+		await get_tree().create_timer(wait).timeout
+	UiOverlay.open(hud, screen, self)
 
 
 ## The panel or button that covers the miner, an empty rectangle when he is in plain sight.
@@ -197,6 +219,7 @@ func open_shop() -> void:
 
 ## Copies the profile and the running descent into the save data (not to disk).
 func store_progress() -> void:
+	FrameWatch.note("store_progress")
 	Save.data["mine"] = profile.to_dict()
 	if daily:
 		return
@@ -263,7 +286,7 @@ func _on_cable_chosen(_cable: int, screen: CableScreen) -> void:
 			sim.begin_at_station(screen.start)
 		_bind_sim()
 	store_progress()
-	Save.save_game()
+	Save.save_soon()
 	_on_overlay_closed()
 
 
@@ -294,7 +317,7 @@ func _play(delta: float) -> void:
 		_bomb_latch = LATCH_TICKS
 	if Input.is_action_just_pressed(&"open_shop"):
 		if daily and sim.at_base() and sim.dives > 0:
-			_finish(RunEndScreen.Mode.DAILY)
+			ending.finish(RunEndScreen.Mode.DAILY)
 			return
 		open_shop()
 		if _overlay != null:
@@ -333,7 +356,7 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.BOMB_SET:
 			_bomb_latch = 0
 		MineSim.Ev.ORE:
-			_stat(GameConfig.STAT_ORE)
+			add_stat(GameConfig.STAT_ORE)
 		MineSim.Ev.SOLD:
 			if _counts():
 				profile.earn(event.w)
@@ -354,12 +377,12 @@ func _on_event(event: Vector4i) -> void:
 				profile.earn(event.w)
 		MineSim.Ev.BLACKOUT:
 			if contract < 0:
-				_finish(RunEndScreen.Mode.LOSS)
+				ending.finish(RunEndScreen.Mode.LOSS)
 		MineSim.Ev.WIN:
 			if _counts():
 				profile.earn(event.w)
 			if contract < 0:
-				_finish(RunEndScreen.Mode.WIN, event.w)
+				ending.finish(RunEndScreen.Mode.WIN, event.w)
 	if not _record_announced and sim.max_depth > profile.best_depth and _counts():
 		_record_announced = true
 		Events.toast_requested.emit("TOAST_NEW_BEST")
@@ -374,19 +397,19 @@ func _counts() -> bool:
 func _judge_contract() -> void:
 	match ContractRules.status(contract, sim):
 		ContractRules.Status.DONE:
-			_finish(RunEndScreen.Mode.CONTRACT_DONE)
+			ending.finish(RunEndScreen.Mode.CONTRACT_DONE)
 		ContractRules.Status.FAILED:
-			_finish(RunEndScreen.Mode.CONTRACT_FAILED)
+			ending.finish(RunEndScreen.Mode.CONTRACT_FAILED)
 
 
 func _on_surface() -> void:
 	if daily:
 		return
 	store_progress()
-	Save.save_game()
+	Save.save_soon()
 	if contract >= 0:
 		return
-	_store_stats()
+	store_stats()
 	if sim.empty_dives >= 2:
 		show_tip("TIP_EMPTY", &"")
 	elif profile.can_buy(profile.next_goal()):
@@ -424,7 +447,7 @@ func _on_buy(id: StringName, shop: ShopScreen) -> void:
 	shop.celebrate(id)
 	Events.toast_requested.emit(tr("SHOP_BOUGHT").format({"name": tr(UpgradeTable.name_key(id))}))
 	store_progress()
-	Save.save_game()
+	Save.save_soon()
 
 
 ## Gives the mine up: the descent is recorded and a new world is dug.
@@ -432,90 +455,9 @@ func _on_new_mine() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	_record_descent(false)
+	ending.record(false)
 	Save.save_game()
 	SceneRouter.go_to_game()
-
-
-func _record_descent(won: bool) -> bool:
-	_ended = true
-	var is_record: bool = profile.record_descent(sim.max_depth, sim.banked, won)
-	SaveProfile.record_run(Save.data, sim.score(), feedback.ore_dug)
-	_stat(GameConfig.STAT_RUNS)
-	_store_stats()
-	store_progress()
-	return is_record
-
-
-func _finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
-	if _ended:
-		return
-	var screen: RunEndScreen = RunEndScreen.new()
-	screen.depth = sim.max_depth
-	screen.banked = sim.banked
-	screen.score = sim.score()
-	screen.bonus = bonus
-	if weekly:
-		mode = RunEndScreen.Mode.WEEKLY
-		finish_weekly(screen)
-	elif daily:
-		_ended = true
-		mode = RunEndScreen.Mode.DAILY
-		screen.board_name = WeeklyRules.daily_board(Time.get_date_string_from_system(true))
-		var details: PackedInt32Array = PackedInt32Array([sim.max_depth, sim.banked])
-		if _platform_writes():
-			Platform.backend.submit_score(screen.board_name, sim.score(), details)
-		var days: Dictionary = _dict(Save.data.get("daily"))
-		var key: String = Time.get_date_string_from_system(true)
-		days[key] = maxi(_whole(days.get(key, 0)), sim.score())
-		Save.data["daily"] = days
-		store_progress()
-	elif contract >= 0:
-		_ended = true
-		screen.subject = ContractTable.name_key(contract)
-		if mode == RunEndScreen.Mode.CONTRACT_DONE:
-			screen.bonus = ContractTable.reward(contract, profile.is_contract_done(contract))
-			profile.earn(screen.bonus)
-			profile.finish_contract(contract)
-			Audio.play_sfx(&"win")
-		store_progress()
-	else:
-		if mode == RunEndScreen.Mode.WIN and Platform.entitlements.is_full_game():
-			screen.opened_shift = profile.shifts_open if profile.finish_shift(sim.shift) else 0
-		screen.is_record = _record_descent(mode == RunEndScreen.Mode.WIN)
-		if mode == RunEndScreen.Mode.WIN and not Platform.entitlements.is_full_game():
-			mode = RunEndScreen.Mode.DEMO
-			screen.can_unlock = not Platform.entitlements.is_demo()
-	Save.save_game()
-	screen.mode = mode
-	screen.again_pressed.connect(_on_again)
-	screen.menu_pressed.connect(_on_end_menu)
-	_mood.hush()
-	_overlay = screen
-	if not daily and not Juice.reduced_motion and not DevTools.force_automated:
-		await get_tree().create_timer(1.1).timeout
-	UiOverlay.open(hud, screen, self)
-
-
-## Every attempt goes on the list of this device, the best one to the platform.
-func finish_weekly(screen: RunEndScreen) -> void:
-	_ended = true
-	screen.board_name = WeeklyRules.board(week)
-	screen.board_source = Platform.local_boards
-	var now: String = Time.get_datetime_string_from_system(false, true).left(16)
-	var label: String = "%s   %d m" % [now, sim.max_depth]
-	# An id of its own for every attempt, so the list keeps all of them.
-	screen.own_row = "try_%d" % int(Time.get_unix_time_from_system() * 100.0)
-	var boards: NullBackend = Platform.local_boards
-	boards.add_local_score(screen.board_name, screen.own_row, label, sim.score())
-	boards.store_stats()
-	if _platform_writes() and Platform.backend != Platform.local_boards:
-		var details: PackedInt32Array = PackedInt32Array([sim.max_depth, sim.banked])
-		Platform.backend.submit_score(screen.board_name, sim.score(), details)
-	var weeks: Dictionary = _dict(Save.data.get("weekly"))
-	weeks[str(week)] = maxi(_whole(weeks.get(str(week), 0)), sim.score())
-	Save.data["weekly"] = weeks
-	store_progress()
 
 
 func _on_again() -> void:
@@ -563,22 +505,22 @@ func _update_prompt() -> void:
 
 
 ## See GameConfig.may_write_to_platform: nothing is written to Valve's test app.
-func _platform_writes() -> bool:
+func platform_writes() -> bool:
 	return GameConfig.may_write_to_platform(Platform.backend.backend_name())
 
 
-func _stat(id: String) -> void:
-	if _platform_writes():
+func add_stat(id: String) -> void:
+	if platform_writes():
 		Platform.backend.add_stat_int(id, 1)
 
 
-func _store_stats() -> void:
-	if _platform_writes():
+func store_stats() -> void:
+	if platform_writes():
 		Platform.backend.store_stats()
 
 
 func _achieve(id: String) -> void:
-	if _platform_writes():
+	if platform_writes():
 		Platform.backend.unlock_achievement(id)
 
 

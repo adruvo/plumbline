@@ -1,0 +1,115 @@
+class_name DescentEnd
+extends RefCounted
+## What happens when a descent is over: records, scores, rewards and the right last screen.
+## Belongs to a Game, which only tells it that the end has come.
+
+const WAIT: float = 1.1
+
+var game: Game
+
+
+## Writes the descent into the profile. Returns true for a new depth record.
+func record(won: bool) -> bool:
+	game.stop()
+	var sim: MineSim = game.sim
+	var is_record: bool = game.profile.record_descent(sim.max_depth, sim.banked, won)
+	SaveProfile.record_run(Save.data, sim.score(), game.feedback.ore_dug)
+	game.add_stat(GameConfig.STAT_RUNS)
+	game.store_stats()
+	game.store_progress()
+	return is_record
+
+
+func finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
+	if game.has_ended():
+		return
+	var screen: RunEndScreen = RunEndScreen.new()
+	screen.depth = game.sim.max_depth
+	screen.banked = game.sim.banked
+	screen.score = game.sim.score()
+	screen.bonus = bonus
+	screen.mode = mode
+	if game.weekly:
+		finish_weekly(screen)
+	elif game.daily:
+		_finish_daily(screen)
+	elif game.contract >= 0:
+		_finish_contract(screen)
+	else:
+		_finish_mine(screen)
+	Save.save_soon()
+	game.show_end(screen, 0.0 if game.daily else WAIT)
+
+
+func _finish_mine(screen: RunEndScreen) -> void:
+	var won: bool = screen.mode == RunEndScreen.Mode.WIN
+	var full_game: bool = Platform.entitlements.is_full_game()
+	if won and full_game:
+		var opened: bool = game.profile.finish_shift(game.sim.shift)
+		screen.opened_shift = game.profile.shifts_open if opened else 0
+	screen.is_record = record(won)
+	if won and not full_game:
+		screen.mode = RunEndScreen.Mode.DEMO
+		screen.can_unlock = not Platform.entitlements.is_demo()
+
+
+func _finish_contract(screen: RunEndScreen) -> void:
+	game.stop()
+	screen.subject = ContractTable.name_key(game.contract)
+	if screen.mode == RunEndScreen.Mode.CONTRACT_DONE:
+		var done_before: bool = game.profile.is_contract_done(game.contract)
+		screen.bonus = ContractTable.reward(game.contract, done_before)
+		game.profile.earn(screen.bonus)
+		game.profile.finish_contract(game.contract)
+		Audio.play_sfx(&"win")
+	game.store_progress()
+
+
+func _finish_daily(screen: RunEndScreen) -> void:
+	game.stop()
+	screen.mode = RunEndScreen.Mode.DAILY
+	var today: String = Time.get_date_string_from_system(true)
+	screen.board_name = WeeklyRules.daily_board(today)
+	_submit(screen.board_name)
+	_keep_best("daily", today)
+
+
+## Every attempt goes on the list of this device, the best one to the platform.
+func finish_weekly(screen: RunEndScreen) -> void:
+	game.stop()
+	screen.mode = RunEndScreen.Mode.WEEKLY
+	_list_attempt(screen, WeeklyRules.board(game.week), game.sim.score())
+	if Platform.backend != Platform.local_boards:
+		_submit(screen.board_name)
+	_keep_best("weekly", str(game.week))
+
+
+## Puts this attempt on a best list that is kept on this device.
+func _list_attempt(screen: RunEndScreen, board: String, score: int) -> void:
+	screen.board_name = board
+	screen.board_source = Platform.local_boards
+	var now: String = Time.get_datetime_string_from_system(false, true).left(16)
+	var label: String = "%s   %d m" % [now, game.sim.max_depth]
+	# An id of its own for every attempt, so the list keeps all of them.
+	screen.own_row = "try_%d" % int(Time.get_unix_time_from_system() * 100.0)
+	Platform.local_boards.add_local_score(board, screen.own_row, label, score)
+	Platform.local_boards.store_stats()
+
+
+func _submit(board: String) -> void:
+	if game.platform_writes():
+		var details: PackedInt32Array = PackedInt32Array([game.sim.max_depth, game.sim.banked])
+		Platform.backend.submit_score(board, game.sim.score(), details)
+
+
+## The best score of a day or a week, for the line in the main menu.
+func _keep_best(part: String, key: String) -> void:
+	var scores: Dictionary = {}
+	var raw: Variant = Save.data.get(part)
+	if raw is Dictionary:
+		scores = raw
+	var before: Variant = scores.get(key, 0)
+	var best: int = int(str(before).to_float())
+	scores[key] = maxi(best, game.sim.score())
+	Save.data[part] = scores
+	game.store_progress()

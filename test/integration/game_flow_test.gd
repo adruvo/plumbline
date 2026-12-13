@@ -149,6 +149,7 @@ func test_selling_ore_pays_the_profile_and_saves() -> void:
 	await _walk_to(runner, &"move_up", Vector2i(X, -1))
 	assert_int(game.profile.money).is_equal(Tiles.ORE_VALUE[0])
 	assert_int(_saved_profile().money).is_equal(Tiles.ORE_VALUE[0])
+	Save.finish_writing()
 	assert_bool(FileAccess.file_exists(_dir.path_join("save.json"))).is_true()
 	(
 		assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_FIRST_SALE))
@@ -367,7 +368,7 @@ func test_the_weekly_dig_keeps_a_list_of_every_try() -> void:
 	game.sim = WeeklyRules.start(week)
 	game.sim.banked = 4200
 	var screen: RunEndScreen = RunEndScreen.new()
-	game.finish_weekly(screen)
+	game.ending.finish_weekly(screen)
 	assert_str(screen.board_name).is_equal(WeeklyRules.board(week))
 	assert_str(screen.own_row).is_not_empty()
 	var weeks: Dictionary = Save.data["weekly"]

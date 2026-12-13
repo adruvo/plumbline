@@ -7,15 +7,25 @@ const SEED: int = 20261
 const WARM_UP_TICKS: int = 5200
 const ZOOM: float = 5.25
 
+## The mine goes on where it was when the player comes back to the menu: digging a new one
+## ahead takes a second.
+static var _kept: MineSim
+static var _next_seed: int = SEED
+
 var sim: MineSim
 
 var _view: MineView
 var _bot: MineBot = MineBot.new()
 var _ticker: FixedTick = FixedTick.new(Loadout.TICKS_PER_SECOND)
-var _next_seed: int = SEED
+## The mine after this one is dug in the background.
+var _spare: MineSim
+var _spare_task: int = -1
 
 
 func _ready() -> void:
+	var warm_up: int = -1
+	if _kept == null:
+		warm_up = WorkerThreadPool.add_task(_dig_ahead)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	_view = MineView.new()
@@ -26,7 +36,17 @@ func _ready() -> void:
 	_view.actors.show_gauges = false
 	_add_shade(Vector2(0.0, 0.5), Vector2(0.62, 0.5), 0.9)
 	_add_shade(Vector2(0.5, 1.0), Vector2(0.5, 0.72), 0.75)
-	_new_mine(WARM_UP_TICKS)
+	if warm_up >= 0:
+		WorkerThreadPool.wait_for_task_completion(warm_up)
+	sim = _kept
+	_view.bind(sim)
+	_spare_task = WorkerThreadPool.add_task(_dig_spare)
+
+
+func _exit_tree() -> void:
+	if _spare_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_spare_task)
+		_spare_task = -1
 
 
 func _process(delta: float) -> void:
@@ -34,23 +54,37 @@ func _process(delta: float) -> void:
 		for tick: int in _ticker.advance(delta):
 			_step()
 		if sim.state != MineSim.State.PLAYING or sim.empty_dives >= Career.GIVE_UP_DIVES:
-			_new_mine(0)
+			_new_mine()
 	_view.alpha = _ticker.alpha()
 	# Keeps the miner in the free right part of the screen at every aspect ratio.
 	_view.focus_offset.x = -size.x / (MineView.CELL * ZOOM) * 0.2
 	_view.update_view(delta, size)
 
 
-func _new_mine(warm_up: int) -> void:
-	sim = MineSim.new(_next_seed, UpgradeTable.DAILY_LEVELS)
+static func _dig_ahead() -> void:
+	var mine: MineSim = MineSim.new(_next_seed, UpgradeTable.DAILY_LEVELS)
 	_next_seed += 1
-	_bot = MineBot.new()
-	for tick: int in warm_up:
-		if sim.state != MineSim.State.PLAYING:
+	var bot: MineBot = MineBot.new()
+	for tick: int in WARM_UP_TICKS:
+		if mine.state != MineSim.State.PLAYING:
 			break
-		_bot.decide(sim)
-		sim.step(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
+		bot.decide(mine)
+		mine.step(bot.move, bot.reel, bot.piton, bot.dynamite)
+	_kept = mine
+
+
+func _dig_spare() -> void:
+	_spare = MineSim.new(_next_seed, UpgradeTable.DAILY_LEVELS)
+	_next_seed += 1
+
+
+func _new_mine() -> void:
+	WorkerThreadPool.wait_for_task_completion(_spare_task)
+	sim = _spare
+	_kept = sim
+	_bot = MineBot.new()
 	_view.bind(sim)
+	_spare_task = WorkerThreadPool.add_task(_dig_spare)
 
 
 func _step() -> void:

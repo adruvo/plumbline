@@ -119,6 +119,9 @@ Game code asks `owns(...)` and never calls a store SDK.
   `save.json.newer` and never overwritten in place;
 - `SaveStore.last_status` tells what happened, `Save` turns it into a toast.
 
+`Save.save_soon()` writes a copy in the background and is used for every save in the middle
+of play; `Save.save_game()` waits and is for leaving and quitting.
+
 To change the format: bump `CURRENT_VERSION`, add one migration step, add
 `test/fixtures/saves/vN.json` and a test. Old steps are never edited.
 
@@ -152,6 +155,16 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
 `--autoplay=smoke` (scripted playtest with screenshots) and `--bench=N` (performance bench).
+
+**Hitches.** `FrameWatch` measures the real time of every frame during the autoplay. Work that
+may take long leaves a note in it (`FrameWatch.span`), and the tour fails with the cause when a
+frame of play takes more than 50 ms or a change of scene more than 350 ms. Found and fixed
+with it: the "slowest frame" of 120 to 150 ms in older tours was the tool saving its own
+screenshot; the game itself stopped for 0.8 s at the first descent (sounds made in code, now
+started in the background at launch), for about 1 s on every return to the menu (its mine was
+dug ahead again, now it goes on) and for 10 to 17 ms at every sale (the save file). Chunks of
+the mine are painted when the camera comes near, not all at once.
+
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.
 
 ## Plumbline classes
@@ -178,6 +191,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `WeeklyRules` | The daily and the weekly mine: seed, kit, cable, shift, board names |
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
+| `GoalRules` | What the goal panel asks for: buy now, save for, a cable, the next depth |
 | `MineBot`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
 
 `MineCable`, `MineMagnets`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`,
@@ -191,6 +205,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 
 | Class | Job |
 | --- | --- |
+| `DescentEnd` | Records, scores, rewards and the last screen when a descent is over |
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |

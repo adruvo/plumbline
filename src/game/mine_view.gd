@@ -119,6 +119,7 @@ var _shown_seen: PackedFloat32Array = PackedFloat32Array()
 var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _camera_ready: bool = false
+var _shown_rows: Vector2i = Vector2i(1, 0)
 
 
 func _ready() -> void:
@@ -185,6 +186,8 @@ func bind(mine: MineSim) -> void:
 			chunk.origin = Vector2i(chunk_x, chunk_y) * MineChunk.SIZE
 			chunk.use_parent_material = true
 			_chunk_root.add_child(chunk)
+			# Drawn when the camera comes near, see _show_chunks.
+			chunk.visible = false
 			_chunks[Vector2i(chunk_x, chunk_y)] = chunk
 	actors.sim = sim
 	actors.view = self
@@ -199,6 +202,7 @@ func bind(mine: MineSim) -> void:
 	for at: int in _shown_seen.size():
 		_shown_seen[at] = float(sim.light.explored[at])
 	_camera_ready = false
+	_shown_rows = Vector2i(1, 0)
 	_update_sky()
 	_update_glow(MineWorld.LAYER3_ROW, MineWorld.HEIGHT - 1)
 	_update_light(1.0, true)
@@ -292,6 +296,21 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 			camera.y = clampf(camera.y, low, low + (BAND.y - BAND.x) * visible_size.y)
 	scale = Vector2(zoom, zoom)
 	position = (screen_size * 0.5 - camera * zoom + shake_offset).round()
+	_show_chunks(visible_size.y)
+
+
+## Only rows of chunks near the screen are shown, and so drawn: painting all of a deep mine
+## at once would stop the game for a moment. One row ahead, so nothing pops up.
+func _show_chunks(height: float) -> void:
+	var span: float = CELL * float(MineChunk.SIZE)
+	var rows: Vector2i = Vector2i(
+		floori((camera.y - height * 0.5) / span) - 1, floori((camera.y + height * 0.5) / span) + 1
+	)
+	if rows == _shown_rows:
+		return
+	_shown_rows = rows
+	for key: Vector2i in _chunks:
+		_chunks[key].visible = key.y >= rows.x and key.y <= rows.y
 
 
 ## The camera nearest to x that keeps the miner out of the side margins.

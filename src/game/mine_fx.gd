@@ -67,14 +67,34 @@ func burst(
 		_weight[slot] = weight
 
 
-## A number or word that pops up and drifts away. at is in art pixels.
-func float_text(at: Vector2, text: String, color: Color) -> void:
-	var slot: int = _next_text
-	_next_text = (_next_text + 1) % MAX_TEXTS
+## A number or word that pops up and drifts away. at is in art pixels. A message (once) that
+## is still on screen is not said twice: the first one moves here and starts again.
+func float_text(at: Vector2, text: String, color: Color, once: bool = false) -> void:
+	var slot: int = text_slot(text) if once else -1
+	if slot < 0:
+		slot = _next_text
+		_next_text = (_next_text + 1) % MAX_TEXTS
 	_text[slot] = text
 	_text_position[slot] = at
 	_text_color[slot] = color
 	_text_life[slot] = 1.0
+
+
+## Where a text stands that can still be seen, -1 when it is not on screen.
+func text_slot(text: String) -> int:
+	for slot: int in MAX_TEXTS:
+		if _text_life[slot] > 0.0 and _text[slot] == text:
+			return slot
+	return -1
+
+
+## Texts on screen, for tests.
+func texts() -> PackedStringArray:
+	var shown: PackedStringArray = PackedStringArray()
+	for slot: int in MAX_TEXTS:
+		if _text_life[slot] > 0.0:
+			shown.append(_text[slot])
+	return shown
 
 
 func _process(delta: float) -> void:

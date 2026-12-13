@@ -8,12 +8,26 @@ const AMBIENT_RATE: int = 11025
 const AMBIENT_SECONDS: float = 6.0
 
 static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
+static var _task: int = -1
 
 
-## Name to stream for all game sounds. The first call takes a moment.
+## Starts to make the sounds in the background. Called at launch: it takes most of a second,
+## which nobody should have to wait for when the first descent begins.
+static func prepare() -> void:
+	if _cache.is_empty() and _task < 0:
+		_task = WorkerThreadPool.add_task(_build)
+
+
+## Name to stream for all game sounds. Waits for prepare when it has not finished.
 static func all() -> Dictionary[StringName, AudioStreamWAV]:
-	if not _cache.is_empty():
-		return _cache
+	prepare()
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	return _cache
+
+
+static func _build() -> void:
 	_cache[&"dig_soft"] = _make(0.08, [[0.0, 0.08, 150.0, 70.0, 0.55, 0.6, 2.0]])
 	_cache[&"dig_hard"] = _make(
 		0.08,
@@ -79,7 +93,6 @@ static func all() -> Dictionary[StringName, AudioStreamWAV]:
 	_cache[&"ambient_shale"] = _drip_loop()
 	_cache[&"ambient_kiln"] = _kiln_loop()
 	_cache[&"ambient_vault"] = _vault_loop()
-	return _cache
 
 
 ## Every rock answers the drill in its own voice: shale snaps, basalt thuds, glass rings.

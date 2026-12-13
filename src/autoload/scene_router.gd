@@ -54,7 +54,9 @@ func go_to(path: String) -> void:
 	var error: Error = get_tree().change_scene_to_file(path)
 	if error != OK:
 		push_error("Cannot open scene %s: %s" % [path, error_string(error)])
+	FrameWatch.note(FrameWatch.SCENE)
 	await get_tree().scene_changed
+	FrameWatch.note(FrameWatch.SCENE)
 	await _fade_to(0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.gui_disable_input = false

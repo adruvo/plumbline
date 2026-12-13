@@ -146,3 +146,29 @@ func test_feedback_counts_ore_and_survives_every_event() -> void:
 	hud.refresh(0.016)
 	hud.set_prompt(&"open_shop", "HINT_SHOP")
 	hud.set_prompt(&"", "")
+
+
+func test_a_warning_that_is_still_on_screen_is_not_said_twice() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	fx.float_text(Vector2.ZERO, "Cable is hot", Color.WHITE, true)
+	fx._process(0.5)
+	fx.float_text(Vector2(9.0, 9.0), "Cable is hot", Color.WHITE, true)
+	assert_array(Array(fx.texts())).is_equal(["Cable is hot"])
+	# Two pieces of ore worth the same are two numbers.
+	fx.float_text(Vector2.ZERO, "+6", Color.WHITE)
+	fx.float_text(Vector2(9.0, 0.0), "+6", Color.WHITE)
+	assert_int(fx.texts().size()).is_equal(3)
+
+
+func test_only_the_chunks_near_the_screen_are_shown() -> void:
+	var view: MineView = auto_free(MineView.new())
+	add_child(view)
+	view.bind(MineSim.new(3, {}))
+	view.update_view(0.016, Vector2(1920.0, 1080.0))
+	var shown: int = 0
+	for chunk: Node in view._chunk_root.get_children():
+		var node: MineChunk = chunk
+		shown += 1 if node.visible else 0
+	assert_int(shown).is_between(16, 60)
+	assert_int(view._chunk_root.get_child_count()).is_greater(150)
