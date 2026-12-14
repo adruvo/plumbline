@@ -308,6 +308,11 @@ func _choices() -> void:
 	await _key(KEY_ENTER)
 	await _wait(1.6)
 	var game: Game = _game()
+	if game != null and game.overlay() is ChartScreen:
+		# An old hand picks the mine first, then the cable for it.
+		var charts: ChartScreen = game.overlay()
+		charts.pick(0)
+		await _wait(0.8)
 	if game == null or not game.overlay() is CableScreen:
 		_fail("the choice of cable is open")
 		return

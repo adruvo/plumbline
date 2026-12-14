@@ -5,7 +5,9 @@ extends Control
 
 signal closed
 
-const CARD: Vector2 = Vector2(540.0, 410.0)
+const CARD: Vector2 = Vector2(600.0, 400.0)
+const CARD_MARGIN: int = 26
+const CARD_TITLE: int = 50
 ## Pictogram of a relic, by what it has to do with. Everything else is a plain gem.
 const ICONS: Dictionary[int, HudIcon.Kind] = {
 	RelicTable.LODESTONE: HudIcon.Kind.COIN,
@@ -143,12 +145,12 @@ func _build_choice(center: CenterContainer) -> void:
 		_buttons.append(button)
 		var box: VBoxContainer = VBoxContainer.new()
 		box.set_anchors_and_offsets_preset(
-			Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 26
+			Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, CARD_MARGIN
 		)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_theme_constant_override("separation", 18)
 		button.add_child(box)
-		_fill(box, relics[at], 0.0)
+		_fill(box, relics[at], 0.0).add_theme_font_size_override("font_size", CARD_TITLE)
 		var gap: Control = Control.new()
 		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,7 +161,8 @@ func _build_choice(center: CenterContainer) -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-func _fill(column: VBoxContainer, relic: int, width: float) -> void:
+## Picture, name and words of a relic. Returns the name.
+func _fill(column: VBoxContainer, relic: int, width: float) -> Label:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
@@ -173,3 +176,4 @@ func _fill(column: VBoxContainer, relic: int, width: float) -> void:
 	var text: Label = Parts.label(column, &"", RelicTable.text_key(relic))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(width, 0.0)
+	return title
