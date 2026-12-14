@@ -133,7 +133,11 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `career` | dive after dive with the bot and the shop until the lower winch in the Ember Hall runs |
 | `kiln` | layer 3 on three cables from a saved descent at the lower winch, to the gate |
 | `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |
-| `modes` | the choice of shift and start, a paid start on shift 4, the weekly dig twice with its list |
+| `deep` | layer 5 on each of the four cables, from the Living Hall to the heart |
+| `finale` | the heart on the cable, the ending, the win screen, three endless rounds and the list |
+| `walls` | the miner along both walls: he may never lie under a panel |
+| `poses` | every pose of the miner, large |
+| `modes` | the choice of shift and start, a paid start on shift 6, the weekly dig twice with its list |
 | `extras` | the contract board, one contract to its end, the daily dig, the demo end screen |
 
 The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
@@ -159,11 +163,12 @@ the miner every 40 frames. It prints average, p95 and worst frame time plus `Per
 monitors. Vsync is off for the run. The argument is the number of measured frames. The last
 measured numbers are in the README.
 
-There is also `tools\balance.cmd [careers] [cable] [style] [shift]`: bot careers for every
+There is also `tools\balance.cmd [careers] [cable] [style] [shift] [goal]`: bot careers for every
 cable type with first sale time, time to each layer, minutes, cuts and blackouts per layer,
 burnt and frayed cables, spilled ore and the value lost. Styles: 0 careful, 1 careless (looks
 at no gauge but the air, returns late), 2 greedy (a full bag on every trip, forgets that a
-full bag and bends slow the winch). `test/unit/balance_test.gd` asserts the bounds on a few seeds. `contract_test.gd`
+full bag and bends slow the winch). Goal: the layer that ends a career, 5 stops at the lock (the
+default), 6 at the heart, with lifts down for who can pay them. `test/unit/balance_test.gd` asserts the bounds on a few seeds. `contract_test.gd`
 lets the bot finish the contracts it understands, so a change of the generator cannot make
 them impossible unnoticed.
 

@@ -2,6 +2,20 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.4.0, the bottom
+
+- Layer 5, the Living Rock: dug holes heal shut except along the cable. Two ores, glands and
+  valves as hazards, its own look and sound, a fourth winch.
+- The finale: the heart comes up on the cable the player laid, or it does not. An ending scene
+  that names the cable. Endless depth below it with a local best list.
+- 18 contracts (one at least in every layer), 20 relics, 16 rooms, shifts 5 and 6.
+- Hemp is no longer both the fastest and the safest cable: it frays both ways, burns, and a
+  parted rope means a slow climb. Glowing rock heats the cable faster in the Kiln. Quakes of shift 4
+  look for the ceiling over the cable.
+- The hitches are measured and gone: `FrameWatch` fails the autoplay tour when a frame is late.
+- Warnings that repeat are one text; the goal panel names a goal worth having (`GoalRules`).
+- Save version 7, snapshot format 4: old descents go on above the new layer.
+
 ## Done: 0.3.0, reasons to go again
 
 - The HUD never covers the miner: narrow gauges, and the camera keeps him clear of every
@@ -37,23 +51,25 @@ The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 ## Known weak spots (honest list)
 
 1. **No music.** Only a synthesized drone per layer and effects.
-2. Balance is tuned against bots, not people. Shifts 1 to 4 were only played by bots.
-3. The last upgrade levels and the lifts use up late money for a few mines, not forever.
-   Endless depth still has to come.
+2. Balance is tuned against bots, not people. Shifts 1 to 6, layer 5 and the endless depth
+   were only played by bots.
+3. Late money has no use once every upgrade and lift is paid. Endless depth gives a reason to
+   dig, not to earn.
 4. Every contract is finished by a script or a bot in the tests, which proves that it is
-   possible, not that it is fun or fair for a person. No contract is set in layer 4 yet.
+   possible, not that it is fun or fair for a person.
 5. Touch controls are a plain button pad, never tested on a phone by hand.
 6. The daily and weekly boards show only local scores until the game has its own app id.
 
-## Next: 0.4.0, the bottom
+## Next: 0.5.0, people
 
-1. Layer 5 with its own cable rule, the core as the finale, then endless depth below it.
-2. Contracts to 16 with three in the Magnet Vault, relics to 20, two of them for layer 4.
-3. Playtest with people; retune prices, shifts and cable lengths from their runs.
-4. Touch controls tried on real phones.
+1. Playtest with people; retune prices, shifts, the strain of the heart and cable lengths from
+   their runs. Find out where they stop.
+2. Cable 5 with its own way to fail, and rooms to 20.
+3. Something to do with late money that is not a number.
+4. Touch controls tried on real phones, Android frame times in layer 5.
 
 ## Later
 
-Cables 5 and 6; difficulty steps to 8; rooms to 25; music (a shared system exists in a
+Cable 6; difficulty steps to 8; rooms to 25; music (a shared system exists in a
 sibling project and waits for a decision); own Steam app id with achievements, stats, boards
 and the demo app; Android on real devices.

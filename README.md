@@ -6,25 +6,27 @@ the winch slower, your air runs down, and falling rock can cut the line and stra
 cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
-game template. Status: four layers playable, on the way to 1.0
-(version 0.3.0).
+game template. Status: five layers and the ending playable, on the way
+to 1.0 (version 0.4.0).
 
 ## What is playable
 
-- Four layers of a 31 by 176 mine made from a seed, each with its own rule for the cable: it
-  bends in the Topsoil, saws through the Shale Deeps, burns in the Kiln and is held by the
-  rock of the Magnet Vault. The demo ends
-  at the Ember Hall above the Kiln.
+- Five layers of a 31 by 232 mine made from a seed, each with its own rule for the cable: it
+  bends in the Topsoil, saws through the Shale Deeps, burns in the Kiln, is held by the rock
+  of the Magnet Vault and is the only thing that keeps the way open in the Living Rock. The
+  demo ends at the Ember Hall above the Kiln.
+- An ending the cable decides: the heart of the mine has to come up on it. Then endless depth
+  with a best list.
 - The cable: wraps and unwraps around tile corners, length limit, bend friction on the
   winch, pitons, reel-in along the laid line, cuts by falling rock, lava and heat.
 - Four cable types, chosen before each mine, each with its own way to fail: a line that can be
-  spliced, a spring that stretches, an armored chain, a long hemp rope that frays.
-- Four shifts of difficulty after the first win, each with one rule, and paid starts deeper
+  spliced, a spring that stretches, an armored chain, a hemp rope that frays.
+- Six shifts of difficulty after the first win, each with one rule, and paid starts deeper
   down.
-- Nine ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
-  dynamite.
-- Twelve handmade rooms, 14 relics, 15 upgrade lines, ten contracts on fixed mines.
-- Two more winches with a shop, in the Ember Hall and in the Iron Hall.
+- Eleven ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
+  glands, valves, dynamite.
+- Sixteen handmade rooms, 20 relics, 15 upgrade lines, 18 contracts on fixed mines.
+- Three more winches with a shop, in the halls between the layers.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
 - Weekly dig: one mine from Monday to Sunday with changing cable and shift, and a list of your
@@ -82,16 +84,19 @@ Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1600x900 window, vsync off, `tools\bench
 to 430 particles), on a machine with other work running: average 3.9 ms, 95th percentile
 5.4 ms, worst frame 20.5 ms (6 of 3000 frames over 16.7 ms).
 
-`tools\balance.cmd 8 <cable> <style>`, careers from nothing through the lock under the Magnet
-Vault, 8 for each cell, all won, first sale after 18 seconds at the latest. Average bot
-minutes, then blackouts in all 8 careers (layers 1, 2, 3, 4):
+`tools\balance.cmd 12 <cable> <style>`, careers from nothing through the lock under the Magnet
+Vault, 12 for each cell, 143 of 144 won. Average bot minutes, then blackouts in all 12 careers
+(layers 1, 2, 3, 4):
 
 | Cable | Careful | Greedy | Careless |
 | --- | --- | --- | --- |
-| Splice line | 22.9, 2 (0 0 0 2) | 24.6, 3 (0 0 0 3) | 24.3, 7 (2 0 1 4) |
-| Spring line | 22.2, 2 (0 0 0 2) | 23.6, 7 (0 2 0 5) | 22.2, 10 (2 3 1 4) |
-| Anchor chain | 21.6, 1 (0 0 0 1) | 24.5, 4 (0 0 0 4) | 23.7, 6 (1 0 0 5) |
-| Hemp rope | 20.0, 0 | 19.8, 1 (0 0 0 1) | 17.9, 4 (1 2 1 0) |
+| Splice line | 21.6, 2 (0 0 0 2) | 21.1, 3 (1 0 1 1) | 23.6, 14 (6 2 1 5) |
+| Spring line | 25.7, 7 (1 0 0 6) | 22.8, 8 (1 1 1 5) | 26.5, 19 (7 2 4 6) |
+| Anchor chain | 24.0, 3 (1 0 0 2) | 26.4, 6 (1 0 2 3) | 27.8, 6 (3 0 2 1) |
+| Hemp rope | 24.7, 1 (1 0 0 0) | 23.5, 5 (2 2 1 0) | 27.0, 10 (3 3 4 0) |
+
+Hemp hardly ever kills, it costs ropes: the careful bot lost 110 of them in 12 careers (62
+burnt, 48 frayed through), against 59 burnt splice lines and 22 burnt chains.
 
 The bot sees the whole map; people will take longer.
 

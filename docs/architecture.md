@@ -173,15 +173,19 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 
 | Class | Job |
 | --- | --- |
-| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 14 relics, 4 cable types |
-| `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the four shifts and the prices of deeper starts, what the demo holds |
-| `MineWorld`, `MineGenerator`, `VaultGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layer 4 has its own generator and random numbers, so a change there leaves the upper layers and the contracts alone |
+| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 20 relics, 4 cable types |
+| `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the six shifts and the prices of deeper starts, what the demo holds |
+| `MineWorld`, `MineGenerator`, `VaultGenerator`, `DeepGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layers 4 and 5 have their own generators and random numbers, so a change there leaves the upper layers and the contracts alone |
 | `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons |
 | `LightField` | Which tiles the lamp lights and which were seen |
 | `Loadout` | Gear numbers from upgrade levels, relics and the cable type |
 | `MineSim` | One descent: moving, digging, air, cargo, the winches, counters (`tally`), events for the view |
 | `MineCable` | What the cable does: stretch, weight, sawing, heat, fraying, spilling, cut ends and splicing |
 | `MineMagnets` | Layer 4: what magnet rock holds, sparks, pulse stones |
+| `MineDig` | What the miner does with his hands: digging, loosening rock, pitons, dynamite |
+| `MineLiving` | Layer 5: holes that heal, glands, valves |
+| `MineHeart` | The finale: strain of the cable while the heart hangs on it |
+| `EndlessRules` | The mine under the heart: rounds, shorter cable, mixed rock, when it is over |
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
@@ -194,7 +198,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `GoalRules` | What the goal panel asks for: buy now, save for, a cable, the next depth |
 | `MineBot`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
 
-`MineCable`, `MineMagnets`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`,
+`MineCable`, `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`,
 `MineItems` and `MineAir` hold static functions on a
 `MineSim`, so the state of a descent stays in one object that `MineSnapshot` can save.
 
@@ -206,13 +210,16 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | Class | Job |
 | --- | --- |
 | `DescentEnd` | Records, scores, rewards and the last screen when a descent is over |
+| `DescentStart` | Which descent the scene opens: a saved one, a new one, a contract, the next endless round |
+| `HeartEnding` | The ending: the ride up with the heart and the words that fit the run |
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
 | `GameMood` | Ambience loop and tint per layer |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock |
+| `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
 | `MinerPainter` | The ten poses of the miner |
-| `TileAtlas`, `TilePalette`, `VaultTiles` | Paints the color atlas and the normal + glow atlas in code |
+| `TileAtlas`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
 | `MineFx` | Fixed size particle and floating text buffers |
@@ -223,7 +230,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
 | `MenuWorld` | The live mine behind the main menu |
 
-Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 176 RGBA
+Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 232 RGBA
 texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
 A dusk light that falls down shafts open to the sky (recomputed when a tile
 changes); in the Kiln the same channel holds the glow of hot rock and lava, in the Vault
