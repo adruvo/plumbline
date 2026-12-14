@@ -24,10 +24,7 @@ var _grid: GridContainer
 func _ready() -> void:
 	name = "ContractsScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.97)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	Parts.dim(self, 0.97)
 	var center: CenterContainer = CenterContainer.new()
 	SafeArea.keep(center)
 	add_child(center)
@@ -37,8 +34,8 @@ func _ready() -> void:
 	var titles: VBoxContainer = VBoxContainer.new()
 	titles.add_theme_constant_override("separation", -6)
 	column.add_child(titles)
-	_label(titles, &"HeaderLabel", "CONTRACTS_TITLE").uppercase = true
-	_label(titles, &"DimLabel", "CONTRACTS_SUB")
+	Parts.label(titles, &"HeaderLabel", "CONTRACTS_TITLE").uppercase = true
+	Parts.label(titles, &"DimLabel", "CONTRACTS_SUB")
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 14)
@@ -149,13 +146,13 @@ func _build_card(contract: int) -> Button:
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_theme_constant_override("separation", 0)
 	row.add_child(texts)
-	var title: Label = _label(texts, &"AccentLabel", ContractTable.name_key(contract))
+	var title: Label = Parts.label(texts, &"AccentLabel", ContractTable.name_key(contract))
 	title.uppercase = true
 	var cable: int = ContractTable.number(contract, "cable")
 	title.add_theme_color_override(
 		"font_color", MineActors.cable_color(cable) if usable else Palette.TEXT_DIM
 	)
-	var text: Label = _label(texts, &"", ContractTable.text_key(contract))
+	var text: Label = Parts.label(texts, &"", ContractTable.text_key(contract))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", 25)
 	text.add_theme_color_override("font_color", Palette.TEXT if usable else Palette.TEXT_DIM)
@@ -180,7 +177,7 @@ func _build_state(row: HBoxContainer, contract: int, usable: bool) -> void:
 		var why: String = tr("CONTRACT_REACH").format({"layer": layer})
 		if not DemoRules.contract_allowed(contract, full_game):
 			why = tr("CABLE_LOCKED")
-		var lock: Label = _label(side, &"DimLabel", why)
+		var lock: Label = Parts.label(side, &"DimLabel", why)
 		lock.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		return
@@ -188,19 +185,10 @@ func _build_state(row: HBoxContainer, contract: int, usable: bool) -> void:
 	if done:
 		line.add_child(HudIcon.create(HudIcon.Kind.CHECK, 35.0))
 	line.add_child(HudIcon.create(HudIcon.Kind.COIN, 35.0))
-	var pay: Label = _label(line, &"GoldLabel", str(ContractTable.reward(contract, done)))
+	var pay: Label = Parts.label(line, &"GoldLabel", str(ContractTable.reward(contract, done)))
 	pay.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	pay.add_theme_font_size_override("font_size", 36)
 	if running == ContractTable.id_of(contract):
-		var label: Label = _label(side, &"SectionLabel", "CONTRACT_RUNNING")
+		var label: Label = Parts.label(side, &"SectionLabel", "CONTRACT_RUNNING")
 		label.uppercase = true
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-
-func _label(parent: Control, variation: StringName, text: String) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = variation
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label

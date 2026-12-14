@@ -151,7 +151,7 @@ static func dig_deeper(data: Dictionary, old_rows: int, keep_rows: int) -> Dicti
 		result["stations"] = 1 if data.get("station", false) == true else 0
 	# 5 meant that no layer ends the descent, then the layer that ends it. Now the heart
 	# under layer 5 does.
-	if _whole(data.get("goal_layer", 4)) == 5:
+	if Loose.whole(data.get("goal_layer", 4)) == 5:
 		result["goal_layer"] = DemoRules.LAST_LAYER if old_rows == V3_ROWS else NO_GOAL
 	result["heart"] = [fresh.heart.x, fresh.heart.y]
 	result["valves"] = _indices(fresh.valves)
@@ -162,14 +162,14 @@ static func dig_deeper(data: Dictionary, old_rows: int, keep_rows: int) -> Dicti
 ## Rebuilds the sim, or returns null when the data is not a usable snapshot.
 static func restore(source: Dictionary) -> MineSim:
 	var data: Dictionary = source
-	match _whole(source.get("format", 0)):
+	match Loose.whole(source.get("format", 0)):
 		1:
 			data = dig_deeper(source, V1_ROWS, MineWorld.LAYER3_ROW)
 		2:
 			data = dig_deeper(source, V2_ROWS, MineWorld.LAYER4_ROW)
 		3:
 			data = dig_deeper(source, V3_ROWS, MineWorld.LAYER5_ROW)
-	if _whole(data.get("format", 0)) != FORMAT:
+	if Loose.whole(data.get("format", 0)) != FORMAT:
 		return null
 	var tiles: PackedByteArray = Marshalls.base64_to_raw(str(data.get("tiles", "")))
 	var explored: PackedByteArray = Marshalls.base64_to_raw(str(data.get("explored", "")))
@@ -180,32 +180,32 @@ static func restore(source: Dictionary) -> MineSim:
 	world.tiles = tiles
 	world.seed_value = str(data.get("seed", "0")).to_int()
 	var cable: int = maxi(CableTable.IDS.find(str(data.get("cable", "line"))), 0)
-	var shift: int = clampi(_whole(data.get("shift", 0)), 0, ShiftTable.LAST)
-	var levels: Dictionary = _dict(data.get("levels", {}))
+	var shift: int = clampi(Loose.whole(data.get("shift", 0)), 0, ShiftTable.LAST)
+	var levels: Dictionary = Loose.dict(data.get("levels", {}))
 	var sim: MineSim = MineSim.new(world.seed_value, levels, world, cable, shift)
 	for relic: Variant in _list(data.get("relics", [])):
-		sim.relics.append(clampi(_whole(relic), 0, RelicTable.COUNT - 1))
+		sim.relics.append(clampi(Loose.whole(relic), 0, RelicTable.COUNT - 1))
 	sim.gear = Loadout.from_levels(sim.levels, sim.relics, cable, shift)
 	sim.rng.set_state(str(data.get("rng", "0")).to_int())
 	sim.light.explored = explored
-	sim.state = clampi(_whole(data.get("state", 0)), 0, 2) as MineSim.State
-	sim.ticks = _whole(data.get("ticks", 0))
+	sim.state = clampi(Loose.whole(data.get("state", 0)), 0, 2) as MineSim.State
+	sim.ticks = Loose.whole(data.get("ticks", 0))
 	sim.cell = _cell(data.get("cell", []), MineSim.ANCHOR)
 	sim.prev_cell = sim.cell
 	sim.facing = _cell(data.get("facing", []), Vector2i.DOWN)
-	sim.air = clampf(_number(data.get("air", 0.0)), 0.0, float(sim.gear.air_ticks))
+	sim.air = clampf(Loose.number(data.get("air", 0.0)), 0.0, float(sim.gear.air_ticks))
 	var cargo: Array = _list(data.get("cargo", []))
 	for ore: int in mini(cargo.size(), Tiles.ORE_COUNT):
-		sim.cargo[ore] = maxi(_whole(cargo[ore]), 0)
-	sim.pitons_left = _whole(data.get("pitons", 0))
-	sim.dynamite_left = _whole(data.get("dynamite", 0))
-	sim.sheath_left = _whole(data.get("sheath", 0))
+		sim.cargo[ore] = maxi(Loose.whole(cargo[ore]), 0)
+	sim.pitons_left = Loose.whole(data.get("pitons", 0))
+	sim.dynamite_left = Loose.whole(data.get("dynamite", 0))
+	sim.sheath_left = Loose.whole(data.get("sheath", 0))
 	sim.cable_cut = data.get("cut", false) == true
-	sim.banked = _whole(data.get("banked", 0))
-	sim.max_depth = _whole(data.get("max_depth", 0))
-	sim.dives = _whole(data.get("dives", 0))
-	sim.empty_dives = _whole(data.get("empty_dives", 0))
-	sim.deepest_layer = _whole(data.get("layer", 0))
+	sim.banked = Loose.whole(data.get("banked", 0))
+	sim.max_depth = Loose.whole(data.get("max_depth", 0))
+	sim.dives = Loose.whole(data.get("dives", 0))
+	sim.empty_dives = Loose.whole(data.get("empty_dives", 0))
+	sim.deepest_layer = Loose.whole(data.get("layer", 0))
 	_restore_cable(sim, data)
 	if not sim.rope.from_array(_list(data.get("rope", []))):
 		return null
@@ -217,26 +217,26 @@ static func restore(source: Dictionary) -> MineSim:
 
 
 static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
-	sim.goal_layer = clampi(_whole(data.get("goal_layer", 4)), 3, NO_GOAL)
+	sim.goal_layer = clampi(Loose.whole(data.get("goal_layer", 4)), 3, NO_GOAL)
 	sim.anchor = _cell(data.get("anchor", []), MineSim.ANCHOR)
-	sim.stations = clampi(_whole(data.get("stations", 0)), 0, MineWorld.STATIONS.size())
-	sim.fray = clampf(_number(data.get("fray", 0.0)), 0.0, 0.99)
-	sim.cut_loss = _number(data.get("cut_loss", 0.0))
-	sim.drum_loss = _number(data.get("drum_loss", 0.0))
-	sim.depth_offset = maxi(_whole(data.get("depth_offset", 0)), 0)
-	sim.round_number = maxi(_whole(data.get("round", 0)), 0)
+	sim.stations = clampi(Loose.whole(data.get("stations", 0)), 0, MineWorld.STATIONS.size())
+	sim.fray = clampf(Loose.number(data.get("fray", 0.0)), 0.0, 0.99)
+	sim.cut_loss = Loose.number(data.get("cut_loss", 0.0))
+	sim.drum_loss = Loose.number(data.get("drum_loss", 0.0))
+	sim.depth_offset = maxi(Loose.whole(data.get("depth_offset", 0)), 0)
+	sim.round_number = maxi(Loose.whole(data.get("round", 0)), 0)
 	sim.carries_heart = data.get("carries_heart", false) == true and not sim.cable_cut
-	sim.tension = clampf(_number(data.get("tension", 0.0)), 0.0, 0.99)
+	sim.tension = clampf(Loose.number(data.get("tension", 0.0)), 0.0, 0.99)
 	sim.heart_home = _cell(data.get("heart", []), sim.heart_home)
-	sim.heat = clampf(_number(data.get("heat", 0.0)), 0.0, 0.99)
-	sim.spare_cable = _number(data.get("spare_cable", 0.0))
-	sim.splice_loss = _number(data.get("splice_loss", 0.0))
+	sim.heat = clampf(Loose.number(data.get("heat", 0.0)), 0.0, 0.99)
+	sim.spare_cable = Loose.number(data.get("spare_cable", 0.0))
+	sim.splice_loss = Loose.number(data.get("splice_loss", 0.0))
 	sim.carries_strongbox = data.get("strongbox", false) == true
 	sim.bell_used = data.get("bell_used", false) == true
-	sim.lava_volume = _whole(data.get("lava_volume", 0))
-	var tally: Dictionary = _dict(data.get("tally", {}))
+	sim.lava_volume = Loose.whole(data.get("lava_volume", 0))
+	var tally: Dictionary = Loose.dict(data.get("tally", {}))
 	for key: Variant in tally:
-		sim.tally[str(key)] = _whole(tally[key])
+		sim.tally[str(key)] = Loose.whole(tally[key])
 	var stump: CableRope = CableRope.new(sim.world, sim.anchor)
 	if stump.from_array(_list(data.get("stump", []))):
 		sim.stump = stump
@@ -246,7 +246,7 @@ static func _restore_pairs(target: Dictionary[int, int], source: Variant) -> voi
 	for raw: Variant in _list(source):
 		var row: Array = _list(raw)
 		if row.size() >= 2:
-			target[_whole(row[0])] = _whole(row[1])
+			target[Loose.whole(row[0])] = Loose.whole(row[1])
 
 
 static func _restore_lists(sim: MineSim, data: Dictionary) -> void:
@@ -254,38 +254,46 @@ static func _restore_lists(sim: MineSim, data: Dictionary) -> void:
 	_restore_pairs(sim.scars, data.get("scars", []))
 	_restore_pairs(sim.swell, data.get("swell", []))
 	for key: Variant in _list(data.get("valves", [])):
-		sim.valves.append(MineWorld.cell_of(clampi(_whole(key), 0, sim.world.tiles.size() - 1)))
+		sim.valves.append(
+			MineWorld.cell_of(clampi(Loose.whole(key), 0, sim.world.tiles.size() - 1))
+		)
 	_restore_pairs(sim.gas, data.get("gas", []))
 	_restore_pairs(sim.items, data.get("items", []))
 	_restore_pairs(sim.lava, data.get("lava", []))
 	for key: Variant in _list(data.get("water", [])):
-		sim.water[_whole(key)] = 1
+		sim.water[Loose.whole(key)] = 1
 	for raw: Variant in _list(data.get("rooms", [])):
 		var row: Array = _list(raw)
 		if row.size() >= 4:
-			var kind: int = clampi(_whole(row[0]), 0, RoomTable.COUNT - 1)
-			sim.rooms.append(Vector4i(kind, _whole(row[1]), _whole(row[2]), _whole(row[3])))
+			var kind: int = clampi(Loose.whole(row[0]), 0, RoomTable.COUNT - 1)
+			sim.rooms.append(
+				Vector4i(kind, Loose.whole(row[1]), Loose.whole(row[2]), Loose.whole(row[3]))
+			)
 	for raw: Variant in _list(data.get("drops", [])):
 		var row: Array = _list(raw)
 		if row.size() < 2:
 			continue
 		var pile: PackedInt32Array = PackedInt32Array()
 		for ore: int in Tiles.ORE_COUNT:
-			pile.append(maxi(_whole(row[ore + 1]), 0) if ore + 1 < row.size() else 0)
-		sim.drops[_whole(row[0])] = pile
+			pile.append(maxi(Loose.whole(row[ore + 1]), 0) if ore + 1 < row.size() else 0)
+		sim.drops[Loose.whole(row[0])] = pile
 	for raw: Variant in _list(data.get("bombs", [])):
 		var row: Array = _list(raw)
 		if row.size() >= 3:
-			sim.bombs.append(Vector3i(_whole(row[0]), _whole(row[1]), _whole(row[2])))
+			sim.bombs.append(
+				Vector3i(Loose.whole(row[0]), Loose.whole(row[1]), Loose.whole(row[2]))
+			)
 	for raw: Variant in _list(data.get("wobbles", [])):
 		var row: Array = _list(raw)
 		if row.size() >= 3:
-			sim.wobbles.append(Vector3i(_whole(row[0]), _whole(row[1]), _whole(row[2])))
+			sim.wobbles.append(
+				Vector3i(Loose.whole(row[0]), Loose.whole(row[1]), Loose.whole(row[2]))
+			)
 	for raw: Variant in _list(data.get("rocks", [])):
 		var row: Array = _list(raw)
 		if row.size() >= 4:
 			var rock: Vector4i = Vector4i(
-				_whole(row[0]), _whole(row[1]), _whole(row[2]), _whole(row[3])
+				Loose.whole(row[0]), Loose.whole(row[1]), Loose.whole(row[2]), Loose.whole(row[3])
 			)
 			sim.rocks.append(rock)
 
@@ -294,7 +302,7 @@ static func _cell(value: Variant, fallback: Vector2i) -> Vector2i:
 	var row: Array = _list(value)
 	if row.size() < 2:
 		return fallback
-	return Vector2i(_whole(row[0]), _whole(row[1]))
+	return Vector2i(Loose.whole(row[0]), Loose.whole(row[1]))
 
 
 static func _list(value: Variant) -> Array:
@@ -302,21 +310,3 @@ static func _list(value: Variant) -> Array:
 		var list: Array = value
 		return list
 	return []
-
-
-static func _dict(value: Variant) -> Dictionary:
-	if value is Dictionary:
-		var dict: Dictionary = value
-		return dict
-	return {}
-
-
-static func _number(value: Variant) -> float:
-	if value is int or value is float:
-		var number: float = value
-		return number
-	return 0.0
-
-
-static func _whole(value: Variant) -> int:
-	return roundi(_number(value))

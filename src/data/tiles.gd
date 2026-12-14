@@ -61,10 +61,6 @@ const CAUL: int = 44
 const COUNT: int = 45
 
 const ORE_COUNT: int = 11
-## Tile kind of every ore index.
-const ORE_KINDS: PackedInt32Array = [
-	COPPER, SILVER, GOLD, AZURITE, STARGLASS, OPAL, SUNSTONE, STARIRON, AURORITE, PEARL, ICHOR
-]
 
 ## Hits of drill power 1 needed to break the tile. 0 means it cannot be dug.
 const HP: PackedInt32Array = [

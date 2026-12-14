@@ -39,10 +39,7 @@ var _thanks: Label
 func _ready() -> void:
 	name = "RunEndScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.84)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	Parts.dim(self, 0.84)
 	var center: CenterContainer = CenterContainer.new()
 	SafeArea.keep(center)
 	add_child(center)
@@ -219,7 +216,9 @@ func _build_buttons(column: VBoxContainer) -> void:
 	gap.custom_minimum_size = Vector2(0.0, 6.0)
 	column.add_child(gap)
 	if mode == Mode.DEMO:
-		var wish: Button = _button(column, "DEMO_UNLOCK" if can_unlock else "DEMO_WISHLIST", true)
+		var wish: Button = Parts.button(
+			column, "DEMO_UNLOCK" if can_unlock else "DEMO_WISHLIST", true
+		)
 		wish.pressed.connect(_on_unlock if can_unlock else _on_wishlist)
 		_thanks = Label.new()
 		_thanks.theme_type_variation = &"AccentLabel"
@@ -227,31 +226,21 @@ func _build_buttons(column: VBoxContainer) -> void:
 		_thanks.visible = false
 		column.add_child(_thanks)
 		_again = wish
-		_button(column, "DEMO_KEEP", false).pressed.connect(again_pressed.emit)
+		Parts.button(column, "DEMO_KEEP", false).pressed.connect(again_pressed.emit)
 	elif mode == Mode.CONTRACT_DONE:
-		_again = _button(column, "END_MENU", true)
+		_again = Parts.button(column, "END_MENU", true)
 		_again.pressed.connect(menu_pressed.emit)
-		_button(column, "CONTRACT_AGAIN", false).pressed.connect(again_pressed.emit)
+		Parts.button(column, "CONTRACT_AGAIN", false).pressed.connect(again_pressed.emit)
 		return
 	elif mode == Mode.WIN:
-		_again = _button(column, "END_DEEPER", true)
+		_again = Parts.button(column, "END_DEEPER", true)
 		_again.pressed.connect(deeper_pressed.emit)
-		_button(column, "END_AGAIN", false).pressed.connect(again_pressed.emit)
+		Parts.button(column, "END_AGAIN", false).pressed.connect(again_pressed.emit)
 	else:
 		var contracts: bool = mode == Mode.CONTRACT_FAILED
-		_again = _button(column, "CONTRACT_AGAIN" if contracts else "END_AGAIN", true)
+		_again = Parts.button(column, "CONTRACT_AGAIN" if contracts else "END_AGAIN", true)
 		_again.pressed.connect(again_pressed.emit)
-	_button(column, "END_MENU", false).pressed.connect(menu_pressed.emit)
-
-
-func _button(parent: Control, text: String, primary: bool) -> Button:
-	var button: Button = Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(0.0, 80.0)
-	if primary:
-		button.theme_type_variation = &"PrimaryButton"
-	parent.add_child(button)
-	return button
+	Parts.button(column, "END_MENU", false).pressed.connect(menu_pressed.emit)
 
 
 ## Mobile: the wall offers the unlock. The answer comes back as a change of ownership.

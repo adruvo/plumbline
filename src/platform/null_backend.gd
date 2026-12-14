@@ -277,15 +277,15 @@ func _load() -> void:
 		return
 	var data: Dictionary = parsed
 	_achievements = {}
-	var achievements: Dictionary = _dict(data.get("achievements"))
+	var achievements: Dictionary = Loose.dict(data.get("achievements"))
 	for id: Variant in achievements:
 		_achievements[str(id)] = str(achievements[id]) == "true"
 	_stats = {}
-	var stats: Dictionary = _dict(data.get("stats"))
+	var stats: Dictionary = Loose.dict(data.get("stats"))
 	for id: Variant in stats:
 		_stats[str(id)] = float(str(stats[id]))
 	_boards = {}
-	var boards: Dictionary = _dict(data.get("boards"))
+	var boards: Dictionary = Loose.dict(data.get("boards"))
 	for board: Variant in boards:
 		var rows: Array = []
 		var stored: Variant = boards[board]
@@ -299,7 +299,7 @@ func _load() -> void:
 		rows.sort_custom(_sort_rows)
 		_boards[str(board)] = rows
 	_inventory = {}
-	var inventory: Dictionary = _dict(data.get("inventory"))
+	var inventory: Dictionary = Loose.dict(data.get("inventory"))
 	for def_id: Variant in inventory:
 		_inventory[str(def_id).to_int()] = int(str(inventory[def_id]).to_float())
 	local_player_name = str(data.get("player_name", local_player_name))
@@ -316,10 +316,3 @@ static func _details(value: Variant) -> PackedInt32Array:
 		for item: Variant in items:
 			result.append(int(str(item).to_float()))
 	return result
-
-
-static func _dict(value: Variant) -> Dictionary:
-	if value is Dictionary:
-		var result: Dictionary = value
-		return result
-	return {}
