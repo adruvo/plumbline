@@ -20,8 +20,11 @@ const ART: float = MinerPainter.ART
 const HURT_SECONDS: float = 0.45
 ## How far the miner swings on the cable, in radians.
 const MAX_SWING: float = 0.28
+const PUFFS: int = 3
 ## From where the line of the sim begins to the drum of a lower winch.
 const DRUM: Vector2 = Vector2(0.0, -25.0)
+
+static var _gas_puffs: Array[ImageTexture] = []
 
 var sim: MineSim
 var view: MineView
@@ -99,7 +102,10 @@ func _draw_rope(at_miner: Vector2) -> void:
 	base = base.lerp(ROPE_HOT, sim.heat * 0.55)
 	for at: int in count - 1:
 		var from: Vector2 = line[at] * CELL
-		if at == 0 and runs_off_the_drum(sim):
+		if at == 0 and sim.anchor == MineSim.ANCHOR:
+			# Up to the wheel of the headframe, straight over the shaft.
+			from = SurfaceView.MOUTH + Vector2(0.0, SurfaceView.HUB.y * ART)
+		elif at == 0 and runs_off_the_drum(sim):
 			from += DRUM
 		var to: Vector2 = hook if at == count - 2 else line[at + 1] * CELL
 		var length: float = from.distance_to(to)
@@ -195,8 +201,32 @@ func _draw_gas() -> void:
 				clock * (0.7 + float(puff) * 0.23) + float(key % 17) + float(puff) * 2.1
 			)
 			var offset: Vector2 = Vector2(sin(phase) * 4.0, cos(phase * 0.8) * 4.0)
-			var color: Color = Color(0.66, 0.85, 0.25, 0.16 * life)
-			draw_circle(center + offset, 6.5 + sin(phase * 1.3) * 1.5, color)
+			var cloud: Texture2D = _puffs()[(key + puff) % PUFFS]
+			var size: Vector2 = cloud.get_size() * ART
+			var corner: Vector2 = ((center + offset - size * 0.5) / ART).round() * ART
+			draw_texture_rect(cloud, Rect2(corner, size), false, Color(1.0, 1.0, 1.0, life))
+
+
+## Clouds of gas on the pixel grid, thick in the middle and thin at the rim.
+static func _puffs() -> Array[ImageTexture]:
+	if not _gas_puffs.is_empty():
+		return _gas_puffs
+	var tones: PackedColorArray = [Color("3f5a1c"), Color("7d9a2a"), Color("b4cf45")]
+	for shape: int in PUFFS:
+		var side: int = 26 + shape * 3
+		var canvas: PixelCanvas = PixelCanvas.new(side, side, 70 + shape)
+		var middle: Vector2 = Vector2(side, side) * 0.5
+		for y: int in side:
+			for x: int in side:
+				var off: Vector2 = Vector2(x, y) - middle
+				var rim: float = float(side) * (0.42 + 0.05 * sin(off.angle() * 4.0 + float(shape)))
+				var thick: float = 1.0 - off.length() / rim
+				if thick <= 0.0 or thick * 1.6 < PixelCanvas.threshold(x, y):
+					continue
+				var light: float = 0.55 - off.y / rim * 0.4 - off.x / rim * 0.15
+				canvas.dot(x, y, Color(PixelCanvas.blend(tones, light, x, y), 0.4))
+		_gas_puffs.append(canvas.texture())
+	return _gas_puffs
 
 
 ## Picks the pose and lets the body swing on the cable like a weight on a string.

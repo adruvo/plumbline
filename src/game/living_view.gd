@@ -4,12 +4,22 @@ extends Node2D
 ## valves, and the heart, in its chamber or on the cable.
 
 const CELL: float = 16.0
+const ART: float = MinerPainter.ART
+## The ring of the sling over the middle of the heart, in art pixels.
+const RING: float = -31.0
+## The cable around the heart: down both sides to the tip, and a belt across.
+const SLING: Array[PackedVector2Array] = [
+	[Vector2(0, -31), Vector2(-13, -15), Vector2(-16, 0), Vector2(-9, 14), Vector2(3, 23)],
+	[Vector2(0, -31), Vector2(14, -15), Vector2(16, 0), Vector2(12, 13), Vector2(3, 23)],
+	[Vector2(-16, -2), Vector2(-7, 3), Vector2(6, 4), Vector2(16, -1)]
+]
 const REACH: Vector2i = Vector2i(16, 12)
 const FLESH_DARK: Color = Color("5a1a2c")
 const FLESH: Color = Color("b8465c")
 const FLESH_LIGHT: Color = Color("f09a9c")
 const ACID: Color = Color("cdf04a")
-const HEART_DARK: Color = Color("6b0f26")
+const HEART_DARK: Color = Color("4a0d24")
+const HEART_BODY: Color = Color("8e1c36")
 const HEART: Color = Color("d8283f")
 const HEART_LIGHT: Color = Color("ff8a78")
 const HEART_ITEM: int = RoomTable.Item.HEART
@@ -43,11 +53,7 @@ func _draw() -> void:
 	if view.ride != MineView.NO_RIDE:
 		_draw_ride(view.ride * CELL)
 	elif sim.carries_heart:
-		# It hangs under him. With rock under his boots it lies at his side.
-		var below: bool = sim.world.is_solid(sim.cell.x, sim.cell.y + 1)
-		var wanted: Vector2 = Vector2(-13.0 * view.actors.miner.flip, 1.0)
-		_hang = _hang.lerp(wanted if below else Vector2(0.0, 19.0), 0.12)
-		_draw_heart(view.miner_position() * CELL + _hang, 0.82)
+		_draw_carried(view.miner_position() * CELL)
 	elif sim.items.get(MineWorld.index(sim.heart_home.x, sim.heart_home.y), -1) == HEART_ITEM:
 		if _near(middle, sim.heart_home):
 			_draw_home()
@@ -141,72 +147,100 @@ func _draw_valve(valve: Vector2i) -> void:
 		LampGlow.draw(self, origin + Vector2(8.0, 8.0), 18.0, Color(1.0, 0.3, 0.3, alarm * seen))
 
 
-## The heart on its way up, on one straight cable from the tower to the winch below.
+## It hangs under him on a strand of its own. With rock under his boots it lies at his side.
+func _draw_carried(at: Vector2) -> void:
+	var below: bool = sim.world.is_solid(sim.cell.x, sim.cell.y + 1)
+	var wanted: Vector2 = Vector2(-14.0 * view.actors.miner.flip, 1.0)
+	_hang = _hang.lerp(wanted if below else Vector2(0.0, 22.0), 0.12)
+	var knot: Vector2 = Vector2(0.0, 2.0)
+	_strand(at, [knot, _hang / ART + Vector2(0.0, -15.0)], MineActors.cable_color(sim.cable))
+	_draw_heart(at + _hang, HeartArt.Size.SMALL, false)
+
+
+## The heart on its way up the lift shaft, in a sling on the cable.
 func _draw_ride(at: Vector2) -> void:
-	var top: Vector2 = Vector2(at.x, -3.2 * CELL)
-	var bottom: Vector2 = Vector2(at.x, float(sim.anchor.y) * CELL)
-	for ring: int in 3:
-		var trail: Color = Color(HEART_GLOW, 0.05 + 0.05 * beat)
-		draw_line(at, at + Vector2(0.0, 90.0 - 24.0 * float(ring)), trail, 5.0 + 7.0 * float(ring))
-	draw_line(at, bottom, Color(HEART_DARK, 0.5), 1.2, true)
+	var top: float = SurfaceView.MOUTH.y + SurfaceView.HUB.y * ART
 	var points: PackedVector2Array = PackedVector2Array()
 	var colors: PackedColorArray = PackedColorArray()
 	var base: Color = MineActors.cable_color(sim.cable)
-	var from: float = maxf(top.y, at.y - 330.0)
-	for step: int in 56:
-		points.append(Vector2(at.x, lerpf(from, at.y - 11.0, float(step) / 55.0)))
-		colors.append(base.lerp(HEART_LIGHT, float(step) / 80.0 + 0.2 * beat))
-	if at.y - 11.0 > from:
+	var ring: float = at.y + RING * ART
+	var from: float = maxf(top, ring - 190.0)
+	var steps: int = maxi(int((ring - from) / 6.0), 1)
+	for step: int in steps + 1:
+		points.append(Vector2(at.x, lerpf(from, ring, float(step) / float(steps))))
+		colors.append(base.lerp(HEART_LIGHT, 0.3 * float(step) / float(steps) + 0.2 * beat))
+	if ring > from:
 		RopePainter.paint(self, sim.cable, points, colors, 0.0)
-	_draw_heart(at, 1.25)
+	_draw_heart(at, HeartArt.Size.LARGE, true)
 
 
 ## The heart on the floor of its chamber, hanging in its vessels.
 func _draw_home() -> void:
-	var at: Vector2 = (Vector2(sim.heart_home) + Vector2(0.5, 0.5)) * CELL + Vector2(0.0, -4.0)
+	var at: Vector2 = (Vector2(sim.heart_home) + Vector2(0.5, 0.5)) * CELL + Vector2(0.0, -6.0)
 	for vessel: int in 6:
 		var lean: float = float(vessel) - 2.5
-		var from: Vector2 = at + Vector2(lean * 2.4, -7.0)
-		var to: Vector2 = at + Vector2(lean * 19.0, -74.0 - absf(lean) * 3.0)
-		var last: Vector2 = from
-		for step: int in range(1, 9):
-			var t: float = float(step) / 8.0
-			var next: Vector2 = from.lerp(to, t)
-			next.x += sin(t * 5.0 + float(vessel) + clock * 0.7) * 3.0 * t
-			draw_line(last, next, HEART_DARK, 3.4 - 1.6 * t, true)
-			draw_line(last, next, HEART.darkened(0.25), 1.8 - t, true)
-			last = next
-	_draw_heart(at, 1.15)
+		var from: Vector2 = at + Vector2(lean * 2.4, -10.0)
+		var to: Vector2 = at + Vector2(lean * 19.0, -76.0 - absf(lean) * 3.0)
+		var steps: int = int(from.distance_to(to) / ART / 1.5)
+		for step: int in range(0, steps, 1):
+			var t: float = float(step) / float(steps)
+			var spot: Vector2 = from.lerp(to, t)
+			spot.x += sin(t * 5.0 + float(vessel) + clock * 0.7) * 3.0 * t
+			# A swelling runs up the vessel after every beat.
+			var bulge: float = 1.0 if absf(t - (1.0 - beat)) < 0.09 and beat > 0.05 else 0.0
+			var half: float = roundf(3.4 - 1.8 * t + bulge)
+			spot = (spot / ART).round() * ART
+			var across: Vector2 = Vector2(half * 2.0 + 1.0, 2.0) * ART
+			draw_rect(Rect2(spot - Vector2((half + 1.0) * ART, 0.0), across), HEART_DARK)
+			draw_rect(
+				Rect2(spot - Vector2(half * ART, 0.0), across * Vector2(0.7, 1.0)), HEART_BODY
+			)
+			if step % 3 > 0:
+				draw_rect(Rect2(spot - Vector2(half * ART, 0.0), Vector2(ART, ART)), HEART_LIGHT)
+	_draw_heart(at, HeartArt.Size.LARGE, false)
 
 
-func _draw_heart(at: Vector2, size: float) -> void:
-	var swell: float = 1.0 + 0.16 * beat + 0.03 * sin(clock * 3.0)
-	var scale_now: float = size * swell
-	LampGlow.draw(self, at, 58.0 * size, Color(HEART_GLOW, 0.3 + 0.35 * beat))
-	LampGlow.draw(self, at, 24.0 * size, Color(1.0, 0.6, 0.4, 0.25 + 0.4 * beat))
-	var parts: Array[Vector3] = [
-		Vector3(-4.0, -3.0, 6.4),
-		Vector3(4.2, -2.6, 5.8),
-		Vector3(0.4, 2.2, 6.8),
-		Vector3(1.0, 6.6, 4.4),
-		Vector3(1.6, 9.4, 2.4)
-	]
-	for part: Vector3 in parts:
-		draw_circle(
-			at + Vector2(part.x, part.y) * scale_now, (part.z + 1.1) * scale_now, HEART_DARK
-		)
-	var body: Color = HEART.lerp(HEART_LIGHT, 0.45 * beat)
-	for part: Vector3 in parts:
-		draw_circle(at + Vector2(part.x, part.y) * scale_now, part.z * scale_now, body)
-	for part: Vector3 in parts.slice(0, 2):
-		var shine: Vector2 = at + Vector2(part.x - 1.8, part.y - 1.8) * scale_now
-		draw_circle(shine, part.z * 0.36 * scale_now, HEART_LIGHT)
-	for vein: int in 3:
-		var from: Vector2 = at + Vector2(float(vein) * 3.4 - 3.6, -3.0) * scale_now
-		var to: Vector2 = at + Vector2(float(vein) * 1.6 - 0.6, 7.0) * scale_now
-		draw_line(from, from.lerp(to, 0.5) + Vector2(1.2, 0.0), HEART_DARK, 0.9, true)
-		draw_line(from.lerp(to, 0.5) + Vector2(1.2, 0.0), to, HEART_DARK, 0.7, true)
-	for stem: float in [-3.0, 0.6, 3.8]:
-		var root: Vector2 = at + Vector2(stem, -7.5) * scale_now
-		draw_line(root, root + Vector2(stem * 0.3, -4.5) * scale_now, HEART_DARK, 3.6, true)
-		draw_line(root, root + Vector2(stem * 0.3, -4.0) * scale_now, body, 2.0, true)
+func _draw_heart(at: Vector2, size: HeartArt.Size, slung: bool) -> void:
+	var reach: float = HeartArt.SCALES[size]
+	LampGlow.draw(self, at, 56.0 * reach, Color(HEART_GLOW, 0.28 + 0.35 * beat))
+	LampGlow.draw(self, at, 22.0 * reach, Color(1.0, 0.6, 0.4, 0.2 + 0.4 * beat))
+	var picture: Texture2D = HeartArt.picture(size, beat)
+	var corner: Vector2 = ((at / ART) - picture.get_size() * 0.5).round()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(ART, ART))
+	draw_texture(picture, corner)
+	draw_set_transform(Vector2.ZERO)
+	if slung:
+		_draw_sling(at)
+
+
+## Two loops of the cable around the heart that meet in a ring over it: the cable carries
+## it, and it shows.
+func _draw_sling(at: Vector2) -> void:
+	var color: Color = MineActors.cable_color(sim.cable)
+	var ring: Vector2 = Vector2(0.0, RING)
+	for loop: PackedVector2Array in SLING:
+		_strand(at, loop, color)
+	_block(at + ring * ART, 3.0, PixelCanvas.OUTLINE)
+	_block(at + ring * ART, 2.0, Color("ffd66b"))
+	_block(at + ring * ART, 1.0, PixelCanvas.OUTLINE)
+
+
+## A piece of cable one pixel thick that bends smoothly through the points.
+func _strand(at: Vector2, line: PackedVector2Array, color: Color) -> void:
+	for part: int in line.size() - 1:
+		var long: int = maxi(int(line[part].distance_to(line[part + 1])), 1)
+		var before: Vector2 = line[maxi(part - 1, 0)]
+		var after: Vector2 = line[mini(part + 2, line.size() - 1)]
+		for step: int in long:
+			var spot: Vector2 = line[part].cubic_interpolate(
+				line[part + 1], before, after, float(step) / float(long)
+			)
+			var place: Vector2 = ((at / ART) + spot).round() * ART
+			draw_rect(Rect2(place, Vector2(2.0, 2.0) * ART), PixelCanvas.OUTLINE)
+			var lay: Color = color if step % 3 > 0 else color.darkened(0.35)
+			draw_rect(Rect2(place, Vector2(ART, 2.0 * ART if step % 2 == 0 else ART)), lay)
+
+
+func _block(at: Vector2, half: float, color: Color) -> void:
+	var corner: Vector2 = ((at / ART) - Vector2(half, half)).round() * ART
+	draw_rect(Rect2(corner, Vector2(half, half) * 2.0 * ART), color)

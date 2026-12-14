@@ -9,16 +9,17 @@ const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vect
 var sim: MineSim
 var atlas: Texture2D
 var origin: Vector2i = Vector2i.ZERO
+## Last row of the lift shaft the heart rides up in, drawn open. -1 for none.
+var lift_row: int = -1
 
 
 func _draw() -> void:
 	if sim == null:
 		return
-	var world: MineWorld = sim.world
 	var cell: float = MineView.CELL
 	for y: int in range(origin.y, origin.y + SIZE):
 		for x: int in range(origin.x, origin.x + SIZE):
-			var kind: int = world.tile(x, y)
+			var kind: int = _kind(x, y)
 			var rect: Rect2 = Rect2(float(x) * cell, float(y) * cell, cell, cell)
 			var variant: int = TileAtlas.variant_at(x, y)
 			var tint: Color = TileAtlas.strata_tint(x, y)
@@ -29,7 +30,7 @@ func _draw() -> void:
 			if kind == Tiles.EMPTY:
 				for side: int in 4:
 					var next: Vector2i = Vector2i(x, y) + SIDES[side]
-					var beside: int = world.tile(next.x, next.y)
+					var beside: int = _kind(next.x, next.y)
 					if beside != Tiles.EMPTY and not Tiles.falls(beside):
 						_tile(rect, TileAtlas.SHADE_FIRST + side)
 				_draw_drops(x, y, rect)
@@ -42,12 +43,18 @@ func _draw() -> void:
 			if not Tiles.falls(kind):
 				for side: int in 4:
 					var next: Vector2i = Vector2i(x, y) + SIDES[side]
-					var beside: int = world.tile(next.x, next.y)
+					var beside: int = _kind(next.x, next.y)
 					if beside == Tiles.EMPTY or Tiles.falls(beside):
 						_tile(rect, TileAtlas.EDGE_FIRST + side)
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
 			if health < 1.0:
 				_tile(rect, TileAtlas.CRACK_FIRST + clampi(int((1.0 - health) * 3.0), 0, 2))
+
+
+func _kind(x: int, y: int) -> int:
+	if x == MineWorld.SHAFT_X and y <= lift_row:
+		return Tiles.EMPTY
+	return sim.world.tile(x, y)
 
 
 ## Which rock stands behind the open cells of a row, see TileAtlas.BACKS.

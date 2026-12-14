@@ -18,6 +18,8 @@ const LIGHT_WINDOW: int = 18
 const SKY_DEPTH: int = 40
 ## Tiles the glow of the heart reaches on its way up.
 const RIDE_LIGHT: float = 9.0
+## Keeps the cable over the heart in the picture.
+const RIDE_FOCUS: Vector2 = Vector2(0.0, -1.2)
 const NO_RIDE: Vector2 = Vector2(-1000.0, -1000.0)
 const SHADER_CODE: String = """
 shader_type canvas_item;
@@ -120,12 +122,13 @@ var props: MineProps
 var ride: Vector2 = NO_RIDE
 var vault: VaultView
 var living: LivingView
+var surface: SurfaceView
 var fx: MineFx
 
 var _material: ShaderMaterial
 var _chunks: Dictionary[Vector2i, MineChunk] = {}
 var _chunk_root: Node2D
-var _surface: SurfaceView
+var _front: SurfaceFront
 var _light_image: Image
 var _light_texture: ImageTexture
 var _light_bytes: PackedByteArray = PackedByteArray()
@@ -156,11 +159,13 @@ func _ready() -> void:
 	_light_texture = ImageTexture.create_from_image(_light_image)
 	_material.set_shader_parameter("light_tex", _light_texture)
 	_material.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
-	_surface = SurfaceView.new()
-	add_child(_surface)
+	surface = SurfaceView.new()
+	add_child(surface)
 	_chunk_root = Node2D.new()
 	_chunk_root.material = _material
 	add_child(_chunk_root)
+	_front = SurfaceFront.new()
+	add_child(_front)
 	props = MineProps.new()
 	add_child(props)
 	actors = MineActors.new()
@@ -204,7 +209,8 @@ func bind(mine: MineSim) -> void:
 	vault.view = self
 	living.sim = sim
 	living.view = self
-	_surface.sim = sim
+	surface.sim = sim
+	_front.sim = sim
 	sim.dirty_cells.clear()
 	_shown_lit.fill(0.0)
 	_shown_seen.fill(0.0)
@@ -247,6 +253,17 @@ func to_screen(tile_point: Vector2) -> Vector2:
 	return position + tile_point * CELL * zoom
 
 
+## Opens the lift shaft from the winch the cable hangs on up to the sky, or closes it.
+func open_lift(open: bool) -> void:
+	for chunk: MineChunk in _chunks.values():
+		chunk.lift_row = sim.anchor.y if open else -1
+		if (
+			chunk.origin.x <= MineWorld.SHAFT_X
+			and chunk.origin.x + MineChunk.SIZE >= MineWorld.SHAFT_X
+		):
+			chunk.queue_redraw()
+
+
 ## Call every frame: follows the miner, updates light and redraws changed chunks.
 func update_view(delta: float, screen_size: Vector2) -> void:
 	if sim == null:
@@ -272,7 +289,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_material.set_shader_parameter("lamp_dir", Vector2(sim.facing))
 	_material.set_shader_parameter("clock", _clock)
 	_material.set_shader_parameter("lamp_reach", reach * CELL)
-	_surface.clock = _clock
+	surface.clock = _clock
 	actors.clock = _clock
 	actors.queue_redraw()
 	props.clock = _clock
@@ -282,7 +299,14 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	living.queue_redraw()
 	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
-	_surface.queue_redraw()
+	surface.look = camera
+	surface.beat = 0.0 if ride == NO_RIDE else living.beat
+	surface.queue_redraw()
+	_front.clock = _clock
+	_front.look = camera
+	_front.miner = miner
+	_front.heart_row = INF if ride == NO_RIDE else ride.y
+	_front.queue_redraw()
 
 
 ## How far panels reach in from the left and the right at the height of the miner. notch:
@@ -305,7 +329,7 @@ static func margins_of(
 
 func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 	var visible_size: Vector2 = screen_size / zoom
-	var target: Vector2 = (miner + focus_offset) * CELL
+	var target: Vector2 = (miner + (focus_offset if ride == NO_RIDE else RIDE_FOCUS)) * CELL
 	var world_width: float = float(MineWorld.WIDTH) * CELL
 	if visible_size.x >= world_width:
 		target.x = world_width * 0.5
@@ -322,7 +346,7 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 		camera = camera.lerp(target, clampf(delta * 6.0, 0.0, 1.0))
 		if ride != NO_RIDE:
 			# The heart rises fast and stays in the middle of the picture all the same.
-			camera.y = clampf(camera.y, target.y - 2.0 * CELL, target.y + 2.0 * CELL)
+			camera.y = clampf(camera.y, target.y - 0.5 * CELL, target.y + 0.5 * CELL)
 		# A fast winch may not carry him under a panel while the camera is still behind.
 		camera.x = _clear_of_panels(camera.x, miner.x * CELL, screen_size.x, CLEAR)
 		if side_margins != Vector2.ZERO:

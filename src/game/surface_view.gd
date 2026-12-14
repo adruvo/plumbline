@@ -1,170 +1,165 @@
 class_name SurfaceView
 extends Node2D
-## The world above ground: dusk sky, far hills, the winch derrick with its turning spool
-## and the shop hut with a lantern. Drawn in art pixels behind the tiles.
+## The world above ground, behind the tiles: an evening sky over the mountains, the headframe
+## with its turning wheel, the winch house and the yard. Draws the pictures of SurfaceArt
+## and moves what moves. Everything is placed in art pixels from the mouth of the shaft.
 
-const CELL: float = 16.0
-const SKY_TOP: Color = Color("0d1024")
-const SKY_MID: Color = Color("3a2244")
-const SKY_LOW: Color = Color("c9583a")
-const HILL_FAR: Color = Color("2a1a36")
-const HILL_NEAR: Color = Color("1a1222")
-const WOOD: Color = Color("5a3a24")
-const WOOD_DARK: Color = Color("33201a")
-const METAL: Color = Color("9aa5b1")
+const ART: float = MinerPainter.ART
+const MOUTH: Vector2 = Vector2((float(MineWorld.SHAFT_X) + 0.5) * 16.0, 0.0)
+const HALF_WIDTH: float = 760.0
+## Where the cable leaves the wheel, above the middle of the shaft.
+const HUB: Vector2 = Vector2(15.0, -96.0)
+const HUT: Vector2 = Vector2(64.0, -104.0)
+const CHIMNEY: Vector2 = Vector2(150.0, -98.0)
+## How far each chain of mountains stays behind the camera.
+const DEPTHS: PackedFloat32Array = [0.55, 0.4, 0.22]
+const SMOKE: int = 7
+const STARS: int = 46
 
 var sim: MineSim
 var clock: float = 0.0
+## What the camera looks at, in world units.
+var look: Vector2 = Vector2(MOUTH.x, -40.0)
+## 0 evening .. 1 the morning after the heart came up.
+var dawn: float = 0.0
+## The beat of the heart while it hangs over the shaft, the lamps answer to it.
+var beat: float = 0.0
 
+var _art: SurfaceArt
 var _stars: PackedVector2Array = PackedVector2Array()
 
 
 func _init() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7
-	for star: int in 90:
-		_stars.append(Vector2(rng.randf_range(-320.0, 820.0), rng.randf_range(-330.0, -70.0)))
+	for star: int in STARS:
+		_stars.append(Vector2(rng.randi_range(-330, 330), rng.randi_range(-270, -84)))
+
+
+func _ready() -> void:
+	_art = SurfaceArt.shared()
 
 
 func _draw() -> void:
-	var left: float = -400.0
-	var width: float = 1300.0
-	var bands: int = 22
-	for band: int in bands:
-		var t: float = float(band) / float(bands - 1)
-		var color: Color = SKY_TOP.lerp(SKY_MID, clampf(t * 1.6, 0.0, 1.0))
-		color = color.lerp(SKY_LOW, clampf((t - 0.55) / 0.45, 0.0, 1.0) ** 1.6)
-		draw_rect(Rect2(left, -340.0 + float(band) * 16.0, width, 16.0), color)
-	for index: int in _stars.size():
-		var blink: float = 0.5 + 0.5 * sin(clock * (0.6 + float(index % 5) * 0.3) + float(index))
-		var fade: float = clampf((-90.0 - _stars[index].y) / 120.0, 0.0, 1.0)
-		draw_rect(Rect2(_stars[index].floor(), Vector2.ONE), Color(1.0, 0.95, 0.85, blink * fade))
-	draw_circle(Vector2(410.0, -150.0), 15.0, Color("ffe9c2"))
-	draw_circle(Vector2(404.0, -154.0), 13.0, SKY_MID.lerp(SKY_TOP, 0.4))
-	_hills(HILL_FAR, -46.0, 30.0, 0.011, 1.3)
-	_hills(HILL_NEAR, -22.0, 20.0, 0.019, 4.1)
-	_draw_hut()
+	# Nothing of it can be seen from down there.
+	if look.y > 260.0 or _art == null:
+		return
+	draw_set_transform(MOUTH, 0.0, Vector2(ART, ART))
+	_draw_sky()
+	_draw_ranges()
 	_draw_yard()
-	_draw_derrick()
-	# Grass tufts along the top of the ground.
-	for x: int in range(-8, MineWorld.WIDTH + 8):
-		var tuft: int = absi(x * 7919) % 5
-		var base: Vector2 = Vector2(float(x) * CELL + float(tuft) * 2.0, 0.0)
-		draw_rect(Rect2(base + Vector2(0.0, -2.0), Vector2(1.0, 2.0)), Color("3d5a3a"))
-		draw_rect(Rect2(base + Vector2(4.0, -3.0), Vector2(1.0, 3.0)), Color("2c4430"))
-		draw_rect(Rect2(base + Vector2(9.0, -1.0), Vector2(1.0, 1.0)), Color("4d6e42"))
+	_draw_house()
+	_draw_headframe()
 
 
-func _hills(color: Color, base: float, height: float, frequency: float, phase: float) -> void:
-	var points: PackedVector2Array = PackedVector2Array()
-	points.append(Vector2(-400.0, 0.0))
-	for step: int in 66:
-		var x: float = -400.0 + float(step) * 20.0
-		var ridge: float = (
-			sin(x * frequency + phase) * 0.6 + sin(x * frequency * 2.7 + phase * 2.0) * 0.4
-		)
-		points.append(Vector2(x, base - (ridge * 0.5 + 0.5) * height))
-	points.append(Vector2(900.0, 0.0))
-	draw_colored_polygon(points, color)
+func _draw_sky() -> void:
+	var size: Vector2 = Vector2(HALF_WIDTH * 2.0, float(SurfaceArt.SKY_SIZE.y))
+	var area: Rect2 = Rect2(Vector2(-HALF_WIDTH, -size.y), size)
+	draw_texture_rect(_art.sky, area, true)
+	if dawn > 0.0:
+		draw_texture_rect(_art.sky_dawn, area, true, Color(1.0, 1.0, 1.0, dawn))
+	var night: float = 1.0 - dawn
+	for index: int in _stars.size():
+		var at: Vector2 = _stars[index]
+		var blink: float = 0.55 + 0.45 * sin(clock * (0.5 + float(index % 5) * 0.3) + float(index))
+		var fade: float = clampf((-80.0 - at.y) / 60.0, 0.15, 1.0) * night
+		var side: float = 2.0 if index % 11 == 0 else 1.0
+		draw_rect(Rect2(at, Vector2(side, side)), Color(1.0, 0.94, 0.84, blink * fade))
+	# It went down on the left and comes up on the left again: nobody in the yard minds.
+	var rise: float = roundf(dawn * 22.0)
+	var sun: Vector2 = Vector2(-74.0, -64.0 - rise) + _behind(0.62)
+	draw_texture(_art.sun, (sun - _art.sun.get_size() * 0.5).round())
+	for index: int in 5:
+		var cloud: Texture2D = _art.clouds[index % _art.clouds.size()]
+		var span: float = 620.0
+		var drift: float = clock * (1.1 + float(index) * 0.35)
+		var x: float = fposmod(float(index) * 137.0 + drift, span) - span * 0.5 - 60.0
+		var at: Vector2 = Vector2(x, -84.0 - float((index * 53) % 70)) + _behind(0.7)
+		var tint: Color = Color(0.80, 0.36, 0.38, 0.62).lerp(Color(1.0, 0.93, 0.82, 0.8), dawn)
+		draw_texture(cloud, at.round(), tint)
 
 
-func _draw_derrick() -> void:
-	var x: float = (float(MineWorld.SHAFT_X) + 0.5) * CELL
-	var top: Vector2 = Vector2(x, -46.0)
-	draw_line(Vector2(x - 17.0, 0.0), top, WOOD_DARK, 3.0)
-	draw_line(Vector2(x + 17.0, 0.0), top, WOOD_DARK, 3.0)
-	draw_line(Vector2(x - 17.0, 0.0), top, WOOD, 1.5)
-	draw_line(Vector2(x + 17.0, 0.0), top, WOOD, 1.5)
-	draw_line(Vector2(x - 11.0, -16.0), Vector2(x + 11.0, -16.0), WOOD, 1.5)
-	draw_line(Vector2(x - 11.0, -16.0), Vector2(x + 6.0, -30.0), WOOD_DARK, 1.0)
-	draw_line(Vector2(x + 11.0, -16.0), Vector2(x - 6.0, -30.0), WOOD_DARK, 1.0)
-	# Spool: turns with the length of cable that is out.
-	var used: float = sim.cable_used() if sim != null else 0.0
-	var hub: Vector2 = Vector2(x, -38.0)
-	draw_circle(hub, 6.5, WOOD_DARK)
-	draw_circle(hub, 5.0, Color("7fbfb0"))
-	draw_circle(hub, 2.0, METAL)
-	for spoke: int in 4:
-		var angle: float = used * 1.4 + float(spoke) * PI * 0.5
-		draw_line(hub, hub + Vector2.RIGHT.rotated(angle) * 5.0, WOOD_DARK, 1.0)
-	draw_rect(Rect2(x - 2.0, -49.0, 4.0, 3.0), METAL)
-	if sim != null and not sim.cable_cut:
-		draw_line(hub, Vector2(x, -8.0), Color("9be8d6", 0.7), 1.0)
-	# Lantern on the frame.
-	var glow: float = 0.75 + 0.25 * sin(clock * 5.0 + sin(clock * 13.0))
-	LampGlow.draw(self, Vector2(x + 13.0, -20.0), 30.0, Color(1.0, 0.74, 0.34, 0.34 * glow))
-	draw_line(Vector2(x + 13.5, -27.0), Vector2(x + 13.5, -22.0), WOOD_DARK, 1.0)
-	draw_rect(Rect2(x + 12.0, -22.0, 3.0, 4.0), Color(1.0, 0.82, 0.45, glow))
+## Far things stay behind when the camera moves.
+func _behind(depth: float) -> Vector2:
+	return ((look - Vector2(MOUTH.x, -8.0)) / ART * depth).round()
 
 
-func _draw_hut() -> void:
-	var x: float = (float(MineWorld.SHAFT_X) + 2.6) * CELL
-	draw_rect(Rect2(x, -26.0, 44.0, 26.0), WOOD_DARK)
-	draw_rect(Rect2(x + 2.0, -24.0, 40.0, 24.0), WOOD)
-	for plank: int in 5:
-		draw_rect(Rect2(x + 2.0 + float(plank) * 8.0, -24.0, 1.0, 24.0), WOOD_DARK)
-	var roof: PackedVector2Array = PackedVector2Array(
-		[Vector2(x - 5.0, -26.0), Vector2(x + 22.0, -42.0), Vector2(x + 49.0, -26.0)]
-	)
-	draw_colored_polygon(roof, Color("7a2f2a"))
-	draw_line(roof[0], roof[1], Color("a8443c"), 1.5)
-	var glow: float = 0.8 + 0.2 * sin(clock * 4.0)
-	draw_rect(Rect2(x + 8.0, -18.0, 10.0, 9.0), Color(1.0, 0.78, 0.36, glow))
-	draw_rect(Rect2(x + 12.5, -18.0, 1.0, 9.0), WOOD_DARK)
-	draw_rect(Rect2(x + 26.0, -17.0, 11.0, 17.0), WOOD_DARK)
-	LampGlow.draw(self, Vector2(x + 13.0, -13.0), 34.0, Color(1.0, 0.72, 0.3, 0.26 * glow))
-	# Light from the window and the open door lies on the ground.
-	var pool: PackedVector2Array = PackedVector2Array(
-		[
-			Vector2(x + 6.0, 0.0),
-			Vector2(x + 20.0, 0.0),
-			Vector2(x + 30.0, 3.0),
-			Vector2(x - 2.0, 3.0)
-		]
-	)
-	draw_colored_polygon(pool, Color(1.0, 0.75, 0.35, 0.16 * glow))
-	draw_rect(Rect2(x + 28.0, -15.0, 7.0, 15.0), Color(1.0, 0.7, 0.32, 0.55 * glow))
-	draw_rect(Rect2(x + 30.0, -9.0, 3.0, 9.0), WOOD_DARK)
-	# Chimney with smoke that drifts off.
-	draw_rect(Rect2(x + 34.0, -44.0, 5.0, 12.0), Color("4a3a3a"))
-	draw_rect(Rect2(x + 33.0, -45.0, 7.0, 2.0), Color("2e2428"))
-	for puff: int in 5:
-		var age: float = fmod(clock * 0.22 + float(puff) * 0.2, 1.0)
-		var at: Vector2 = Vector2(x + 36.5 + age * 14.0 + sin(age * 6.0 + float(puff)) * 2.0, -47.0)
-		at.y -= age * 26.0
-		draw_circle(at, 2.0 + age * 4.0, Color(0.78, 0.7, 0.8, 0.22 * (1.0 - age)))
-	# Sign with a coin.
-	draw_rect(Rect2(x + 25.0, -36.0, 14.0, 9.0), Color("d9b25a"))
-	draw_circle(Vector2(x + 32.0, -31.5), 2.6, Color("7a4b2a"))
+func _draw_ranges() -> void:
+	for index: int in _art.ranges.size():
+		var chain: Texture2D = _art.ranges[index]
+		var size: Vector2 = chain.get_size()
+		var shift: Vector2 = _behind(DEPTHS[index])
+		shift.y = maxf(shift.y, 0.0)
+		var tint: Color = Color.WHITE.lerp(Color(0.86, 1.28, 1.42), dawn * (1.0 - 0.2 * index))
+		var left: float = fposmod(shift.x, size.x) - size.x * 2.0
+		for tile: int in 4:
+			draw_texture(chain, Vector2(left + float(tile) * size.x, shift.y - size.y), tint)
 
 
-## Things around the shaft that make the surface a place: crates of ore, a cart, a fence.
 func _draw_yard() -> void:
-	var x: float = (float(MineWorld.SHAFT_X) - 3.4) * CELL
-	for crate: int in 3:
-		var at: Vector2 = Vector2(x + float(crate % 2) * 9.0 + float(crate / 2) * 4.0, -8.0)
-		at.y -= float(crate / 2) * 8.0
-		draw_rect(Rect2(at, Vector2(8.0, 8.0)), WOOD_DARK)
-		draw_rect(Rect2(at + Vector2(1.0, 1.0), Vector2(6.0, 6.0)), WOOD)
-		draw_line(at + Vector2(1.0, 1.0), at + Vector2(7.0, 7.0), WOOD_DARK, 1.0)
-	draw_rect(Rect2(x + 1.0, -10.0, 2.0, 2.0), Color("f0a25a"))
-	draw_rect(Rect2(x + 4.0, -11.0, 2.0, 3.0), Color("f7d14a"))
-	var fence: float = (float(MineWorld.SHAFT_X) - 9.5) * CELL
-	for post: int in 7:
-		var at: float = fence + float(post) * 12.0
-		draw_rect(Rect2(at, -9.0, 2.0, 9.0), WOOD_DARK)
-		draw_rect(Rect2(at, -9.0, 1.0, 9.0), WOOD)
-	draw_rect(Rect2(fence, -7.0, 74.0, 1.0), WOOD)
-	draw_rect(Rect2(fence, -4.0, 74.0, 1.0), WOOD_DARK)
-	# A warm ring of light at the mouth of the shaft.
-	var mouth: float = (float(MineWorld.SHAFT_X) + 0.5) * CELL
-	var glow: float = 0.8 + 0.2 * sin(clock * 5.0 + sin(clock * 13.0))
-	var lit: PackedVector2Array = PackedVector2Array(
-		[
-			Vector2(mouth - 20.0, 0.0),
-			Vector2(mouth + 30.0, 0.0),
-			Vector2(mouth + 40.0, 3.0),
-			Vector2(mouth - 28.0, 3.0)
-		]
-	)
-	draw_colored_polygon(lit, Color(1.0, 0.75, 0.35, 0.12 * glow))
+	_stand(_art.pines[0], -232.0)
+	_stand(_art.pines[1], -196.0)
+	_stand(_art.pines[1], 206.0)
+	_stand(_art.pines[0], 226.0)
+	_stand(_art.fence, -182.0)
+	_stand(_art.fence, -302.0)
+	_stand(_art.fence, 178.0)
+	_stand(_art.cart, -172.0)
+	_stand(_art.crates, -92.0)
+	_stand(_art.lamp_post, -56.0)
+	_glow(Vector2(-41.0, -35.0), 62.0, 0.34, 1.7)
+
+
+func _stand(picture: Texture2D, x: float) -> void:
+	draw_texture(picture, Vector2(x, 1.0 - picture.get_size().y))
+
+
+func _glow(at: Vector2, radius: float, strength: float, phase: float) -> void:
+	var flicker: float = 0.86 + 0.14 * sin(clock * 5.0 + phase + sin(clock * 13.0 + phase))
+	var power: float = strength * flicker * (1.0 - 0.45 * dawn) + 0.3 * beat
+	LampGlow.draw(self, at, radius, Color(1.0, 0.72, 0.34, power))
+
+
+func _draw_house() -> void:
+	for puff: int in SMOKE:
+		var age: float = fposmod(clock * 0.16 + float(puff) / float(SMOKE), 1.0)
+		var at: Vector2 = CHIMNEY + Vector2(age * 30.0 + sin(age * 7.0) * 3.0, -age * 44.0)
+		var size: float = 3.0 + floorf(age * 8.0)
+		var tone: Color = Color(0.62, 0.5, 0.62, 0.42 * (1.0 - age)).lerp(
+			Color(0.95, 0.92, 0.9, 0.4 * (1.0 - age)), dawn
+		)
+		at = at.round()
+		# A round puff out of three bars.
+		draw_rect(Rect2(at - Vector2(size, size - 2.0), Vector2(size, size - 2.0) * 2.0), tone)
+		draw_rect(Rect2(at - Vector2(size - 2.0, size), Vector2(size - 2.0, 1.0) * 2.0), tone)
+		draw_rect(Rect2(at + Vector2(2.0 - size, size - 2.0), Vector2(size - 2.0, 1.0) * 2.0), tone)
+	draw_texture(_art.hut, HUT)
+	_glow(HUT + Vector2(38.0, 76.0), 60.0, 0.36, 0.0)
+	_glow(HUT + Vector2(76.0, 61.0), 34.0, 0.34, 4.0)
+
+
+## The wheel turns with the cable that runs over it, from the drum in the house down the
+## shaft.
+func _draw_headframe() -> void:
+	var out: float = sim.cable_used() if sim != null else 0.0
+	var color: Color = MineActors.cable_color(sim.cable) if sim != null else Color.WHITE
+	var rim: float = 14.0
+	var from: Vector2 = HUB + Vector2(rim * 0.75, -rim * 0.65)
+	var to: Vector2 = HUT + Vector2(24.0, 62.0)
+	_line(from, to, color.darkened(0.35))
+	draw_texture(_art.frame, Vector2(-float(SurfaceArt.FRAME_X), 1.0 - _art.frame.get_size().y))
+	var side: float = float(SurfaceArt.WHEEL)
+	var step: int = posmod(floori(out * 5.0), SurfaceArt.WHEEL_FRAMES)
+	draw_texture(_art.wheels[step], HUB - Vector2(side, side) * 0.5 + Vector2(0.5, 0.5))
+
+
+## A line one art pixel thick, in steps like everything else here.
+func _line(from: Vector2, to: Vector2, color: Color) -> void:
+	var long: int = int(maxf(absf(to.x - from.x), absf(to.y - from.y)))
+	for step: int in long + 1:
+		var share: float = float(step) / float(maxi(long, 1))
+		var at: Vector2 = from.lerp(to, share).round()
+		at.y += roundf(sin(share * PI) * 3.0)
+		draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(2.0, 1.0)), PixelCanvas.OUTLINE)
+		draw_rect(Rect2(at, Vector2.ONE), color)

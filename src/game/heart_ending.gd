@@ -11,7 +11,7 @@ const STAGES: int = 4
 const GUARD_SECONDS: float = 0.6
 const BEAT_SECONDS: float = 1.05
 const BAR: float = 120.0
-const TOP_ROW: float = -2.0
+const TOP_ROW: float = -1.35
 
 var sim: MineSim
 var view: MineView
@@ -54,6 +54,7 @@ func _ready() -> void:
 	_caption.offset_top = -BAR
 	_caption.offset_left = 220.0
 	_caption.offset_right = -220.0
+	view.open_lift(true)
 	_place(0.0)
 	_next_stage()
 	Juice.fade_in(self, 0.5)
@@ -94,6 +95,8 @@ func finish() -> void:
 	if is_queued_for_deletion():
 		return
 	view.ride = MineView.NO_RIDE
+	view.surface.dawn = 0.0
+	view.open_lift(false)
 	queue_free()
 	finished.emit()
 
@@ -114,6 +117,8 @@ static func verdict_key(mine: MineSim) -> String:
 
 func _place(share: float) -> void:
 	view.ride = Vector2(float(MineWorld.SHAFT_X) + 0.5, lerpf(_from_row, TOP_ROW, share))
+	# The night is over when it comes up.
+	view.surface.dawn = smoothstep(0.75, 1.0, share)
 
 
 func _next_stage() -> void:
