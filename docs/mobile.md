@@ -11,6 +11,7 @@ without signing and was never started on a device.
 | Android back button acts as Escape: close, cancel, pause; in the main menu it asks before quitting | `src/autoload/mobile.gd` |
 | The app pauses and saves when it goes to the background, so a killed process loses nothing saved | `game.gd`, `save.gd`, `settings.gd` |
 | Controls stay clear of notches and system bars, backgrounds fill the screen | `src/core/safe_area.gd` |
+| A wooden wheel under the left thumb, a cable drum and tool lids under the right one, every finger followed on its own | `src/game/touch_controls.gd`, `touch_key.gd`, `touch_art.gd` |
 | Vibration with a switch in the settings | `src/core/haptics.gd` |
 | No keyboard hints, no focus frames, no window or key settings on touch; larger rows | `input_glyphs.gd`, `ui_overlay.gd`, `settings_screen.gd` |
 | One purchase that unlocks the full game, restore, pending payments | `src/store/play_billing_iap.gd` |
