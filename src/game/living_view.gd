@@ -35,6 +35,14 @@ var _last_clock: float = 0.0
 var _hang: Vector2 = Vector2(0.0, 4.0)
 
 
+func _ready() -> void:
+	HeartArt.prepare()
+
+
+func _exit_tree() -> void:
+	HeartArt.finish()
+
+
 func _draw() -> void:
 	if sim == null or view == null:
 		return

@@ -31,6 +31,12 @@ var _notes: PackedStringArray = PackedStringArray()
 var _last_usec: int = 0
 var _excluded: int = 0
 var _last_pipelines: int = 0
+## Time the scripts of the frame took, and the moments drawing began and ended. The rest of a
+## late frame went to the driver or to whatever else runs on the machine.
+var _scripts_usec: int = 0
+var _draw_from: int = 0
+var _draw_to: int = 0
+var _tail: Node
 
 
 ## Says what happens in this frame. Free when nobody watches.
@@ -58,11 +64,25 @@ func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = -1000
 	_active = self
+	_tail = Tail.new(self)
+	add_child(_tail)
+	RenderingServer.frame_pre_draw.connect(_on_draw_begins)
+	RenderingServer.frame_post_draw.connect(_on_draw_ends)
 
 
 func _exit_tree() -> void:
 	if _active == self:
 		_active = null
+	RenderingServer.frame_pre_draw.disconnect(_on_draw_begins)
+	RenderingServer.frame_post_draw.disconnect(_on_draw_ends)
+
+
+func _on_draw_begins() -> void:
+	_draw_from = Time.get_ticks_usec()
+
+
+func _on_draw_ends() -> void:
+	_draw_to = Time.get_ticks_usec()
 
 
 func _process(_delta: float) -> void:
@@ -74,6 +94,7 @@ func _process(_delta: float) -> void:
 		take(float(now - _last_usec - _excluded) / 1000.0, _notes)
 	_last_pipelines = pipelines
 	_last_usec = now
+	_scripts_usec = 0
 	_excluded = 0
 	_notes.clear()
 
@@ -103,6 +124,16 @@ func take(msec: float, notes: PackedStringArray) -> void:
 
 func _remember(msec: float, notes: PackedStringArray) -> void:
 	var why: String = ", ".join(notes) if not notes.is_empty() else "no note"
+	if _scripts_usec > 0:
+		why += (
+			", scripts %.0f ms, to draw %.0f ms, draw %.0f ms, after %.0f ms"
+			% [
+				float(_scripts_usec) / 1000.0,
+				float(_draw_from - _last_usec - _scripts_usec) / 1000.0,
+				float(_draw_to - _draw_from) / 1000.0,
+				float(Time.get_ticks_usec() - _draw_to) / 1000.0
+			]
+		)
 	if not place.is_empty():
 		why += ", after %s" % place
 	hitches.append("%.0f ms at %.1f s: %s" % [msec, float(_last_usec) / 1000000.0, why])
@@ -136,3 +167,17 @@ static func _pipelines() -> int:
 	]:
 		total += int(Performance.get_monitor(source))
 	return total
+
+
+## Runs after every other node and so knows how long the scripts of the frame took.
+class Tail:
+	extends Node
+	var _watch: FrameWatch
+
+	func _init(watch: FrameWatch) -> void:
+		_watch = watch
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		process_priority = 1000
+
+	func _process(_delta: float) -> void:
+		_watch._scripts_usec = Time.get_ticks_usec() - _watch._last_usec

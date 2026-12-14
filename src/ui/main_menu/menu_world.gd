@@ -20,6 +20,9 @@ var _ticker: FixedTick = FixedTick.new(Loadout.TICKS_PER_SECOND)
 ## The mine after this one is dug in the background.
 var _spare: MineSim
 var _spare_task: int = -1
+## Planning a trip takes the bot up to 140 ms, so it thinks in the background whenever it may
+## have to plan. The mine stands still until it knows.
+var _thought: int = -1
 
 
 func _ready() -> void:
@@ -44,14 +47,17 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_finish_thought()
 	if _spare_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_spare_task)
 		_spare_task = -1
 
 
 func _process(delta: float) -> void:
-	if not Juice.reduced_motion:
+	if not Juice.reduced_motion and not _is_thinking():
 		for tick: int in _ticker.advance(delta):
+			if _is_thinking():
+				break
 			_step()
 		if sim.state != MineSim.State.PLAYING or sim.empty_dives >= Career.GIVE_UP_DIVES:
 			_new_mine()
@@ -79,6 +85,7 @@ func _dig_spare() -> void:
 
 
 func _new_mine() -> void:
+	_finish_thought()
 	WorkerThreadPool.wait_for_task_completion(_spare_task)
 	sim = _spare
 	_kept = sim
@@ -87,8 +94,21 @@ func _new_mine() -> void:
 	_spare_task = WorkerThreadPool.add_task(_dig_spare)
 
 
+func _is_thinking() -> bool:
+	return _thought >= 0 and not WorkerThreadPool.is_task_completed(_thought)
+
+
+func _finish_thought() -> bool:
+	if _thought < 0:
+		return false
+	WorkerThreadPool.wait_for_task_completion(_thought)
+	_thought = -1
+	return true
+
+
 func _step() -> void:
-	_bot.decide(sim)
+	if not _finish_thought():
+		_bot.decide(sim)
 	sim.step(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
 	for event: Vector4i in sim.events:
 		var center: Vector2 = (Vector2(event.y, event.z) + Vector2(0.5, 0.5)) * MineView.CELL
@@ -103,6 +123,8 @@ func _step() -> void:
 				_view.fx.burst(
 					center, TileAtlas.ore_color(event.w).lightened(0.3), 10, 80.0, -0.1, 0.8
 				)
+	if sim.move_left <= 1:
+		_thought = WorkerThreadPool.add_task(_bot.decide.bind(sim))
 
 
 ## A soft dark band so the menu text stays readable over the mine.

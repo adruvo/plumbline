@@ -21,6 +21,8 @@ No new content. The first ten minutes were looked at like a new player would, th
   The Kiln heats 15 percent slower in return, and the gate contract has 8 dives.
 - Shift 2 takes 4 m per cut and stops at 16 m, shift 6 takes 1 m per dive. Hemp frays a little
   slower, climbs faster after a cut and strains less at a bend under the heart.
+- Three hitches found by the full tour are gone: the bot behind the main menu plans in the
+  background, the heart is painted when the mine opens, leaving a mine saves in the background.
 - Bot careers from no gear to the heart, 4 to 8 per cell, minutes (careful / careless):
 
   | Shift | Line | Spring | Chain | Hemp |

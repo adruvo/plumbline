@@ -37,6 +37,15 @@ func test_a_machine_that_is_always_slow_has_no_hitches() -> void:
 	assert_array(Array(watch.hitches)).is_empty()
 
 
+func test_a_late_frame_says_how_much_of_it_was_the_game() -> void:
+	var watch: FrameWatch = auto_free(FrameWatch.new())
+	for frame: int in 100:
+		watch.take(5.0, _notes([]))
+	watch._scripts_usec = 42000
+	watch.take(120.0, _notes([]))
+	assert_str(watch.hitches[0]).contains("scripts 42 ms")
+
+
 func test_notes_cost_nothing_when_nobody_watches() -> void:
 	FrameWatch.note("nobody")
 	FrameWatch.span("nobody", 0)

@@ -43,17 +43,42 @@ const VESSELS: Array[PackedVector2Array] = [
 ]
 
 static var _kept: Array[ImageTexture] = []
+static var _painted: Array[Image] = []
+static var _task: int = -1
+
+
+## Paints the pictures in the background. They take 100 ms, so this happens when a mine
+## opens and not when the heart comes into sight.
+static func prepare() -> void:
+	if _task < 0 and _painted.is_empty() and _kept.is_empty():
+		_task = WorkerThreadPool.add_task(_paint_all)
+
+
+static func finish() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 
 
 static func picture(size: Size, beat: float) -> ImageTexture:
 	if _kept.is_empty():
-		for which: int in Size.size():
-			for step: int in BEATS:
-				_kept.append(_paint(SCALES[which], float(step) / float(BEATS - 1)))
+		prepare()
+		finish()
+		for image: Image in _painted:
+			_kept.append(ImageTexture.create_from_image(image))
+		_painted.clear()
 	return _kept[size * BEATS + clampi(roundi(beat * float(BEATS - 1)), 0, BEATS - 1)]
 
 
-static func _paint(scale: float, beat: float) -> ImageTexture:
+static func _paint_all() -> void:
+	var painted: Array[Image] = []
+	for which: int in Size.size():
+		for step: int in BEATS:
+			painted.append(_paint(SCALES[which], float(step) / float(BEATS - 1)))
+	_painted = painted
+
+
+static func _paint(scale: float, beat: float) -> Image:
 	var side: int = int(float(REACH * 2) * scale) + 4
 	var canvas: PixelCanvas = PixelCanvas.new(side, side)
 	var middle: Vector2 = Vector2(side, side) * 0.5
@@ -88,7 +113,7 @@ static func _paint(scale: float, beat: float) -> ImageTexture:
 	canvas.rect(glint.x, glint.y, 4, 1, Color("ffd9c2"))
 	canvas.rect(glint.x - 1, glint.y + 1, 3, 1, Color("ffc0a4"))
 	canvas.outline(Color("1c0614"))
-	return canvas.texture()
+	return canvas.image
 
 
 ## How far the flesh bulges out at a place, 0 outside of it.

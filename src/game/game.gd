@@ -474,7 +474,7 @@ func _on_new_mine() -> void:
 	_leaving = true
 	ending.keep_depth()
 	ending.record(false)
-	Save.save_game()
+	Save.save_soon()
 	SceneRouter.go_to_game()
 
 
@@ -511,7 +511,7 @@ func _on_resumed() -> void:
 func _on_menu_requested() -> void:
 	_leaving = true
 	store_progress()
-	Save.save_game()
+	Save.save_soon()
 	SceneRouter.go_to_menu()
 
 
