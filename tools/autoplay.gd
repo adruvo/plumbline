@@ -12,6 +12,8 @@ extends "res://tools/autoplay_first.gd"
 ##   deep    layer 5 on every cable type
 ##   finale  the heart, the ending and the endless mine under it
 ##   modes   the shift and start choice, every shift, the weekly dig
+##   charts  the three charts, a played mine of every nature, two relics to choose from
+##   rooms   every newer room, a nest at work and the two cables that live
 ##   extras  contracts, the daily dig, the demo end screen
 ##   walls   the miner at both walls: nothing of the HUD may cover him
 ##   poses   a contact sheet of everything the miner does
@@ -106,6 +108,13 @@ func _tour() -> void:
 		print("AUTOPLAY: shifts, deeper starts, the weekly dig")
 		await _choices()
 		await _weekly_dig()
+	if all or argument == "charts":
+		print("AUTOPLAY: charts, natures, orders")
+		await _charts()
+	if all or argument == "rooms":
+		print("AUTOPLAY: the newer rooms, nests, roots and glass")
+		await _rooms()
+		await _strands()
 	if all or argument == "walls":
 		print("AUTOPLAY: the miner at both walls")
 		await _walls()

@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_deep.gd"
+extends "res://tools/autoplay_charts.gd"
 ## The first ten minutes as a new player sees them, from an empty save: a picture on every
 ## screen and every few seconds of game time. For reading like a comic, in both languages.
 

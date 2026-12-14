@@ -6,7 +6,16 @@ extends "res://tools/autoplay_driver.gd"
 const SHEET_CELL: Vector2i = Vector2i(300, 300)
 const SHEET_COLUMNS: int = 4
 const LATE_LEVELS: Dictionary = {
-	"cable": 5, "drill": 4, "tank": 4, "bag": 1, "winch": 3, "grease": 2, "lamp": 2, "jacket": 1
+	"cable": 5,
+	"drill": 4,
+	"tank": 4,
+	"bag": 1,
+	"winch": 3,
+	"grease": 2,
+	"lamp": 2,
+	"jacket": 1,
+	"pitons": 2,
+	"dynamite": 1
 }
 
 const VAULT_LEVELS: Dictionary = {
@@ -310,14 +319,14 @@ func _choices() -> void:
 		screen.next_shift()
 	screen.next_start()
 	screen.next_start()
-	await _shot("choice_shift_6")
+	await _shot("choice_last_shift")
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(0.8)
 	_check(game.sim.shift == ShiftTable.LAST, "the mine runs on the last shift")
 	_check(game.sim.cell.y == MineWorld.DEEP_STATION.y, "the miner starts in the Iron Hall")
 	_check(game.profile.money < 9000, "the start is paid")
-	await _shot("shift_6_start")
+	await _shot("last_shift_start")
 	await _leave_to_menu()
 
 
