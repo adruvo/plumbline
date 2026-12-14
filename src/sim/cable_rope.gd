@@ -155,10 +155,24 @@ func cells() -> Array[Vector2i]:
 		var steps: int = maxi(ceili(Vector2(next - points[at]).length() / 2.0), 1)
 		for step: int in steps + 1:
 			var point: Vector2 = Vector2(points[at]).lerp(Vector2(next), float(step) / float(steps))
-			var cell: Vector2i = Vector2i((point / float(UNIT)).floor())
-			if not world.is_solid(cell.x, cell.y) and (found.is_empty() or found[-1] != cell):
+			var cell: Vector2i = _open_cell(point)
+			if cell.x >= 0 and (found.is_empty() or found[-1] != cell):
 				found.append(cell)
 	return found
+
+
+## The open cell a point of the rope is in. A taut rope lies along the faces of the rock, on
+## the line between two tiles: then it is the open one of them, whichever side that is.
+## (-1, -1) when there is none.
+func _open_cell(point: Vector2) -> Vector2i:
+	var cell: Vector2i = Vector2i((point / float(UNIT)).floor())
+	if not world.is_solid(cell.x, cell.y):
+		return cell
+	if fposmod(point.x, float(UNIT)) == 0.0 and not world.is_solid(cell.x - 1, cell.y):
+		return cell + Vector2i.LEFT
+	if fposmod(point.y, float(UNIT)) == 0.0 and not world.is_solid(cell.x, cell.y - 1):
+		return cell + Vector2i.UP
+	return Vector2i(-1, -1)
 
 
 ## The cell the miner end is in.
@@ -214,19 +228,12 @@ func from_array(data: Array) -> bool:
 		var row: Array = raw
 		if row.size() < 4:
 			return false
-		var point: Vector2i = Vector2i(_whole(row[0]), _whole(row[1]))
+		var point: Vector2i = Vector2i(Loose.whole(row[0]), Loose.whole(row[1]))
 		if at == data.size() - 1:
 			end = point
 		else:
-			_push(point, _whole(row[2]), _whole(row[3]))
+			_push(point, Loose.whole(row[2]), Loose.whole(row[3]))
 	return true
-
-
-static func _whole(value: Variant) -> int:
-	if value is int or value is float:
-		var number: float = value
-		return roundi(number)
-	return 0
 
 
 func _push(point: Vector2i, kind: int, wind: int) -> void:

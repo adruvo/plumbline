@@ -171,5 +171,5 @@ func test_translations_are_loaded_for_both_languages() -> void:
 	TranslationServer.set_locale("en")
 	assert_str(tr("MENU_PLAY")).is_equal("Descend")
 	TranslationServer.set_locale("sk")
-	assert_str(tr("MENU_PLAY")).is_equal("Zostúpiť")
+	assert_str(tr("MENU_PLAY")).is_equal("Do bane")
 	TranslationServer.set_locale(before)

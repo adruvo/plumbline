@@ -163,6 +163,9 @@ var stump: CableRope
 var carries_strongbox: bool = false
 ## The heart hangs on the cable, and how close that is to parting: 0 slack .. 1 gone.
 var carries_heart: bool = false
+## Set by the player who ends a dive: the next tick goes as if the air had run out. The way
+## on from every place, also from one where the air never runs out.
+var gives_up: bool = false
 var tension: float = 0.0
 var heart_home: Vector2i = ANCHOR
 var bell_used: bool = false
@@ -547,7 +550,7 @@ func cut_cable(at: Vector2i) -> bool:
 		return false
 	count("cuts")
 	if shift >= ShiftTable.SHORT_CABLE:
-		cut_loss += ShiftTable.CUT_LOSS
+		cut_loss = minf(cut_loss + ShiftTable.CUT_LOSS, ShiftTable.CUT_LOSS_MOST)
 	MineHeart.drop(self)
 	MineCable.keep_stump(self, at)
 	cable_cut = true

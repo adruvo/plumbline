@@ -10,9 +10,19 @@ static func winch_near(sim: MineSim) -> int:
 	for at: int in mini(sim.stations, MineWorld.STATIONS.size()):
 		var winch: Vector2i = MineWorld.STATIONS[at]
 		var gap: Vector2i = (sim.cell - winch).abs()
-		if gap.x <= 1 and gap.y <= 2 and sim.cell.y >= MineWorld.range_below(winch).x:
+		if gap.x > 1 or gap.y > 2 or sim.cell.y < MineWorld.range_below(winch).x:
+			continue
+		if _is_open_up_to(sim, winch.y):
 			return at
 	return -1
+
+
+## Nobody is at a winch through the floor: the rock under the last hall grows back.
+static func _is_open_up_to(sim: MineSim, row: int) -> bool:
+	for y: int in range(row, sim.cell.y):
+		if sim.world.is_solid(sim.cell.x, y):
+			return false
+	return true
 
 
 ## Called for every cell the miner reaches: starts and hands over to the winch of a hall.

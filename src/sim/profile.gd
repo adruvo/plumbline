@@ -30,12 +30,12 @@ var shift: int = 0
 
 static func from_dict(data: Dictionary) -> Profile:
 	var profile: Profile = Profile.new()
-	profile.money = maxi(_whole(data.get("money", 0)), 0)
-	profile.best_depth = maxi(_whole(data.get("best_depth", 0)), 0)
-	profile.best_value = maxi(_whole(data.get("best_value", 0)), 0)
-	profile.descents = maxi(_whole(data.get("descents", 0)), 0)
-	profile.wins = maxi(_whole(data.get("wins", 0)), 0)
-	profile.total_sold = maxi(_whole(data.get("total_sold", 0)), 0)
+	profile.money = maxi(Loose.whole(data.get("money", 0)), 0)
+	profile.best_depth = maxi(Loose.whole(data.get("best_depth", 0)), 0)
+	profile.best_value = maxi(Loose.whole(data.get("best_value", 0)), 0)
+	profile.descents = maxi(Loose.whole(data.get("descents", 0)), 0)
+	profile.wins = maxi(Loose.whole(data.get("wins", 0)), 0)
+	profile.total_sold = maxi(Loose.whole(data.get("total_sold", 0)), 0)
 	var raw_levels: Variant = data.get("levels", {})
 	if raw_levels is Dictionary:
 		var stored: Dictionary = raw_levels
@@ -51,14 +51,14 @@ static func from_dict(data: Dictionary) -> Profile:
 	if raw_relics is Array:
 		var relics: Array = raw_relics
 		for relic: Variant in relics:
-			var id: int = _whole(relic)
+			var id: int = Loose.whole(relic)
 			if id >= 0 and id < RelicTable.COUNT and not profile.relics_seen.has(id):
 				profile.relics_seen.append(id)
-	profile.deepest_layer = clampi(_whole(data.get("deepest_layer", 1)), 1, 5)
-	profile.hearts = maxi(_whole(data.get("hearts", 0)), 0)
-	profile.best_endless = maxi(_whole(data.get("best_endless", 0)), 0)
-	profile.shifts_open = clampi(_whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
-	profile.shift = clampi(_whole(data.get("shift", 0)), 0, profile.shifts_open)
+	profile.deepest_layer = clampi(Loose.whole(data.get("deepest_layer", 1)), 1, 5)
+	profile.hearts = maxi(Loose.whole(data.get("hearts", 0)), 0)
+	profile.best_endless = maxi(Loose.whole(data.get("best_endless", 0)), 0)
+	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
+	profile.shift = clampi(Loose.whole(data.get("shift", 0)), 0, profile.shifts_open)
 	profile._read_cables(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
 	if raw_contracts is Array:
@@ -120,9 +120,23 @@ func next_cost(id: StringName) -> int:
 	return UpgradeTable.cost(id, level(id))
 
 
+## The shop starts small: a row of cards comes out once the miner has earned enough for it.
+func sells(id: StringName) -> bool:
+	var earned: int = maxi(total_sold, money)
+	return level(id) > 0 or earned >= UpgradeTable.opens_at(id)
+
+
+## True when there is something to choose before a mine: another cable, a harder shift, a
+## lift. Who has seen layer 2 is shown the cables worth saving for.
+func has_a_choice() -> bool:
+	if cables_owned.size() > 1 or shifts_open > 0 or deepest_layer >= 2:
+		return true
+	return money >= CableTable.PRICE[CableTable.SPRING]
+
+
 func can_buy(id: StringName) -> bool:
 	var price: int = next_cost(id)
-	return price >= 0 and money >= price
+	return price >= 0 and money >= price and sells(id)
 
 
 func buy(id: StringName) -> bool:
@@ -194,7 +208,7 @@ func next_goal() -> StringName:
 	var best_price: int = -1
 	for id: StringName in UpgradeTable.IDS:
 		var price: int = next_cost(id)
-		if price >= 0 and (best_price < 0 or price < best_price):
+		if price >= 0 and sells(id) and (best_price < 0 or price < best_price):
 			best = id
 			best_price = price
 	return best
@@ -232,10 +246,3 @@ func see_relic(relic: int) -> void:
 
 func loadout(relics: PackedInt32Array = PackedInt32Array()) -> Loadout:
 	return Loadout.from_levels(levels, relics, cable)
-
-
-static func _whole(value: Variant) -> int:
-	if value is int or value is float:
-		var number: float = value
-		return int(number)
-	return 0

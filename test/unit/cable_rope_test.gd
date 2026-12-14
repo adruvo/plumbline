@@ -174,6 +174,21 @@ func test_crosses_cell_ignores_touching_edges() -> void:
 	assert_bool(rope.crosses_cell(Vector2i(9, 9))).is_false()
 
 
+## A taut rope hugs the rock. It has to count for the open side, left wall or right wall.
+func test_a_rope_along_either_wall_runs_through_the_shaft() -> void:
+	for side: String in ["L", "R"]:
+		var world: MineWorld = _world([])
+		var rope: CableRope = CableRope.new(world, Vector2i(8, -1))
+		var back: String = "R" if side == "L" else "L"
+		_dig_walk(world, rope, Vector2i(8, -1), "DDD" + side + "DDDDDD" + back + back)
+		var column: int = 7 if side == "L" else 9
+		var cells: Array[Vector2i] = rope.cells()
+		for y: int in range(3, 8):
+			assert_array(cells).override_failure_message("%s wall, row %d" % [side, y]).contains(
+				[Vector2i(column, y)]
+			)
+
+
 func test_length_if_moved_does_not_change_the_rope() -> void:
 	var world: MineWorld = _world([Vector2i(5, 0), Vector2i(5, 1), Vector2i(6, 1)])
 	var rope: CableRope = CableRope.new(world, Vector2i(5, -1))

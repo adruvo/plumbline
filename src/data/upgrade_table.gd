@@ -112,6 +112,14 @@ const WEEKLY_LEVELS: Dictionary[StringName, int] = {
 	SURVEY: 2,
 }
 
+## Cards in a row of the shop, and the money a miner must have earned before a row comes out.
+const ROW: int = 5
+const ROW_OPENS: PackedInt32Array = [0, 60, 300]
+
+
+static func opens_at(id: StringName) -> int:
+	return ROW_OPENS[clampi(IDS.find(id) / ROW, 0, ROW_OPENS.size() - 1)]
+
 
 static func max_level(id: StringName) -> int:
 	return VALUES[id].size() - 1 if VALUES.has(id) else 0

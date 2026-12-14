@@ -37,16 +37,16 @@ const LIFT: PackedFloat32Array = [0.0, 0.0, 0.022, 0.0]
 ## Tiles of cable every tile next to magnet rock holds on to.
 const GRIP: PackedFloat32Array = [1.0, 1.0, 1.6, 0.0]
 ## Wear of one tile of cable pulled over one bend, out or in. At 1.0 the cable parts at a bend.
-const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0007]
+const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0006]
 ## How much longer a step takes after a cut. An iron stump is something to hold on to, a
 ## parted rope falls away whole.
-const CLIMB: PackedFloat32Array = [2.0, 2.0, 2.0, 3.6]
+const CLIMB: PackedFloat32Array = [2.0, 2.0, 2.0, 2.8]
 ## How fast a gland swells where it touches it.
 const ACID: PackedFloat32Array = [1.0, 1.1, 0.5, 1.4]
 ## The heart on the cable: strain per second of pulling, the same for every bend, and how
 ## hard a heartbeat jerks. A spring swallows the beat, a chain carries but hates bends.
 const HAUL: PackedFloat32Array = [0.2, 0.2, 0.12, 0.17]
-const HAUL_BEND: PackedFloat32Array = [0.03, 0.035, 0.04, 0.05]
+const HAUL_BEND: PackedFloat32Array = [0.03, 0.035, 0.04, 0.04]
 const HAUL_KICK: PackedFloat32Array = [0.14, 0.04, 0.12, 0.14]
 const SPLICE: PackedInt32Array = [1, 0, 0, 0]
 ## Tiles of cable a splice costs until the miner is back at a winch.
@@ -59,11 +59,6 @@ static func is_valid(cable: int) -> bool:
 
 static func name_key(cable: int) -> String:
 	return "CABLE_%s" % IDS[cable].to_upper()
-
-
-## One line that says how it plays.
-static func text_key(cable: int) -> String:
-	return "CABLE_%s_TEXT" % IDS[cable].to_upper()
 
 
 static func good_key(cable: int) -> String:

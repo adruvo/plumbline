@@ -49,6 +49,16 @@ func test_shift_2_a_cut_costs_cable_for_good() -> void:
 		assert_float(MineCable.limit(sim)).is_equal_approx(whole - loss, 0.01)
 
 
+func test_shift_2_stops_taking_cable_at_some_point() -> void:
+	var sim: MineSim = MineSim.new(1, {"cable": 5}, _world(), CableTable.LINE, 2)
+	var whole: float = MineCable.limit(sim)
+	for cut: int in 12:
+		sim.cable_cut = false
+		sim.cut_cable(sim.cell)
+	assert_float(sim.cut_loss).is_equal(ShiftTable.CUT_LOSS_MOST)
+	assert_float(whole - sim.cut_loss).is_greater(60.0)
+
+
 func test_shift_3_a_heavy_bag_costs_air() -> void:
 	var sim: MineSim = MineSim.new(1, {}, _world(), CableTable.LINE, 3)
 	assert_float(MineShift.drain(sim)).is_equal(1.0)

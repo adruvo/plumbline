@@ -9,7 +9,7 @@ const HEAT_STEP: int = 6
 ## Cells of hot rock a cable can touch without getting hotter.
 const HEAT_FREE: float = 2.0
 ## Ticks until one hot cell more than HEAT_FREE burns the cable through.
-const HEAT_TICKS: float = 9000.0
+const HEAT_TICKS: float = 10500.0
 const COOL_TICKS: float = 1500.0
 const VENT_HEAT: float = 10.0
 const WARM: float = 0.55

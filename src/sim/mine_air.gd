@@ -16,8 +16,9 @@ static func update(sim: MineSim) -> void:
 		sim.air = minf(sim.air + full / MineSim.SURFACE_REFILL_TICKS, full)
 		return
 	sim.air -= drain(sim)
-	if sim.air > 0.0:
+	if sim.air > 0.0 and not sim.gives_up:
 		return
+	sim.gives_up = false
 	sim.air = 0.0
 	if sim.gear.has_relic(RelicTable.BELL) and not sim.bell_used:
 		_ring_bell(sim)

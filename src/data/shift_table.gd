@@ -20,9 +20,11 @@ const WORN_DRUM: int = 6
 const LAST: int = 6
 const COUNT: int = 7
 
-const CUT_LOSS: float = 6.0
+const CUT_LOSS: float = 4.0
+## The loss stops here: the heart stays in reach of a full cable after any number of cuts.
+const CUT_LOSS_MOST: float = 16.0
 const RUSTY_BENDS: float = 2.0
-const DRUM_LOSS: float = 1.5
+const DRUM_LOSS: float = 1.0
 const HEAVY_FROM: float = 0.5
 const HEAVY_DRAIN: float = 1.5
 const QUAKE_TICKS: int = 5400

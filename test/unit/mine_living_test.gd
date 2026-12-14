@@ -69,6 +69,31 @@ func test_a_hole_closes_unless_the_cable_holds_it_open() -> void:
 	assert_bool(MineLiving.is_alive(MineWorld.LOCK_ROW)).is_false()
 
 
+## The winch jammed for good when the cable lay along the right wall of a hole.
+func test_the_rock_never_grows_over_a_cable_at_either_wall() -> void:
+	for side: int in [-1, 1]:
+		var sim: MineSim = _sim(CableTable.LINE, TOP + 3)
+		# Out to one side, ten down and back under the shaft: the cable hugs the wall between.
+		var way: Array[Vector2i] = []
+		for y: int in range(TOP + 3, TOP + 14):
+			way.append(Vector2i(X + side, y))
+		for step: int in 4:
+			way.append(Vector2i(X + side - side * (step + 1), TOP + 13))
+		for cell: Vector2i in way:
+			sim.world.set_tile(cell.x, cell.y, Tiles.EMPTY)
+			MineLiving.wound(sim, cell)
+		_hold(sim, Vector2i.DOWN, 200)
+		_hold(sim, Vector2i(side, 0), 30)
+		_hold(sim, Vector2i.DOWN, 300)
+		_hold(sim, Vector2i(-side, 0), 60)
+		assert_object(sim.cell).is_equal(way[way.size() - 1])
+		_hold(sim, Vector2i.ZERO, MineLiving.BEAT * 6)
+		for cell: Vector2i in way:
+			assert_bool(sim.world.is_solid(cell.x, cell.y)).is_false()
+		_hold(sim, Vector2i.ZERO, 400, true)
+		assert_bool(sim.at_base()).is_true()
+
+
 func test_a_gland_swells_at_the_cable_and_cuts_it() -> void:
 	var sim: MineSim = _sim()
 	sim.world.set_tile(X + 1, TOP + 5, Tiles.GLAND)

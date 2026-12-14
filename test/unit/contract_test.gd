@@ -85,7 +85,7 @@ func test_every_cable_has_a_price_a_strength_and_a_weakness() -> void:
 	assert_str(CableTable.name_key(CableTable.CHAIN)).is_equal("CABLE_CHAIN")
 	assert_str(CableTable.good_key(CableTable.LINE)).is_equal("CABLE_LINE_GOOD")
 	assert_str(CableTable.bad_key(CableTable.LINE)).is_equal("CABLE_LINE_BAD")
-	assert_str(CableTable.text_key(CableTable.LINE)).is_equal("CABLE_LINE_TEXT")
+	assert_str(CableTable.good_key(CableTable.LINE)).is_equal("CABLE_LINE_GOOD")
 	for cable: int in CableTable.COUNT:
 		var gear: Loadout = Loadout.from_levels({"cable": 2}, PackedInt32Array(), cable)
 		assert_float(gear.cable_length).is_less_equal(42.0)

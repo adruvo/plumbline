@@ -169,7 +169,7 @@ const LIST: Array[Dictionary] = [
 			"jacket": 1
 		},
 		"need": {"gate": 1},
-		"dives": 6,
+		"dives": 8,
 		"reward": 2000,
 	},
 	{

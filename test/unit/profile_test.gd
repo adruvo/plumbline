@@ -132,3 +132,32 @@ func test_contracts_and_the_deepest_layer_are_kept() -> void:
 	)
 	assert_int(broken.cable).is_equal(CableTable.LINE)
 	assert_int(broken.contracts_done.size()).is_equal(1)
+
+
+func test_the_shop_starts_small_and_grows_with_what_was_earned() -> void:
+	var profile: Profile = Profile.new()
+	assert_bool(profile.sells(UpgradeTable.CABLE)).is_true()
+	assert_bool(profile.sells(UpgradeTable.WINCH)).is_false()
+	profile.earn(60)
+	assert_bool(profile.sells(UpgradeTable.WINCH)).is_true()
+	assert_bool(profile.sells(UpgradeTable.SCANNER)).is_false()
+	# Spending does not take the cards away again.
+	profile.money = 0
+	assert_bool(profile.sells(UpgradeTable.WINCH)).is_true()
+	profile.earn(UpgradeTable.opens_at(UpgradeTable.SCANNER))
+	assert_bool(profile.can_buy(UpgradeTable.SCANNER)).is_true()
+	# What is owned stays in the shop, whatever an old save says about earnings.
+	var old: Profile = Profile.new()
+	old.levels = {"survey": 1}
+	assert_bool(old.sells(UpgradeTable.SURVEY)).is_true()
+
+
+func test_a_choice_of_one_is_no_choice() -> void:
+	var profile: Profile = Profile.new()
+	profile.descents = 3
+	assert_bool(profile.has_a_choice()).is_false()
+	profile.money = CableTable.PRICE[CableTable.SPRING]
+	assert_bool(profile.has_a_choice()).is_true()
+	profile.money = 0
+	profile.reach_layer(2)
+	assert_bool(profile.has_a_choice()).is_true()

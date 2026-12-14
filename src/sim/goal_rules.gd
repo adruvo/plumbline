@@ -12,8 +12,6 @@ var kind: Kind = Kind.SAVE
 var upgrade: StringName = &""
 ## Cable type for CABLE.
 var cable: int = -1
-## More things the money would also pay for, one at a time.
-var more: int = 0
 var have: int = 0
 var need: int = 1
 
@@ -26,10 +24,9 @@ static func next(profile: Profile, bag: int, depth: int, full_game: bool = true)
 	var nearest: int = -1
 	for id: StringName in UpgradeTable.IDS:
 		var price: int = profile.next_cost(id)
-		if price < 0:
+		if price < 0 or not profile.sells(id):
 			continue
 		if price <= goal.have:
-			goal.more += 1
 			if price > dearest:
 				dearest = price
 				goal.kind = Kind.BUY
@@ -40,7 +37,6 @@ static func next(profile: Profile, bag: int, depth: int, full_game: bool = true)
 			goal.upgrade = id
 			goal.need = price
 	if dearest >= 0:
-		goal.more -= 1
 		return goal
 	if nearest >= 0:
 		return goal

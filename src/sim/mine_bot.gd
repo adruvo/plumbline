@@ -14,6 +14,9 @@ const WINDOW_X: int = 7
 const WINDOW_UP: int = 3
 const WINDOW_DOWN: int = 9
 const UNREACHED: int = 1 << 30
+## Ticks without digging anything after which it goes home, longer than any walk takes: an air
+## pin and magnets can hold a miner in a place where the air never runs out.
+const BORED: int = 1800
 ## Ticks it waits for a way that was open a moment ago.
 const PATIENCE: int = 12
 const SHOP_WEIGHTS: Dictionary[StringName, float] = {
@@ -60,6 +63,8 @@ var _planned_tick: int = -1000
 var _returning: bool = false
 var _resting: bool = false
 var _idle_ticks: int = 0
+## When it last broke a tile or stood at a winch.
+var _busy_at: int = 0
 var _cost: PackedInt32Array = PackedInt32Array()
 var _from: PackedInt32Array = PackedInt32Array()
 var _steps: PackedInt32Array = PackedInt32Array()
@@ -104,7 +109,7 @@ static func shop(profile: Profile) -> Array[StringName]:
 		var pick: StringName = &""
 		var pick_price: float = 0.0
 		for id: StringName in UpgradeTable.IDS:
-			if profile.is_maxed(id):
+			if profile.is_maxed(id) or not profile.sells(id):
 				continue
 			var price: float = float(profile.next_cost(id)) * SHOP_WEIGHTS[id]
 			if pick == &"" or price < pick_price:
@@ -124,9 +129,13 @@ func decide(sim: MineSim) -> void:
 	piton = false
 	dynamite = false
 	reel = _returning and not sim.at_base() and not sim.cable_cut
+	for event: Vector4i in sim.events:
+		if event.x == MineSim.Ev.BREAK:
+			_busy_at = sim.ticks
 	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING:
 		return
 	if sim.at_base():
+		_busy_at = sim.ticks
 		_returning = false
 		reel = false
 		_path.clear()
@@ -139,7 +148,7 @@ func decide(sim: MineSim) -> void:
 		reel = false
 		_follow_or_plan(sim, true)
 		return
-	if not _returning and _should_return(sim):
+	if not _returning and (sim.ticks - _busy_at > BORED or _should_return(sim)):
 		_returning = true
 		_path.clear()
 	if _returning:
