@@ -40,6 +40,9 @@ static func drain(sim: MineSim) -> float:
 		amount *= HOT_DRAIN
 	elif sim.cell.y >= MineWorld.KILN_ROW and sim.cell.y < MineWorld.GATE_ROW:
 		amount *= KILN_DRAIN
+	if sim.gear.has_relic(RelicTable.AIRHOSE) and not sim.cable_cut:
+		var out: float = clampf(sim.cable_used() / MineCable.limit(sim), 0.0, 1.0)
+		amount *= lerpf(RelicTable.AIRHOSE_DRAIN.x, RelicTable.AIRHOSE_DRAIN.y, out)
 	if sim.cable_cut:
 		amount *= FREE_CLIMB_DRAIN
 	elif sim.gear.has_relic(RelicTable.PLUMB) and sim.rope.total_corners() == 0:

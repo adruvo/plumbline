@@ -140,8 +140,9 @@ static func _explode(sim: MineSim, center: Vector2i) -> void:
 	if cells.has(sim.cell):
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * MineSim.BLAST_AIR_LOSS, 1.0)
 		sim.emit(MineSim.Ev.ROCK_HIT, sim.cell, Tiles.EMPTY)
+	var spares: bool = sim.gear.has_relic(RelicTable.FUSE)
 	for target: Vector2i in cells:
-		if not sim.cable_cut and sim.rope.crosses_cell(target):
+		if not spares and not sim.cable_cut and sim.rope.crosses_cell(target):
 			sim.cut_cable(target)
 	for target: Vector2i in cells:
 		if not MineWorld.in_grid(target.x, target.y):

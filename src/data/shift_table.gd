@@ -1,6 +1,6 @@
 class_name ShiftTable
 extends RefCounted
-## The shifts: six steps of difficulty for mines after the first win. Every step keeps the
+## The shifts: eight steps of difficulty for mines after the first win. Every step keeps the
 ## rules of the ones before it, adds exactly one, and pays better. Pure data.
 
 ## Nothing special.
@@ -17,9 +17,15 @@ const QUAKES: int = 4
 const RUSTY_WINCH: int = 5
 ## Every trip from a winch takes a piece off the cable, until the next hall.
 const WORN_DRUM: int = 6
-const LAST: int = 6
-const COUNT: int = 7
+## Many bends at once since the last piton crack any cable.
+const BRITTLE: int = 7
+## The whole mine heals like the Living Rock, only slower: no hole stays but the one the
+## cable lies in.
+const CLOSING: int = 8
+const LAST: int = 8
+const COUNT: int = 9
 
+const BRITTLE_BENDS: int = 10
 const CUT_LOSS: float = 4.0
 ## The loss stops here: the heart stays in reach of a full cable after any number of cuts.
 const CUT_LOSS_MOST: float = 16.0
@@ -38,6 +44,10 @@ const START_PRICE: PackedInt32Array = [0, 800, 4000, 9000, 0]
 ## The layer a miner must have seen before he can start there.
 const START_LAYER: PackedInt32Array = [1, 3, 4, 5, 5]
 const START_ENDLESS: int = 4
+
+## The deepest start that still counts: whoever lets the lift take him past the Kiln brings
+## up a heart, but opens no shift with it.
+const DEEPEST_COUNTED_START: int = 1
 
 
 static func start_key(start: int) -> String:

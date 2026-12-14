@@ -33,6 +33,8 @@ var fray: float = 0.0
 var can_splice: bool = false
 ## How fast glands swell at this cable.
 var acid_rate: float = 1.0
+## Bends since the last piton from which the cable cracks, 0 for never.
+var brittle: int = 0
 ## Share of the bag that is saved and sold after a blackout.
 var rescue_share: float = 0.0
 ## Set-piece rooms known from the start of a mine, from the top.
@@ -54,7 +56,7 @@ static func from_levels(
 	gear.reel_speed = _stat(levels, UpgradeTable.WINCH)
 	gear.corner_friction = _stat(levels, UpgradeTable.GREASE)
 	gear.walk_ticks = int(_stat(levels, UpgradeTable.BOOTS))
-	gear.pitons = int(_stat(levels, UpgradeTable.PITONS))
+	gear.pitons = int(_stat(levels, UpgradeTable.PITONS)) + CableTable.PITONS[cable_type]
 	gear.dynamite = int(_stat(levels, UpgradeTable.DYNAMITE))
 	gear.scanner_radius = _stat(levels, UpgradeTable.SCANNER)
 	gear.sheath = int(_stat(levels, UpgradeTable.SHEATH)) + CableTable.ARMOR[cable_type]
@@ -70,6 +72,9 @@ static func from_levels(
 	gear.fray = CableTable.FRAY[cable_type]
 	gear.can_splice = CableTable.SPLICE[cable_type] == 1
 	gear.acid_rate = CableTable.ACID[cable_type]
+	gear.brittle = CableTable.BRITTLE[cable_type]
+	if shift >= ShiftTable.BRITTLE and gear.brittle == 0:
+		gear.brittle = ShiftTable.BRITTLE_BENDS
 	if shift >= ShiftTable.RUSTY_WINCH:
 		gear.corner_friction *= ShiftTable.RUSTY_BENDS
 	gear.value_multiplier = ShiftTable.pay(shift)
@@ -95,10 +100,10 @@ func _apply_relics() -> void:
 	saws_any_rock = has_relic(RelicTable.SAW)
 	can_splice = can_splice or has_relic(RelicTable.KNIFE)
 	# The relics about pitons and dynamite bring one along, so they are never a dud.
-	if has_relic(RelicTable.AIRPIN):
-		pitons += 1
-	if has_relic(RelicTable.CHARGE):
-		dynamite += 1
+	for relic: int in [RelicTable.AIRPIN, RelicTable.PULLEY, RelicTable.SHEARPIN]:
+		pitons += 1 if has_relic(relic) else 0
+	for relic: int in [RelicTable.CHARGE, RelicTable.FUSE]:
+		dynamite += 1 if has_relic(relic) else 0
 
 
 ## Level of an upgrade line in a levels dictionary (missing or broken entries are 0).

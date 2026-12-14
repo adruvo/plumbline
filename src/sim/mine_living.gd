@@ -10,6 +10,9 @@ const BEAT: int = 240
 const BEAT_HAUL: int = 120
 ## Beats a hole stays open on its own.
 const HEAL_BEATS: int = 3
+## The same where the rock is only half alive: in a living mine above layer 5 and on the
+## last shift.
+const SLOW_BEATS: int = 9
 ## Tiles around the miner and around a piton that stay open.
 const MINER_HOLD: int = 2
 const PITON_HOLD: int = 3
@@ -30,15 +33,25 @@ const REACH: int = 40
 
 static func update(sim: MineSim) -> void:
 	sim.pinched = false
-	if sim.cell.y < MineWorld.LAYER3_ROW:
+	if sim.cell.y < (0 if sim.world.nature == NatureTable.LIVING else MineWorld.LAYER3_ROW):
+		if sim.cell.y >= 0 and sim.shift >= ShiftTable.CLOSING:
+			_beat_of_the_rock(sim)
 		return
 	_update_valves(sim)
 	if sim.ticks % STEP == 0:
 		_update_glands(sim)
-	if sim.cell.y >= MineWorld.LAYER5_ROW and sim.ticks % beat_ticks(sim) == 0:
+	_beat_of_the_rock(sim)
+
+
+static func _beat_of_the_rock(sim: MineSim) -> void:
+	var deep: bool = sim.cell.y >= MineWorld.LAYER5_ROW
+	var slow: bool = sim.world.nature == NatureTable.LIVING or sim.shift >= ShiftTable.CLOSING
+	if not (deep or slow) or sim.ticks % beat_ticks(sim) != 0:
+		return
+	if deep:
 		sim.emit(MineSim.Ev.BEAT, sim.cell)
-		_heal(sim)
-		MineHeart.kick(sim)
+	_heal(sim)
+	MineHeart.kick(sim)
 
 
 static func beat_ticks(sim: MineSim) -> int:
@@ -50,16 +63,31 @@ static func is_alive(row: int) -> bool:
 	return row >= MineWorld.LIVING_ROW and row < MineWorld.HEART_ROW - 1
 
 
+## Beats a hole in this row stays open on its own, 0 when it never closes.
+static func beats_open(sim: MineSim, row: int) -> int:
+	if is_alive(row):
+		return HEAL_BEATS
+	var hall: bool = row < 2 or row >= MineWorld.HEART_ROW - 1
+	for winch: Vector2i in MineWorld.STATIONS:
+		hall = hall or (row >= winch.y - 5 and row <= winch.y)
+	if hall:
+		return 0
+	if sim.shift >= ShiftTable.CLOSING:
+		return SLOW_BEATS
+	var living: bool = sim.world.nature == NatureTable.LIVING
+	return SLOW_BEATS if living and row >= MineWorld.LAYER2_ROW else 0
+
+
 ## A tile was dug away: from now on the hole wants to close.
 static func wound(sim: MineSim, at: Vector2i) -> void:
-	if is_alive(at.y) and not sim.drops.has(MineWorld.index(at.x, at.y)):
+	if beats_open(sim, at.y) > 0 and not sim.drops.has(MineWorld.index(at.x, at.y)):
 		sim.scars[MineWorld.index(at.x, at.y)] = 0
 
 
 ## 0 open .. 1 about to close, for the view.
 static func closing(sim: MineSim, x: int, y: int) -> float:
 	var beats: int = sim.scars.get(MineWorld.index(x, y), 0)
-	return float(beats) / float(HEAL_BEATS)
+	return float(beats) / float(maxi(beats_open(sim, y), 1))
 
 
 ## Cells that stay open: along the cable (or the stump of it), at pitons and the miner.
@@ -100,7 +128,7 @@ static func _heal(sim: MineSim) -> void:
 			continue
 		sim.scars[key] += 1
 		sim.dirty_cells.append(cell)
-		if sim.scars[key] < HEAL_BEATS:
+		if sim.scars[key] < beats_open(sim, cell.y):
 			continue
 		sim.scars.erase(key)
 		sim.world.set_tile(cell.x, cell.y, Tiles.BUD)

@@ -35,7 +35,8 @@ const FRAY_AFTER_SHEATH: float = 0.5
 ## Tiles of cable the miner has with him on this trip.
 static func limit(sim: MineSim) -> float:
 	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss
-	return maxf(sim.gear.cable_length + sim.spare_cable - lost, 8.0)
+	var more: float = sim.spare_cable + sim.strand.extra_length(sim)
+	return maxf(sim.gear.cable_length + more - lost, 8.0)
 
 
 ## The same with the stretch of a spring line.
@@ -85,9 +86,10 @@ static func reel_ticks(sim: MineSim) -> int:
 	return maxi(ceili(ticks), 2)
 
 
-## 0 empty bag .. 1 full bag.
+## 0 empty bag .. 1 full bag, and more with ore on the cable.
 static func load_share(sim: MineSim) -> float:
-	return float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
+	var load: int = sim.cargo_count() + sim.strand.trolley_count()
+	return float(load) / float(maxi(sim.gear.bag_size, 1))
 
 
 ## The rope one cell shorter: its end in the open neighbor that shortens it the most.
@@ -116,10 +118,13 @@ static func pulled(sim: MineSim, rope: CableRope) -> CableRope:
 ## One tile of cable ran over every bend: the Shale Deeps rule. Soft rock wears away under
 ## the cable until the bend falls out of it.
 static func saw(sim: MineSim) -> void:
-	var any_rock: bool = sim.gear.saws_any_rock or sim.carries_heart
-	if sim.gear.saw_power <= 0 and not any_rock:
+	var glows: bool = sim.gear.has_relic(RelicTable.HOTWIRE) and sim.heat >= RelicTable.HOTWIRE_FROM
+	var any_rock: bool = sim.gear.saws_any_rock or sim.carries_heart or glows
+	var reaps: bool = sim.gear.has_relic(RelicTable.HARVEST)
+	if sim.gear.saw_power <= 0 and not any_rock and not reaps:
 		return
 	var bite: int = maxi(sim.gear.saw_power, 1) + (MineHeart.SAW if sim.carries_heart else 0)
+	bite += RelicTable.HOTWIRE_BITE if glows else 0
 	for at: int in range(sim.rope.points.size() - 1, 0, -1):
 		if at >= sim.rope.points.size():
 			continue
@@ -128,7 +133,8 @@ static func saw(sim: MineSim) -> void:
 			continue
 		var kind: int = sim.world.tile(tile.x, tile.y)
 		var layer: int = MineWorld.layer_of(tile.y)
-		if not Tiles.sawable(kind, layer, any_rock):
+		var is_ore: bool = Tiles.ore_index(kind) >= 0
+		if not Tiles.sawable(kind, layer, any_rock) and not (reaps and is_ore):
 			continue
 		var key: int = MineWorld.index(tile.x, tile.y)
 		var left: int = sim.damage.get(key, Tiles.hp(kind)) - bite
@@ -139,7 +145,7 @@ static func saw(sim: MineSim) -> void:
 			continue
 		sim.count("sawn")
 		sim.emit(MineSim.Ev.SAWN, tile, kind)
-		sim.break_tile(tile, false)
+		sim.break_tile(tile, reaps and is_ore)
 		if sim.cable_cut:
 			return
 

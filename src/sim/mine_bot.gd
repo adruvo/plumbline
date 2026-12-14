@@ -37,6 +37,40 @@ const SHOP_WEIGHTS: Dictionary[StringName, float] = {
 	UpgradeTable.SURVEY: 7.0,
 }
 
+## How much the bot likes each relic, in the order of RelicTable.
+const RELIC_TASTE: PackedFloat32Array = [
+	5.0,
+	6.0,
+	7.0,
+	6.0,
+	3.0,
+	4.0,
+	4.0,
+	3.0,
+	3.0,
+	6.0,
+	2.0,
+	5.0,
+	4.0,
+	2.0,
+	4.0,
+	5.0,
+	4.0,
+	5.0,
+	4.0,
+	5.0,
+	5.0,
+	6.0,
+	5.0,
+	4.0,
+	6.0,
+	6.0,
+	2.0,
+	5.0,
+	4.0,
+	6.0
+]
+
 var move: Vector2i = Vector2i.ZERO
 var reel: bool = false
 var piton: bool = false
@@ -129,6 +163,8 @@ func decide(sim: MineSim) -> void:
 	piton = false
 	dynamite = false
 	reel = _returning and not sim.at_base() and not sim.cable_cut
+	if not sim.offer.is_empty():
+		sim.offer_pick = pick(sim)
 	for event: Vector4i in sim.events:
 		if event.x == MineSim.Ev.BREAK:
 			_busy_at = sim.ticks
@@ -144,6 +180,7 @@ func decide(sim: MineSim) -> void:
 		else:
 			move = Vector2i.DOWN
 		return
+	piton = _wants_a_piton(sim)
 	if sim.cable_cut:
 		reel = false
 		_follow_or_plan(sim, true)
@@ -176,6 +213,8 @@ func _rests(sim: MineSim) -> bool:
 
 func _should_return(sim: MineSim) -> bool:
 	if sim.carries_heart:
+		return true
+	if sim.strand.stress > heat_limit * 0.5 and sim.pitons_left <= 0:
 		return true
 	if maxf(sim.heat, sim.fray) > heat_limit or sim.carries_strongbox:
 		return true
@@ -325,12 +364,59 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 		price += int(900.0 * fear)
 	elif kind == Tiles.HOTROCK or sim.jets.has(y * MineWorld.WIDTH + x):
 		price += 60
-	elif y >= MineWorld.KILN_ROW and sees_the_winch:
+	elif (y >= MineWorld.KILN_ROW or sim.world.nature > 0) and sees_the_winch:
 		if _is_magnetic(sim, x, y):
 			price += int(30.0 * maxf(sim.gear.grip, 1.0))
 		if sim.world.beside(x, y, Tiles.GLAND):
 			price += int(60.0 * sim.gear.acid_rate)
+	if sim.has_nests and fear > 0.0 and sim.world.beside(x, y, Tiles.NEST):
+		price += 60
 	return price
+
+
+## A brittle cable is pinned before it has too many bends, and whoever found a relic about
+## pitons uses them too.
+func _wants_a_piton(sim: MineSim) -> bool:
+	if sim.pitons_left <= 0 or _returning or sim.cable_cut:
+		return false
+	if not sees_the_winch:
+		# He does not count bends, but he hears the cable crack.
+		return sim.strand.stress >= MineStrand.CRACK_WARN
+	var bends: int = sim.rope.corner_count()
+	if sim.gear.brittle > 0 and bends >= sim.gear.brittle:
+		return true
+	if sim.gear.has_relic(RelicTable.PULLEY) and sim.cable_left() < 12.0:
+		return sim.rope.last_corner() >= 0 and bends > 0
+	return sim.gear.has_relic(RelicTable.SHEARPIN) and bends >= 3
+
+
+## Which of the two relics on offer it takes: 0 or 1. A plain list of what helps a miner
+## who digs for ore and winds his cable in, moved by his cable.
+static func pick(sim: MineSim) -> int:
+	var best: int = 0
+	var best_worth: float = -1.0
+	for at: int in sim.offer.size():
+		var worth: float = taste(sim.offer[at], sim.gear.cable)
+		if worth > best_worth:
+			best_worth = worth
+			best = at
+	return best
+
+
+static func taste(relic: int, cable: int) -> float:
+	var worth: float = RELIC_TASTE[relic]
+	match relic:
+		RelicTable.WORM, RelicTable.BEADS:
+			worth += 2.0 if cable == CableTable.ROOT else 0.0
+		RelicTable.PULLEY, RelicTable.SHEARPIN, RelicTable.AIRPIN:
+			worth += 2.0 if cable == CableTable.GLASS else 0.0
+		RelicTable.COIL, RelicTable.HOTWIRE:
+			worth += 2.0 if CableTable.HEAT[cable] > 1.1 else 0.0
+		RelicTable.SAW, RelicTable.HARVEST:
+			worth += 1.0 if CableTable.SAW[cable] > 1 else 0.0
+		RelicTable.PLUMB:
+			worth += 1.0 if CableTable.STRETCH[cable] > 0.0 else 0.0
+	return worth
 
 
 static func _is_magnetic(sim: MineSim, x: int, y: int) -> bool:

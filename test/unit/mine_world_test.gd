@@ -136,7 +136,8 @@ func test_every_layer_gets_its_rooms_and_they_do_not_overlap() -> void:
 				var next: Vector4i = world.rooms[other]
 				var beside: Rect2i = Rect2i(Vector2i(next.y, next.z), RoomTable.size(next.x))
 				assert_bool(area.intersects(beside)).is_false()
-	assert_int(kinds.size()).is_equal(RoomTable.COUNT)
+	# The newer rooms come with the charts, see chart_test.gd.
+	assert_int(kinds.size()).is_equal(RoomTable.SHAFT)
 
 
 func test_rooms_are_stamped_as_drawn() -> void:

@@ -1,9 +1,14 @@
 @echo off
 rem Bot careers: time to the first win, losses and income per descent.
-rem   tools\balance.cmd [careers] [cable 0-3, -1 all] [bot 0 careful 1 careless 2 greedy, -1 all] [shift]
+rem   tools\balance.cmd [careers] [cable 0-5, -1 all] [bot 0 careful 1 careless 2 greedy, -1 all] [shift 0-8]
+rem   tools\balance.cmd again [profiles]        the first five careers of a profile, one after the other
+rem   tools\balance.cmd relics [mines] [cable]  the same mines with every relic and without
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
+set "REPORT=balance_report"
+if "%~1"=="again" set "REPORT=balance_replay"
+if "%~1"=="relics" set "REPORT=balance_replay"
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1
-"%GODOT_BIN%" --headless --path . -s res://tools/balance_report.gd -- %1 %2 %3 %4
+"%GODOT_BIN%" --headless --path . -s res://tools/%REPORT%.gd -- %1 %2 %3 %4
 exit /b %ERRORLEVEL%

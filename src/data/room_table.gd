@@ -6,10 +6,11 @@ extends RefCounted
 ## O  boulder   C  crystal   H  hot rock   V  steam vent   R  relic chest
 ## a  good ore of the layer   b  best ore of the layer   L  a pile of ore on the floor
 ## M  magnet rock   S  spark vein   P  pulse stone   N  sinew   G  gland   v  valve
+## E  nest of grubs
 ## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
 
 ## Things lying in rooms that the miner picks up by walking over them.
-enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX, HEART }
+enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX, HEART, PITONS, PATCH }
 
 const CAMP: int = 0
 const LOST: int = 1
@@ -27,7 +28,17 @@ const BELLOWS: int = 12
 const COMPASS: int = 13
 const RIBCAGE: int = 14
 const VALVES: int = 15
-const COUNT: int = 16
+## The rooms NatureGenerator adds to every mine but the old contracts.
+const SHAFT: int = 16
+const PINS: int = 17
+const REPAIR: int = 18
+const CHIMNEY: int = 19
+const BASIN: int = 20
+const SLALOM: int = 21
+const LIFT: int = 22
+const GARDEN: int = 23
+const THROAT: int = 24
+const COUNT: int = 25
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -45,7 +56,16 @@ const IDS: PackedStringArray = [
 	"bellows",
 	"compass",
 	"ribcage",
-	"valves"
+	"valves",
+	"shaft",
+	"pins",
+	"repair",
+	"chimney",
+	"basin",
+	"slalom",
+	"lift",
+	"garden",
+	"throat"
 ]
 
 const SHAPES: Array[Array] = [
@@ -65,6 +85,24 @@ const SHAPES: Array[Array] = [
 	["###P###", "#.....#", "#.b.b.#", "P..R..P", "#.b.b.#", "#.....#", "###P###"],
 	["N.N.N.N", "N.N.N.N", "N.N.N.N", ".......", "N.aba.N", "NNNNNNN"],
 	["NNNvNNN", "N.....N", "Na.x.aN", "GLb.bLG", "N.....N", "NNNvNNN"],
+	["W...W", "W...W", "a...a", "W...W", "W...W", "a...a", "W...W", "W...W", "#.L.#"],
+	[
+		"B.BBBBBB",
+		"B.B...xB",
+		"B.B.BBBB",
+		"B.B.BabB",
+		"B...B..B",
+		"BBB.BB.B",
+		"BBB....B",
+		"BBBBBBBB"
+	],
+	["WWWWWWW", "W..E..W", "W.WWW.W", "..WyW..", "WWWxWWW"],
+	["#H.H#", "#H.H#", "#H.H#", "aH.Ha", "#H.H#", "#H.H#", "bH.Hb", "#...#", "#bLb#"],
+	["#.....#", "#.....#", "Hw.x.wH", "HwwwwwH", "HwbwbwH", "#######"],
+	[".......", "MM.....", ".......", ".....MM", ".......", "MM.....", "..b.b..", "#aa.aa#"],
+	["##P##", "B...B", "B...B", "B...B", "Bx..B", "B..bB", "B.b.B", "BB.BB"],
+	["N.....N", "..G.G..", ".a...a.", "..b.b..", ".a...a.", "..G.G..", "N.....N"],
+	["NNvNN", "Na.aN", "NN.NN", "Nb.bN", "NNvNN", "Na.aN", "NNxNN", "N...N"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -80,6 +118,7 @@ const MARKS: Dictionary[String, int] = {
 	"P": Tiles.PULSE,
 	"N": Tiles.SINEW,
 	"G": Tiles.GLAND,
+	"E": Tiles.NEST,
 }
 ## Item of the x and y marks, -1 for none.
 const ITEMS: Array[Vector2i] = [
@@ -99,6 +138,15 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),
 	Vector2i(Item.SPARE_CABLE, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.PITONS, -1),
+	Vector2i(Item.PATCH, Item.AIR),
+	Vector2i(-1, -1),
+	Vector2i(Item.AIR, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.AIR, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.AIR, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.
@@ -110,6 +158,15 @@ const BY_LAYER: Array[Array] = [
 	[RIBCAGE, VALVES, DEPOT, LOST, WINCH, FLOODED],
 ]
 const PER_LAYER: PackedInt32Array = [2, 3, 4, 5, 4]
+## Rooms NatureGenerator picks from in layer 1 to 5, and how many.
+const NEW_BY_LAYER: Array[Array] = [
+	[SHAFT, PINS],
+	[SHAFT, PINS, REPAIR],
+	[CHIMNEY, BASIN, REPAIR, PINS],
+	[SLALOM, LIFT, REPAIR],
+	[GARDEN, THROAT, PINS],
+]
+const NEW_PER_LAYER: PackedInt32Array = [1, 2, 2, 2, 2]
 ## The a and b ore of each layer.
 const GOOD_ORE: PackedInt32Array = [
 	Tiles.SILVER, Tiles.AZURITE, Tiles.OPAL, Tiles.STARIRON, Tiles.PEARL
@@ -139,4 +196,13 @@ static func text_key(kind: int) -> String:
 
 
 static func item_key(item: int) -> String:
-	return ["ITEM_AIR", "ITEM_SPARE_CABLE", "ITEM_DYNAMITE", "ITEM_STRONGBOX", "ITEM_HEART"][item]
+	var keys: PackedStringArray = [
+		"ITEM_AIR",
+		"ITEM_SPARE_CABLE",
+		"ITEM_DYNAMITE",
+		"ITEM_STRONGBOX",
+		"ITEM_HEART",
+		"ITEM_PITONS",
+		"ITEM_PATCH"
+	]
+	return keys[item]

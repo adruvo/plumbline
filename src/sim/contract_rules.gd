@@ -13,7 +13,12 @@ static func start(contract: int) -> MineSim:
 		wanted = PackedInt32Array(list)
 	var strongbox: bool = ContractTable.LIST[contract].get("strongbox", false) == true
 	var world_seed: int = ContractTable.number(contract, "seed")
-	var world: MineWorld = MineWorld.generate(world_seed, wanted, strongbox)
+	var nature: int = ContractTable.number(contract, "nature", -1)
+	var world: MineWorld = (
+		MineWorld.generate(world_seed, wanted, strongbox)
+		if nature < 0
+		else MineWorld.generate_charted(world_seed, nature, wanted)
+	)
 	var cable: int = ContractTable.number(contract, "cable")
 	var kit: Dictionary = ContractTable.table(contract, "kit")
 	var sim: MineSim = MineSim.new(world_seed, kit, world, cable)
@@ -21,6 +26,10 @@ static func start(contract: int) -> MineSim:
 	sim.goal_layer = (
 		4 if ContractTable.table(contract, "need").has("gate") else MineSnapshot.NO_GOAL
 	)
+	var lent: Array = ContractTable.LIST[contract].get("relics", [])
+	for relic: int in lent:
+		MineItems.grant_relic(sim, relic)
+	sim.events.clear()
 	# From layer 3 on a contract begins at the winch above its layer.
 	var layer: int = ContractTable.number(contract, "layer")
 	if layer >= 3:

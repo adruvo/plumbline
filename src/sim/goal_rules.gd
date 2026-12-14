@@ -1,7 +1,7 @@
 class_name GoalRules
 extends RefCounted
 ## What is worth wanting right now, for the goal panel of the HUD. Something the purse and
-## the bag already pay for comes first, then the nearest thing to save for, then a cable,
+## the bag already pay for comes first, then the nearest thing to save for, then the heart, a cable,
 ## and for a miner who owns everything the next depth. Never something long affordable
 ## dressed up as a goal.
 
@@ -40,17 +40,17 @@ static func next(profile: Profile, bag: int, depth: int, full_game: bool = true)
 		return goal
 	if nearest >= 0:
 		return goal
+	if profile.best_depth > MineWorld.LAYER5_ROW and profile.hearts == 0 and full_game:
+		goal.kind = Kind.HEART
+		goal.have = mini(depth, MineWorld.HEART_ROW)
+		goal.need = MineWorld.HEART_ROW
+		return goal
 	for type: int in CableTable.COUNT:
 		if not profile.owns_cable(type) and DemoRules.cable_allowed(type, full_game):
 			goal.kind = Kind.CABLE
 			goal.cable = type
 			goal.need = CableTable.PRICE[type]
 			return goal
-	if profile.best_depth > MineWorld.LAYER5_ROW and profile.hearts == 0 and full_game:
-		goal.kind = Kind.HEART
-		goal.have = mini(depth, MineWorld.HEART_ROW)
-		goal.need = MineWorld.HEART_ROW
-		return goal
 	goal.kind = Kind.DEPTH
 	goal.have = depth
 	goal.need = _next_depth(profile.best_depth)

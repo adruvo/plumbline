@@ -39,6 +39,11 @@ static func save(sim: MineSim) -> Dictionary:
 		"anchor": [sim.anchor.x, sim.anchor.y],
 		"stations": sim.stations,
 		"shift": sim.shift,
+		"nature": NatureTable.IDS[sim.world.nature],
+		"order": OrderTable.id_of(sim.order) if sim.order >= 0 else "",
+		"relics_open": sim.relics_open,
+		"offer": Array(sim.offer),
+		"strand": sim.strand.save(),
 		"fray": sim.fray,
 		"cut_loss": sim.cut_loss,
 		"heat": sim.heat,
@@ -179,6 +184,7 @@ static func restore(source: Dictionary) -> MineSim:
 	var world: MineWorld = MineWorld.new()
 	world.tiles = tiles
 	world.seed_value = str(data.get("seed", "0")).to_int()
+	world.nature = maxi(NatureTable.IDS.find(str(data.get("nature", "plain"))), 0)
 	var cable: int = maxi(CableTable.IDS.find(str(data.get("cable", "line"))), 0)
 	var shift: int = clampi(Loose.whole(data.get("shift", 0)), 0, ShiftTable.LAST)
 	var levels: Dictionary = Loose.dict(data.get("levels", {}))
@@ -207,6 +213,7 @@ static func restore(source: Dictionary) -> MineSim:
 	sim.empty_dives = Loose.whole(data.get("empty_dives", 0))
 	sim.deepest_layer = Loose.whole(data.get("layer", 0))
 	_restore_cable(sim, data)
+	_restore_chart(sim, data)
 	if not sim.rope.from_array(_list(data.get("rope", []))):
 		return null
 	if sim.cell.y < MineWorld.SURFACE_ROW or sim.world.is_solid(sim.cell.x, sim.cell.y):
@@ -240,6 +247,17 @@ static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
 	var stump: CableRope = CableRope.new(sim.world, sim.anchor)
 	if stump.from_array(_list(data.get("stump", []))):
 		sim.stump = stump
+
+
+static func _restore_chart(sim: MineSim, data: Dictionary) -> void:
+	for order: int in OrderTable.COUNT:
+		if OrderTable.id_of(order) == str(data.get("order", "")):
+			sim.order = order
+	var closed: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
+	sim.relics_open = clampi(Loose.whole(data.get("relics_open", 0)), 0, closed)
+	for relic: Variant in _list(data.get("offer", [])):
+		sim.offer.append(clampi(Loose.whole(relic), 0, RelicTable.COUNT - 1))
+	sim.strand.restore(Loose.dict(data.get("strand", {})))
 
 
 static func _restore_pairs(target: Dictionary[int, int], source: Variant) -> void:

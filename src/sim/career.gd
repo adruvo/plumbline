@@ -33,6 +33,13 @@ var first_layer5_tick: int = -1
 ## Times the heart was hooked to the cable, and times it sank back.
 var hooked: int = 0
 var heart_lost: int = 0
+## Orders filled, the natures of the mines in order, and the relics offered and taken.
+var orders: int = 0
+var natures: PackedInt32Array = PackedInt32Array()
+var offered: PackedInt32Array = PackedInt32Array()
+var taken: PackedInt32Array = PackedInt32Array()
+## Digs mines of this nature from the start, -1 for the charts a player gets.
+var nature: int = -1
 var style: MineBot.Style = MineBot.Style.CAREFUL
 var shift: int = 0
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
@@ -51,9 +58,7 @@ var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	var seeds: SimRng = SimRng.new(career_seed)
 	while not won and total_ticks < max_ticks:
-		var sim: MineSim = MineSim.new(seeds.next_int(), profile.levels, null, cable, shift)
-		sim.goal_layer = goal_layer
-		sim.blind = true
+		var sim: MineSim = open_mine(seeds)
 		var start: int = _best_start() if lifts else 0
 		if start > 0 and profile.pay_start(start):
 			sim.begin_at_station(start)
@@ -61,6 +66,23 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 		bot.caution = caution
 		play_descent(sim, bot, max_ticks - total_ticks)
 	return won
+
+
+## A fresh mine: a plain one at first, later one of the charts on offer.
+func open_mine(seeds: SimRng) -> MineSim:
+	var chart: Chart = Chart.of(seeds.next_int() & 0x3FFFFFFF, maxi(nature, 0), OrderTable.NONE)
+	if nature < 0 and profile.has_charts():
+		var charts: Array[Chart] = Chart.offer(chart.world_seed, profile.last_nature)
+		chart = charts[seeds.pick_index(charts.size())]
+		profile.last_nature = chart.nature
+	natures.append(chart.nature)
+	var world: MineWorld = MineWorld.generate_charted(chart.world_seed, chart.nature)
+	var sim: MineSim = MineSim.new(chart.world_seed, profile.levels, world, cable, shift)
+	sim.order = chart.order
+	sim.relics_open = profile.relics_open()
+	sim.goal_layer = goal_layer
+	sim.blind = true
+	return sim
 
 
 ## One descent to its end (or until the tick budget is used up).
@@ -85,6 +107,8 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	dives += sim.dives
 	if sim.state == MineSim.State.WON:
 		won = true
+		if goal_layer == DemoRules.LAST_LAYER:
+			profile.hearts += 1
 	elif sim.state == MineSim.State.LOST:
 		lost_value += last_cargo
 		losses += 1
@@ -97,7 +121,10 @@ func minutes() -> float:
 
 
 func _best_start() -> int:
-	for start: int in range(ShiftTable.START_ENDLESS - 1, 0, -1):
+	# After the first heart only a start that opens the next shift is worth anything.
+	var counted: bool = profile.hearts > 0
+	var deepest: int = ShiftTable.DEEPEST_COUNTED_START if counted else ShiftTable.START_ENDLESS - 1
+	for start: int in range(deepest, 0, -1):
 		if profile.can_start_at(start):
 			return start
 	return 0
@@ -132,6 +159,15 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 				first_layer4_tick = total_ticks + sim.ticks
 			elif event.w == 5 and first_layer5_tick < 0:
 				first_layer5_tick = total_ticks + sim.ticks
+		MineSim.Ev.ORDER_DONE:
+			orders += 1
+			profile.orders_done += 1
+			profile.earn(OrderTable.pay(shift))
+			sim.relics_open = profile.relics_open()
+		MineSim.Ev.OFFER:
+			offered.append_array(sim.offer)
+		MineSim.Ev.RELIC:
+			taken.append(event.w)
 		MineSim.Ev.HEART_TAKEN:
 			hooked += 1
 		MineSim.Ev.HEART_LOST:

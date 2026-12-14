@@ -36,6 +36,7 @@ static func enter(sim: MineSim) -> void:
 			sim.stations = at + 1
 			var bonus: int = [MineSim.WIN_BONUS, MineSim.GATE_BONUS, MineSim.CORE_BONUS][at]
 			sim.drum_loss = 0.0
+			sim.count("halls")
 			sim.banked += bonus
 			sim.emit(MineSim.Ev.STATION, sim.cell, bonus)
 		if sim.anchor != winch or sim.cable_cut:
@@ -70,6 +71,7 @@ static func arrive(sim: MineSim) -> void:
 		sim.count("strongbox")
 	var sold_before: int = sim.banked
 	MineItems.sell(sim)
+	sim.strand.reset()
 	sim.restock()
 	sim.air = float(sim.gear.air_ticks)
 	if sim.away > 0:

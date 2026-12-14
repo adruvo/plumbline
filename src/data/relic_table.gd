@@ -37,7 +37,29 @@ const INCH: int = 17
 const ECHO: int = 18
 ## Sparks give air instead of taking it.
 const EATER: int = 19
-const COUNT: int = 20
+## Everything from here on has to be opened first, by orders and by the heart.
+const FIRST_CLOSED: int = 20
+## Every piton in the rock lets out more cable.
+const PULLEY: int = 20
+## Every bend on the cable drives the drill.
+const WORM: int = 21
+## Ore that does not fit into the bag hangs on the cable and comes up with it.
+const TROLLEY: int = 22
+## A piton tears out instead of the cable.
+const SHEARPIN: int = 23
+## The less cable is out, the slower the air runs down, and the other way round.
+const AIRHOSE: int = 24
+## Ore sells for more the more bends the trip had.
+const BEADS: int = 25
+## Dynamite goes off at the last bend and spares the cable.
+const FUSE: int = 26
+## The cable saws through ore in every layer, and the ore lands in the bag.
+const HARVEST: int = 27
+## A warm cable melts its way through every ordinary rock.
+const HOTWIRE: int = 28
+## Magnet rock that holds the cable lets it out instead of tying it up.
+const POLE: int = 29
+const COUNT: int = 30
 
 const IDS: PackedStringArray = [
 	"lodestone",
@@ -59,7 +81,17 @@ const IDS: PackedStringArray = [
 	"shoe",
 	"inch",
 	"echo",
-	"eater"
+	"eater",
+	"pulley",
+	"worm",
+	"trolley",
+	"shearpin",
+	"airhose",
+	"beads",
+	"fuse",
+	"harvest",
+	"hotwire",
+	"pole"
 ]
 
 ## Ore sells for this much more with the Lodestone.
@@ -85,6 +117,24 @@ const SHOE_MOST: int = 6
 ## Tiles of cable left from which the Last inch works.
 const INCH_FROM: float = 8.0
 const EATER_AIR: float = 0.1
+## Tiles of cable one piton gives with the Pulley.
+const PULLEY_LENGTH: float = 5.0
+## Bends that make one step of drill power with the Worm gear, and the most steps.
+const WORM_BENDS: int = 3
+const WORM_MOST: int = 4
+## Pieces of ore the Trolley can carry on the cable.
+const TROLLEY_MOST: int = 12
+## Air drain with the Air hose: with no cable out, and with all of it.
+const AIRHOSE_DRAIN: Vector2 = Vector2(0.45, 1.5)
+## Share of the price one bend adds with the Knotted string, and the most bends it counts.
+const BEADS_PAY: float = 0.06
+const BEADS_MOST: int = 10
+## Heat from which the Hot wire cuts, and how hard.
+const HOTWIRE_FROM: float = 0.3
+const HOTWIRE_BITE: int = 3
+## Tiles of cable every held tile gives with the Reversed pole, and the most of it.
+const POLE_LENGTH: float = 1.2
+const POLE_MOST: float = 24.0
 
 
 static func name_key(relic: int) -> String:
@@ -97,15 +147,20 @@ static func text_key(relic: int) -> String:
 
 ## False for relics that would do nothing here: a knife for a line that splices anyway,
 ## relics about a danger above the layer that has it.
-static func is_useful(relic: int, layer: int, cable: int) -> bool:
+static func is_useful(relic: int, layer: int, cable: int, nature: int = NatureTable.PLAIN) -> bool:
+	var magnets: bool = layer >= 4 or nature == NatureTable.IRON
 	if relic == KNIFE:
 		return CableTable.SPLICE[cable] == 0
 	if relic == COIL:
 		return layer >= 2
 	if relic == GREENLUNG:
-		return layer >= 5
+		return layer >= 5 or nature == NatureTable.LIVING
+	if relic == HOTWIRE:
+		return layer >= 2 and CableTable.HEAT[cable] >= 0.5
 	if relic == SHOE:
-		return layer >= 4 and CableTable.GRIP[cable] > 0.0
+		return magnets and CableTable.GRIP[cable] > 0.0
+	if relic == POLE:
+		return magnets and CableTable.GRIP[cable] > 0.0
 	if relic == EATER:
-		return layer >= 4 and CableTable.SPARK_HEAT[cable] <= 0.0
+		return magnets and CableTable.SPARK_HEAT[cable] <= 0.0
 	return true

@@ -12,7 +12,7 @@ func _world() -> MineWorld:
 
 
 func test_every_shift_pays_better_and_has_texts() -> void:
-	assert_int(ShiftTable.COUNT).is_equal(7)
+	assert_int(ShiftTable.COUNT).is_equal(9)
 	for shift: int in ShiftTable.COUNT:
 		assert_float(ShiftTable.pay(shift)).is_equal_approx(1.0 + 0.1 * float(shift), 0.001)
 		for key: String in [ShiftTable.name_key(shift), ShiftTable.text_key(shift)]:

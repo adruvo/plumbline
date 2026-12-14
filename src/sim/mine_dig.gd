@@ -25,7 +25,10 @@ static func dig(sim: MineSim, target: Vector2i) -> void:
 
 ## Damage the next hit does to this kind of tile.
 static func strength(sim: MineSim, kind: int) -> int:
-	var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + MineMagnets.shoe_power(sim))
+	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim)
+	if sim.gear.has_relic(RelicTable.WORM):
+		power += mini(sim.rope.total_corners() / RelicTable.WORM_BENDS, RelicTable.WORM_MOST)
+	var hit: int = Tiles.hit_damage(kind, power)
 	var last: bool = not sim.cable_cut and sim.cable_left() <= RelicTable.INCH_FROM
 	return hit * 2 if last and sim.gear.has_relic(RelicTable.INCH) else hit
 
@@ -52,7 +55,7 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 	match kind:
 		Tiles.RELIC:
 			if by_miner:
-				MineItems.grant_relic(sim, target)
+				MineItems.open_chest(sim, target)
 		Tiles.GAS:
 			MineHazards.release_gas(sim, target)
 		Tiles.MAGMA:
@@ -75,18 +78,41 @@ static func place_piton(sim: MineSim) -> void:
 		return
 	if sim.rope.place_piton():
 		sim.pitons_left -= 1
+		sim.count("pitons")
 		sim.emit(MineSim.Ev.PITON_SET, sim.cell)
+
+
+## Picks up the piton the miner stands on, so reeling in right after setting one works too.
+## Returns true when there was one.
+static func take_piton(sim: MineSim) -> bool:
+	if not sim.rope.take_piton_at_end():
+		return false
+	sim.pitons_left = mini(sim.pitons_left + 1, sim.gear.pitons)
+	sim.emit(MineSim.Ev.PITON_TAKEN, sim.cell)
+	return true
 
 
 static func place_bomb(sim: MineSim) -> void:
 	if sim.dynamite_left <= 0 or sim.at_base():
 		return
+	var at: Vector2i = bomb_cell(sim)
 	for bomb: Vector3i in sim.bombs:
-		if bomb.x == sim.cell.x and bomb.y == sim.cell.y:
+		if bomb.x == at.x and bomb.y == at.y:
 			return
 	sim.dynamite_left -= 1
-	sim.bombs.append(Vector3i(sim.cell.x, sim.cell.y, MineSim.FUSE_TICKS))
-	sim.emit(MineSim.Ev.BOMB_SET, sim.cell)
+	sim.bombs.append(Vector3i(at.x, at.y, MineSim.FUSE_TICKS))
+	sim.emit(MineSim.Ev.BOMB_SET, at)
+
+
+## Where the miner's dynamite goes off: at his feet, or with the Long fuse in the rock the
+## cable bends around last.
+static func bomb_cell(sim: MineSim) -> Vector2i:
+	if sim.gear.has_relic(RelicTable.FUSE) and not sim.cable_cut:
+		var corner: int = sim.rope.last_corner()
+		var rock: Vector2i = sim.rope.corner_tile(corner) if corner >= 0 else Vector2i(-1, -1)
+		if rock.x >= 0:
+			return rock
+	return sim.cell
 
 
 static func loosen_above(sim: MineSim, opened: Vector2i) -> void:

@@ -29,7 +29,9 @@ static func update(sim: MineSim) -> void:
 
 ## Tiles of cable the magnet rock holds on to.
 static func grip(sim: MineSim, rope: CableRope) -> float:
-	if sim.gear.grip <= 0.0 or rope.end.y < MineWorld.LAYER3_ROW * CableRope.UNIT:
+	if sim.gear.grip <= 0.0 or rope.end.y < sim.world.magnets_from() * CableRope.UNIT:
+		return 0.0
+	if sim.gear.has_relic(RelicTable.POLE):
 		return 0.0
 	var held: int = 0
 	for cell: Vector2i in rope.cells():
@@ -70,9 +72,10 @@ static func _beat(sim: MineSim, stone: Vector2i) -> int:
 
 
 static func _feel_the_cable(sim: MineSim) -> void:
-	var before: float = float(sim.held_cells.size()) * sim.gear.grip
+	var pull: float = 0.0 if sim.gear.has_relic(RelicTable.POLE) else sim.gear.grip
+	var before: float = float(sim.held_cells.size()) * pull
 	sim.held_cells.clear()
-	if sim.cable_cut or sim.cell.y < MineWorld.LAYER3_ROW:
+	if sim.cable_cut or sim.cell.y < sim.world.magnets_from():
 		sim.grip = 0.0
 		return
 	var touches_spark: Vector2i = Vector2i(-1, -1)
@@ -81,7 +84,8 @@ static func _feel_the_cable(sim: MineSim) -> void:
 			sim.held_cells.append(cell)
 		if sim.world.beside(cell.x, cell.y, Tiles.SPARK):
 			touches_spark = cell
-	sim.grip = float(sim.held_cells.size()) * sim.gear.grip
+	sim.grip = float(sim.held_cells.size()) * pull
+	sim.peak("held_peak", sim.held_cells.size())
 	sim.peak("grip_peak", ceili(sim.grip))
 	if before < 3.0 and sim.grip >= 3.0:
 		sim.emit(MineSim.Ev.GRIPPED, sim.cell)
@@ -91,6 +95,8 @@ static func _feel_the_cable(sim: MineSim) -> void:
 	var smoulder: float = CableTable.SPARK_HEAT[sim.gear.cable]
 	if sim.gear.has_relic(RelicTable.EATER):
 		MineAir.gain(sim, RelicTable.EATER_AIR)
+	elif sim.gear.cable == CableTable.GLASS:
+		sim.strand.add_stress(sim, MineStrand.SPARK_STRESS)
 	elif smoulder > 0.0:
 		sim.heat += smoulder * sim.gear.heat_rate / CableTable.HEAT[sim.gear.cable]
 	else:

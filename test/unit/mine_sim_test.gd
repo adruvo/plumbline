@@ -253,6 +253,16 @@ func test_pitons_reset_friction_and_come_back() -> void:
 	assert_int(sim.pitons_left).is_equal(1)
 
 
+func test_the_winch_takes_the_piton_under_the_miner_along() -> void:
+	var sim: MineSim = _sim({"pitons": 1})
+	_go(sim, Vector2i.DOWN, 4)
+	sim.step(Vector2i.ZERO, false, true, false)
+	assert_int(sim.rope.piton_count()).is_equal(1)
+	_hold(sim, Vector2i.ZERO, 200, true)
+	assert_bool(sim.at_surface()).is_true()
+	assert_int(sim.pitons_left).is_equal(1)
+
+
 func test_no_items_without_the_upgrade() -> void:
 	var sim: MineSim = _sim()
 	_go(sim, Vector2i.DOWN, 3)

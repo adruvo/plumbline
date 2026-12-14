@@ -106,6 +106,16 @@ func test_v4_mine_profile_survives_migration() -> void:
 	assert_int(loaded.level(UpgradeTable.CABLE)).is_equal(1)
 
 
+func test_v7_gets_the_charts_and_keeps_its_hearts() -> void:
+	var source: Dictionary = {"version": 7, "mine": {"hearts": 2, "money": 40}, "run": {}}
+	var mine: Dictionary = SaveMigrations.migrate(source)["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.orders_done).is_equal(0)
+	assert_int(profile.last_nature).is_equal(NatureTable.PLAIN)
+	assert_int(profile.relics_open()).is_equal(Profile.HEART_OPENS)
+	assert_int(profile.money).is_equal(40)
+
+
 func test_v4_gets_one_cable_and_the_layer_it_had_reached() -> void:
 	var cases: Array[Vector3i] = [Vector3i(12, 0, 1), Vector3i(40, 0, 2), Vector3i(62, 1, 3)]
 	for case: Vector3i in cases:

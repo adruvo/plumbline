@@ -4,6 +4,9 @@ extends RefCounted
 ## has ever seen. The view draws darkness from it; the lamp upgrade widens it.
 
 const SAMPLES_PER_TILE: float = 2.0
+## Tiles beside a glass line that it lights, and how bright.
+const GLASS_REACH: int = 2
+const GLASS_LIGHT: int = 210
 
 var lit: PackedByteArray = PackedByteArray()
 var explored: PackedByteArray = PackedByteArray()
@@ -43,6 +46,21 @@ func update(world: MineWorld, cell: Vector2i, radius: float) -> void:
 			var strength: float = clampf(1.0 - distance / (radius + 0.5), 0.0, 1.0)
 			lit[at] = clampi(int(sqrt(strength) * 255.0), 40, 255)
 			explored[at] = 1
+
+
+## A cable of glass carries light: the cells it runs through and the rock beside them.
+func shine(cells: Array[Vector2i]) -> void:
+	for cell: Vector2i in cells:
+		for dy: int in range(-GLASS_REACH, GLASS_REACH + 1):
+			for dx: int in range(-GLASS_REACH, GLASS_REACH + 1):
+				var x: int = cell.x + dx
+				var y: int = cell.y + dy
+				if not MineWorld.in_grid(x, y):
+					continue
+				var at: int = y * MineWorld.WIDTH + x
+				var strength: int = GLASS_LIGHT / (1 + dx * dx + dy * dy)
+				lit[at] = maxi(lit[at], strength)
+				explored[at] = 1
 
 
 func _sees(

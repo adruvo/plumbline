@@ -8,20 +8,24 @@ static func value_of(sim: MineSim, ores: PackedInt32Array) -> int:
 	var total: float = 0.0
 	for ore: int in Tiles.ORE_COUNT:
 		total += float(ores[ore] * Tiles.ORE_VALUE[ore])
-	return roundi(total * sim.gear.value_multiplier)
+	return roundi(total * sim.gear.value_multiplier * sim.strand.pay(sim))
 
 
 ## Sells a share of the bag and empties it.
 static func sell(sim: MineSim, share: float = 1.0) -> void:
 	var value: int = roundi(float(sim.cargo_value()) * share)
+	if share >= 1.0:
+		value += value_of(sim, sim.strand.trolley)
 	if value > 0:
 		sim.banked += value
 		sim.count("sold", value)
 		sim.emit(MineSim.Ev.SOLD, sim.cell, value)
 	if share >= 1.0:
 		for ore: int in Tiles.ORE_COUNT:
-			if sim.cargo[ore] > 0:
-				sim.count("ore_%d" % ore, sim.cargo[ore])
+			var amount: int = sim.cargo[ore] + sim.strand.trolley[ore]
+			if amount > 0:
+				sim.count("ore_%d" % ore, amount)
+		sim.strand.trolley.fill(0)
 	sim.cargo.fill(0)
 
 
@@ -84,7 +88,9 @@ static func _collect_drops(sim: MineSim) -> void:
 		sim.cargo[ore] += amount
 		taken += amount
 		rest += pile[ore]
-	if rest == 0:
+	var hooked: int = sim.strand.hook(sim, pile)
+	taken += hooked
+	if rest == hooked:
 		sim.drops.erase(key)
 	else:
 		sim.drops[key] = pile
@@ -101,6 +107,13 @@ static func _use(sim: MineSim, item: int) -> void:
 			sim.spare_cable += RoomTable.SPARE_CABLE
 		RoomTable.Item.DYNAMITE:
 			sim.dynamite_left += 2
+		RoomTable.Item.PITONS:
+			sim.pitons_left += 2
+		RoomTable.Item.PATCH:
+			sim.cut_loss = 0.0
+			sim.drum_loss = 0.0
+			sim.splice_loss = 0.0
+			sim.sheath_left += 1
 		RoomTable.Item.STRONGBOX:
 			sim.carries_strongbox = true
 	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
@@ -110,16 +123,38 @@ static func _use(sim: MineSim, item: int) -> void:
 static func relics_on_offer(sim: MineSim, layer: int) -> Array[int]:
 	var missing: Array[int] = []
 	for relic: int in RelicTable.COUNT:
-		if not sim.relics.has(relic) and RelicTable.is_useful(relic, layer, sim.gear.cable):
+		if sim.relics.has(relic) or relic >= RelicTable.FIRST_CLOSED + sim.relics_open:
+			continue
+		if RelicTable.is_useful(relic, layer, sim.gear.cable, sim.world.nature):
 			missing.append(relic)
 	return missing
 
 
-static func grant_relic(sim: MineSim, at: Vector2i) -> void:
+## A chest is open: two relics lie in it, and the miner can take one. He gets the only one
+## there is at once.
+static func open_chest(sim: MineSim, at: Vector2i) -> void:
 	var missing: Array[int] = relics_on_offer(sim, MineWorld.layer_of(at.y))
 	if missing.is_empty():
 		return
-	var relic: int = missing[sim.rng.pick_index(missing.size())]
+	sim.rng.shuffle(missing)
+	if missing.size() == 1:
+		grant_relic(sim, missing[0])
+		return
+	sim.offer = PackedInt32Array([missing[0], missing[1]])
+	sim.emit(MineSim.Ev.OFFER, at, missing[0])
+
+
+## The miner takes one of the two relics of an open chest, see MineSim.offer_pick.
+static func take_offer(sim: MineSim, pick: int) -> void:
+	if sim.offer.is_empty():
+		return
+	var relic: int = sim.offer[clampi(pick, 0, sim.offer.size() - 1)]
+	sim.offer.clear()
+	sim.offer_pick = 0
+	grant_relic(sim, relic)
+
+
+static func grant_relic(sim: MineSim, relic: int) -> void:
 	var before: Loadout = sim.gear
 	sim.relics.append(relic)
 	var share: float = sim.air_fraction()
@@ -128,7 +163,7 @@ static func grant_relic(sim: MineSim, at: Vector2i) -> void:
 	sim.pitons_left += sim.gear.pitons - before.pitons
 	sim.dynamite_left += sim.gear.dynamite - before.dynamite
 	sim.count("relics")
-	sim.emit(MineSim.Ev.RELIC, at, relic)
+	sim.emit(MineSim.Ev.RELIC, sim.cell, relic)
 
 
 ## Marks the rooms the survey map shows as seen, so the view draws them from the start.

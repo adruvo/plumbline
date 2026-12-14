@@ -71,6 +71,15 @@ enum Ev {
 	HEART_TAKEN,
 	HEART_LOST,
 	STRAIN_WARN,
+	OFFER,
+	ROOTED,
+	CRACK_WARN,
+	CRACKED,
+	GNAW_WARN,
+	GNAWED,
+	PIN_TORN,
+	ORDER_DONE,
+	ORDER_LOST,
 }
 
 const HIT_TICKS: int = 9
@@ -109,6 +118,17 @@ var rng: SimRng
 var goal_layer: int = DemoRules.LAST_LAYER
 ## Shift of this mine, 0 to ShiftTable.LAST: every one adds a rule.
 var shift: int = 0
+
+## The order that came with the chart of this mine, see OrderTable.
+var order: int = OrderTable.NONE
+## How many of the closed relics lie in chests, see RelicTable.FIRST_CLOSED.
+var relics_open: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
+## The two relics of an open chest while the miner makes up his mind.
+var offer: PackedInt32Array = PackedInt32Array()
+## Which of them he takes when the mine goes on.
+var offer_pick: int = 0
+var strand: MineStrand = MineStrand.new()
+var has_nests: bool = false
 
 var state: State = State.PLAYING
 var ticks: int = 0
@@ -238,6 +258,7 @@ func _init(
 	pulses = _all_of(Tiles.PULSE)
 	glands = _all_of(Tiles.GLAND)
 	valves = world.valves.duplicate()
+	has_nests = world.tiles.has(Tiles.NEST)
 	heart_home = world.heart
 	restock()
 	MineItems.survey(self)
@@ -249,6 +270,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	events.clear()
 	if state != State.PLAYING:
 		return
+	MineItems.take_offer(self, offer_pick)
 	ticks += 1
 	dig_cooldown = maxi(dig_cooldown - 1, 0)
 	MineHazards.update(self)
@@ -258,6 +280,8 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	MineHeart.update(self)
 	MineShift.update(self)
 	MineCable.update_heat(self)
+	strand.update(self)
+	OrderRules.update(self)
 	MineAir.update(self)
 	if state != State.PLAYING:
 		return
@@ -270,6 +294,8 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	if light_dirty and not blind:
 		light_dirty = false
 		light.update(world, cell, gear.lamp_radius)
+		if cable == CableTable.GLASS and not cable_cut:
+			light.shine(rope.cells())
 
 
 ## New gear after a purchase. Refills what the surface refills.
@@ -452,6 +478,8 @@ func walk(target: Vector2i) -> bool:
 		grip = length - moved.length()
 		rope = moved
 		peak("bends_peak", rope.total_corners())
+		if rope.points.size() == 1:
+			peak("plumb", target.y - anchor.y)
 		ticks_needed += MineCable.drag(self, length, target - cell)
 		if carries_heart:
 			ticks_needed = ceili(float(ticks_needed) * MineHeart.SLOW)
@@ -483,9 +511,8 @@ func _start_move(target: Vector2i, ticks_needed: int) -> void:
 
 func _arrive() -> void:
 	MineItems.arrive(self)
-	if not cable_cut and rope.take_piton_at_end():
-		pitons_left = mini(pitons_left + 1, gear.pitons)
-		emit(Ev.PITON_TAKEN, cell)
+	if not cable_cut:
+		MineDig.take_piton(self)
 	MineCable.try_splice(self)
 	if at_base():
 		MineHalls.arrive(self)
@@ -523,11 +550,14 @@ func _reel_step() -> bool:
 		return false
 	var ticks_needed: int = MineCable.reel_ticks(self)
 	var shorter: CableRope = MineCable.pulled(self, rope)
+	if shorter == null and MineDig.take_piton(self):
+		shorter = MineCable.pulled(self, rope)
 	if shorter == null:
 		return false
 	MineCable.whip(self)
 	var target: Vector2i = shorter.end_cell()
 	rope = shorter
+	ticks_needed += strand.uproot(self)
 	grip = MineMagnets.grip(self, rope)
 	facing = target - cell
 	reeling = true
@@ -548,6 +578,9 @@ func cut_cable(at: Vector2i) -> bool:
 		sheath_left -= 1
 		emit(Ev.SHEATH, at)
 		return false
+	if gear.has_relic(RelicTable.SHEARPIN) and rope.tear_piton():
+		emit(Ev.PIN_TORN, at)
+		return false
 	count("cuts")
 	if shift >= ShiftTable.SHORT_CABLE:
 		cut_loss = minf(cut_loss + ShiftTable.CUT_LOSS, ShiftTable.CUT_LOSS_MOST)
@@ -555,6 +588,7 @@ func cut_cable(at: Vector2i) -> bool:
 	MineCable.keep_stump(self, at)
 	cable_cut = true
 	reeling = false
+	strand.drop_trolley(self)
 	rope.reset(anchor)
 	emit(Ev.CUT, at)
 	if cargo_count() > 0 and cell.y >= 0:

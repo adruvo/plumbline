@@ -34,7 +34,7 @@ func _play(
 
 
 func test_the_table_is_complete() -> void:
-	assert_int(ContractTable.count()).is_equal(18)
+	assert_int(ContractTable.count()).is_equal(30)
 	var seeds: Dictionary[int, bool] = {}
 	var last_layer: int = 1
 	for contract: int in ContractTable.count():
@@ -171,17 +171,46 @@ func test_the_bot_finishes_the_contracts_it_understands() -> void:
 		"lock",
 		"pearl",
 		"heart",
+		"plates",
+		"pulley",
+		"roots",
+		"glass",
+		"lakes",
+		"beads",
+		"trolley",
+		"wire",
+		"pole",
+		"healer",
+		"shearpin",
 	]
-	for id: String in goals:
-		var heat: float = 0.4 if id == "opal" else 0.62
-		var status: ContractRules.Status = ContractRules.Status.FAILED
-		for stretch: float in [0.5, 0.0, 0.25, 0.8]:
-			var bot: MineBot = MineBot.new()
-			bot.stretch_use = stretch
-			status = _play(id, 20.0, heat, bot)
-			if status == ContractRules.Status.DONE:
-				break
-		assert_int(status).override_failure_message(id).is_equal(ContractRules.Status.DONE)
+	var results: PackedInt32Array = PackedInt32Array()
+	results.resize(goals.size())
+	var lock: Mutex = Mutex.new()
+	var group: int = WorkerThreadPool.add_group_task(
+		func(at: int) -> void:
+			var status: ContractRules.Status = _try(goals[at])
+			lock.lock()
+			results[at] = status
+			lock.unlock(),
+		goals.size()
+	)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	for at: int in goals.size():
+		assert_int(results[at]).override_failure_message(goals[at]).is_equal(
+			ContractRules.Status.DONE
+		)
+
+
+## Plays a contract until the bot has done it or has no other way to try.
+func _try(id: String) -> ContractRules.Status:
+	var status: ContractRules.Status = ContractRules.Status.FAILED
+	for stretch: float in [0.5, 0.0, 0.25, 0.8]:
+		var bot: MineBot = MineBot.new()
+		bot.stretch_use = stretch
+		status = _play(id, 20.0, 0.4 if id == "opal" else 0.62, bot)
+		if status == ContractRules.Status.DONE:
+			break
+	return status
 
 
 ## Two steps to the right of the winch the way down is straight, and so is the rope.
@@ -199,5 +228,6 @@ func test_a_straight_shaft_keeps_the_old_rope_whole() -> void:
 
 
 func test_a_bot_that_looks_for_rooms_finishes_old_places() -> void:
-	var status: ContractRules.Status = _play("rooms", 20.0, 0.62, RoomBot.new())
-	assert_int(status).is_equal(ContractRules.Status.DONE)
+	for id: String in ["rooms", "grubs"]:
+		var status: ContractRules.Status = _play(id, 20.0, 0.62, RoomBot.new())
+		assert_int(status).override_failure_message(id).is_equal(ContractRules.Status.DONE)

@@ -3,6 +3,9 @@ extends RefCounted
 ## What the player keeps between descents: money, upgrade levels, records, seen hints.
 ## Stored in the save file under "mine". The shop rules live here too.
 
+## Closed relics the first heart opens.
+const HEART_OPENS: int = 2
+
 var money: int = 0
 var levels: Dictionary = {}
 var best_depth: int = 0
@@ -26,6 +29,11 @@ var best_endless: int = 0
 ## Highest shift that may be picked, and the one picked last (see ShiftTable).
 var shifts_open: int = 0
 var shift: int = 0
+## Orders filled (see OrderTable). Each opens one of the closed relics.
+var orders_done: int = 0
+## What the charts are drawn from, and the nature of the mine before.
+var chart_seed: int = 0
+var last_nature: int = NatureTable.PLAIN
 
 
 static func from_dict(data: Dictionary) -> Profile:
@@ -59,6 +67,9 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.best_endless = maxi(Loose.whole(data.get("best_endless", 0)), 0)
 	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
 	profile.shift = clampi(Loose.whole(data.get("shift", 0)), 0, profile.shifts_open)
+	profile.orders_done = maxi(Loose.whole(data.get("orders_done", 0)), 0)
+	profile.chart_seed = Loose.whole(data.get("chart_seed", 0))
+	profile.last_nature = maxi(NatureTable.IDS.find(str(data.get("last_nature", "plain"))), 0)
 	profile._read_cables(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
 	if raw_contracts is Array:
@@ -95,6 +106,9 @@ func to_dict() -> Dictionary:
 		"best_endless": best_endless,
 		"shifts_open": shifts_open,
 		"shift": shift,
+		"orders_done": orders_done,
+		"chart_seed": chart_seed,
+		"last_nature": NatureTable.IDS[last_nature],
 		"money": money,
 		"levels": levels.duplicate(),
 		"best_depth": best_depth,
@@ -180,8 +194,44 @@ func reach_layer(layer: int) -> void:
 	deepest_layer = clampi(maxi(deepest_layer, layer), 1, 5)
 
 
-## A mine was finished on this shift. Returns true when that opens the next one.
-func finish_shift(done: int) -> bool:
+## Charts are for a miner who has seen the Magnet Vault: by then he knows every rule that
+## can turn up in a strange place, and his drill bites them all.
+func has_charts() -> bool:
+	return deepest_layer >= 4
+
+
+## The mines on offer, the same ones until he has dug in one of them.
+func charts() -> Array[Chart]:
+	return Chart.offer(chart_seed + descents * 7907, last_nature)
+
+
+## Has three other charts drawn. Returns false when the miner cannot pay for that.
+func redraw_charts() -> bool:
+	if money < Chart.REDRAW_PRICE:
+		return false
+	money -= Chart.REDRAW_PRICE
+	chart_seed += 104729
+	return true
+
+
+## How many of the closed relics lie in the chests of a new mine.
+func relics_open() -> int:
+	var opened: int = orders_done + (HEART_OPENS if hearts > 0 else 0)
+	return mini(opened, RelicTable.COUNT - RelicTable.FIRST_CLOSED)
+
+
+## The relic the next order opens, -1 when all of them are open.
+func next_relic() -> int:
+	var opened: int = relics_open()
+	var all: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
+	return RelicTable.FIRST_CLOSED + opened if opened < all else -1
+
+
+## A mine was finished on this shift, begun at this start. Returns true when that opens the
+## next one. A lift that skips most of the mine does not count.
+func finish_shift(done: int, start: int = 0) -> bool:
+	if start > ShiftTable.DEEPEST_COUNTED_START:
+		return false
 	if done < shifts_open or shifts_open >= ShiftTable.LAST:
 		return false
 	shifts_open += 1

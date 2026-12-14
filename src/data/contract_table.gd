@@ -4,7 +4,8 @@ extends RefCounted
 ## and not the shop. Pure data; ContractRules decides when one is done or lost.
 ##
 ## need: counters of MineSim.tally that must reach a value. cap: counters that must not go
-## above one. dives and seconds: limits, 0 for none.
+## above one. dives and seconds: limits, 0 for none. nature: the mine is one of the charted
+## kind (see NatureTable). relics: what the client lends on top of the kit.
 
 const REPEAT_SHARE: float = 0.25
 
@@ -50,6 +51,28 @@ const LIST: Array[Dictionary] = [
 		"rooms": [RoomTable.LOST],
 		"strongbox": true,
 		"reward": 350,
+	},
+	{
+		"id": "plates",
+		"seed": 3101,
+		"cable": CableTable.SPRING,
+		"layer": 1,
+		"kit": {"cable": 2, "drill": 1, "tank": 2, "bag": 2, "winch": 1, "lamp": 2},
+		"need": {"depth_home": 24},
+		"dives": 3,
+		"nature": NatureTable.FAULTED,
+		"reward": 260,
+	},
+	{
+		"id": "pulley",
+		"seed": 3202,
+		"cable": CableTable.LINE,
+		"layer": 1,
+		"kit": {"drill": 2, "tank": 2, "winch": 1, "lamp": 2, "pitons": 1},
+		"need": {"depth_home": 27},
+		"nature": NatureTable.PLAIN,
+		"relics": [RelicTable.PULLEY],
+		"reward": 320,
 	},
 	{
 		"id": "silver",
@@ -99,6 +122,51 @@ const LIST: Array[Dictionary] = [
 		"need": {"depth_home": 40},
 		"cap": {"fray_peak": 20},
 		"reward": 700,
+	},
+	{
+		"id": "roots",
+		"seed": 3302,
+		"cable": CableTable.ROOT,
+		"layer": 2,
+		"kit": {"cable": 2, "drill": 2, "tank": 2, "bag": 2, "winch": 2, "lamp": 2},
+		"need": {"roots": 16},
+		"dives": 3,
+		"nature": NatureTable.HOLLOW,
+		"reward": 700,
+	},
+	{
+		"id": "glass",
+		"seed": 3402,
+		"cable": CableTable.GLASS,
+		"layer": 2,
+		"kit": {"cable": 3, "drill": 3, "tank": 2, "bag": 2, "winch": 2, "lamp": 1},
+		"need": {"ore_2": 6},
+		"cap": {"cuts": 0},
+		"nature": NatureTable.PLAIN,
+		"reward": 900,
+	},
+	{
+		"id": "lakes",
+		"seed": 3503,
+		"cable": CableTable.CHAIN,
+		"layer": 2,
+		"kit": {"cable": 3, "drill": 3, "tank": 3, "bag": 2, "winch": 3, "grease": 1, "lamp": 2},
+		"need": {"ore_3": 5},
+		"seconds": 360,
+		"nature": NatureTable.DROWNED,
+		"reward": 900,
+	},
+	{
+		"id": "beads",
+		"seed": 3604,
+		"cable": CableTable.LINE,
+		"layer": 2,
+		"kit": {"cable": 3, "drill": 3, "tank": 3, "bag": 3, "winch": 3, "grease": 3, "lamp": 2},
+		"need": {"sold": 1200},
+		"dives": 3,
+		"nature": NatureTable.FAULTED,
+		"relics": [RelicTable.BEADS],
+		"reward": 1000,
 	},
 	{
 		"id": "opal",
@@ -173,6 +241,71 @@ const LIST: Array[Dictionary] = [
 		"reward": 2000,
 	},
 	{
+		"id": "trolley",
+		"seed": 3702,
+		"cable": CableTable.LINE,
+		"layer": 3,
+		"kit":
+		{
+			"cable": 4,
+			"drill": 4,
+			"tank": 4,
+			"bag": 1,
+			"winch": 3,
+			"grease": 3,
+			"lamp": 3,
+			"jacket": 1
+		},
+		"need": {"sold": 3600},
+		"dives": 3,
+		"nature": NatureTable.BURNING,
+		"relics": [RelicTable.TROLLEY],
+		"reward": 1700,
+	},
+	{
+		"id": "wire",
+		"seed": 3802,
+		"cable": CableTable.LINE,
+		"layer": 3,
+		"kit":
+		{
+			"cable": 4,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 3,
+			"grease": 3,
+			"lamp": 3,
+			"jacket": 1
+		},
+		"need": {"sawn": 20},
+		"dives": 4,
+		"nature": NatureTable.BURNING,
+		"relics": [RelicTable.HOTWIRE],
+		"reward": 1800,
+	},
+	{
+		"id": "grubs",
+		"seed": 3903,
+		"cable": CableTable.ROOT,
+		"layer": 3,
+		"kit":
+		{
+			"cable": 4,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 3,
+			"grease": 3,
+			"lamp": 3,
+			"jacket": 1
+		},
+		"need": {"rooms": 6},
+		"cap": {"gnawed": 1},
+		"nature": NatureTable.PLAIN,
+		"reward": 1900,
+	},
+	{
 		"id": "stariron",
 		"seed": 2423,
 		"cable": CableTable.LINE,
@@ -239,6 +372,30 @@ const LIST: Array[Dictionary] = [
 		"reward": 3200,
 	},
 	{
+		"id": "pole",
+		"seed": 4001,
+		"cable": CableTable.CHAIN,
+		"layer": 4,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"ore_7": 10},
+		"dives": 3,
+		"nature": NatureTable.IRON,
+		"relics": [RelicTable.POLE],
+		"reward": 2800,
+	},
+	{
 		"id": "pearl",
 		"seed": 2726,
 		"cable": CableTable.SPRING,
@@ -282,6 +439,52 @@ const LIST: Array[Dictionary] = [
 		"cap": {"heart_lost": 1},
 		"reward": 6000,
 	},
+	{
+		"id": "healer",
+		"seed": 4102,
+		"cable": CableTable.HEMP,
+		"layer": 5,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"healed": 140, "ore_9": 4},
+		"nature": NatureTable.LIVING,
+		"reward": 4500,
+	},
+	{
+		"id": "shearpin",
+		"seed": 4203,
+		"cable": CableTable.GLASS,
+		"layer": 5,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 5,
+			"tank": 4,
+			"bag": 4,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"heart": 1},
+		"cap": {"heart_lost": 1},
+		"nature": NatureTable.PLAIN,
+		"relics": [RelicTable.SHEARPIN],
+		"reward": 7000,
+	},
 ]
 
 
@@ -301,12 +504,12 @@ static func find(id: String) -> int:
 	return -1
 
 
-static func number(contract: int, key: String) -> int:
-	var value: Variant = LIST[contract].get(key, 0)
+static func number(contract: int, key: String, missing: int = 0) -> int:
+	var value: Variant = LIST[contract].get(key, missing)
 	if value is int:
 		var whole: int = value
 		return whole
-	return 0
+	return missing
 
 
 static func table(contract: int, key: String) -> Dictionary:

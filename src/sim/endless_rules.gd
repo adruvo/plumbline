@@ -33,6 +33,11 @@ static func start(
 	return sim
 
 
+## The nature of a round: none in the first, then one after the other.
+static func nature(number: int) -> int:
+	return 0 if number <= 0 else 1 + (number - 1) % (NatureTable.COUNT - 1)
+
+
 ## The round after this one. The miner keeps his relics, his bag and what he sold.
 static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	var number: int = sim.round_number + 1
@@ -45,6 +50,7 @@ static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	deeper.cut_loss = maxf(sim.cut_loss, cable_loss(number))
 	deeper.relics = sim.relics.duplicate()
 	deeper.gear = Loadout.from_levels(sim.levels, deeper.relics, sim.cable, sim.shift)
+	deeper.relics_open = sim.relics_open
 	deeper.bell_used = sim.bell_used
 	deeper.spare_cable = sim.spare_cable
 	deeper.cargo = sim.cargo.duplicate()

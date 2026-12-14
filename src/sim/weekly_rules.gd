@@ -33,6 +33,10 @@ static func shift(week: int) -> int:
 	return posmod(week, ShiftTable.COUNT)
 
 
+static func nature(week: int) -> int:
+	return posmod(week, NatureTable.COUNT)
+
+
 static func board(week: int) -> String:
 	return "%s_%d" % [GameConfig.LEADERBOARD_WEEKLY, week]
 
@@ -42,7 +46,10 @@ static func start_daily(date: Dictionary) -> MineSim:
 	var year: int = date["year"]
 	var month: int = date["month"]
 	var day: int = date["day"]
-	var sim: MineSim = MineSim.new(SimRng.daily_seed(year, month, day), UpgradeTable.DAILY_LEVELS)
+	var day_seed: int = SimRng.daily_seed(year, month, day)
+	var kind: int = NatureTable.DAILY[(day + month) % NatureTable.DAILY.size()]
+	var world: MineWorld = MineWorld.generate_charted(day_seed, kind)
+	var sim: MineSim = MineSim.new(day_seed, UpgradeTable.DAILY_LEVELS, world)
 	sim.goal_layer = DemoRules.goal_layer(false, true)
 	return sim
 
@@ -52,8 +59,9 @@ static func daily_board(date: String) -> String:
 
 
 static func start(week: int) -> MineSim:
+	var world: MineWorld = MineWorld.generate_charted(world_seed(week), nature(week))
 	var sim: MineSim = MineSim.new(
-		world_seed(week), UpgradeTable.WEEKLY_LEVELS, null, cable(week), shift(week)
+		world_seed(week), UpgradeTable.WEEKLY_LEVELS, world, cable(week), shift(week)
 	)
 	sim.begin_at_station()
 	return sim

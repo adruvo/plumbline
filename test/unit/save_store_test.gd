@@ -45,16 +45,28 @@ func test_fixture_v2_loads_and_migrates() -> void:
 	assert_int(SaveProfile.runs(data)).is_equal(5)
 
 
-func test_fixture_v7_loads_unchanged() -> void:
+func test_fixture_v7_is_migrated() -> void:
 	var store: SaveStore = _store_with("v7.json")
 	var data: Dictionary = store.load_data()
-	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	var mine: Dictionary = data["mine"]
 	var profile: Profile = Profile.from_dict(mine)
 	assert_int(profile.hearts).is_equal(2)
 	assert_int(profile.best_endless).is_equal(431)
 	assert_int(profile.shift).is_equal(ShiftTable.RUSTY_WINCH)
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
+
+
+func test_fixture_v8_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v8.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	var mine: Dictionary = data["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.orders_done).is_equal(3)
+	assert_int(profile.chart_seed).is_equal(5512)
+	assert_int(profile.last_nature).is_equal(NatureTable.FAULTED)
+	assert_bool(profile.owns_cable(CableTable.GLASS)).is_true()
 
 
 ## A descent of v0.3.0 in the Vault: its goal was the lock, now the Living Rock lies under it.

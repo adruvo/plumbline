@@ -77,7 +77,7 @@ func test_the_demo_does_not_ask_for_cables_it_does_not_sell() -> void:
 func test_who_has_seen_the_living_hall_wants_the_heart() -> void:
 	var profile: Profile = _all_but(&"")
 	for cable: int in CableTable.COUNT:
-		profile.money = 1000
+		profile.money = 3000
 		profile.take_cable(cable)
 	profile.money = 0
 	profile.best_depth = MineWorld.LAYER5_ROW + 4

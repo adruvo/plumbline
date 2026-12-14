@@ -58,7 +58,9 @@ const PEARL: int = 42
 const ICHOR: int = 43
 ## The skin around the chamber of the heart.
 const CAUL: int = 44
-const COUNT: int = 45
+## Home of the grubs that gnaw at a cable lying still beside it.
+const NEST: int = 45
+const COUNT: int = 46
 
 const ORE_COUNT: int = 11
 
@@ -108,7 +110,8 @@ const HP: PackedInt32Array = [
 	12,
 	38,
 	46,
-	30
+	30,
+	10
 ]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
 const ARMOR: PackedInt32Array = [
@@ -156,7 +159,8 @@ const ARMOR: PackedInt32Array = [
 	2,
 	4,
 	5,
-	5
+	5,
+	0
 ]
 ## What the Wire saw relic lets a cable cut besides ore.
 const ANY_ROCK: PackedInt32Array = [
@@ -173,7 +177,8 @@ const ANY_ROCK: PackedInt32Array = [
 	BONE,
 	SINEW,
 	MARROW,
-	BUD
+	BUD,
+	NEST
 ]
 ## Sale value per ore index (COPPER is ore 0).
 const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240, 330, 520, 780, 1200]

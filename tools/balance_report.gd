@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prints how bot careers go: time to the win, blackouts, and time, cuts and losses per layer.
-## Run: tools\balance.cmd [careers] [cable 0-3] [style 0-2] [shift 0-6] [goal 3-6]
+## Run: tools\balance.cmd [careers] [cable 0-5] [style 0-2] [shift 0-8] [goal 3-6]
 ## Cable or style below zero means all of them. Goal 5 is the lock, 6 the heart.
 ## Headless, some seconds per career.
 

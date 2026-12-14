@@ -34,6 +34,8 @@ const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION, HEART_STATION]
 
 var tiles: PackedByteArray = PackedByteArray()
 var seed_value: int = 0
+## See NatureTable.
+var nature: int = NatureTable.PLAIN
 ## Set pieces as (kind, x, y, 0) with the top left corner, from top to bottom.
 var rooms: Array[Vector4i] = []
 ## Item kind by tile index.
@@ -73,6 +75,11 @@ static func layer_of(y: int) -> int:
 	if y >= LAYER3_ROW:
 		return 3
 	return 2 if y >= LAYER2_ROW else 1
+
+
+## First row in which magnet rock grips a cable: none lies above it.
+func magnets_from() -> int:
+	return LAYER2_ROW if nature == NatureTable.IRON else LAYER3_ROW
 
 
 func tile(x: int, y: int) -> int:
@@ -131,6 +138,7 @@ func duplicate_world() -> MineWorld:
 	var copy: MineWorld = MineWorld.new()
 	copy.tiles = tiles.duplicate()
 	copy.seed_value = seed_value
+	copy.nature = nature
 	copy.rooms = rooms.duplicate()
 	copy.items = items.duplicate()
 	copy.water = water.duplicate()
@@ -149,9 +157,20 @@ static func generate(
 	return DeepGenerator.new(VaultGenerator.new(upper).build()).build()
 
 
-## One round of the endless mine, see EndlessRules.
+## A mine of some nature, with the newer rooms and the nests in it: everything but the first
+## contracts, which are fixed mines of the old kind.
+static func generate_charted(
+	world_seed: int,
+	kind: int = NatureTable.PLAIN,
+	wanted_rooms: PackedInt32Array = PackedInt32Array()
+) -> MineWorld:
+	return NatureGenerator.new(generate(world_seed), kind, wanted_rooms).build()
+
+
+## One round of the endless mine, see EndlessRules. Every round has another nature.
 static func generate_endless(world_seed: int, number: int) -> MineWorld:
 	var upper: MineWorld = VaultGenerator.new(MineGenerator.new(world_seed).build()).build()
 	var world: MineWorld = DeepGenerator.new(upper).build(true)
+	NatureGenerator.new(world, EndlessRules.nature(number)).build()
 	EndlessRules.mix(world, number)
 	return world

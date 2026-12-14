@@ -17,7 +17,7 @@ extends RefCounted
 ## v7: mine gains hearts and best_endless. A running descent gets the new layer under it
 ##     from MineSnapshot, the goal moves down to the heart.
 
-const CURRENT_VERSION: int = 7
+const CURRENT_VERSION: int = 8
 
 
 static func defaults() -> Dictionary:
@@ -72,6 +72,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v5_to_v6(result)
 			6:
 				result = _v6_to_v7(result)
+			7:
+				result = _v7_to_v8(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -151,6 +153,21 @@ static func _v6_to_v7(data: Dictionary) -> Dictionary:
 	if not mine.is_empty():
 		mine["hearts"] = 0
 		mine["best_endless"] = 0
+	result["mine"] = mine
+	return result
+
+
+## There were no charts and no orders before v8. Hearts already count for the closed relics.
+static func _v7_to_v8(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	result["version"] = 8
+	var mine: Dictionary = {}
+	if result.get("mine") is Dictionary:
+		mine = result["mine"]
+	if not mine.is_empty():
+		mine["orders_done"] = 0
+		mine["chart_seed"] = 0
+		mine["last_nature"] = "plain"
 	result["mine"] = mine
 	return result
 

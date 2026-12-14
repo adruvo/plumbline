@@ -110,13 +110,20 @@ func test_the_way_to_the_ember_hall_stays_inside_the_bounds() -> void:
 func test_every_cable_type_gets_through_the_lock() -> void:
 	var fastest: float = INF
 	var slowest: float = 0.0
+	var careers: Array[Career] = []
 	for cable: int in CableTable.COUNT:
-		var career: Career = Career.new()
-		career.cable = cable
-		career.goal_layer = 5
-		var won: bool = career.run(3, MAX_TICKS)
-		var label: String = CableTable.IDS[cable]
-		assert_bool(won).override_failure_message(label + " did not win").is_true()
+		var fresh: Career = Career.new()
+		fresh.cable = cable
+		fresh.goal_layer = 5
+		careers.append(fresh)
+	# A career is plain data, so each can have a thread of its own.
+	var group: int = WorkerThreadPool.add_group_task(
+		func(at: int) -> void: careers[at].run(3, MAX_TICKS), careers.size()
+	)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	for career: Career in careers:
+		var label: String = CableTable.IDS[career.cable]
+		assert_bool(career.won).override_failure_message(label + " did not win").is_true()
 		assert_int(career.profile.best_depth).is_greater_equal(MineWorld.LAYER5_ROW)
 		assert_int(career.first_layer4_tick).is_greater(career.first_layer2_tick)
 		for layer: int in [2, 3]:

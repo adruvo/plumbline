@@ -93,6 +93,11 @@ func corner_count() -> int:
 	return count
 
 
+## Index of the corner nearest to the miner, -1 when the rope runs straight.
+func last_corner() -> int:
+	return kinds.rfind(CORNER)
+
+
 func total_corners() -> int:
 	return kinds.count(CORNER)
 
@@ -115,6 +120,17 @@ func take_piton_at_end() -> bool:
 	if kinds[last] != PITON or points[last] != end:
 		return false
 	_pop()
+	return true
+
+
+## The piton nearest to the miner tears out and the rope pulls tight without it. False when
+## there is none.
+func tear_piton() -> bool:
+	var at: int = kinds.rfind(PITON)
+	if at < 0:
+		return false
+	_remove_pivot(at)
+	relax()
 	return true
 
 

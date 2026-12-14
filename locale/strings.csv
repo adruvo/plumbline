@@ -243,6 +243,33 @@ CONTRACT_GOLD,Short breath,Krátky dych
 CONTRACT_GOLD_TEXT,Bring up 8 gold with the smallest tank.,Vynes 8 kusov zlata s najmenšou fľašou.
 CONTRACT_OPAL,Cold hands,Chladné ruky
 CONTRACT_OPAL_TEXT,Bring 5 fire opals to the lower winch. The cable must stay at 60 % heat or less.,Prines k dolnému navijaku 5 ohnivých opálov. Lano sa nesmie zohriať nad 60 %.
+CONTRACT_PLATES,Between the plates,Medzi platňami
+CONTRACT_PLATES_TEXT,"Go 24 m deep in a faulted mine and come home, in 3 dives.",V zlomenej bani zostúp do 24 m a vráť sa. Máš 3 zostupy.
+CONTRACT_PULLEY,Borrowed metres,Požičané metre
+CONTRACT_PULLEY_TEXT,The cable is too short. The Pulley gives 5 m for every piton. Go 27 m deep and come home.,Lano je prikrátke. Kladka pridá 5 m za každú skobu. Zostúp do 27 m a vráť sa.
+CONTRACT_ROOTS,Gardener,Záhradník
+CONTRACT_ROOTS_TEXT,Let 16 bends of the root line take root in 3 dives.,Nechaj zakoreniť 16 ohybov koreňového lana za 3 zostupy.
+CONTRACT_GLASS,Handle with care,"Pozor, sklo"
+CONTRACT_GLASS_TEXT,Bring up 6 gold on the glass line. It must not crack or be cut.,Vynes na sklenom lane 6 kusov zlata. Lano nesmie prasknúť ani sa pretrhnúť.
+CONTRACT_LAKES,Lake bed,Dno jazera
+CONTRACT_LAKES_TEXT,Bring up 5 azurite from a drowned mine within six minutes.,Do šiestich minút vynes zo zatopenej bane 5 azuritov.
+CONTRACT_BEADS,Knots for money,Uzly na predaj
+CONTRACT_BEADS_TEXT,Every bend of a trip pays. Sell ore for 1200 in 3 dives.,Každý ohyb počas výstupu sa platí. V 3 zostupoch predaj rudu za 1200.
+CONTRACT_TROLLEY,Full line,Plné lano
+CONTRACT_TROLLEY_TEXT,"The bag is small, but the cable carries ore too. Sell ore for 3600 in 3 dives.","Vak je malý, no rudu nosí aj lano. V 3 zostupoch predaj rudu za 3600."
+CONTRACT_WIRE,Hot knife,Horúci nôž
+CONTRACT_WIRE_TEXT,Saw through 20 rocks with a hot cable in 4 dives. Do not burn it through.,"V 4 zostupoch prepíľ horúcim lanom 20 skál. Len pozor, aby neprehorelo."
+CONTRACT_GRUBS,Grub country,Kraj lariev
+CONTRACT_GRUBS_TEXT,Find 6 forgotten rooms. Grubs may bite the cable once at most.,Nájdi 6 zabudnutých miest. Larvy smú lano nahryznúť najviac raz.
+CONTRACT_POLE,Reversed,Naopak
+CONTRACT_POLE_TEXT,Magnets pull your cable further off the drum. Bring 10 star iron to the winch in 3 dives.,Magnety ti odvíjajú lano z bubna. V 3 zostupoch prines k navijaku 10 kusov hviezdneho železa.
+CONTRACT_HEALER,Let it close,Nech sa zatvorí
+CONTRACT_HEALER_TEXT,Let 140 holes close behind you and bring 4 pearls to the winch.,Nechaj za sebou zarásť 140 dier a prines k navijaku 4 perly.
+CONTRACT_SHEARPIN,A heart on glass,Srdce na skle
+CONTRACT_SHEARPIN_TEXT,Bring the heart to the winch on the glass line. A piton tears out before the cable cracks.,"Dostaň srdce k navijaku na sklenom lane. Skôr ako lano praskne, vytrhne sa skoba."
+CONTRACT_LIMIT_GLASS,Cuts {now} / {most},Pretrhnutia {now} / {most}
+CONTRACT_LIMIT_GRUBS,Bites {now} / {most},Uhryznutia {now} / {most}
+CONTRACT_LIMIT_SHEARPIN,Heart lost {now} / {most},Srdce stratené {now} / {most}
 CONTRACT_GATE,Through the gate,Cez bránu
 CONTRACT_GATE_TEXT,Break the gate under the Kiln in 8 dives on the chain.,S reťazou preraz bránu pod Výhňou. Máš na to 8 zostupov.
 ROOM_CAMP,Old camp,Starý tábor
@@ -427,3 +454,119 @@ CONTRACT_HEART_TEXT,Bring up the heart on the splice line. The cable may part on
 CONTRACT_LIMIT_HEART,Heart lost {now} / {most},Srdce stratené {now} / {most}
 HINT_DIG,Move and dig,Pohyb a kopanie
 TIP_START_TOUCH,Push the stick down to dig.,Potlač páčku nadol a kop.
+CABLE_ROOT,Root line,Koreňové lano
+CABLE_ROOT_GOOD,A bend that stands takes root and gives 3 m more cable.,"Ohyb, ktorý chvíľu stojí, zapustí korene a pridá 3 m lana."
+CABLE_ROOT_BAD,"A quarter shorter. Roots slow the winch, and it burns like tinder.",O štvrtinu kratšie. Korene brzdia navijak a horí ako trieska.
+CABLE_GLASS,Glass line,Sklené lano
+CABLE_GLASS_GOOD,"Lights the way and shows ore beside it. Stays cool, no magnet holds it. 2 pitons.","Svieti na rudu vedľa seba. Nehreje sa, magnety ho nedržia. 2 skoby."
+CABLE_GLASS_BAD,Five bends since the last piton crack it. Sparks too.,Praská pri piatich ohyboch od poslednej skoby a od iskier.
+ENDING_CABLE_ROOT,a living root line,živé koreňové lano
+ENDING_CABLE_GLASS,a thread of glass,sklené vlákno
+RELIC_CHOOSE,Two relics. Take one.,Dve relikvie. Vezmi si jednu.
+RELIC_TAKE,Take this one,Vziať túto
+RELIC_PULLEY,Pulley,Kladka
+RELIC_PULLEY_TEXT,Every piton in the rock gives you 5 m more cable. Comes with one piton.,Každá zatlčená skoba ti pridá 5 m lana. Jednu dostaneš hneď.
+RELIC_WORM,Worm gear,Závitovkový prevod
+RELIC_WORM_TEXT,"Every third bend on the cable makes the drill stronger, up to twelve bends.",Každý tretí ohyb lana zosilní vrták. Ráta sa najviac dvanásť ohybov.
+RELIC_TROLLEY,Ore trolley,Vozík na lane
+RELIC_TROLLEY_TEXT,"With a full bag, ore you are winched over hangs on the cable. A cut drops it.","Keď máš plný vak a navijak ťa ťahá ponad rudu, zavesí sa na lano. Pretrhnutie ju zhodí."
+RELIC_SHEARPIN,Shear pin,Strižný kolík
+RELIC_SHEARPIN_TEXT,A set piton tears out instead of the cable. Comes with one piton.,Namiesto lana sa vytrhne zatlčená skoba. Jednu dostaneš hneď.
+RELIC_AIRHOSE,Air hose,Vzduchová hadica
+RELIC_AIRHOSE_TEXT,"On a short cable you use half the air, at the full length half as much again.","Na krátkom lane míňaš polovicu vzduchu, na plnej dĺžke o polovicu viac."
+RELIC_BEADS,Knotted string,Uzlíkový motúz
+RELIC_BEADS_TEXT,"Every bend of a trip raises the price of its ore, up to ten.",Každý ohyb počas výstupu zvýši cenu rudy. Ráta sa najviac desať.
+RELIC_FUSE,Long fuse,Dlhý knôt
+RELIC_FUSE_TEXT,Dynamite goes off at the last bend and spares the cable. Comes with one stick.,Dynamit vybuchne pri poslednom ohybe a lano ušetrí. Jeden dostaneš hneď.
+RELIC_HARVEST,Harvest wire,Žatevný drôt
+RELIC_HARVEST_TEXT,"The cable saws ore out wherever it bends around it, and it lands in the bag.","Lano vypíli každú rudu, okolo ktorej sa ohýba, a tá skončí vo vaku."
+RELIC_HOTWIRE,Hot wire,Horúci drôt
+RELIC_HOTWIRE_TEXT,From 30 % heat the cable cuts through every ordinary rock.,Od 30 % tepla lano prereže každú obyčajnú horninu.
+RELIC_POLE,Reversed pole,Obrátený pól
+RELIC_POLE_TEXT,Magnets no longer hold the cable. They pull more of it off the drum.,"Magnety lano nedržia, ale odvíjajú ho ďalej z bubna."
+ROOM_SHAFT,Old shaft,Stará šachta
+ROOM_SHAFT_TEXT,A plumb way down between props,Rovná cesta dole medzi výdrevou
+ROOM_PINS,Pin works,Skobáreň
+ROOM_PINS_TEXT,Three turns and two pitons behind them,Tri zákruty a za nimi dve skoby
+ROOM_REPAIR,Cable workshop,Lanárska dielňa
+ROOM_REPAIR_TEXT,It makes your cable whole again. Mind the nest.,Opraví ti celé lano. Pozor na hniezdo.
+ROOM_CHIMNEY,The chimney,Komín
+ROOM_CHIMNEY_TEXT,The straight way down is the hot one,Rovná cesta dole je tá horúca
+ROOM_BASIN,Cooling basin,Chladiaca nádrž
+ROOM_BASIN_TEXT,A cable that hangs in water cools down,Lano ponorené vo vode vychladne
+ROOM_SLALOM,Magnet slalom,Magnetový slalom
+ROOM_SLALOM_TEXT,Swing around them or pay for the short way,"Obíď ich, alebo zaplať za skratku"
+ROOM_LIFT,Pulse lift,Pulzný výťah
+ROOM_LIFT_TEXT,The stone pulls you up on every beat,S každým úderom ťa kameň ťahá hore
+ROOM_GARDEN,Gland garden,Žľazová záhrada
+ROOM_GARDEN_TEXT,"Walk between them, not your cable",Pomedzi ne môžeš ísť ty. Lano nie.
+ROOM_THROAT,The throat,Hrdlo
+ROOM_THROAT_TEXT,It swallows twice on every breath,Pri každom nádychu dvakrát prehltne
+ITEM_PITONS,2 pitons,2 x skoba
+ITEM_PATCH,Cable repaired,Lano opravené
+SHIFT_7,Shift 7: Brittle cable,Zmena 7: Krehké lano
+SHIFT_7_TEXT,More than ten bends since the last piton crack any cable.,Viac než desať ohybov od poslednej skoby zlomí každé lano.
+SHIFT_8,Shift 8: Closing rock,Zmena 8: Zarastajúca baňa
+SHIFT_8_TEXT,Every hole away from your cable closes again in the whole mine.,V celej bani sa zatvorí každá diera mimo tvojho lana.
+START_NOT_COUNTED,"Lift down for {price}. From here the heart opens no new shift.",Výťah nadol za {price}. Srdce odtiaľto neotvorí ďalšiu zmenu.
+CHART_TITLE,Where do you dig?,Kde budeš kopať?
+CHART_SUB,Three charts. Every mine lays the cable its own way.,Tri mapy. V každej bani povedieš lano inak.
+CHART_TAKE,Dig here,Kopať tu
+CHART_PAY,{money} and a new relic: {relic},{money} a nová relikvia: {relic}
+CHART_REDRAW,Other charts for {price},Iné mapy za {price}
+NATURE_PLAIN,Common mine,Obyčajná baňa
+NATURE_PLAIN_TEXT,Nothing out of place.,Všetko na svojom mieste.
+NATURE_HOLLOW,Hollow mine,Dutá baňa
+NATURE_HOLLOW_TEXT,Great caverns. The cable hangs straight and rocks fall far.,"Veľké jaskyne. Lano visí rovno, no kamene padajú z výšky."
+NATURE_FAULTED,Faulted mine,Zlomená baňa
+NATURE_FAULTED_TEXT,Plates no drill can bite. The gaps make you swing from side to side.,"Platne, ktoré nič neprevŕta. Medzery ťa ženú zo strany na stranu."
+NATURE_DROWNED,Drowned mine,Zatopená baňa
+NATURE_DROWNED_TEXT,Lakes cool the cable and eat your air. Ore lies on their beds.,"Jazerá chladia lano, no berú vzduch. Na dne leží ruda."
+NATURE_IRON,Iron mine,Železná baňa
+NATURE_IRON_TEXT,Magnet rock and sparks from the Shale Deeps on.,Magnety a iskry už od Bridlicových hlbín.
+NATURE_BURNING,Burning mine,Horiaca baňa
+NATURE_BURNING_TEXT,Hot seams above the Kiln and below it. The short way burns.,Horúce žily nad Výhňou aj pod ňou. Skratka páli.
+NATURE_LIVING,Living mine,Živá baňa
+NATURE_LIVING_TEXT,The rock heals from the Shale Deeps on. Only your cable keeps a way open.,Hornina zarastá už od Bridlicových hlbín. Cestu drží otvorenú len tvoje lano.
+ORDER_TITLE,Order: {name},Zákazka: {name}
+ORDER_DONE,Order filled,Zákazka splnená
+ORDER_LOST,Order lost,Zákazka prepadla
+ORDER_OPENS,In the chests from now on: {relic},Odteraz v truhliciach: {relic}
+ORDER_PLUMB,Plumb line,Na olovnicu
+ORDER_PLUMB_TEXT,Hang 34 m below a winch without one bend.,Vis 34 m pod navijakom bez jediného ohybu.
+ORDER_WINDING,The winding way,Kľukatá cesta
+ORDER_WINDING_TEXT,Have 14 bends on the cable at once.,Maj na lane naraz 14 ohybov.
+ORDER_GRINDER,The grinder,Brusič
+ORDER_GRINDER_TEXT,Saw through 24 rocks with the cable.,Prepíľ lanom 24 skál.
+ORDER_SURVEYOR,The surveyor,Zememerač
+ORDER_SURVEYOR_TEXT,Find 9 forgotten rooms.,Nájdi 9 zabudnutých miest.
+ORDER_COLD,Cold iron,Chladné železo
+ORDER_COLD_TEXT,Open two halls. The cable may never get hotter than 50 %.,Otvor dve siene. Lano sa nesmie zohriať nad 50 %.
+ORDER_WHOLE,In one piece,Vcelku
+ORDER_WHOLE_TEXT,Open two halls without one cut of the cable.,Otvor dve siene bez jediného pretrhnutia lana.
+ORDER_MAGNET,Held fast,V zovretí
+ORDER_MAGNET_TEXT,Let magnets hold 9 m of your cable at once.,Nechaj si magnetmi držať naraz 9 m lana.
+ORDER_STARIRON,Star iron,Hviezdne železo
+ORDER_STARIRON_TEXT,Bring up 8 star iron.,Vynes 8 kusov hviezdneho železa.
+ORDER_OPAL,Ten opals,Desať opálov
+ORDER_OPAL_TEXT,Bring up 10 fire opals.,Vynes 10 ohnivých opálov.
+ORDER_COLLECTOR,The collector,Zberateľ
+ORDER_COLLECTOR_TEXT,Take 5 relics from their chests.,Vyber z truhlíc 5 relikvií.
+ORDER_SWIFT,The swift one,Rýchlik
+ORDER_SWIFT_TEXT,Open two halls within 9 minutes.,Otvor dve siene do 9 minút.
+ORDER_PINNED,Well pinned,Dobre priskobené
+ORDER_PINNED_TEXT,Set 10 pitons.,Zatlč 10 skôb.
+ORDER_HEALED,Let it heal,Nech zarastie
+ORDER_HEALED_TEXT,Let 120 holes close behind you.,"Nechaj za sebou zarásť 120 dier."
+ORDER_LIMIT_COLD,Heat {now} / {most} %,Teplo {now} / {most} %
+ORDER_LIMIT_WHOLE,Cuts {now} / {most},Pretrhnutia {now} / {most}
+ORDER_LIMIT_SWIFT,Minutes {now} / {most},Minúty {now} / {most}
+GAME_ROOTED,+3 m,+3 m
+GAME_CRACKING,Too many bends,Priveľa ohybov
+GAME_GNAWING,Grubs on the cable,Larvy na lane
+GAME_GNAWED,-{count} m of cable,-{count} m lana
+GAME_PIN_TORN,Piton torn out,Skoba vytrhnutá
+TIP_CRACK,Too many bends for this cable. Set a piton or reel in.,Na toto lano je to priveľa ohybov. Zatlč skobu alebo navíjaj.
+TIP_GNAW,"Grubs eat a cable that lies still. Keep moving, or dig their nest out.","Larvy žerú lano, ktoré leží. Hýb sa alebo im vykop hniezdo."
+TIP_ROOT,This bend has taken root. It gives you cable for as long as it stands.,"Ohyb zapustil korene. Kým stojí, pridáva ti lano."
+TIP_ORDER,The order of this mine is in the corner. Fill it and chests hold a new relic.,"Zákazku tejto bane vidíš v rohu. Keď ju splníš, v truhliciach pribudne relikvia."
