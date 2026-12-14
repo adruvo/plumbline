@@ -1,8 +1,8 @@
 class_name MineGenerator
 extends RefCounted
-## Digs layers 1 to 3 of a MineWorld out of a seed, VaultGenerator adds the rest: strata,
-## caves, set-piece rooms, veins, hazards, relic chests, the two seals and the open halls
-## under them. Same seed, same world.
+## Digs layers 1 to 3 of a MineWorld out of a seed, VaultGenerator and DeepGenerator add the
+## rest: strata, caves, set-piece rooms, veins, hazards, relic chests, the two seals and the
+## open halls under them. Same seed, same world.
 
 const NOISE_CELL: int = 4
 const WIDTH: int = MineWorld.WIDTH
@@ -105,6 +105,27 @@ func _noise() -> PackedFloat32Array:
 			var low: float = lerpf(
 				lattice[(y0 + 1) * cols + x0], lattice[(y0 + 1) * cols + x0 + 1], tx
 			)
+			field[y * WIDTH + x] = lerpf(top, low, ty)
+	return field
+
+
+## Value noise in 0..1 over this many rows, for the generators of the lower layers.
+static func noise_field(numbers: SimRng, rows: int) -> PackedFloat32Array:
+	var step: int = NOISE_CELL
+	var cols: int = WIDTH / step + 2
+	var lattice: PackedFloat32Array = PackedFloat32Array()
+	lattice.resize(cols * (rows / step + 2))
+	for at: int in lattice.size():
+		lattice[at] = numbers.next_float()
+	var field: PackedFloat32Array = PackedFloat32Array()
+	field.resize(WIDTH * rows)
+	for y: int in rows:
+		for x: int in WIDTH:
+			var corner: int = (y / step) * cols + x / step
+			var tx: float = smoothstep(0.0, 1.0, float(x % step) / float(step))
+			var ty: float = smoothstep(0.0, 1.0, float(y % step) / float(step))
+			var top: float = lerpf(lattice[corner], lattice[corner + 1], tx)
+			var low: float = lerpf(lattice[corner + cols], lattice[corner + cols + 1], tx)
 			field[y * WIDTH + x] = lerpf(top, low, ty)
 	return field
 
@@ -219,6 +240,8 @@ func _stamp(kind: int, layer: int, origin: Vector2i) -> void:
 					world.items[at] = pair.x
 				"y":
 					world.items[at] = pair.y
+				"v":
+					world.valves.append(Vector2i(x, y))
 				"s":
 					if _strongbox:
 						_strongbox = false
@@ -243,7 +266,7 @@ func _room_tile(mark: String, layer: int, ground: int) -> int:
 
 
 static func plain(layer: int) -> int:
-	return [Tiles.DIRT, Tiles.SHALE, Tiles.BASALT, Tiles.FERRITE][layer]
+	return [Tiles.DIRT, Tiles.SHALE, Tiles.BASALT, Tiles.FERRITE, Tiles.BONE][layer]
 
 
 func _place_ores() -> void:
@@ -380,6 +403,9 @@ func set_if_soft(x: int, y: int, kind: int) -> void:
 		or current == Tiles.FERRITE
 		or current == Tiles.STEELROCK
 		or current == Tiles.RUST
+		or current == Tiles.BONE
+		or current == Tiles.SINEW
+		or current == Tiles.MARROW
 	)
 	if soft:
 		world.set_tile(x, y, kind)

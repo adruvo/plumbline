@@ -196,7 +196,9 @@ func test_dynamite_under_your_own_cable_cuts_it() -> void:
 	var seen: Array[int] = _hold(sim, Vector2i.ZERO, MineSim.FUSE_TICKS)
 	assert_array(seen).contains([MineSim.Ev.BOOM, MineSim.Ev.CUT])
 	assert_bool(sim.cable_cut).is_true()
-	assert_float(sim.air).is_greater(before - float(MineSim.FUSE_TICKS) - 5.0)
+	assert_float(sim.air).is_greater(
+		before - float(MineSim.FUSE_TICKS) * MineAir.FREE_CLIMB_DRAIN - 5.0
+	)
 
 
 func test_blast_hurts_a_miner_who_stays() -> void:

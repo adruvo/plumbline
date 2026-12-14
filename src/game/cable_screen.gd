@@ -10,7 +10,7 @@ const CARD: Vector2 = Vector2(415.0, 690.0)
 
 var profile: Profile
 var full_game: bool = true
-## Where the mine starts: 0 surface, 1 Ember Hall, 2 Iron Hall.
+## Where the mine starts, see ShiftTable.START_PRICE.
 var start: int = 0
 
 var _panel: VBoxContainer
@@ -159,7 +159,9 @@ func _show_options() -> void:
 	_shift_button.text = "%s\n%s" % [tr(ShiftTable.name_key(shift)), rule]
 	var place: String = tr("START_AT").format({"place": tr(ShiftTable.start_key(start))})
 	var price: String = tr("START_FREE")
-	if start > 0:
+	if start == ShiftTable.START_ENDLESS:
+		price = tr("START_ENDLESS_TEXT")
+	elif start > 0:
 		price = tr("START_PRICE").format({"price": ShiftTable.START_PRICE[start]})
 	_start_button.text = "%s\n%s" % [place, price]
 

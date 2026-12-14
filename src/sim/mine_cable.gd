@@ -24,13 +24,18 @@ const LOAD_SLOW: float = 0.4
 const WHIP_STRAIN: float = 0.5
 const WHIP_SHARE: float = 0.2
 const FRAY_WARN: float = 0.6
+## A full bag frays a hemp rope this much faster.
+const FRAY_LOAD: float = 1.0
+## Share of its time the winch loses to a cable that is about to burn: hot strands stick.
+const HEAT_SLOW: float = 1.5
 ## Wear left when a sheath held the last threads together.
 const FRAY_AFTER_SHEATH: float = 0.5
 
 
 ## Tiles of cable the miner has with him on this trip.
 static func limit(sim: MineSim) -> float:
-	return maxf(sim.gear.cable_length + sim.spare_cable - sim.splice_loss - sim.cut_loss, 8.0)
+	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss
+	return maxf(sim.gear.cable_length + sim.spare_cable - lost, 8.0)
 
 
 ## The same with the stretch of a spring line.
@@ -73,6 +78,10 @@ static func reel_ticks(sim: MineSim) -> int:
 		ticks *= 1.0 + load_share(sim) * LOAD_SLOW
 	if sim.gear.has_relic(RelicTable.COIL):
 		ticks /= 1.0 + sim.heat
+	else:
+		ticks *= 1.0 + sim.heat * HEAT_SLOW
+	if sim.carries_heart:
+		ticks *= MineHeart.SLOW
 	return maxi(ceili(ticks), 2)
 
 
@@ -107,9 +116,10 @@ static func pulled(sim: MineSim, rope: CableRope) -> CableRope:
 ## One tile of cable ran over every bend: the Shale Deeps rule. Soft rock wears away under
 ## the cable until the bend falls out of it.
 static func saw(sim: MineSim) -> void:
-	if sim.gear.saw_power <= 0 and not sim.gear.saws_any_rock:
+	var any_rock: bool = sim.gear.saws_any_rock or sim.carries_heart
+	if sim.gear.saw_power <= 0 and not any_rock:
 		return
-	var bite: int = maxi(sim.gear.saw_power, 1)
+	var bite: int = maxi(sim.gear.saw_power, 1) + (MineHeart.SAW if sim.carries_heart else 0)
 	for at: int in range(sim.rope.points.size() - 1, 0, -1):
 		if at >= sim.rope.points.size():
 			continue
@@ -118,7 +128,7 @@ static func saw(sim: MineSim) -> void:
 			continue
 		var kind: int = sim.world.tile(tile.x, tile.y)
 		var layer: int = MineWorld.layer_of(tile.y)
-		if not Tiles.sawable(kind, layer, sim.gear.saws_any_rock):
+		if not Tiles.sawable(kind, layer, any_rock):
 			continue
 		var key: int = MineWorld.index(tile.x, tile.y)
 		var left: int = sim.damage.get(key, Tiles.hp(kind)) - bite
@@ -140,7 +150,8 @@ static func wear(sim: MineSim) -> void:
 	if sim.gear.fray <= 0.0 or sim.cable_cut:
 		return
 	var before: float = sim.fray
-	sim.fray += sim.gear.fray * float(sim.rope.corner_count())
+	sim.fray += sim.gear.fray * float(sim.rope.corner_count()) * (1.0 + load_share(sim) * FRAY_LOAD)
+	sim.peak("fray_peak", int(minf(sim.fray, 1.0) * 100.0))
 	if before < FRAY_WARN and sim.fray >= FRAY_WARN:
 		sim.emit(MineSim.Ev.FRAY_WARN, sim.cell)
 	if sim.fray < 1.0:
@@ -186,7 +197,7 @@ static func update_heat(sim: MineSim) -> void:
 			var key: int = MineWorld.index(cell.x, cell.y)
 			if cell.y >= 0 and sim.water.has(key):
 				load_sum -= 1.0
-			elif cell.y >= MineWorld.LAYER2_ROW and _is_hot(sim, cell):
+			elif cell.y >= MineWorld.LAYER2_ROW and is_hot(sim, cell):
 				load_sum += 1.0
 				sim.hot_cells.append(cell)
 			if sim.jets.has(key):
@@ -209,7 +220,7 @@ static func update_heat(sim: MineSim) -> void:
 		sim.heat = 0.0 if sim.cut_cable(at) else HEAT_AFTER_SHEATH
 
 
-static func _is_hot(sim: MineSim, cell: Vector2i) -> bool:
+static func is_hot(sim: MineSim, cell: Vector2i) -> bool:
 	if sim.world.beside_hot(cell.x, cell.y):
 		return true
 	for dir: Vector2i in MineSim.DIRS:

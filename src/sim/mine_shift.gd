@@ -2,8 +2,14 @@ class_name MineShift
 extends RefCounted
 ## The rules the harder shifts add to a MineSim (see ShiftTable). Static functions.
 
+## Pieces of ceiling one quake shakes loose over the cable.
+const QUAKE_FALLS: int = 4
 ## Distance from the miner in which a quake is felt.
 const QUAKE_REACH: Vector2i = Vector2i(14, 12)
+## Ceilings that hold: props, ore worth digging out, seals.
+const HELD: PackedInt32Array = [
+	Tiles.TIMBER, Tiles.RELIC, Tiles.SEAL, Tiles.GATE, Tiles.LOCK, Tiles.CRYSTAL
+]
 
 
 static func update(sim: MineSim) -> void:
@@ -12,6 +18,7 @@ static func update(sim: MineSim) -> void:
 	var beat: int = sim.ticks % ShiftTable.QUAKE_TICKS
 	if beat == ShiftTable.QUAKE_TICKS - ShiftTable.QUAKE_WARN:
 		sim.emit(MineSim.Ev.QUAKE_WARN, sim.cell)
+		_crack_ceilings(sim)
 	elif beat == 0:
 		_quake(sim)
 
@@ -25,6 +32,28 @@ static func drain(sim: MineSim) -> float:
 	if sim.shift < ShiftTable.HEAVY_BAG:
 		return 1.0
 	return ShiftTable.HEAVY_DRAIN if MineCable.load_share(sim) > ShiftTable.HEAVY_FROM else 1.0
+
+
+## Rock over the cable cracks at the warning and comes down with the quake. Only a tunnel
+## has a ceiling: a cable that hangs plumb has nothing over it.
+static func _crack_ceilings(sim: MineSim) -> void:
+	if sim.cable_cut:
+		return
+	var loose: Array[Vector2i] = []
+	for cell: Vector2i in sim.rope.cells():
+		var above: Vector2i = cell + Vector2i.UP
+		var kind: int = sim.world.tile(above.x, above.y)
+		if above.y < 0 or Tiles.hp(kind) <= 0 or HELD.has(kind) or Tiles.falls(kind):
+			continue
+		if (cell - sim.anchor).abs().x > 1 and not loose.has(above):
+			loose.append(above)
+	sim.rng.shuffle(loose)
+	for at: Vector2i in loose.slice(0, QUAKE_FALLS):
+		sim.world.set_tile(at.x, at.y, Tiles.GRAVEL)
+		sim.damage.erase(MineWorld.index(at.x, at.y))
+		sim.dirty_cells.append(at)
+		sim.wobbles.append(Vector3i(at.x, at.y, ShiftTable.QUAKE_WARN))
+		sim.emit(MineSim.Ev.WOBBLE, at)
 
 
 ## Loose rock with a single tile of ground under it breaks through into the open.

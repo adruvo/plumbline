@@ -1,0 +1,52 @@
+{
+	"version": 7,
+	"profile": {
+		"best_score": 311,
+		"runs": 4,
+		"pickups": 37
+	},
+	"unlocked": [],
+	"daily": {
+		"2026-12-01": 240
+	},
+	"mine": {
+		"money": 85,
+		"levels": {
+			"cable": 2,
+			"drill": 1,
+			"tank": 1
+		},
+		"best_depth": 31,
+		"best_value": 420,
+		"descents": 4,
+		"wins": 0,
+		"total_sold": 760,
+		"hints_seen": [
+			"TIP_START",
+			"TIP_ORE"
+		],
+		"relics_seen": [
+			2
+		],
+		"cables_owned": [
+			"line",
+			"spring",
+			"hemp"
+		],
+		"cable": "hemp",
+		"contracts_done": [
+			"copper",
+			"plumb"
+		],
+		"deepest_layer": 5,
+		"shifts_open": 6,
+		"shift": 5,
+		"hearts": 2,
+		"best_endless": 431
+	},
+	"run": {},
+	"trial": {},
+	"weekly": {
+		"2971": 5400
+	}
+}

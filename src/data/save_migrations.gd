@@ -14,8 +14,10 @@ extends RefCounted
 ##     cable, contracts_done and deepest_layer. A running descent keeps its old snapshot,
 ##     MineSnapshot digs the new layer under it when it is restored.
 ## v6: v5 plus weekly: {} (best score by week number). mine gains shifts_open and shift.
+## v7: mine gains hearts and best_endless. A running descent gets the new layer under it
+##     from MineSnapshot, the goal moves down to the heart.
 
-const CURRENT_VERSION: int = 6
+const CURRENT_VERSION: int = 7
 
 
 static func defaults() -> Dictionary:
@@ -68,6 +70,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v4_to_v5(result)
 			5:
 				result = _v5_to_v6(result)
+			6:
+				result = _v6_to_v7(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -133,6 +137,20 @@ static func _v5_to_v6(data: Dictionary) -> Dictionary:
 	if not mine.is_empty():
 		mine["shifts_open"] = 1 if _int_of(mine.get("deepest_layer", 1)) >= 4 else 0
 		mine["shift"] = 0
+	result["mine"] = mine
+	return result
+
+
+## Nobody had seen the heart before v7: a win of v6 was the lock above it.
+static func _v6_to_v7(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	result["version"] = 7
+	var mine: Dictionary = {}
+	if result.get("mine") is Dictionary:
+		mine = result["mine"]
+	if not mine.is_empty():
+		mine["hearts"] = 0
+		mine["best_endless"] = 0
 	result["mine"] = mine
 	return result
 

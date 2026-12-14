@@ -52,8 +52,11 @@ static func arrive(sim: MineSim) -> void:
 	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	if sim.items.has(key):
 		var item: int = sim.items[key]
-		sim.items.erase(key)
-		_use(sim, item)
+		if item != RoomTable.Item.HEART:
+			sim.items.erase(key)
+			_use(sim, item)
+		elif MineHeart.take(sim):
+			sim.items.erase(key)
 	for at: int in sim.rooms.size():
 		var room: Vector4i = sim.rooms[at]
 		if room.w != 0:
@@ -63,6 +66,8 @@ static func arrive(sim: MineSim) -> void:
 			room.w = 1
 			sim.rooms[at] = room
 			sim.count("rooms")
+			if sim.gear.has_relic(RelicTable.ECHO):
+				sim.air = float(sim.gear.air_ticks)
 			sim.emit(MineSim.Ev.ROOM, sim.cell, room.x)
 
 

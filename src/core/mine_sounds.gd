@@ -93,6 +93,8 @@ static func _build() -> void:
 	_cache[&"ambient_shale"] = _drip_loop()
 	_cache[&"ambient_kiln"] = _kiln_loop()
 	_cache[&"ambient_vault"] = _vault_loop()
+	_cache[&"ambient_living"] = _living_loop()
+	_add_living_sounds()
 
 
 ## Every rock answers the drill in its own voice: shale snaps, basalt thuds, glass rings.
@@ -271,6 +273,59 @@ static func _vault_loop() -> AudioStreamWAV:
 		var coil: float = sin(time * TAU * 60.0) * 0.32 + sin(time * TAU * 60.5) * 0.28
 		coil += sin(time * TAU * 120.0) * 0.12 * swell + sin(time * TAU * 181.0) * 0.05
 		buffer[frame] = coil * 0.6 + sin(time * TAU * 723.0) * 0.012 * swell
+	return _wav(buffer, AMBIENT_RATE, true)
+
+
+## Wet, soft and slow: rock that is alive, and what it does to a cable.
+static func _add_living_sounds() -> void:
+	_cache[&"dig_bone"] = _make(
+		0.1, [[0.0, 0.1, 520.0, 300.0, 0.4, 0.25, 2.6], [0.0, 0.05, 150.0, 80.0, 0.5, 0.4, 2.0]]
+	)
+	_cache[&"dig_flesh"] = _make(0.12, [[0.0, 0.12, 180.0, 70.0, 0.6, 0.5, 1.6]])
+	_cache[&"break_bone"] = _make(
+		0.3,
+		[
+			[0.0, 0.08, 900.0, 300.0, 0.4, 0.6, 1.6],
+			[0.05, 0.22, 240.0, 90.0, 0.5, 0.4, 1.8],
+			[0.12, 0.08, 700.0, 380.0, 0.2, 0.5, 2.0]
+		]
+	)
+	_cache[&"break_flesh"] = _make(
+		0.34, [[0.0, 0.3, 140.0, 48.0, 0.7, 0.55, 1.5], [0.06, 0.22, 420.0, 160.0, 0.25, 0.8, 1.8]]
+	)
+	_cache[&"heal"] = _make(0.4, [[0.0, 0.4, 70.0, 150.0, 0.4, 0.5, 0.9]])
+	_cache[&"swell"] = _make(
+		0.7, [[0.0, 0.7, 180.0, 460.0, 0.3, 0.1, 0.7], [0.0, 0.7, 90.0, 230.0, 0.3, 0.05, 0.7]]
+	)
+	_cache[&"burst"] = _make(
+		0.55,
+		[[0.0, 0.18, 300.0, 70.0, 0.7, 0.6, 1.6], [0.05, 0.5, 2600.0, 1500.0, 0.25, 0.95, 1.4]]
+	)
+	_cache[&"valve"] = _make(
+		0.3, [[0.0, 0.3, 110.0, 52.0, 0.8, 0.2, 2.0], [0.0, 0.06, 600.0, 240.0, 0.25, 0.6, 1.6]]
+	)
+	_cache[&"heartbeat"] = _make(
+		0.5, [[0.0, 0.2, 62.0, 38.0, 0.95, 0.04, 1.8], [0.22, 0.24, 52.0, 34.0, 0.7, 0.04, 1.8]]
+	)
+	_cache[&"strain"] = _make(
+		0.5, [[0.0, 0.5, 330.0, 250.0, 0.3, 0.1, 1.2], [0.0, 0.4, 668.0, 498.0, 0.14, 0.05, 1.4]]
+	)
+
+
+## The Living Rock: breath that comes and goes, with a low tone under it.
+static func _living_loop() -> AudioStreamWAV:
+	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(frames)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 29
+	var smooth: float = 0.0
+	for frame: int in frames:
+		var time: float = float(frame) / float(AMBIENT_RATE)
+		var breath: float = pow(0.5 + 0.5 * sin(time * TAU * 2.0 / AMBIENT_SECONDS), 2.0)
+		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.05 + 0.05 * breath)
+		var tone: float = sin(time * TAU * 49.0) * 0.3 + sin(time * TAU * 73.5) * 0.14 * breath
+		buffer[frame] = tone * 0.7 + smooth * 0.9 * breath
 	return _wav(buffer, AMBIENT_RATE, true)
 
 

@@ -34,6 +34,14 @@ const DIG_SOUNDS: Dictionary[int, StringName] = {
 	Tiles.STARIRON: &"dig_iron",
 	Tiles.SPARK: &"dig_glass",
 	Tiles.AURORITE: &"dig_glass",
+	Tiles.BONE: &"dig_bone",
+	Tiles.PEARL: &"dig_bone",
+	Tiles.SINEW: &"dig_flesh",
+	Tiles.MARROW: &"dig_flesh",
+	Tiles.BUD: &"dig_flesh",
+	Tiles.GLAND: &"dig_flesh",
+	Tiles.CAUL: &"dig_flesh",
+	Tiles.ICHOR: &"dig_flesh",
 	Tiles.TIMBER: &"dig_wood",
 	Tiles.RELIC: &"dig_wood",
 }
@@ -43,9 +51,11 @@ const BREAK_SOUNDS: Dictionary[StringName, StringName] = {
 	&"dig_basalt": &"break_basalt",
 	&"dig_wood": &"break_wood",
 	&"dig_iron": &"break_iron",
+	&"dig_bone": &"break_bone",
+	&"dig_flesh": &"break_flesh",
 }
 const LAYER_COLORS: Array[Color] = [
-	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("9db4ff"), Color("ffd66b")
+	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("9db4ff"), Color("ff9aa0")
 ]
 
 var sim: MineSim
@@ -63,6 +73,7 @@ var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
 var _kiln_shown: bool = false
+var _living_shown: bool = false
 var _vault_shown: bool = false
 
 
@@ -94,6 +105,10 @@ func handle(event: Vector4i) -> void:
 				_vault_shown = true
 				_banner("GAME_VAULT", "GAME_LAYER_REACHED", 4)
 				tip.call("TIP_MAGNET", &"")
+			elif not _living_shown and at.y > MineWorld.LIVING_ROW:
+				_living_shown = true
+				_banner("GAME_LIVING", "GAME_LAYER_REACHED", 5)
+				tip.call("TIP_LIVING", &"")
 		MineSim.Ev.TAUT:
 			Audio.play_sfx(&"taut")
 			view.actors.taut_flash = 1.0
@@ -290,6 +305,59 @@ func _handle_vault(kind: int, center: Vector2, value: int) -> void:
 			for pebble: int in 8:
 				var spot: Vector2 = _miner_center() + Vector2(randf_range(-110.0, 110.0), -60.0)
 				view.fx.burst(spot, Color("918a80"), 4, 30.0, 1.4, 0.9)
+		_:
+			_handle_living(kind, center)
+
+
+## The Living Rock and the heart on the cable.
+func _handle_living(kind: int, center: Vector2) -> void:
+	match kind:
+		MineSim.Ev.BEAT:
+			view.living.beat = 1.0
+			Audio.play_sfx_pitched(&"heartbeat", 1.0, -4.0 if sim.carries_heart else -13.0)
+			if sim.carries_heart:
+				shake.add_trauma(0.2)
+		MineSim.Ev.HEAL:
+			_near_sound(&"heal", center, randf_range(0.85, 1.2), -12.0)
+			if center.distance_to(_miner_center()) < CELL * 9.0:
+				view.fx.burst(center, LivingTiles.FLESH, 5, 24.0, 0.1, 0.5)
+				tip.call("TIP_HEAL", &"")
+		MineSim.Ev.GLAND_WARN:
+			Audio.play_sfx(&"swell")
+			_say(center, "GAME_GLAND", LivingTiles.ACID)
+			tip.call("TIP_GLAND", &"")
+		MineSim.Ev.GLAND_BURST:
+			Audio.play_sfx(&"burst")
+			view.fx.burst(center, LivingTiles.ACID, 34, 120.0, 0.7, 0.8)
+			_flash(LivingTiles.ACID, 0.3)
+			shake.add_trauma(0.4)
+		MineSim.Ev.VALVE_WARN:
+			_near_sound(&"valve", center, 1.5, -14.0)
+		MineSim.Ev.VALVE_SHUT:
+			_near_sound(&"valve", center, 1.0, -4.0)
+			if center.distance_to(_miner_center()) < CELL * 7.0:
+				tip.call("TIP_VALVE", &"")
+		MineSim.Ev.PINCHED:
+			Audio.play_sfx(&"taut")
+			view.actors.taut_flash = 1.0
+			_say(center, "GAME_PINCHED", LivingTiles.FLESH)
+			if sim.valves.has(sim.cell):
+				_hurt(center, LivingTiles.FLESH)
+		MineSim.Ev.HEART_TAKEN:
+			Audio.play_sfx(&"station")
+			_flash(Color("ff5a5a"), 0.6)
+			shake.add_trauma(0.7)
+			view.fx.burst(center, Color("ff8a78"), 60, 140.0, 0.1, 1.2)
+			hud.show_banner(
+				tree.root.tr("GAME_HEART"), tree.root.tr("GAME_HEART_SUB"), Color("ff8a78")
+			)
+			tip.call("TIP_HEART", &"action_primary")
+		MineSim.Ev.HEART_LOST:
+			hud.show_banner(tree.root.tr("GAME_HEART_LOST"), "", Palette.negative())
+			tip.call("TIP_HEART_LOST", &"")
+		MineSim.Ev.STRAIN_WARN:
+			Audio.play_sfx(&"strain")
+			_say(center, "GAME_STRAIN", Palette.negative())
 
 
 func _miner_center() -> Vector2:

@@ -45,12 +45,48 @@ func test_fixture_v2_loads_and_migrates() -> void:
 	assert_int(SaveProfile.runs(data)).is_equal(5)
 
 
-func test_fixture_v6_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v6.json")
+func test_fixture_v7_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v7.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var mine: Dictionary = data["mine"]
 	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.hearts).is_equal(2)
+	assert_int(profile.best_endless).is_equal(431)
+	assert_int(profile.shift).is_equal(ShiftTable.RUSTY_WINCH)
+	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
+
+
+## A descent of v0.3.0 in the Vault: its goal was the lock, now the Living Rock lies under it.
+func test_fixture_v6_with_a_descent_gets_the_living_rock() -> void:
+	var store: SaveStore = _store_with("v6_run.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var run: Dictionary = data["run"]
+	var sim: MineSim = MineSnapshot.restore(run)
+	assert_object(sim).is_not_null()
+	assert_object(sim.cell).is_equal(Vector2i(15, 131))
+	assert_int(sim.shift).is_equal(ShiftTable.LOOSE_ROCK)
+	assert_int(sim.cargo.size()).is_equal(Tiles.ORE_COUNT)
+	assert_int(sim.cargo[7]).is_equal(3)
+	assert_int(sim.goal_layer).is_equal(DemoRules.LAST_LAYER)
+	assert_int(sim.world.tiles.size()).is_equal(MineWorld.WIDTH * MineWorld.HEIGHT)
+	assert_int(sim.world.tile(4, MineWorld.LOCK_ROW)).is_equal(Tiles.LOCK)
+	assert_int(sim.world.count_of(Tiles.PEARL)).is_greater(5)
+	assert_int(sim.items.values().count(RoomTable.Item.HEART)).is_equal(1)
+	for tick: int in 900:
+		sim.step(Vector2i.ZERO, true, false, false)
+	assert_bool(sim.at_base()).is_true()
+
+
+func test_fixture_v6_migrates() -> void:
+	var store: SaveStore = _store_with("v6.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var mine: Dictionary = data["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.hearts).is_equal(0)
+	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_false()
 	assert_int(profile.cable).is_equal(CableTable.HEMP)
 	assert_int(profile.deepest_layer).is_equal(5)
 	assert_int(profile.shifts_open).is_equal(2)
@@ -96,8 +132,13 @@ func test_fixture_v5_with_a_descent_goes_on_above_the_vault() -> void:
 	assert_int(sim.world.tile(4, MineWorld.LOCK_ROW)).is_equal(Tiles.LOCK)
 	assert_int(sim.world.count_of(Tiles.MAGNET)).is_greater(40)
 	var money: int = sim.banked
-	for tick: int in 900:
+	# The cable was hot already, and heat slows the winch since v0.4.0.
+	sim.heat = 0.0
+	for tick: int in 2400:
+		sim.air = float(sim.gear.air_ticks)
 		sim.step(Vector2i.ZERO, true, false, false)
+		if sim.at_base() and sim.move_left == 0:
+			break
 	assert_bool(sim.at_base()).is_true()
 	assert_int(sim.banked).is_greater(money)
 

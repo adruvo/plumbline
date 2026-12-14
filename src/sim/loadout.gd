@@ -31,6 +31,8 @@ var lift: float = 0.0
 var grip: float = 1.0
 var fray: float = 0.0
 var can_splice: bool = false
+## How fast glands swell at this cable.
+var acid_rate: float = 1.0
 ## Share of the bag that is saved and sold after a blackout.
 var rescue_share: float = 0.0
 ## Set-piece rooms known from the start of a mine, from the top.
@@ -67,6 +69,9 @@ static func from_levels(
 	gear.grip = CableTable.GRIP[cable_type]
 	gear.fray = CableTable.FRAY[cable_type]
 	gear.can_splice = CableTable.SPLICE[cable_type] == 1
+	gear.acid_rate = CableTable.ACID[cable_type]
+	if shift >= ShiftTable.RUSTY_WINCH:
+		gear.corner_friction *= ShiftTable.RUSTY_BENDS
 	gear.value_multiplier = ShiftTable.pay(shift)
 	gear._apply_relics()
 	return gear

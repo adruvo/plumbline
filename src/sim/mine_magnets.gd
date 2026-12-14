@@ -2,11 +2,11 @@ class_name MineMagnets
 extends RefCounted
 ## The rule of the Magnet Vault: magnet rock grips the cable that lies beside it. Every
 ## gripped tile ties up more cable and slows the winch. With it the two hazards of the
-## layer: spark veins that shock through the cable, and pulse stones that drag the miner.
-## Static functions on a MineSim.
+## layer: spark veins that shock through the cable or set hemp on fire, and pulse stones that
+## drag the miner. Static functions on a MineSim.
 
 ## Share of its time the winch loses per gripped tile.
-const GRIP_SLOW: float = 0.06
+const GRIP_SLOW: float = 0.045
 const STEP: int = 6
 const SPARK_EVERY: int = 300
 const SPARK_AIR_LOSS: float = 0.05
@@ -29,7 +29,7 @@ static func update(sim: MineSim) -> void:
 
 ## Tiles of cable the magnet rock holds on to.
 static func grip(sim: MineSim, rope: CableRope) -> float:
-	if sim.gear.grip <= 0.0 or rope.end.y < MineWorld.VAULT_ROW * CableRope.UNIT:
+	if sim.gear.grip <= 0.0 or rope.end.y < MineWorld.LAYER3_ROW * CableRope.UNIT:
 		return 0.0
 	var held: int = 0
 	for cell: Vector2i in rope.cells():
@@ -58,6 +58,13 @@ static func pull_cells(sim: MineSim, stone: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
+## Extra power the Magnet shoe gives the drill right now.
+static func shoe_power(sim: MineSim) -> int:
+	if not sim.gear.has_relic(RelicTable.SHOE):
+		return 0
+	return mini(int(sim.grip * RelicTable.SHOE_POWER), RelicTable.SHOE_MOST)
+
+
 static func _beat(sim: MineSim, stone: Vector2i) -> int:
 	return posmod(sim.ticks + stone.x * 71 + stone.y * 37, PULSE_PERIOD)
 
@@ -65,24 +72,29 @@ static func _beat(sim: MineSim, stone: Vector2i) -> int:
 static func _feel_the_cable(sim: MineSim) -> void:
 	var before: float = float(sim.held_cells.size()) * sim.gear.grip
 	sim.held_cells.clear()
-	if sim.cable_cut or sim.cell.y < MineWorld.LAYER4_ROW:
+	if sim.cable_cut or sim.cell.y < MineWorld.LAYER3_ROW:
 		sim.grip = 0.0
-		return
-	if sim.gear.grip <= 0.0:
 		return
 	var touches_spark: Vector2i = Vector2i(-1, -1)
 	for cell: Vector2i in sim.rope.cells():
-		if sim.world.beside(cell.x, cell.y, Tiles.MAGNET):
+		if sim.gear.grip > 0.0 and sim.world.beside(cell.x, cell.y, Tiles.MAGNET):
 			sim.held_cells.append(cell)
 		if sim.world.beside(cell.x, cell.y, Tiles.SPARK):
 			touches_spark = cell
 	sim.grip = float(sim.held_cells.size()) * sim.gear.grip
+	sim.peak("grip_peak", ceili(sim.grip))
 	if before < 3.0 and sim.grip >= 3.0:
 		sim.emit(MineSim.Ev.GRIPPED, sim.cell)
 	if touches_spark.x < 0 or sim.ticks % SPARK_EVERY != 0 or sim.at_base():
 		return
-	sim.air = maxf(sim.air - float(sim.gear.air_ticks) * SPARK_AIR_LOSS, 1.0)
 	sim.count("sparks")
+	var smoulder: float = CableTable.SPARK_HEAT[sim.gear.cable]
+	if sim.gear.has_relic(RelicTable.EATER):
+		MineAir.gain(sim, RelicTable.EATER_AIR)
+	elif smoulder > 0.0:
+		sim.heat += smoulder * sim.gear.heat_rate / CableTable.HEAT[sim.gear.cable]
+	else:
+		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * SPARK_AIR_LOSS, 1.0)
 	sim.emit(MineSim.Ev.SPARK, touches_spark)
 
 

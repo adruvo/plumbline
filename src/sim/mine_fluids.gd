@@ -155,15 +155,14 @@ static func _update_vents(sim: MineSim) -> void:
 		# Far away vents neither hurt nor show.
 		if absi(vent.y - sim.cell.y) > 60:
 			continue
-		var phase: int = vent_phase(sim, vent)
-		if phase == 0:
-			continue
 		var beat: int = posmod(sim.ticks + vent.x * 97 + vent.y * 53, VENT_PERIOD)
+		if beat < VENT_PERIOD - VENT_BLOW - VENT_WARN:
+			continue
 		if beat == VENT_PERIOD - VENT_BLOW:
 			sim.emit(MineSim.Ev.VENT, vent)
 		elif beat == VENT_PERIOD - VENT_BLOW - VENT_WARN:
 			sim.emit(MineSim.Ev.VENT_WARN, vent)
-		if phase == 2:
+		if beat >= VENT_PERIOD - VENT_BLOW:
 			for cell: Vector2i in jet_cells(sim, vent):
 				sim.jets[MineWorld.index(cell.x, cell.y)] = 1
 

@@ -59,13 +59,13 @@ func test_ore_and_hazards_sit_in_their_layers() -> void:
 		assert_int(world.count_of(Tiles.COPPER)).is_between(55, 260)
 		assert_int(world.count_of(Tiles.GOLD)).is_between(30, 160)
 		assert_int(world.count_of(Tiles.STARGLASS)).is_between(8, 60)
-		assert_int(world.count_of(Tiles.RELIC)).is_between(6, 12)
-		assert_int(world.count_of(Tiles.BOULDER)).is_between(14, 60)
+		assert_int(world.count_of(Tiles.RELIC)).is_between(6, 17)
+		assert_int(world.count_of(Tiles.BOULDER)).is_between(14, 90)
 		assert_int(world.count_of(Tiles.GAS)).is_between(2, 10)
 		assert_int(world.count_of(Tiles.OPAL)).is_between(25, 90)
 		assert_int(world.count_of(Tiles.SUNSTONE)).is_between(6, 40)
-		assert_int(world.count_of(Tiles.MAGMA)).is_between(4, 13)
-		assert_int(world.count_of(Tiles.VENT)).is_between(4, 13)
+		assert_int(world.count_of(Tiles.MAGMA)).is_between(4, 18)
+		assert_int(world.count_of(Tiles.VENT)).is_between(4, 18)
 		for y: int in MineWorld.LAYER2_ROW:
 			for x: int in MineWorld.WIDTH:
 				var kind: int = world.tile(x, y)
@@ -121,12 +121,16 @@ func test_every_layer_gets_its_rooms_and_they_do_not_overlap() -> void:
 	var kinds: Dictionary[int, bool] = {}
 	for world_seed: int in 25:
 		var world: MineWorld = MineWorld.generate(world_seed)
-		assert_int(world.rooms.size()).is_between(11, 14)
+		assert_int(world.rooms.size()).is_between(17, 22)
 		for at: int in world.rooms.size():
 			var room: Vector4i = world.rooms[at]
 			kinds[room.x] = true
 			var layer: int = MineWorld.layer_of(room.z)
-			assert_bool(RoomTable.BY_LAYER[layer - 1].has(room.x)).is_true()
+			var known: bool = RoomTable.BY_LAYER[layer - 1].has(room.x)
+			# The two guests of DeepGenerator.
+			known = known or (layer == 3 and room.x == RoomTable.BELLOWS)
+			known = known or (layer == 4 and room.x == RoomTable.COMPASS)
+			assert_bool(known).is_true()
 			var area: Rect2i = Rect2i(Vector2i(room.y, room.z), RoomTable.size(room.x))
 			for other: int in at:
 				var next: Vector4i = world.rooms[other]

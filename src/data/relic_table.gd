@@ -25,7 +25,19 @@ const BELL: int = 11
 const COIL: int = 12
 ## Dynamite blasts a shaft straight down.
 const CHARGE: int = 13
-const COUNT: int = 14
+## A cable without a single bend feeds the miner air.
+const PLUMB: int = 14
+## Buds that are broken open give air.
+const GREENLUNG: int = 15
+## Magnet rock that holds the cable drives the drill.
+const SHOE: int = 16
+## The drill bites twice as hard on the last tiles of cable.
+const INCH: int = 17
+## Finding a room fills the tank.
+const ECHO: int = 18
+## Sparks give air instead of taking it.
+const EATER: int = 19
+const COUNT: int = 20
 
 const IDS: PackedStringArray = [
 	"lodestone",
@@ -41,7 +53,13 @@ const IDS: PackedStringArray = [
 	"geode",
 	"bell",
 	"coil",
-	"charge"
+	"charge",
+	"plumb",
+	"greenlung",
+	"shoe",
+	"inch",
+	"echo",
+	"eater"
 ]
 
 ## Ore sells for this much more with the Lodestone.
@@ -58,6 +76,15 @@ const HOOK_REACH: int = 3
 ## Tiles around a piton where the Breathing pin stops the air from running down.
 const AIRPIN_REACH: int = 2
 const CHARGE_ROWS: int = 5
+const PLUMB_DRAIN: float = 0.5
+## Share of the tank one bud is worth.
+const BUD_AIR: float = 0.01
+## Drill power per tile of cable the magnets hold, and the most it can give.
+const SHOE_POWER: float = 0.5
+const SHOE_MOST: int = 6
+## Tiles of cable left from which the Last inch works.
+const INCH_FROM: float = 8.0
+const EATER_AIR: float = 0.1
 
 
 static func name_key(relic: int) -> String:
@@ -69,10 +96,16 @@ static func text_key(relic: int) -> String:
 
 
 ## False for relics that would do nothing here: a knife for a line that splices anyway,
-## heat relics above the layers that are hot.
+## relics about a danger above the layer that has it.
 static func is_useful(relic: int, layer: int, cable: int) -> bool:
 	if relic == KNIFE:
 		return CableTable.SPLICE[cable] == 0
 	if relic == COIL:
 		return layer >= 2
+	if relic == GREENLUNG:
+		return layer >= 5
+	if relic == SHOE:
+		return layer >= 4 and CableTable.GRIP[cable] > 0.0
+	if relic == EATER:
+		return layer >= 4 and CableTable.SPARK_HEAT[cable] <= 0.0
 	return true

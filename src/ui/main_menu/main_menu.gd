@@ -95,7 +95,7 @@ func _on_daily() -> void:
 func _weekly_lock(profile: Profile) -> String:
 	if not DemoRules.deep_modes_allowed(Platform.entitlements.is_full_game()):
 		return "WEEKLY_FULL_GAME"
-	return "" if profile.deepest_layer >= ContractTable.LAYER_STATION else "WEEKLY_LOCKED"
+	return "" if profile.deepest_layer >= DemoRules.WALL_LAYER else "WEEKLY_LOCKED"
 
 
 func _on_weekly() -> void:

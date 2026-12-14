@@ -20,6 +20,9 @@ var cable: int = CableTable.LINE
 var contracts_done: Array[String] = []
 ## Deepest layer ever reached, 1..5. Opens contracts and deeper starts.
 var deepest_layer: int = 1
+## How often the heart was brought up, and the deepest endless mine.
+var hearts: int = 0
+var best_endless: int = 0
 ## Highest shift that may be picked, and the one picked last (see ShiftTable).
 var shifts_open: int = 0
 var shift: int = 0
@@ -52,6 +55,8 @@ static func from_dict(data: Dictionary) -> Profile:
 			if id >= 0 and id < RelicTable.COUNT and not profile.relics_seen.has(id):
 				profile.relics_seen.append(id)
 	profile.deepest_layer = clampi(_whole(data.get("deepest_layer", 1)), 1, 5)
+	profile.hearts = maxi(_whole(data.get("hearts", 0)), 0)
+	profile.best_endless = maxi(_whole(data.get("best_endless", 0)), 0)
 	profile.shifts_open = clampi(_whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
 	profile.shift = clampi(_whole(data.get("shift", 0)), 0, profile.shifts_open)
 	profile._read_cables(data)
@@ -86,6 +91,8 @@ func to_dict() -> Dictionary:
 		"cable": CableTable.IDS[cable],
 		"contracts_done": contracts_done.duplicate(),
 		"deepest_layer": deepest_layer,
+		"hearts": hearts,
+		"best_endless": best_endless,
 		"shifts_open": shifts_open,
 		"shift": shift,
 		"money": money,
@@ -168,6 +175,8 @@ func finish_shift(done: int) -> bool:
 
 
 func can_start_at(start: int) -> bool:
+	if start == ShiftTable.START_ENDLESS and hearts == 0:
+		return false
 	return deepest_layer >= ShiftTable.START_LAYER[start] and money >= ShiftTable.START_PRICE[start]
 
 

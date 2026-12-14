@@ -113,6 +113,7 @@ func test_every_cable_type_gets_through_the_lock() -> void:
 	for cable: int in CableTable.COUNT:
 		var career: Career = Career.new()
 		career.cable = cable
+		career.goal_layer = 5
 		var won: bool = career.run(3, MAX_TICKS)
 		var label: String = CableTable.IDS[cable]
 		assert_bool(won).override_failure_message(label + " did not win").is_true()
@@ -125,12 +126,37 @@ func test_every_cable_type_gets_through_the_lock() -> void:
 	assert_float(slowest / fastest).is_less(2.5)
 
 
+## The finale: with late equipment the bot brings the heart up, resting the cable on the way.
+func test_the_heart_can_be_brought_up() -> void:
+	var contract: int = ContractTable.find("heart")
+	var career: Career = Career.new()
+	career.profile.levels = ContractTable.table(contract, "kit").duplicate()
+	var sim: MineSim = MineSim.new(ContractTable.number(contract, "seed"), career.profile.levels)
+	sim.goal_layer = DemoRules.LAST_LAYER
+	sim.blind = true
+	sim.begin_at_station(3)
+	career.play_descent(sim, MineBot.new(), 60 * 60 * 12)
+	assert_bool(career.won).is_true()
+	assert_int(career.hooked).is_greater_equal(1)
+
+
+func test_a_career_takes_the_lift_it_can_pay() -> void:
+	var career: Career = Career.new()
+	assert_int(career._best_start()).is_equal(0)
+	career.profile.deepest_layer = 5
+	career.profile.money = 5000
+	assert_int(career._best_start()).is_equal(2)
+	career.profile.money = 20000
+	assert_int(career._best_start()).is_equal(3)
+
+
 ## Danger has to matter: who does not look at the gauges pays for it, but still gets on.
 func test_a_careless_player_blacks_out_and_still_gets_on() -> void:
 	var losses: int = 0
 	for career_seed: int in 2:
 		var career: Career = Career.new()
 		career.style = MineBot.Style.CARELESS
+		career.goal_layer = 5
 		var won: bool = career.run(career_seed + 1, MAX_TICKS)
 		assert_bool(won).is_true()
 		assert_int(career.first_sale_tick).is_between(1, 60 * 60)

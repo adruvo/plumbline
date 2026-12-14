@@ -181,7 +181,7 @@ func _draw_items(middle: Vector2i) -> void:
 		if not _near(middle, cell):
 			continue
 		var seen: float = _seen(key)
-		if seen < 0.05:
+		if seen < 0.05 or sim.items[key] == RoomTable.Item.HEART:
 			continue
 		var at: Vector2 = Vector2(cell) * CELL + Vector2(8.0, 15.0)
 		LampGlow.draw(self, at - Vector2(0.0, 5.0), 13.0, Color(1.0, 0.85, 0.5, 0.25 * seen))
@@ -299,6 +299,10 @@ func _draw_motes() -> void:
 			2:
 				drift = Vector2(0.0, clock * 95.0 * speed)
 				length = 4.0
+			5:
+				# Spores that float up and sway.
+				drift.y = -clock * 5.0 * speed
+				drift.x *= 2.6
 			4:
 				# Iron dust on its way along the field.
 				drift = Vector2(clock * 9.0 * speed, sin(clock * 0.7 * speed + float(mote)) * 9.0)
@@ -318,6 +322,10 @@ func _draw_motes() -> void:
 				if mote % 3 == 0:
 					var drop: Rect2 = Rect2(at.floor(), Vector2(1.0, length))
 					draw_rect(drop, Color(0.6, 0.9, 1.0, 0.4 * lit))
+			5:
+				var pulse: float = 0.5 + 0.5 * sin(clock * 1.4 * speed + float(mote))
+				var spore: Color = Color(1.0, 0.66, 0.72, (0.12 + 0.3 * pulse) * lit)
+				draw_rect(Rect2(at.floor(), Vector2(1.5, 1.5)), spore)
 			4:
 				var spark: float = 0.5 + 0.5 * sin(clock * 3.0 * speed + float(mote) * 1.7)
 				var dust: Color = Color(0.62, 0.66, 1.0, 0.12 + 0.4 * spark * lit)

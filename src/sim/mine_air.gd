@@ -3,6 +3,12 @@ extends RefCounted
 ## The air tank of a MineSim: what drains it, the refill at a winch and what happens when
 ## it is empty. Static functions.
 
+## Multiplier of the air a miner uses anywhere in the Kiln, and beside hot rock or lava.
+const KILN_DRAIN: float = 1.4
+const HOT_DRAIN: float = 2.2
+## The same for a miner who climbs without a cable.
+const FREE_CLIMB_DRAIN: float = 1.25
+
 
 static func update(sim: MineSim) -> void:
 	var full: float = float(sim.gear.air_ticks)
@@ -29,9 +35,22 @@ static func drain(sim: MineSim) -> float:
 	var amount: float = sim.gear.air_drain * MineShift.drain(sim)
 	if sim.in_gas() and not sim.gear.gas_proof:
 		amount *= MineSim.GAS_DRAIN
+	if in_the_heat(sim):
+		amount *= HOT_DRAIN
+	elif sim.cell.y >= MineWorld.KILN_ROW and sim.cell.y < MineWorld.GATE_ROW:
+		amount *= KILN_DRAIN
+	if sim.cable_cut:
+		amount *= FREE_CLIMB_DRAIN
+	elif sim.gear.has_relic(RelicTable.PLUMB) and sim.rope.total_corners() == 0:
+		amount *= RelicTable.PLUMB_DRAIN
 	if sim.in_water():
 		amount *= MineSim.WATER_DRAIN
 	return amount
+
+
+## Hot rock burns the air around it.
+static func in_the_heat(sim: MineSim) -> bool:
+	return sim.cell.y >= MineWorld.LAYER2_ROW and MineCable.is_hot(sim, sim.cell)
 
 
 ## Seconds of air the winch needs to bring the miner home from here, as things stand.
@@ -40,7 +59,13 @@ static func way_home(sim: MineSim) -> float:
 	if sim.at_base() or sim.cable_cut:
 		return 0.0
 	var ticks: float = sim.rope.length() * float(MineCable.reel_ticks(sim))
-	return ticks * sim.gear.air_drain * MineShift.drain(sim) / float(Loadout.TICKS_PER_SECOND)
+	return ticks * drain(sim) / float(Loadout.TICKS_PER_SECOND)
+
+
+## Adds a share of a full tank.
+static func gain(sim: MineSim, share: float) -> void:
+	var full: float = float(sim.gear.air_ticks)
+	sim.air = minf(sim.air + full * share, full)
 
 
 static func near_piton(sim: MineSim) -> bool:

@@ -42,15 +42,49 @@ func finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 
 
 func _finish_mine(screen: RunEndScreen) -> void:
+	if EndlessRules.runs(game.sim):
+		_finish_endless(screen)
+		return
 	var won: bool = screen.mode == RunEndScreen.Mode.WIN
 	var full_game: bool = Platform.entitlements.is_full_game()
 	if won and full_game:
 		var opened: bool = game.profile.finish_shift(game.sim.shift)
 		screen.opened_shift = game.profile.shifts_open if opened else 0
+		game.profile.hearts += 1
 	screen.is_record = record(won)
 	if won and not full_game:
 		screen.mode = RunEndScreen.Mode.DEMO
 		screen.can_unlock = not Platform.entitlements.is_demo()
+
+
+## Nobody wins an endless mine. The depth goes on the list, and that is what it was for.
+func _finish_endless(screen: RunEndScreen) -> void:
+	screen.mode = RunEndScreen.Mode.ENDLESS
+	screen.round_number = game.sim.round_number + 1
+	screen.is_record = keep_depth(screen)
+	record(false)
+
+
+## Lists how deep an endless mine went. Returns true for the deepest one yet.
+func keep_depth(screen: RunEndScreen = null) -> bool:
+	var sim: MineSim = game.sim
+	if not EndlessRules.runs(sim):
+		return false
+	var shown: RunEndScreen = screen if screen != null else RunEndScreen.new()
+	var about: String = tr_cable(sim.cable)
+	_list_attempt(shown, EndlessRules.BOARD, sim.max_depth, about)
+	if screen == null:
+		shown.free()
+	if Platform.backend != Platform.local_boards and game.platform_writes():
+		var details: PackedInt32Array = PackedInt32Array([sim.max_depth, sim.banked])
+		Platform.backend.submit_score(EndlessRules.BOARD, sim.max_depth, details)
+	var deeper: bool = sim.max_depth > game.profile.best_endless
+	game.profile.best_endless = maxi(game.profile.best_endless, sim.max_depth)
+	return deeper
+
+
+static func tr_cable(cable: int) -> String:
+	return TranslationServer.translate(CableTable.name_key(cable))
 
 
 func _finish_contract(screen: RunEndScreen) -> void:
@@ -78,18 +112,19 @@ func _finish_daily(screen: RunEndScreen) -> void:
 func finish_weekly(screen: RunEndScreen) -> void:
 	game.stop()
 	screen.mode = RunEndScreen.Mode.WEEKLY
-	_list_attempt(screen, WeeklyRules.board(game.week), game.sim.score())
+	var depth: String = "%d m" % game.sim.max_depth
+	_list_attempt(screen, WeeklyRules.board(game.week), game.sim.score(), depth)
 	if Platform.backend != Platform.local_boards:
 		_submit(screen.board_name)
 	_keep_best("weekly", str(game.week))
 
 
 ## Puts this attempt on a best list that is kept on this device.
-func _list_attempt(screen: RunEndScreen, board: String, score: int) -> void:
+func _list_attempt(screen: RunEndScreen, board: String, score: int, about: String) -> void:
 	screen.board_name = board
 	screen.board_source = Platform.local_boards
 	var now: String = Time.get_datetime_string_from_system(false, true).left(16)
-	var label: String = "%s   %d m" % [now, game.sim.max_depth]
+	var label: String = "%s   %s" % [now, about]
 	# An id of its own for every attempt, so the list keeps all of them.
 	screen.own_row = "try_%d" % int(Time.get_unix_time_from_system() * 100.0)
 	Platform.local_boards.add_local_score(board, screen.own_row, label, score)

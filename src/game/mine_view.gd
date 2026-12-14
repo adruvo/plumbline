@@ -16,6 +16,9 @@ const LIGHT_SPEED: float = 7.0
 const LIGHT_WINDOW: int = 18
 ## Rows the sky light is followed down.
 const SKY_DEPTH: int = 40
+## Tiles the glow of the heart reaches on its way up.
+const RIDE_LIGHT: float = 9.0
+const NO_RIDE: Vector2 = Vector2(-1000.0, -1000.0)
 const SHADER_CODE: String = """
 shader_type canvas_item;
 uniform sampler2D light_tex : filter_linear, repeat_disable;
@@ -28,6 +31,7 @@ uniform float glow_boost = 1.0;
 uniform float art = 1.75;
 uniform float lamp_reach = 64.0;
 uniform float unseen_boost = 1.0;
+uniform float beat = 0.0;
 varying vec2 world_px;
 
 void vertex() {
@@ -56,20 +60,27 @@ void fragment() {
 	float sky = max(open_sky, light.a);
 	// Below the sky the same channel holds the glow of hot rock.
 	float deep = step(41.0, tile.y);
-	float vault = smoothstep(114.0, 120.0, tile.y);
-	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault);
+	float living = smoothstep(166.0, 172.0, tile.y);
+	float vault = smoothstep(114.0, 120.0, tile.y) * (1.0 - living);
+	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault) * (1.0 - living);
 	float seen = max(light.g, open_sky);
 	// Rock nobody has seen yet: a cool, dim silhouette that still shows its texture.
 	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
 	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.5);
 	vec3 shade = mix(vec3(0.30, 0.33, 0.48), vec3(0.46, 0.33, 0.36), kiln);
-	unseen *= mix(shade, vec3(0.30, 0.36, 0.56), vault) * unseen_boost;
+	shade = mix(shade, vec3(0.30, 0.36, 0.56), vault);
+	unseen *= mix(shade, vec3(0.40, 0.24, 0.32), living) * unseen_boost;
 	vec3 air = mix(vec3(0.40, 0.40, 0.50), vec3(0.50, 0.39, 0.38), kiln);
 	air = mix(air, vec3(0.36, 0.44, 0.58), vault);
+	air = mix(air, vec3(0.52, 0.36, 0.42), living);
+	// Every beat of the heart runs through the rock as a warm glow.
+	air += vec3(0.34, 0.08, 0.12) * living * beat;
 	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
 	// In the Vault the same channel is the field around magnet rock.
 	vec3 field = vec3(0.42, 0.34, 1.15) * (0.8 + 0.2 * sin(clock * 1.4 + px.y * 0.09));
 	heat = mix(heat, field, vault);
+	// And in the Living Rock the light of glands and buds.
+	heat = mix(heat, vec3(0.62, 0.72, 0.24), living);
 	vec3 ambient = air * seen + mix(vec3(0.52, 0.40, 0.56), heat, deep) * sky;
 	vec3 warm = vec3(1.0, 0.80, 0.52);
 	vec3 lit = warm * (lamp * (0.95 + 1.9 * facing) + spill * (0.5 + 1.0 * facing));
@@ -104,7 +115,11 @@ var alpha: float = 0.0
 var side_margins: Vector2 = Vector2.ZERO
 var actors: MineActors
 var props: MineProps
+## Where the heart is on its way to the surface, in tiles, or NO_RIDE. The camera and
+## the light go with it.
+var ride: Vector2 = NO_RIDE
 var vault: VaultView
+var living: LivingView
 var fx: MineFx
 
 var _material: ShaderMaterial
@@ -152,6 +167,8 @@ func _ready() -> void:
 	add_child(actors)
 	vault = VaultView.new()
 	add_child(vault)
+	living = LivingView.new()
+	add_child(living)
 	fx = MineFx.new()
 	add_child(fx)
 
@@ -195,6 +212,8 @@ func bind(mine: MineSim) -> void:
 	props.view = self
 	vault.sim = sim
 	vault.view = self
+	living.sim = sim
+	living.view = self
 	_surface.sim = sim
 	sim.dirty_cells.clear()
 	_shown_lit.fill(0.0)
@@ -238,18 +257,25 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	sim.dirty_cells.clear()
 	_update_light(delta, false)
 	var miner: Vector2 = miner_position()
-	_follow(miner, delta, screen_size)
+	_follow(miner if ride == NO_RIDE else ride, delta, screen_size)
 	var lamp: Vector2 = (miner + Vector2(sim.facing) * 0.2) * CELL
+	var reach: float = sim.gear.lamp_radius
+	if ride != NO_RIDE:
+		lamp = ride * CELL
+		reach = RIDE_LIGHT
 	_material.set_shader_parameter("lamp_pos", lamp)
 	_material.set_shader_parameter("lamp_dir", Vector2(sim.facing))
 	_material.set_shader_parameter("clock", _clock)
-	_material.set_shader_parameter("lamp_reach", sim.gear.lamp_radius * CELL)
+	_material.set_shader_parameter("lamp_reach", reach * CELL)
 	_surface.clock = _clock
 	actors.clock = _clock
 	actors.queue_redraw()
 	props.clock = _clock
 	vault.clock = _clock
 	vault.queue_redraw()
+	living.clock = _clock
+	living.queue_redraw()
+	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
 	_surface.queue_redraw()
 

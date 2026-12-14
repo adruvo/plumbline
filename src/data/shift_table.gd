@@ -1,6 +1,6 @@
 class_name ShiftTable
 extends RefCounted
-## The shifts: four steps of difficulty for mines after the first win. Every step keeps the
+## The shifts: six steps of difficulty for mines after the first win. Every step keeps the
 ## rules of the ones before it, adds exactly one, and pays better. Pure data.
 
 ## Nothing special.
@@ -13,10 +13,16 @@ const SHORT_CABLE: int = 2
 const HEAVY_BAG: int = 3
 ## The ground shakes on a fixed beat and loose rock breaks through thin ceilings.
 const QUAKES: int = 4
-const LAST: int = 4
-const COUNT: int = 5
+## Every bend slows the winch twice as much.
+const RUSTY_WINCH: int = 5
+## Every trip from a winch takes a piece off the cable, until the next hall.
+const WORN_DRUM: int = 6
+const LAST: int = 6
+const COUNT: int = 7
 
 const CUT_LOSS: float = 6.0
+const RUSTY_BENDS: float = 2.0
+const DRUM_LOSS: float = 1.5
 const HEAVY_FROM: float = 0.5
 const HEAVY_DRAIN: float = 1.5
 const QUAKE_TICKS: int = 5400
@@ -24,14 +30,19 @@ const QUAKE_WARN: int = 180
 ## Ore sells for this much more per step.
 const PAY_STEP: float = 0.1
 
-## Price of starting a mine at the surface, in the Ember Hall or in the Iron Hall.
-const START_PRICE: PackedInt32Array = [0, 800, 4000]
+## Price of starting a mine at the surface or in one of the halls: Ember, Iron, Living.
+## The last one is the mine under the heart, for whoever has brought it up once.
+const START_PRICE: PackedInt32Array = [0, 800, 4000, 9000, 0]
 ## The layer a miner must have seen before he can start there.
-const START_LAYER: PackedInt32Array = [1, 3, 4]
+const START_LAYER: PackedInt32Array = [1, 3, 4, 5, 5]
+const START_ENDLESS: int = 4
 
 
 static func start_key(start: int) -> String:
-	return ["START_SURFACE", "GAME_LAYER_3", "GAME_LAYER_4"][start]
+	var keys: PackedStringArray = [
+		"START_SURFACE", "GAME_LAYER_3", "GAME_LAYER_4", "GAME_LAYER_5", "START_ENDLESS"
+	]
+	return keys[start]
 
 
 static func pay(shift: int) -> float:

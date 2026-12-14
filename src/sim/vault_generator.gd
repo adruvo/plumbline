@@ -1,13 +1,15 @@
 class_name VaultGenerator
 extends RefCounted
 ## Digs layer 4, the Magnet Vault, under a mine that MineGenerator made: the Iron Hall, ribs
-## of magnet rock, ore, rooms, hazards, the lock and the hall over the core. It draws from
+## of magnet rock, ore, rooms, hazards, the lock and the hall under it. It draws from
 ## its own random numbers, so layers 1 to 3 do not depend on anything in here.
 
 const WIDTH: int = MineWorld.WIDTH
 const SHAFT_X: int = MineWorld.SHAFT_X
 const SEED_SALT: int = 0x4A61D
 const LAYER: int = 3
+## Rows down to here are dug, DeepGenerator goes on from the hall over the Living Rock.
+const HEIGHT: int = 176
 ## First rows of the bands of magnet ribs, and how long a rib may get.
 const RIB_ROWS: PackedInt32Array = [126, 138, 151]
 const RIB_LENGTH: Vector2i = Vector2i(6, 10)
@@ -43,9 +45,9 @@ func build() -> MineWorld:
 
 
 func _fill() -> void:
-	var rows: int = MineWorld.HEIGHT - MineWorld.LAYER4_ROW
-	var hard: PackedFloat32Array = _noise(rows)
-	var soft: PackedFloat32Array = _noise(rows)
+	var rows: int = HEIGHT - MineWorld.LAYER4_ROW
+	var hard: PackedFloat32Array = MineGenerator.noise_field(rng, rows)
+	var soft: PackedFloat32Array = MineGenerator.noise_field(rng, rows)
 	for row: int in rows:
 		for x: int in WIDTH:
 			var at: int = row * WIDTH + x
@@ -57,33 +59,12 @@ func _stratum(row: int, hard: float, soft: float) -> int:
 	if y < MineWorld.VAULT_ROW:
 		return Tiles.EMPTY
 	if y >= MineWorld.LAYER5_ROW:
-		return Tiles.EMPTY if y < MineWorld.LAYER5_ROW + MineWorld.HALL_ROWS else Tiles.EMBER
+		return Tiles.EMPTY if y < MineWorld.LAYER5_ROW + MineWorld.HALL_ROWS else Tiles.BONE
 	if y >= MineWorld.LOCK_ROW:
 		return Tiles.LOCK
 	if hard > 0.7 and y > MineWorld.VAULT_ROW + 3:
 		return Tiles.STEELROCK
 	return Tiles.RUST if soft > 0.66 else Tiles.FERRITE
-
-
-## Value noise in 0..1 with a lattice of four tiles.
-func _noise(rows: int) -> PackedFloat32Array:
-	var step: int = MineGenerator.NOISE_CELL
-	var cols: int = WIDTH / step + 2
-	var lattice: PackedFloat32Array = PackedFloat32Array()
-	lattice.resize(cols * (rows / step + 2))
-	for at: int in lattice.size():
-		lattice[at] = rng.next_float()
-	var field: PackedFloat32Array = PackedFloat32Array()
-	field.resize(WIDTH * rows)
-	for y: int in rows:
-		for x: int in WIDTH:
-			var corner: int = (y / step) * cols + x / step
-			var tx: float = smoothstep(0.0, 1.0, float(x % step) / float(step))
-			var ty: float = smoothstep(0.0, 1.0, float(y % step) / float(step))
-			var top: float = lerpf(lattice[corner], lattice[corner + 1], tx)
-			var low: float = lerpf(lattice[corner + cols], lattice[corner + cols + 1], tx)
-			field[y * WIDTH + x] = lerpf(top, low, ty)
-	return field
 
 
 func _carve_caves() -> void:
@@ -160,12 +141,12 @@ func _place_relics() -> void:
 
 
 func _finish() -> void:
-	for y: int in range(MineWorld.LAYER4_ROW, MineWorld.HEIGHT):
+	for y: int in range(MineWorld.LAYER4_ROW, HEIGHT):
 		world.set_tile(0, y, Tiles.BEDROCK)
 		world.set_tile(WIDTH - 1, y, Tiles.BEDROCK)
 	for x: int in WIDTH:
-		world.set_tile(x, MineWorld.HEIGHT - 1, Tiles.BEDROCK)
-		world.set_tile(x, MineWorld.HEIGHT - 2, Tiles.BEDROCK)
+		world.set_tile(x, HEIGHT - 1, Tiles.BEDROCK)
+		world.set_tile(x, HEIGHT - 2, Tiles.BEDROCK)
 	# The winch stands on solid ground, and stumps of rock on the floor of the hall.
 	for x: int in range(SHAFT_X - 2, SHAFT_X + 3):
 		world.set_tile(x, MineWorld.VAULT_ROW, Tiles.FERRITE)

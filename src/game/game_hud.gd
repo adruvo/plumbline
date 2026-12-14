@@ -82,8 +82,12 @@ func refresh(delta: float) -> void:
 	_show(_depth, &"depth", "%d m" % sim.depth())
 	var best: int = maxi(profile.best_depth, sim.max_depth)
 	_show(_record, &"record", tr("GAME_RECORD").format({"depth": best}) if best > 0 else "")
-	_shift.visible = sim.shift > 0
-	_show(_shift, &"shift", tr(ShiftTable.name_key(sim.shift)))
+	var endless: bool = EndlessRules.runs(sim)
+	_shift.visible = sim.shift > 0 or endless
+	var mode: String = tr(ShiftTable.name_key(sim.shift))
+	if endless:
+		mode = tr("GAME_ROUND").format({"round": sim.round_number + 1})
+	_show(_shift, &"shift", mode)
 	_refresh_money(delta)
 	_refresh_gauges()
 	_refresh_goal()
@@ -183,7 +187,13 @@ func _refresh_gauges() -> void:
 	_air_bar.alarm = (air < 0.3 or air < home * 1.15) and not sim.at_base()
 	_air_bar.color = AIR_COLOR.lerp(Palette.negative(), clampf((0.35 - air) / 0.25, 0.0, 1.0))
 	_show(_air_text, &"air", "%d s" % ceili(sim.air / float(Loadout.TICKS_PER_SECOND)))
-	if sim.cable_cut:
+	if sim.carries_heart:
+		# Not how much is left but how much it still bears.
+		_cable_bar.value = sim.tension
+		_cable_bar.alarm = sim.tension > MineHeart.STRAIN_WARN
+		_cable_bar.color = Palette.gold().lerp(Palette.negative(), sim.tension)
+		_show(_cable_text, &"cable", "%d%%" % roundi(sim.tension * 100.0))
+	elif sim.cable_cut:
 		_cable_bar.value = 0.0
 		_cable_bar.alarm = false
 		_show(_cable_text, &"cable", tr("GAME_CABLE_CUT"))
@@ -266,6 +276,9 @@ func _refresh_goal() -> void:
 				progress = tr("GAME_GOAL_MORE").format({"price": goal.need, "count": goal.more})
 		GoalRules.Kind.CABLE:
 			what = tr(CableTable.name_key(goal.cable))
+		GoalRules.Kind.HEART:
+			what = tr("GAME_GOAL_HEART")
+			progress = "%d m" % goal.have
 		GoalRules.Kind.DEPTH:
 			what = tr("GAME_GOAL_DEPTH").format({"depth": goal.need})
 			progress = "%d m" % goal.have

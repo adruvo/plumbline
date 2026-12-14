@@ -5,8 +5,10 @@ extends Control
 
 signal again_pressed
 signal menu_pressed
+## After a win: on into the mine under the heart.
+signal deeper_pressed
 
-enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY }
+enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY, ENDLESS }
 
 var mode: Mode = Mode.WIN
 var depth: int = 0
@@ -21,6 +23,8 @@ var board_source: PlatformBackend
 var own_row: String = ""
 ## Number of the shift this win has opened, 0 for none.
 var opened_shift: int = 0
+## Round of an endless mine it ended in.
+var round_number: int = 1
 ## Translation key of the contract this is about.
 var subject: String = ""
 ## True where the full game is one purchase away (mobile) instead of another store page.
@@ -50,7 +54,7 @@ func _ready() -> void:
 	_panel.add_child(column)
 	_build_texts(column)
 	_build_stats(column)
-	if mode == Mode.DAILY or mode == Mode.WEEKLY:
+	if mode == Mode.DAILY or mode == Mode.WEEKLY or mode == Mode.ENDLESS:
 		_build_board(column)
 	_build_buttons(column)
 	UiOverlay.focus(_again)
@@ -72,7 +76,8 @@ func title_key() -> String:
 		"END_DAILY_TITLE",
 		"CONTRACT_DONE_TITLE",
 		"CONTRACT_FAILED_TITLE",
-		"END_WEEKLY_TITLE"
+		"END_WEEKLY_TITLE",
+		"END_ENDLESS_TITLE"
 	]
 	return keys[mode]
 
@@ -120,6 +125,8 @@ func _build_texts(column: VBoxContainer) -> void:
 			text.text = tr("TIP_DAILY")
 		Mode.WEEKLY:
 			text.text = tr("END_WEEKLY_TEXT")
+		Mode.ENDLESS:
+			text.text = tr("END_ENDLESS_TEXT").format({"round": round_number})
 		Mode.CONTRACT_DONE:
 			var paid: String = tr("CONTRACT_DONE_TEXT").format({"bonus": bonus})
 			text.text = "%s: %s" % [tr(subject), paid]
@@ -162,7 +169,9 @@ func _stat(row: HBoxContainer, caption: String, value: String, color: Color) -> 
 func _build_board(column: VBoxContainer) -> void:
 	var caption: Label = Label.new()
 	caption.theme_type_variation = &"SectionLabel"
-	caption.text = "WEEKLY_BOARD" if mode == Mode.WEEKLY else "DAILY_BOARD"
+	caption.text = "DAILY_BOARD"
+	if mode != Mode.DAILY:
+		caption.text = "WEEKLY_BOARD" if mode == Mode.WEEKLY else "ENDLESS_BOARD"
 	caption.uppercase = true
 	column.add_child(caption)
 	_board = VBoxContainer.new()
@@ -201,7 +210,7 @@ func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -
 		var points: Label = Label.new()
 		points.theme_type_variation = &"NumberLabel"
 		points.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		points.text = str(entry.score)
+		points.text = "%d m" % entry.score if mode == Mode.ENDLESS else str(entry.score)
 		row.add_child(points)
 
 
@@ -224,6 +233,10 @@ func _build_buttons(column: VBoxContainer) -> void:
 		_again.pressed.connect(menu_pressed.emit)
 		_button(column, "CONTRACT_AGAIN", false).pressed.connect(again_pressed.emit)
 		return
+	elif mode == Mode.WIN:
+		_again = _button(column, "END_DEEPER", true)
+		_again.pressed.connect(deeper_pressed.emit)
+		_button(column, "END_AGAIN", false).pressed.connect(again_pressed.emit)
 	else:
 		var contracts: bool = mode == Mode.CONTRACT_FAILED
 		_again = _button(column, "CONTRACT_AGAIN" if contracts else "END_AGAIN", true)

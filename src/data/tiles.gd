@@ -46,12 +46,24 @@ const STARIRON: int = 34
 const AURORITE: int = 35
 ## The lock over the core, the bottom of the Vault.
 const LOCK: int = 36
-const COUNT: int = 37
+## Layer 5, the Living Rock.
+const BONE: int = 37
+const SINEW: int = 38
+const MARROW: int = 39
+## Grows into a hole that the cable does not keep open. Soft.
+const BUD: int = 40
+## Swells while a cable touches it and burns the cable through when it bursts.
+const GLAND: int = 41
+const PEARL: int = 42
+const ICHOR: int = 43
+## The skin around the chamber of the heart.
+const CAUL: int = 44
+const COUNT: int = 45
 
-const ORE_COUNT: int = 9
+const ORE_COUNT: int = 11
 ## Tile kind of every ore index.
 const ORE_KINDS: PackedInt32Array = [
-	COPPER, SILVER, GOLD, AZURITE, STARGLASS, OPAL, SUNSTONE, STARIRON, AURORITE
+	COPPER, SILVER, GOLD, AZURITE, STARGLASS, OPAL, SUNSTONE, STARIRON, AURORITE, PEARL, ICHOR
 ]
 
 ## Hits of drill power 1 needed to break the tile. 0 means it cannot be dug.
@@ -92,6 +104,14 @@ const HP: PackedInt32Array = [
 	0,
 	26,
 	34,
+	30,
+	34,
+	52,
+	22,
+	6,
+	12,
+	38,
+	46,
 	30
 ]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
@@ -132,14 +152,35 @@ const ARMOR: PackedInt32Array = [
 	99,
 	2,
 	3,
+	5,
+	3,
+	5,
+	2,
+	2,
+	2,
+	4,
+	5,
 	5
 ]
 ## What the Wire saw relic lets a cable cut besides ore.
 const ANY_ROCK: PackedInt32Array = [
-	DIRT, STONE, BASALT, HOTROCK, SLAG, TIMBER, HARDROCK, FERRITE, RUST, MAGNET
+	DIRT,
+	STONE,
+	BASALT,
+	HOTROCK,
+	SLAG,
+	TIMBER,
+	HARDROCK,
+	FERRITE,
+	RUST,
+	MAGNET,
+	BONE,
+	SINEW,
+	MARROW,
+	BUD
 ]
 ## Sale value per ore index (COPPER is ore 0).
-const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240, 330, 520]
+const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240, 330, 520, 780, 1200]
 const ORE_NAME_KEYS: PackedStringArray = [
 	"ORE_COPPER",
 	"ORE_SILVER",
@@ -149,7 +190,9 @@ const ORE_NAME_KEYS: PackedStringArray = [
 	"ORE_OPAL",
 	"ORE_SUNSTONE",
 	"ORE_STARIRON",
-	"ORE_AURORITE"
+	"ORE_AURORITE",
+	"ORE_PEARL",
+	"ORE_ICHOR"
 ]
 
 
@@ -162,7 +205,7 @@ static func falls(kind: int) -> bool:
 	return kind == BOULDER or kind == GRAVEL
 
 
-## Ore index 0..8, or -1 when the tile holds no ore.
+## Ore index 0..10, or -1 when the tile holds no ore.
 static func ore_index(kind: int) -> int:
 	if kind >= COPPER and kind <= STARGLASS:
 		return kind - COPPER
@@ -170,6 +213,8 @@ static func ore_index(kind: int) -> int:
 		return kind - OPAL + 5
 	if kind == STARIRON or kind == AURORITE:
 		return kind - STARIRON + 7
+	if kind == PEARL or kind == ICHOR:
+		return kind - PEARL + 9
 	return -1
 
 

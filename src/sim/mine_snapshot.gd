@@ -3,11 +3,13 @@ extends RefCounted
 ## Turns a running MineSim into plain data for the save file and back, so a descent can
 ## be continued exactly where it stopped.
 
-const FORMAT: int = 3
+const FORMAT: int = 4
 ## Rows a mine had in format 1, before the Kiln was dug under it.
 const V1_ROWS: int = 68
 ## Rows in format 2, before the Magnet Vault.
 const V2_ROWS: int = 124
+## Rows in format 3, before the Living Rock.
+const V3_ROWS: int = 176
 ## A goal layer nobody reaches: the descent has no end of its own.
 const NO_GOAL: int = 9
 
@@ -46,6 +48,15 @@ static func save(sim: MineSim) -> Dictionary:
 		"strongbox": sim.carries_strongbox,
 		"bell_used": sim.bell_used,
 		"tally": sim.tally.duplicate(),
+		"drum_loss": sim.drum_loss,
+		"depth_offset": sim.depth_offset,
+		"round": sim.round_number,
+		"carries_heart": sim.carries_heart,
+		"tension": sim.tension,
+		"heart": [sim.heart_home.x, sim.heart_home.y],
+		"scars": _pairs(sim.scars),
+		"swell": _pairs(sim.swell),
+		"valves": _indices(sim.valves),
 		"rooms": rooms,
 		"items": _pairs(sim.items),
 		"water": sim.water.keys(),
@@ -89,6 +100,13 @@ static func _pairs(source: Dictionary[int, int]) -> Array:
 	return pairs
 
 
+static func _indices(cells: Array[Vector2i]) -> Array:
+	var found: Array = []
+	for cell: Vector2i in cells:
+		found.append(MineWorld.index(cell.x, cell.y))
+	return found
+
+
 ## An older descent with new layers dug under it: the rows above keep_rows stay as the
 ## player left them, the rows below come from the same seed. Empty when the data is broken.
 static func dig_deeper(data: Dictionary, old_rows: int, keep_rows: int) -> Dictionary:
@@ -129,10 +147,14 @@ static func dig_deeper(data: Dictionary, old_rows: int, keep_rows: int) -> Dicti
 	result["drops"] = drops
 	result["items"] = items
 	result["water"] = water
-	result["stations"] = 1 if data.get("station", false) == true else 0
-	# 5 used to mean that no layer ends the descent. Now there is a layer 5.
+	if old_rows < V3_ROWS:
+		result["stations"] = 1 if data.get("station", false) == true else 0
+	# 5 meant that no layer ends the descent, then the layer that ends it. Now the heart
+	# under layer 5 does.
 	if _whole(data.get("goal_layer", 4)) == 5:
-		result["goal_layer"] = NO_GOAL
+		result["goal_layer"] = DemoRules.LAST_LAYER if old_rows == V3_ROWS else NO_GOAL
+	result["heart"] = [fresh.heart.x, fresh.heart.y]
+	result["valves"] = _indices(fresh.valves)
 	result["format"] = FORMAT
 	return result
 
@@ -145,6 +167,8 @@ static func restore(source: Dictionary) -> MineSim:
 			data = dig_deeper(source, V1_ROWS, MineWorld.LAYER3_ROW)
 		2:
 			data = dig_deeper(source, V2_ROWS, MineWorld.LAYER4_ROW)
+		3:
+			data = dig_deeper(source, V3_ROWS, MineWorld.LAYER5_ROW)
 	if _whole(data.get("format", 0)) != FORMAT:
 		return null
 	var tiles: PackedByteArray = Marshalls.base64_to_raw(str(data.get("tiles", "")))
@@ -198,6 +222,12 @@ static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
 	sim.stations = clampi(_whole(data.get("stations", 0)), 0, MineWorld.STATIONS.size())
 	sim.fray = clampf(_number(data.get("fray", 0.0)), 0.0, 0.99)
 	sim.cut_loss = _number(data.get("cut_loss", 0.0))
+	sim.drum_loss = _number(data.get("drum_loss", 0.0))
+	sim.depth_offset = maxi(_whole(data.get("depth_offset", 0)), 0)
+	sim.round_number = maxi(_whole(data.get("round", 0)), 0)
+	sim.carries_heart = data.get("carries_heart", false) == true and not sim.cable_cut
+	sim.tension = clampf(_number(data.get("tension", 0.0)), 0.0, 0.99)
+	sim.heart_home = _cell(data.get("heart", []), sim.heart_home)
 	sim.heat = clampf(_number(data.get("heat", 0.0)), 0.0, 0.99)
 	sim.spare_cable = _number(data.get("spare_cable", 0.0))
 	sim.splice_loss = _number(data.get("splice_loss", 0.0))
@@ -221,6 +251,10 @@ static func _restore_pairs(target: Dictionary[int, int], source: Variant) -> voi
 
 static func _restore_lists(sim: MineSim, data: Dictionary) -> void:
 	_restore_pairs(sim.damage, data.get("damage", []))
+	_restore_pairs(sim.scars, data.get("scars", []))
+	_restore_pairs(sim.swell, data.get("swell", []))
+	for key: Variant in _list(data.get("valves", [])):
+		sim.valves.append(MineWorld.cell_of(clampi(_whole(key), 0, sim.world.tiles.size() - 1)))
 	_restore_pairs(sim.gas, data.get("gas", []))
 	_restore_pairs(sim.items, data.get("items", []))
 	_restore_pairs(sim.lava, data.get("lava", []))

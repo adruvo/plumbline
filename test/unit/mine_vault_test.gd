@@ -34,7 +34,8 @@ func test_the_vault_lies_under_an_unchanged_mine() -> void:
 	for world_seed: int in 12:
 		var upper: MineWorld = MineGenerator.new(world_seed).build()
 		var world: MineWorld = MineWorld.generate(world_seed)
-		var rows: int = MineWorld.LAYER4_ROW * MineWorld.WIDTH
+		# A new room goes into the Kiln, layers 1 and 2 stay as they were.
+		var rows: int = MineWorld.LAYER3_ROW * MineWorld.WIDTH
 		assert_bool(upper.tiles.slice(0, rows) == world.tiles.slice(0, rows)).is_true()
 		assert_int(world.count_of(Tiles.MAGNET)).is_greater(40)
 		assert_int(world.count_of(Tiles.SPARK)).is_between(6, 60)
@@ -103,7 +104,9 @@ func test_a_spark_vein_shocks_through_the_cable() -> void:
 		sim.world.set_tile(X + 1, TOP + 3, Tiles.SPARK)
 		_hold(sim, Vector2i.DOWN, 200)
 		var seen: Array[int] = _hold(sim, Vector2i.ZERO, MineMagnets.SPARK_EVERY)
-		assert_int(seen.count(MineSim.Ev.SPARK)).is_equal(1 if cable == CableTable.LINE else 0)
+		assert_int(seen.count(MineSim.Ev.SPARK)).is_equal(1)
+		# Iron carries the shock down to the miner, hemp starts to smoulder.
+		assert_bool(sim.heat > 0.2).is_equal(cable == CableTable.HEMP)
 		assert_int(sim.tally.get("sparks", 0)).is_equal(seen.count(MineSim.Ev.SPARK))
 
 
@@ -141,8 +144,8 @@ func test_hemp_frays_at_bends_and_parts() -> void:
 	_hold(sim, Vector2i.ZERO, 30, true)
 	assert_float(sim.fray).is_greater(0.0)
 	sim.fray = MineCable.FRAY_WARN - 0.001
-	_hold(sim, Vector2i.RIGHT, 60)
-	var seen: Array[int] = _hold(sim, Vector2i.ZERO, 30, true)
+	var seen: Array[int] = _hold(sim, Vector2i.RIGHT, 60)
+	seen.append_array(_hold(sim, Vector2i.ZERO, 30, true))
 	assert_array(seen).contains([MineSim.Ev.FRAY_WARN])
 	_hold(sim, Vector2i.RIGHT, 60)
 	sim.fray = 0.999
@@ -218,15 +221,18 @@ func test_coming_through_the_gate_starts_the_second_winch() -> void:
 	assert_int(sim.state).is_equal(MineSim.State.PLAYING)
 
 
-func test_behind_the_lock_the_mine_is_won() -> void:
-	var sim: MineSim = _sim(CableTable.LINE, MineWorld.HEIGHT - 4)
+func test_behind_the_lock_the_third_winch_runs() -> void:
+	var sim: MineSim = _sim(CableTable.LINE, MineWorld.LAYER5_ROW)
 	for tick: int in 2000:
 		sim.air = float(sim.gear.air_ticks)
 		sim.step(Vector2i.DOWN, false, false, false)
 		if sim.state != MineSim.State.PLAYING:
 			break
-	assert_int(sim.state).is_equal(MineSim.State.WON)
+	assert_int(sim.state).is_equal(MineSim.State.PLAYING)
 	assert_int(sim.banked).is_equal(MineSim.CORE_BONUS)
+	assert_int(sim.stations).is_equal(3)
+	assert_object(sim.anchor).is_equal(MineWorld.HEART_STATION)
+	assert_int(sim.tally.get("lock", 0)).is_equal(1)
 	assert_int(sim.deepest_layer).is_equal(5)
 	assert_int(Tiles.hit_damage(Tiles.LOCK, 5)).is_equal(0)
 	assert_int(Tiles.hit_damage(Tiles.LOCK, 7)).is_greater(0)

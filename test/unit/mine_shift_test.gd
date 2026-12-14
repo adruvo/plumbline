@@ -12,7 +12,7 @@ func _world() -> MineWorld:
 
 
 func test_every_shift_pays_better_and_has_texts() -> void:
-	assert_int(ShiftTable.COUNT).is_equal(5)
+	assert_int(ShiftTable.COUNT).is_equal(7)
 	for shift: int in ShiftTable.COUNT:
 		assert_float(ShiftTable.pay(shift)).is_equal_approx(1.0 + 0.1 * float(shift), 0.001)
 		for key: String in [ShiftTable.name_key(shift), ShiftTable.text_key(shift)]:
@@ -80,6 +80,50 @@ func test_shift_4_a_quake_breaks_thin_ceilings() -> void:
 		assert_bool(world.is_solid(X + 3, 4)).is_equal(shift == 3)
 
 
+## The ceiling over a tunnel with cable in it comes down, a plumb cable has nothing to fear.
+func test_shift_4_a_quake_drops_the_ceiling_on_the_cable() -> void:
+	var world: MineWorld = _world()
+	for y: int in 6:
+		world.set_tile(X, y, Tiles.EMPTY)
+	for x: int in range(X, X + 7):
+		world.set_tile(x, 5, Tiles.EMPTY)
+	var sim: MineSim = MineSim.new(1, {}, world, CableTable.LINE, ShiftTable.QUAKES)
+	for tick: int in 400:
+		sim.step(Vector2i.DOWN if sim.cell.y < 5 else Vector2i.RIGHT, false, false, false)
+		if sim.cell.x == X + 6 and sim.move_left == 0:
+			break
+	assert_int(sim.cell.x).is_equal(X + 6)
+	sim.ticks = ShiftTable.QUAKE_TICKS - ShiftTable.QUAKE_WARN - 1
+	sim.step(Vector2i.ZERO, false, false, false)
+	var loose: int = sim.wobbles.size()
+	assert_int(loose).is_between(1, MineShift.QUAKE_FALLS)
+	for tick: int in ShiftTable.QUAKE_WARN + 120:
+		sim.air = float(sim.gear.air_ticks)
+		sim.step(Vector2i.ZERO, false, false, false)
+	assert_bool(sim.cable_cut).is_true()
+
+
+func test_shift_5_bends_slow_the_winch_twice_as_much() -> void:
+	var plain: Loadout = Loadout.from_levels({}, PackedInt32Array(), CableTable.LINE, 4)
+	var rusty: Loadout = Loadout.from_levels({}, PackedInt32Array(), CableTable.LINE, 5)
+	assert_int(rusty.reel_ticks(0)).is_equal(plain.reel_ticks(0))
+	assert_int(rusty.reel_ticks(6)).is_greater(plain.reel_ticks(6))
+
+
+func test_shift_6_every_dive_wears_the_drum() -> void:
+	var world: MineWorld = _world()
+	for y: int in 8:
+		world.set_tile(X, y, Tiles.EMPTY)
+	var sim: MineSim = MineSim.new(1, {}, world, CableTable.LINE, ShiftTable.WORN_DRUM)
+	var whole: float = MineCable.limit(sim)
+	for dive: int in 2:
+		for tick: int in 120:
+			sim.step(Vector2i.DOWN, false, false, false)
+		for tick: int in 300:
+			sim.step(Vector2i.ZERO, true, false, false)
+	assert_float(MineCable.limit(sim)).is_equal_approx(whole - 2.0 * ShiftTable.DRUM_LOSS, 0.01)
+
+
 func test_a_win_opens_the_next_shift() -> void:
 	var profile: Profile = Profile.new()
 	assert_bool(profile.finish_shift(0)).is_true()
@@ -143,4 +187,4 @@ func test_deep_modes_belong_to_the_full_game() -> void:
 	assert_bool(DemoRules.deep_modes_allowed(false)).is_false()
 	assert_bool(DemoRules.deep_modes_allowed(true)).is_true()
 	assert_int(DemoRules.goal_layer(false, false)).is_equal(3)
-	assert_int(DemoRules.goal_layer(true, false)).is_equal(5)
+	assert_int(DemoRules.goal_layer(true, false)).is_equal(DemoRules.LAST_LAYER)

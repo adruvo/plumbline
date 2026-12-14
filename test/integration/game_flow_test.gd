@@ -334,28 +334,63 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	assert_object(game.overlay()).is_instanceof(ShopScreen)
 
 
-func test_the_lock_ends_the_descent_with_a_win_and_opens_a_shift() -> void:
+func test_the_heart_ends_the_descent_with_a_win_and_opens_a_shift() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
-	game.sim.begin_at_station(2)
-	for y: int in range(MineWorld.VAULT_ROW, MineWorld.LAYER5_ROW):
-		game.sim.world.set_tile(X, y, Tiles.EMPTY)
-	game.sim.pulses.clear()
-	game.sim.gear.cable_length = 300.0
-	while game.sim.cell.y < MineWorld.LAYER5_ROW - 2:
-		game.sim.air = 1000.0
-		game.sim.step(Vector2i.DOWN, false, false, false)
-	await _walk_to(runner, &"move_down", Vector2i(X, MineWorld.LAYER5_ROW))
+	game.sim.begin_at_station(3)
+	game.profile.reach_layer(5)
+	MineHeart.take(game.sim)
+	game.sim.cell.y += 3
+	game.sim.prev_cell = game.sim.cell
+	for y: int in 4:
+		game.sim.world.set_tile(X, MineWorld.HEART_STATION.y + y, Tiles.EMPTY)
+	MineCable.restring(game.sim, MineWorld.HEART_STATION)
+	Input.action_press(&"action_primary")
+	for frame: int in 600:
+		await runner.simulate_frames(1)
+		if game.has_ended():
+			break
+	Input.action_release(&"action_primary")
 	await runner.simulate_frames(5)
 	assert_int(game.sim.state).is_equal(MineSim.State.WON)
 	var screen: RunEndScreen = runner.find_child("RunEndScreen")
 	assert_int(screen.mode).is_equal(RunEndScreen.Mode.WIN)
-	assert_int(screen.bonus).is_equal(MineSim.CORE_BONUS)
+	assert_int(screen.bonus).is_equal(MineHeart.BONUS)
 	assert_int(screen.opened_shift).is_equal(1)
 	assert_int(game.profile.shifts_open).is_equal(1)
 	assert_int(game.profile.wins).is_equal(1)
-	assert_int(game.profile.deepest_layer).is_equal(5)
-	assert_int(game.profile.money).is_equal(MineSim.CORE_BONUS)
+	assert_int(game.profile.hearts).is_equal(1)
+	assert_int(game.profile.money).is_equal(MineHeart.BONUS)
+
+
+## Under the heart: the round changes at the bottom, a blackout puts the depth on the list.
+func test_an_endless_mine_goes_on_until_the_air_is_gone() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.profile.hearts = 1
+	game.sim = EndlessRules.start(5, {}, CableTable.LINE)
+	game._bind_sim()
+	game.sim.cell = Vector2i(X, MineWorld.HEART_ROW + 1)
+	game.sim.prev_cell = game.sim.cell
+	for frame: int in 30:
+		await runner.simulate_frames(1)
+		if game.sim.round_number == 1:
+			break
+	assert_int(game.sim.round_number).is_equal(1)
+	game.store_progress()
+	var run: Dictionary = Save.data["run"]
+	var again: MineSim = MineSnapshot.restore(run)
+	assert_bool(EndlessRules.runs(again)).is_true()
+	assert_int(again.depth_offset).is_equal(game.sim.depth_offset)
+	var deepest: int = game.sim.max_depth
+	game.ending.finish(RunEndScreen.Mode.LOSS)
+	await runner.simulate_frames(5)
+	var screen: RunEndScreen = runner.find_child("RunEndScreen")
+	assert_int(screen.mode).is_equal(RunEndScreen.Mode.ENDLESS)
+	assert_int(screen.round_number).is_equal(2)
+	assert_str(screen.board_name).is_equal(EndlessRules.BOARD)
+	assert_int(game.profile.best_endless).is_equal(deepest)
+	assert_int(screen.board_rows()).is_greater(0)
 
 
 ## The weekly dig is nobody's career: lent kit, own list, no money.
@@ -419,7 +454,7 @@ func test_a_contract_runs_on_its_own_kit_and_pays_once() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
 	assert_int(Game.contract_next).is_equal(-1)
-	assert_int(game.sim.world.seed_value).is_equal(1101)
+	assert_int(game.sim.world.seed_value).is_equal(ContractTable.number(0, "seed"))
 	await _key(runner, KEY_E)
 	assert_object(game.overlay()).is_null()
 	game.store_progress()

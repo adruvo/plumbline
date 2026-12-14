@@ -21,8 +21,10 @@ static func start(contract: int) -> MineSim:
 	sim.goal_layer = (
 		4 if ContractTable.table(contract, "need").has("gate") else MineSnapshot.NO_GOAL
 	)
-	if ContractTable.number(contract, "layer") == ContractTable.LAYER_STATION:
-		sim.begin_at_station()
+	# From layer 3 on a contract begins at the winch above its layer.
+	var layer: int = ContractTable.number(contract, "layer")
+	if layer >= 3:
+		sim.begin_at_station(layer - 2)
 	return sim
 
 

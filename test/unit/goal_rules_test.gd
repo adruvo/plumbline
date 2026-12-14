@@ -65,6 +65,7 @@ func test_with_every_upgrade_come_cables_and_then_depth() -> void:
 	assert_int(goal.kind).is_equal(GoalRules.Kind.DEPTH)
 	assert_int(goal.need).is_equal(MineWorld.LAYER4_ROW + 1)
 	profile.best_depth = 400
+	profile.hearts = 1
 	assert_int(GoalRules.next(profile, 0, 59).need).is_equal(401)
 
 
@@ -73,3 +74,15 @@ func test_the_demo_does_not_ask_for_cables_it_does_not_sell() -> void:
 	profile.money = 100000
 	profile.take_cable(CableTable.SPRING)
 	assert_int(GoalRules.next(profile, 0, 4, false).kind).is_equal(GoalRules.Kind.DEPTH)
+
+
+func test_who_has_seen_the_living_hall_wants_the_heart() -> void:
+	var profile: Profile = _all_but(&"")
+	for cable: int in CableTable.COUNT:
+		profile.money = 1000
+		profile.take_cable(cable)
+	profile.money = 0
+	profile.best_depth = MineWorld.LAYER5_ROW + 4
+	assert_int(GoalRules.next(profile, 0, 180).kind).is_equal(GoalRules.Kind.HEART)
+	profile.hearts = 1
+	assert_int(GoalRules.next(profile, 0, 180).kind).is_equal(GoalRules.Kind.DEPTH)

@@ -38,7 +38,14 @@ func _ready() -> void:
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 12)
-	column.add_child(grid)
+	# Five rows and a bit of the sixth, so it is plain that there is more.
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var width: float = CARD.x * float(COLUMNS) + 14.0 * float(COLUMNS - 1) + 24.0
+	scroll.custom_minimum_size = Vector2(width, CARD.y * 5.35 + 60.0)
+	scroll.add_child(grid)
+	column.add_child(scroll)
 	for contract: int in ContractTable.count():
 		var button: Button = _build_card(contract)
 		grid.add_child(button)
@@ -114,6 +121,8 @@ func _build_card(contract: int) -> Button:
 	button.theme_type_variation = &"CardButton"
 	button.custom_minimum_size = CARD
 	button.pressed.connect(_on_pressed.bind(contract))
+	# Lets a finger drag the list.
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: HBoxContainer = HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

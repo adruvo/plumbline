@@ -14,6 +14,8 @@ const WINDOW_X: int = 7
 const WINDOW_UP: int = 3
 const WINDOW_DOWN: int = 9
 const UNREACHED: int = 1 << 30
+## Ticks it waits for a way that was open a moment ago.
+const PATIENCE: int = 12
 const SHOP_WEIGHTS: Dictionary[StringName, float] = {
 	UpgradeTable.CABLE: 0.55,
 	UpgradeTable.DRILL: 0.8,
@@ -47,9 +49,16 @@ var fear: float = 1.0
 var sees_the_winch: bool = true
 ## Share of the stretch of a spring line it uses.
 var stretch_use: float = 0.5
+## Strain at which it lets the cable rest while the heart hangs on it.
+var strain_limit: float = 0.62
 
 var _path: Array[Vector2i] = []
+## Where and when it planned last: something in the way there is waited for, not planned
+## around again every tick.
+var _planned_at: Vector2i = Vector2i(-9, -9)
+var _planned_tick: int = -1000
 var _returning: bool = false
+var _resting: bool = false
 var _idle_ticks: int = 0
 var _cost: PackedInt32Array = PackedInt32Array()
 var _from: PackedInt32Array = PackedInt32Array()
@@ -71,12 +80,14 @@ static func of(style: Style) -> MineBot:
 			bot.fear = 0.0
 			bot.sees_the_winch = false
 			bot.heat_limit = 0.9
+			bot.strain_limit = 0.86
 			bot.stretch_use = 1.0
 		Style.GREEDY:
 			bot.reserve = Vector2(1.3, 30.0)
 			bot.sees_the_winch = false
 			bot.fear = 0.3
 			bot.heat_limit = 0.88
+			bot.strain_limit = 0.78
 			bot.stretch_use = 1.0
 	return bot
 
@@ -132,24 +143,36 @@ func decide(sim: MineSim) -> void:
 		_returning = true
 		_path.clear()
 	if _returning:
-		reel = true
+		reel = not _rests(sim)
 		# The winch cannot move the miner (a rock in the way): walk and dig out instead.
-		_idle_ticks = _idle_ticks + 1 if sim.move_left == 0 else 0
+		var waits: bool = sim.move_left > 0 or sim.pinched or not reel
+		_idle_ticks = 0 if waits else _idle_ticks + 1
 		if _idle_ticks > 20:
 			_follow_or_plan(sim, true)
 		return
 	_follow_or_plan(sim, false)
-	if move == Vector2i.ZERO:
+	if move == Vector2i.ZERO and not _path_is_fresh(sim):
 		_returning = true
 		reel = true
 
 
+## Lets the cable rest between pulls at the heart.
+func _rests(sim: MineSim) -> bool:
+	if sim.tension > strain_limit:
+		_resting = true
+	elif sim.tension < strain_limit * 0.35:
+		_resting = false
+	return _resting
+
+
 func _should_return(sim: MineSim) -> bool:
+	if sim.carries_heart:
+		return true
 	if maxf(sim.heat, sim.fray) > heat_limit or sim.carries_strongbox:
 		return true
 	# What is left of a hemp rope has to last for the way back too.
 	var wear: float = sim.gear.fray * sim.rope.length() * float(sim.rope.corner_count())
-	if sees_the_winch and sim.fray > 0.3 and sim.fray + wear * 0.35 > 0.4 + heat_limit:
+	if sees_the_winch and sim.fray + wear * 0.5 * (1.0 + MineCable.load_share(sim)) > 0.9:
 		return true
 	if sim.cargo_count() >= sim.gear.bag_size:
 		return true
@@ -159,18 +182,30 @@ func _should_return(sim: MineSim) -> bool:
 	if sees_the_winch:
 		per_tile = MineCable.reel_ticks(sim)
 	var way_back: float = sim.rope.length() * float(per_tile)
+	if sees_the_winch and not sim.valves.is_empty() and sim.cell.y >= MineWorld.LAYER5_ROW:
+		# Every valve above can hold the winch once.
+		way_back += float(MineLiving.VALVE_SHUT) * 2.0
 	var needed: float = (way_back * reserve.x + reserve.y) * MineAir.drain(sim) * caution
 	return sim.air < needed
 
 
 func _follow_or_plan(sim: MineSim, to_surface: bool) -> void:
 	if _path.is_empty() or not _next_is_valid(sim):
+		if _path_is_fresh(sim):
+			return
 		_plan(sim, to_surface)
+		if not _path.is_empty():
+			_planned_at = sim.cell
+			_planned_tick = sim.ticks
 	if _path.is_empty():
 		return
 	move = _path[0] - sim.cell
 	if not sim.world.is_solid(_path[0].x, _path[0].y):
 		_path.remove_at(0)
+
+
+func _path_is_fresh(sim: MineSim) -> bool:
+	return sim.cell == _planned_at and sim.ticks - _planned_tick < PATIENCE
 
 
 func _next_is_valid(sim: MineSim) -> bool:
@@ -281,8 +316,11 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 		price += int(900.0 * fear)
 	elif kind == Tiles.HOTROCK or sim.jets.has(y * MineWorld.WIDTH + x):
 		price += 60
-	elif y >= MineWorld.VAULT_ROW and sees_the_winch and _is_magnetic(sim, x, y):
-		price += int(30.0 * sim.gear.grip)
+	elif y >= MineWorld.KILN_ROW and sees_the_winch:
+		if _is_magnetic(sim, x, y):
+			price += int(30.0 * maxf(sim.gear.grip, 1.0))
+		if sim.world.beside(x, y, Tiles.GLAND):
+			price += int(60.0 * sim.gear.acid_rate)
 	return price
 
 
@@ -331,7 +369,12 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 		return 80.0
 	var key: int = y * MineWorld.WIDTH + x
 	if sim.items.has(key):
-		return 2000.0 if sim.items[key] == RoomTable.Item.STRONGBOX else 120.0
+		match sim.items[key]:
+			RoomTable.Item.HEART:
+				return 0.0 if sim.cable_cut else 9000.0
+			RoomTable.Item.STRONGBOX:
+				return 2000.0
+		return 120.0
 	if sim.drops.has(key):
 		var pile: PackedInt32Array = sim.drops[key]
 		var total: float = 0.0

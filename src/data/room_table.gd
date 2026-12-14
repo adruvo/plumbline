@@ -5,11 +5,11 @@ extends RefCounted
 ## #  the rock that is there anyway     .  open        W  timber      B  bedrock
 ## O  boulder   C  crystal   H  hot rock   V  steam vent   R  relic chest
 ## a  good ore of the layer   b  best ore of the layer   L  a pile of ore on the floor
-## M  magnet rock   S  spark vein   P  pulse stone
+## M  magnet rock   S  spark vein   P  pulse stone   N  sinew   G  gland   v  valve
 ## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
 
 ## Things lying in rooms that the miner picks up by walking over them.
-enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX }
+enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX, HEART }
 
 const CAMP: int = 0
 const LOST: int = 1
@@ -23,7 +23,11 @@ const VAULT: int = 8
 const COILS: int = 9
 const CAGE: int = 10
 const DEPOT: int = 11
-const COUNT: int = 12
+const BELLOWS: int = 12
+const COMPASS: int = 13
+const RIBCAGE: int = 14
+const VALVES: int = 15
+const COUNT: int = 16
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -37,7 +41,11 @@ const IDS: PackedStringArray = [
 	"vault",
 	"coils",
 	"cage",
-	"depot"
+	"depot",
+	"bellows",
+	"compass",
+	"ribcage",
+	"valves"
 ]
 
 const SHAPES: Array[Array] = [
@@ -53,6 +61,10 @@ const SHAPES: Array[Array] = [
 	["##baab##", "P......P", "P......P", "##abba##"],
 	["SSSSSSS", "S.....S", "S..R..S", "S.....S", "SSS.SSS"],
 	["WWWWWWWW", "W.LL.x.W", "........", "WWWWWWWW"],
+	["BVB.BVB", "Bb...bB", "Ba...aB", "...x...", "Ba...aB", "Bb...bB", "BVB.BVB"],
+	["###P###", "#.....#", "#.b.b.#", "P..R..P", "#.b.b.#", "#.....#", "###P###"],
+	["N.N.N.N", "N.N.N.N", "N.N.N.N", ".......", "N.aba.N", "NNNNNNN"],
+	["NNNvNNN", "N.....N", "Na.x.aN", "GLb.bLG", "N.....N", "NNNvNNN"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -66,6 +78,8 @@ const MARKS: Dictionary[String, int] = {
 	"M": Tiles.MAGNET,
 	"S": Tiles.SPARK,
 	"P": Tiles.PULSE,
+	"N": Tiles.SINEW,
+	"G": Tiles.GLAND,
 }
 ## Item of the x and y marks, -1 for none.
 const ITEMS: Array[Vector2i] = [
@@ -81,18 +95,28 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),
 	Vector2i(Item.AIR, -1),
+	Vector2i(Item.AIR, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.SPARE_CABLE, -1),
 ]
-## Rooms that may appear in layer 1, 2, 3 and 4.
+## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
+## COMPASS to layer 4: these pools must not change, or every fixed mine would.
 const BY_LAYER: Array[Array] = [
 	[CAMP, LOST, FLOODED, WINCH, ROCKFALL],
 	[CAMP, LOST, FLOODED, WINCH, ROCKFALL, CRYSTAL, SHRINE],
 	[FURNACE, CAMP, LOST, FLOODED, WINCH, CRYSTAL, SHRINE],
 	[VAULT, COILS, CAGE, DEPOT, LOST, WINCH, FLOODED],
+	[RIBCAGE, VALVES, DEPOT, LOST, WINCH, FLOODED],
 ]
-const PER_LAYER: PackedInt32Array = [2, 3, 4, 5]
+const PER_LAYER: PackedInt32Array = [2, 3, 4, 5, 4]
 ## The a and b ore of each layer.
-const GOOD_ORE: PackedInt32Array = [Tiles.SILVER, Tiles.AZURITE, Tiles.OPAL, Tiles.STARIRON]
-const BEST_ORE: PackedInt32Array = [Tiles.GOLD, Tiles.STARGLASS, Tiles.SUNSTONE, Tiles.AURORITE]
+const GOOD_ORE: PackedInt32Array = [
+	Tiles.SILVER, Tiles.AZURITE, Tiles.OPAL, Tiles.STARIRON, Tiles.PEARL
+]
+const BEST_ORE: PackedInt32Array = [
+	Tiles.GOLD, Tiles.STARGLASS, Tiles.SUNSTONE, Tiles.AURORITE, Tiles.ICHOR
+]
 ## Cable a spare coil adds for the rest of the mine, in tiles.
 const SPARE_CABLE: float = 8.0
 
@@ -115,4 +139,4 @@ static func text_key(kind: int) -> String:
 
 
 static func item_key(item: int) -> String:
-	return ["ITEM_AIR", "ITEM_SPARE_CABLE", "ITEM_DYNAMITE", "ITEM_STRONGBOX"][item]
+	return ["ITEM_AIR", "ITEM_SPARE_CABLE", "ITEM_DYNAMITE", "ITEM_STRONGBOX", "ITEM_HEART"][item]

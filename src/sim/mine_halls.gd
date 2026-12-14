@@ -24,7 +24,8 @@ static func enter(sim: MineSim) -> void:
 			continue
 		if sim.stations <= at:
 			sim.stations = at + 1
-			var bonus: int = MineSim.WIN_BONUS if at == 0 else MineSim.GATE_BONUS
+			var bonus: int = [MineSim.WIN_BONUS, MineSim.GATE_BONUS, MineSim.CORE_BONUS][at]
+			sim.drum_loss = 0.0
 			sim.banked += bonus
 			sim.emit(MineSim.Ev.STATION, sim.cell, bonus)
 		if sim.anchor != winch or sim.cable_cut:
@@ -47,6 +48,9 @@ static func arrive(sim: MineSim) -> void:
 		sim.emit(MineSim.Ev.CABLE_BACK, sim.cell)
 	elif sim.anchor != winch:
 		MineCable.restring(sim, winch)
+	MineHeart.deliver(sim)
+	if sim.state != MineSim.State.PLAYING:
+		return
 	sim.splice_loss = 0.0
 	sim.heat = 0.0
 	sim.fray = 0.0
@@ -62,6 +66,8 @@ static func arrive(sim: MineSim) -> void:
 		# A step out and back is no dive: contracts count them.
 		var is_dive: bool = sim.away >= MineSim.DIVE_REACH or sim.banked > sold_before
 		sim.dives += 1 if is_dive else 0
+		if is_dive and sim.shift >= ShiftTable.WORN_DRUM:
+			sim.drum_loss += ShiftTable.DRUM_LOSS
 		sim.away = 0
 		sim.empty_dives = 0 if sim.banked > sold_before else sim.empty_dives + 1
 		sim.ore_streak = 0

@@ -5,7 +5,10 @@ extends RefCounted
 const DEMO_CABLES: int = 2
 const DEMO_CONTRACTS: int = 4
 const WALL_LAYER: int = 3
-const LAST_LAYER: int = 5
+## The goal of a whole mine: the heart under layer 5, brought up to the Living Hall.
+const LAST_LAYER: int = 6
+## The goal layer of an endless mine: the next round starts under its bottom.
+const ENDLESS: int = 8
 
 
 ## The layer that ends a descent as a win. The daily dig ends at the hall for everybody,

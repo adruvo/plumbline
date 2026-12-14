@@ -6,12 +6,14 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 12
+const ROWS: int = 14
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
-## Rock behind the tunnels: dirt, shale, the halls, the Kiln, the Magnet Vault.
-const BACKS: PackedInt32Array = [Tiles.DIRT, Tiles.SHALE, Tiles.EMBER, Tiles.BASALT, Tiles.FERRITE]
-const BACK_LAYERS: int = 5
+## Rock behind the tunnels: dirt, shale, the Ember Hall, the Kiln, the Vault, living rock.
+const BACKS: PackedInt32Array = [
+	Tiles.DIRT, Tiles.SHALE, Tiles.EMBER, Tiles.BASALT, Tiles.FERRITE, Tiles.SINEW
+]
+const BACK_LAYERS: int = 6
 const BACK_FIRST: int = Tiles.COUNT * VARIANTS
 const EDGE_FIRST: int = BACK_FIRST + BACK_LAYERS * VARIANTS
 const SHADE_FIRST: int = EDGE_FIRST + 4
@@ -171,6 +173,8 @@ func paint_rock(cell: int, kind: int, variant: int) -> void:
 					level = _shale_level(x, y, variant, small)
 				Tiles.FERRITE, Tiles.STEELROCK, Tiles.MAGNET:
 					level = VaultTiles.slab_level(kind, x, y, variant, small)
+				Tiles.BONE, Tiles.SINEW, Tiles.MARROW, Tiles.CAUL:
+					level = LivingTiles.level(kind, x, y, variant, big, small)
 				Tiles.HARDROCK, Tiles.OBSIDIAN:
 					level = _facet_level(x, y, variant, small)
 				Tiles.BASALT:
@@ -292,7 +296,10 @@ func _paint_kind(kind: int, variant: int) -> void:
 			paint_rock(cell, Tiles.BASALT, variant)
 			_paint_magma(cell)
 		_:
-			VaultTiles.paint(self, cell, kind, variant)
+			if kind >= Tiles.BONE:
+				LivingTiles.paint(self, cell, kind, variant)
+			else:
+				VaultTiles.paint(self, cell, kind, variant)
 
 
 func _paint_pebbles(cell: int, kind: int, count: int) -> void:

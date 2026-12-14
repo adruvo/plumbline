@@ -5,7 +5,7 @@ extends RefCounted
 ## sky. MineGenerator fills it from a seed.
 
 const WIDTH: int = 31
-const HEIGHT: int = 176
+const HEIGHT: int = 232
 const SHAFT_X: int = 15
 const SURFACE_ROW: int = -1
 const LAYER2_ROW: int = 28
@@ -21,11 +21,16 @@ const LAYER4_ROW: int = 118
 ## First row of rock of the Magnet Vault, under the hall.
 const VAULT_ROW: int = 121
 const LOCK_ROW: int = 168
+## The Living Hall, the open cavern at the top of layer 5.
 const LAYER5_ROW: int = 170
-## Where the lower winches stand, in the Ember Hall and in the Iron Hall.
+## First row of the Living Rock, under the hall, and first row of the chamber of the heart.
+const LIVING_ROW: int = 173
+const HEART_ROW: int = 221
+## Where the lower winches stand: in the Ember Hall, the Iron Hall and the Living Hall.
 const STATION: Vector2i = Vector2i(SHAFT_X, 64)
 const DEEP_STATION: Vector2i = Vector2i(SHAFT_X, 120)
-const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION]
+const HEART_STATION: Vector2i = Vector2i(SHAFT_X, 172)
+const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION, HEART_STATION]
 
 var tiles: PackedByteArray = PackedByteArray()
 var seed_value: int = 0
@@ -37,6 +42,10 @@ var items: Dictionary[int, int] = {}
 var water: PackedInt32Array = PackedInt32Array()
 ## Ore piles lying around by tile index.
 var loot: Dictionary[int, PackedInt32Array] = {}
+## Open cells that a valve shuts on a beat.
+var valves: Array[Vector2i] = []
+## Where the heart of the mine lies.
+var heart: Vector2i = Vector2i(SHAFT_X, HEART_ROW)
 
 
 func _init() -> void:
@@ -55,7 +64,7 @@ static func in_grid(x: int, y: int) -> bool:
 	return x >= 0 and x < WIDTH and y >= 0 and y < HEIGHT
 
 
-## Layer number 1..5 of a row. Layer 5 is only the hall over the core so far.
+## Layer number 1..5 of a row.
 static func layer_of(y: int) -> int:
 	if y >= LAYER5_ROW:
 		return 5
@@ -85,6 +94,8 @@ func set_tile(x: int, y: int, kind: int) -> void:
 
 ## Rows a miner digs through from the winch at anchor: (first, last).
 static func range_below(anchor: Vector2i) -> Vector2i:
+	if anchor == HEART_STATION:
+		return Vector2i(LAYER5_ROW, HEIGHT - 3)
 	if anchor == DEEP_STATION:
 		return Vector2i(LAYER4_ROW, LAYER5_ROW)
 	if anchor == STATION:
@@ -124,6 +135,8 @@ func duplicate_world() -> MineWorld:
 	copy.items = items.duplicate()
 	copy.water = water.duplicate()
 	copy.loot = loot.duplicate(true)
+	copy.valves = valves.duplicate()
+	copy.heart = heart
 	return copy
 
 
@@ -132,6 +145,13 @@ func duplicate_world() -> MineWorld:
 static func generate(
 	world_seed: int, wanted_rooms: PackedInt32Array = PackedInt32Array(), strongbox: bool = false
 ) -> MineWorld:
-	return (
-		VaultGenerator.new(MineGenerator.new(world_seed, wanted_rooms, strongbox).build()).build()
-	)
+	var upper: MineWorld = MineGenerator.new(world_seed, wanted_rooms, strongbox).build()
+	return DeepGenerator.new(VaultGenerator.new(upper).build()).build()
+
+
+## One round of the endless mine, see EndlessRules.
+static func generate_endless(world_seed: int, number: int) -> MineWorld:
+	var upper: MineWorld = VaultGenerator.new(MineGenerator.new(world_seed).build()).build()
+	var world: MineWorld = DeepGenerator.new(upper).build(true)
+	EndlessRules.mix(world, number)
+	return world

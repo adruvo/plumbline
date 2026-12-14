@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Empty dives in a row after which the bot gives the mine up and starts a new one.
 const GIVE_UP_DIVES: int = 3
-const LAYERS: int = 4
+const LAYERS: int = 5
 
 var profile: Profile = Profile.new()
 var total_ticks: int = 0
@@ -24,8 +24,15 @@ var depths: PackedInt32Array = PackedInt32Array()
 var cable: int = CableTable.LINE
 ## Layer that ends the career, 3 plays it like the demo.
 var goal_layer: int = DemoRules.LAST_LAYER
+## Takes the lift to the deepest hall it knows and can pay, like a player who has been
+## there. Without it every mine starts at the surface.
+var lifts: bool = false
 var first_layer3_tick: int = -1
 var first_layer4_tick: int = -1
+var first_layer5_tick: int = -1
+## Times the heart was hooked to the cable, and times it sank back.
+var hooked: int = 0
+var heart_lost: int = 0
 var style: MineBot.Style = MineBot.Style.CAREFUL
 var shift: int = 0
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
@@ -34,10 +41,10 @@ var frayed: int = 0
 var spilled: int = 0
 var lost_value: int = 0
 ## Per layer (0 is layer 1): ticks spent there, cables lost there, ore money dug there.
-var layer_ticks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-var layer_cuts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-var layer_ore: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var layer_ticks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+var layer_cuts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+var layer_ore: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 
 
 ## Runs until a win or until max_ticks of play. Returns true when the bot won.
@@ -46,6 +53,10 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	while not won and total_ticks < max_ticks:
 		var sim: MineSim = MineSim.new(seeds.next_int(), profile.levels, null, cable, shift)
 		sim.goal_layer = goal_layer
+		sim.blind = true
+		var start: int = _best_start() if lifts else 0
+		if start > 0 and profile.pay_start(start):
+			sim.begin_at_station(start)
 		var bot: MineBot = MineBot.of(style)
 		bot.caution = caution
 		play_descent(sim, bot, max_ticks - total_ticks)
@@ -85,6 +96,13 @@ func minutes() -> float:
 	return float(total_ticks) / float(Loadout.TICKS_PER_SECOND) / 60.0
 
 
+func _best_start() -> int:
+	for start: int in range(ShiftTable.START_ENDLESS - 1, 0, -1):
+		if profile.can_start_at(start):
+			return start
+	return 0
+
+
 static func _layer(row: int) -> int:
 	return clampi(MineWorld.layer_of(row), 1, LAYERS) - 1
 
@@ -105,12 +123,19 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			if not MineBot.shop(profile).is_empty():
 				sim.set_levels(profile.levels)
 		MineSim.Ev.LAYER:
+			profile.reach_layer(event.w)
 			if event.w == 2 and first_layer2_tick < 0:
 				first_layer2_tick = total_ticks + sim.ticks
 			elif event.w == 3 and first_layer3_tick < 0:
 				first_layer3_tick = total_ticks + sim.ticks
 			elif event.w == 4 and first_layer4_tick < 0:
 				first_layer4_tick = total_ticks + sim.ticks
+			elif event.w == 5 and first_layer5_tick < 0:
+				first_layer5_tick = total_ticks + sim.ticks
+		MineSim.Ev.HEART_TAKEN:
+			hooked += 1
+		MineSim.Ev.HEART_LOST:
+			heart_lost += 1
 		MineSim.Ev.BURN:
 			burnt += 1
 		MineSim.Ev.FRAYED:

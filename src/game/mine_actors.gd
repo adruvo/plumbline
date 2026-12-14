@@ -61,6 +61,8 @@ func _draw() -> void:
 func tension() -> float:
 	if sim == null or sim.cable_cut:
 		return 0.0
+	if sim.carries_heart:
+		return sim.tension
 	return clampf(sim.cable_used() / maxf(MineCable.reach(sim), 1.0), 0.0, 1.0)
 
 

@@ -25,7 +25,9 @@ void fragment() {
 	COLOR = vec4(color, max(alpha, flash * 0.55));
 }
 """
-const LOOPS: Array[StringName] = [&"ambient", &"ambient_shale", &"ambient_kiln", &"ambient_vault"]
+const LOOPS: Array[StringName] = [
+	&"ambient", &"ambient_shale", &"ambient_kiln", &"ambient_vault", &"ambient_living"
+]
 const SILENT_DB: float = -60.0
 
 var sim: MineSim
@@ -106,7 +108,7 @@ func _update_winch(playing: bool) -> void:
 
 ## Fades from the sound of one layer to the next.
 func _update_loops(delta: float) -> void:
-	var layer: int = clampi(MineWorld.layer_of(sim.cell.y), 1, 4) - 1
+	var layer: int = clampi(MineWorld.layer_of(sim.cell.y), 1, LOOPS.size()) - 1
 	var deep: float = clampf(float(sim.depth()) / 12.0, 0.0, 1.0)
 	for loop: int in _loops.size():
 		var wanted: float = lerpf(-34.0, -15.0, deep) if loop == layer else SILENT_DB

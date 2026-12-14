@@ -6,13 +6,12 @@ extends RefCounted
 ## need: counters of MineSim.tally that must reach a value. cap: counters that must not go
 ## above one. dives and seconds: limits, 0 for none.
 
-const LAYER_STATION: int = 3
 const REPEAT_SHARE: float = 0.25
 
 const LIST: Array[Dictionary] = [
 	{
 		"id": "copper",
-		"seed": 1101,
+		"seed": 1102,
 		"cable": CableTable.LINE,
 		"layer": 1,
 		"kit": {"cable": 1, "bag": 1, "lamp": 1},
@@ -64,7 +63,7 @@ const LIST: Array[Dictionary] = [
 	},
 	{
 		"id": "saw",
-		"seed": 1606,
+		"seed": 1609,
 		"cable": CableTable.CHAIN,
 		"layer": 2,
 		"kit": {"cable": 3, "drill": 2, "tank": 2, "bag": 2, "winch": 2, "grease": 2, "lamp": 2},
@@ -92,6 +91,16 @@ const LIST: Array[Dictionary] = [
 		"reward": 800,
 	},
 	{
+		"id": "hemp",
+		"seed": 2121,
+		"cable": CableTable.HEMP,
+		"layer": 2,
+		"kit": {"cable": 2, "drill": 2, "tank": 3, "winch": 2, "grease": 1, "lamp": 3},
+		"need": {"depth_home": 40},
+		"cap": {"fray_peak": 20},
+		"reward": 700,
+	},
+	{
 		"id": "opal",
 		"seed": 1909,
 		"cable": CableTable.LINE,
@@ -102,8 +111,48 @@ const LIST: Array[Dictionary] = [
 		"reward": 1200,
 	},
 	{
+		"id": "steady",
+		"seed": 2221,
+		"cable": CableTable.SPRING,
+		"layer": 3,
+		"kit":
+		{
+			"cable": 3,
+			"drill": 4,
+			"tank": 3,
+			"bag": 2,
+			"winch": 3,
+			"grease": 2,
+			"lamp": 3,
+			"jacket": 1
+		},
+		"need": {"sold": 2500},
+		"cap": {"spilled": 0},
+		"reward": 1500,
+	},
+	{
+		"id": "sun",
+		"seed": 2322,
+		"cable": CableTable.HEMP,
+		"layer": 3,
+		"kit":
+		{
+			"cable": 3,
+			"drill": 4,
+			"tank": 3,
+			"bag": 1,
+			"winch": 3,
+			"boots": 2,
+			"lamp": 3,
+			"scanner": 2
+		},
+		"need": {"ore_6": 4},
+		"seconds": 300,
+		"reward": 1600,
+	},
+	{
 		"id": "gate",
-		"seed": 2019,
+		"seed": 2011,
 		"cable": CableTable.CHAIN,
 		"layer": 3,
 		"kit":
@@ -122,6 +171,116 @@ const LIST: Array[Dictionary] = [
 		"need": {"gate": 1},
 		"dives": 6,
 		"reward": 2000,
+	},
+	{
+		"id": "stariron",
+		"seed": 2423,
+		"cable": CableTable.LINE,
+		"layer": 4,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"ore_7": 6},
+		"cap": {"grip_peak": 8},
+		"reward": 2400,
+	},
+	{
+		"id": "sparks",
+		"seed": 2522,
+		"cable": CableTable.CHAIN,
+		"layer": 4,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"ore_8": 3},
+		"cap": {"sparks": 3},
+		"reward": 2600,
+	},
+	{
+		"id": "lock",
+		"seed": 2630,
+		"cable": CableTable.HEMP,
+		"layer": 4,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 5,
+			"tank": 4,
+			"bag": 4,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"lock": 1},
+		"dives": 6,
+		"reward": 3200,
+	},
+	{
+		"id": "pearl",
+		"seed": 2726,
+		"cable": CableTable.SPRING,
+		"layer": 5,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 4,
+			"tank": 4,
+			"bag": 2,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"ore_9": 8},
+		"seconds": 360,
+		"reward": 4000,
+	},
+	{
+		"id": "heart",
+		"seed": 2827,
+		"cable": CableTable.LINE,
+		"layer": 5,
+		"kit":
+		{
+			"cable": 5,
+			"drill": 5,
+			"tank": 4,
+			"bag": 4,
+			"winch": 4,
+			"grease": 3,
+			"lamp": 3,
+			"pitons": 2,
+			"jacket": 2,
+			"scanner": 2
+		},
+		"need": {"heart": 1},
+		"cap": {"heart_lost": 1},
+		"reward": 6000,
 	},
 ]
 

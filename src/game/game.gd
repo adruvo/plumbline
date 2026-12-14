@@ -30,6 +30,7 @@ var hud: GameHud
 var feedback: MineFeedback = MineFeedback.new()
 var ending: DescentEnd = DescentEnd.new()
 
+var _start: DescentStart = DescentStart.new()
 var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND)
 var _shake: ScreenShake = ScreenShake.new()
 var _pause_menu: PauseMenu
@@ -55,7 +56,9 @@ func _ready() -> void:
 	daily_next = false
 	contract_next = -1
 	profile = Profile.from_dict(_dict(Save.data.get("mine")))
-	sim = _load_or_create_sim()
+	_start.game = self
+	sim = _start.load_or_create()
+	_choose_cable = _start.is_fresh and profile.descents > 0
 	_build_scene()
 	hud.profile = profile
 	hud.daily = daily
@@ -155,10 +158,24 @@ func stop() -> void:
 func show_end(screen: RunEndScreen, wait: float) -> void:
 	screen.again_pressed.connect(_on_again)
 	screen.menu_pressed.connect(_on_end_menu)
+	screen.deeper_pressed.connect(_on_deeper)
 	_overlay = screen
 	if wait > 0.0 and not Juice.reduced_motion and not DevTools.force_automated:
 		await get_tree().create_timer(wait).timeout
+	if screen.mode == RunEndScreen.Mode.WIN and not DevTools.force_automated:
+		await _show_the_heart()
 	UiOverlay.open(hud, screen, self)
+
+
+## The heart rides up to the surface, then the words on paper follow.
+func _show_the_heart() -> void:
+	var scene: HeartEnding = HeartEnding.new()
+	scene.sim = sim
+	scene.view = view
+	hud.visible = false
+	add_child(scene)
+	await scene.finished
+	hud.visible = true
 
 
 ## The panel or button that covers the miner, an empty rectangle when he is in plain sight.
@@ -232,45 +249,6 @@ func store_progress() -> void:
 	Save.data["run"] = {} if _ended else MineSnapshot.save(sim)
 
 
-func _load_or_create_sim() -> MineSim:
-	if weekly:
-		return WeeklyRules.start(week)
-	if daily:
-		return WeeklyRules.start_daily(Time.get_date_dict_from_system(true))
-	if contract >= 0:
-		return _load_or_start_contract()
-	var saved: Dictionary = _dict(Save.data.get("run"))
-	if not saved.is_empty():
-		var restored: MineSim = MineSnapshot.restore(saved)
-		if restored != null and restored.state == MineSim.State.PLAYING:
-			restored.goal_layer = _goal_layer()
-			restored.set_levels(profile.levels)
-			return restored
-	var world_seed: int = forced_seed if forced_seed >= 0 else int(randi())
-	# The very first mine starts at once, the choice of cable comes with the second.
-	_choose_cable = profile.descents > 0
-	return _new_sim(world_seed)
-
-
-func _new_sim(world_seed: int) -> MineSim:
-	var fresh: MineSim = MineSim.new(world_seed, profile.levels, null, profile.cable, profile.shift)
-	fresh.goal_layer = _goal_layer()
-	return fresh
-
-
-func _goal_layer() -> int:
-	return DemoRules.goal_layer(Platform.entitlements.is_full_game(), daily)
-
-
-func _load_or_start_contract() -> MineSim:
-	var trial: Dictionary = _dict(Save.data.get("trial"))
-	if str(trial.get("contract", "")) == ContractTable.id_of(contract):
-		var restored: MineSim = MineSnapshot.restore(_dict(trial.get("run")))
-		if restored != null and restored.state == MineSim.State.PLAYING:
-			return restored
-	return ContractRules.start(contract)
-
-
 func _open_cable_screen() -> void:
 	var screen: CableScreen = CableScreen.new()
 	screen.profile = profile
@@ -281,9 +259,7 @@ func _open_cable_screen() -> void:
 
 func _on_cable_chosen(_cable: int, screen: CableScreen) -> void:
 	if profile.cable != sim.cable or profile.shift != sim.shift or screen.start > 0:
-		sim = _new_sim(sim.world.seed_value)
-		if screen.start > 0:
-			sim.begin_at_station(screen.start)
+		sim = _start.begin(sim.world.seed_value, screen.start)
 		_bind_sim()
 	store_progress()
 	Save.save_soon()
@@ -330,12 +306,33 @@ func _play(delta: float) -> void:
 			_on_event(event)
 		if contract >= 0 and not _ended:
 			_judge_contract()
+		if EndlessRules.is_over(sim):
+			_next_round()
+			break
 		if sim.state != MineSim.State.PLAYING or _overlay != null or _ended:
 			break
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0
 		store_progress()
+
+
+## Through the bottom of an endless mine into the next one.
+func _next_round() -> void:
+	var before: int = sim.banked
+	sim = EndlessRules.next(sim)
+	profile.earn(sim.banked - before)
+	_bind_sim()
+	_ticker.reset()
+	var less: int = int(EndlessRules.cable_loss(sim.round_number))
+	hud.show_banner(
+		tr("GAME_ROUND").format({"round": sim.round_number + 1}),
+		tr("GAME_ROUND_LESS").format({"count": less}),
+		Palette.lamp()
+	)
+	Audio.play_sfx(&"station")
+	store_progress()
+	Save.save_soon()
 
 
 ## The pushed direction as one of four, the stronger axis wins.
@@ -455,6 +452,7 @@ func _on_new_mine() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	ending.keep_depth()
 	ending.record(false)
 	Save.save_game()
 	SceneRouter.go_to_game()
@@ -468,6 +466,12 @@ func _on_again() -> void:
 	weekly_next = weekly
 	contract_next = contract
 	SceneRouter.go_to_game()
+
+
+func _on_deeper() -> void:
+	DescentStart.deeper_seed = sim.world.seed_value
+	DescentStart.deeper_relics = sim.relics.duplicate()
+	_on_again()
 
 
 func _on_end_menu() -> void:

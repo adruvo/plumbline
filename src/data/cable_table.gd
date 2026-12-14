@@ -9,14 +9,15 @@ const LINE: int = 0
 const SPRING: int = 1
 ## Heavy links: shorter, slow to carry, hard to cut, saws twice as fast.
 const CHAIN: int = 2
-## Long, light and not made of iron. Every bend it runs over frays it.
+## Light, quick and not made of iron. Every bend it runs over frays it, a heavy bag twice as
+## fast, and a spark sets it smouldering.
 const HEMP: int = 3
 const COUNT: int = 4
 
 const IDS: PackedStringArray = ["line", "spring", "chain", "hemp"]
 const PRICE: PackedInt32Array = [0, 250, 450, 900]
 ## Share of the cable length upgrade this type gives.
-const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88, 1.06]
+const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88, 1.0]
 ## How far past its length it can be pulled, as a share of the length.
 const STRETCH: PackedFloat32Array = [0.0, 0.3, 0.0, 0.0]
 ## Multiplier of the friction every bend adds to the winch.
@@ -27,14 +28,26 @@ const SAW: PackedInt32Array = [1, 1, 2, 0]
 const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6, 1.6]
 ## Cuts it shrugs off per trip on top of the steel sheath.
 const ARMOR: PackedInt32Array = [0, 0, 2, 0]
+## Heat one spark puts into it. Iron carries the shock on to the miner instead.
+const SPARK_HEAT: PackedFloat32Array = [0.0, 0.0, 0.0, 0.4]
 ## Extra ticks a step sideways or up costs per tile of cable that is out.
 const WEIGHT: PackedFloat32Array = [0.0, 0.0, 0.045, 0.0]
 ## Extra ticks the winch needs per tile for every tile of cable that is out.
 const LIFT: PackedFloat32Array = [0.0, 0.0, 0.022, 0.0]
 ## Tiles of cable every tile next to magnet rock holds on to.
 const GRIP: PackedFloat32Array = [1.0, 1.0, 1.6, 0.0]
-## Wear of one tile of cable pulled over one bend. At 1.0 the cable parts at a bend.
-const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.004]
+## Wear of one tile of cable pulled over one bend, out or in. At 1.0 the cable parts at a bend.
+const FRAY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0007]
+## How much longer a step takes after a cut. An iron stump is something to hold on to, a
+## parted rope falls away whole.
+const CLIMB: PackedFloat32Array = [2.0, 2.0, 2.0, 3.6]
+## How fast a gland swells where it touches it.
+const ACID: PackedFloat32Array = [1.0, 1.1, 0.5, 1.4]
+## The heart on the cable: strain per second of pulling, the same for every bend, and how
+## hard a heartbeat jerks. A spring swallows the beat, a chain carries but hates bends.
+const HAUL: PackedFloat32Array = [0.2, 0.2, 0.12, 0.17]
+const HAUL_BEND: PackedFloat32Array = [0.03, 0.035, 0.04, 0.05]
+const HAUL_KICK: PackedFloat32Array = [0.14, 0.04, 0.12, 0.14]
 const SPLICE: PackedInt32Array = [1, 0, 0, 0]
 ## Tiles of cable a splice costs until the miner is back at a winch.
 const SPLICE_LOSS: float = 3.0

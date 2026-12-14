@@ -26,6 +26,12 @@ const RAMPS: Dictionary[int, Array] = {
 	Tiles.MAGNET: ["0b0a14", "171430", "2c2358", "4c3a94", "8f78e6"],
 	Tiles.SPARK: ["161c27", "25303f", "394a5c", "7df9ff", "e9ffff"],
 	Tiles.PULSE: ["1a1210", "5a3420", "a8612c", "e09a4c", "ffd9a0"],
+	Tiles.BONE: ["33202b", "573a45", "86605f", "b48d82", "e0c3b0"],
+	Tiles.SINEW: ["26101a", "4a1b2b", "76303f", "a54c55", "d88a80"],
+	Tiles.MARROW: ["3a1522", "66232f", "96403e", "c4704f", "efae7e"],
+	Tiles.BUD: ["3a1230", "6a2448", "a63f64", "dc6f82", "ffc0aa"],
+	Tiles.GLAND: ["26330f", "48631a", "7a9a24", "b6d93a", "f0ff9a"],
+	Tiles.CAUL: ["1c0a18", "3a1230", "631f4a", "943866", "d06a8a"],
 	Tiles.LOCK: ["0c0f1a", "1a2036", "2d3557", "46527f", "6f80b8"],
 }
 const ORE_COLORS: Array[Array] = [
@@ -38,6 +44,8 @@ const ORE_COLORS: Array[Array] = [
 	["a86a08", "ffc21f", "fff07a", "ffffff"],
 	["4a6f92", "9fd4f2", "e2f8ff", "ffffff"],
 	["12714a", "2fe08a", "a8ffc8", "ffd2f4"],
+	["8c7fa6", "dcd2ee", "fff6ff", "ffffff"],
+	["9a3a08", "ff8a1c", "ffd05a", "fff6c8"],
 ]
 const ORE_HOSTS: PackedInt32Array = [
 	Tiles.DIRT,
@@ -48,7 +56,9 @@ const ORE_HOSTS: PackedInt32Array = [
 	Tiles.BASALT,
 	Tiles.OBSIDIAN,
 	Tiles.FERRITE,
-	Tiles.STEELROCK
+	Tiles.STEELROCK,
+	Tiles.BONE,
+	Tiles.SINEW
 ]
 ## Tints of the wavy strata that run through the whole mine, one per band.
 const STRATA: Array[Color] = [

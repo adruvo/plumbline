@@ -5,7 +5,7 @@ extends RefCounted
 ## and for a miner who owns everything the next depth. Never something long affordable
 ## dressed up as a goal.
 
-enum Kind { BUY, SAVE, CABLE, DEPTH }
+enum Kind { BUY, SAVE, CABLE, DEPTH, HEART }
 
 var kind: Kind = Kind.SAVE
 ## Upgrade line for BUY and SAVE.
@@ -50,6 +50,11 @@ static func next(profile: Profile, bag: int, depth: int, full_game: bool = true)
 			goal.cable = type
 			goal.need = CableTable.PRICE[type]
 			return goal
+	if profile.best_depth > MineWorld.LAYER5_ROW and profile.hearts == 0 and full_game:
+		goal.kind = Kind.HEART
+		goal.have = mini(depth, MineWorld.HEART_ROW)
+		goal.need = MineWorld.HEART_ROW
+		return goal
 	goal.kind = Kind.DEPTH
 	goal.have = depth
 	goal.need = _next_depth(profile.best_depth)

@@ -56,7 +56,9 @@ static func back_of(y: int) -> int:
 		return 0
 	if y < MineWorld.LAYER3_ROW:
 		return 1
-	if y < MineWorld.KILN_ROW or y >= MineWorld.LAYER5_ROW:
+	if y >= MineWorld.LAYER5_ROW:
+		return 5
+	if y < MineWorld.KILN_ROW:
 		return 2
 	return 3 if y < MineWorld.LAYER4_ROW else 4
 
