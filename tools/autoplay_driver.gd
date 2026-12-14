@@ -57,6 +57,7 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 	if game == null:
 		return false
 	_bot = MineBot.new()
+	var thought: int = -1
 	var deadline: int = Time.get_ticks_msec() + int(max_seconds * 1000.0)
 	while Time.get_ticks_msec() < deadline:
 		if get_tree().current_scene != game:
@@ -78,7 +79,10 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 			_release_all()
 			return true
 		var began: int = Time.get_ticks_usec()
-		_bot.decide(game.sim)
+		# More frames than ticks: the bot thinks once per tick, its path moves on with it.
+		if game.sim.ticks != thought:
+			thought = game.sim.ticks
+			_bot.decide(game.sim)
 		FrameWatch.exclude(began)
 		_apply(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
 		if each_frame.is_valid():

@@ -1,11 +1,12 @@
 extends SceneTree
 ## Prints how bot careers go: time to the win, blackouts, and time, cuts and losses per layer.
-## Run: tools\balance.cmd [careers] [cable 0-3] [style 0-2] [shift 0-4]
-## Cable or style below zero means all of them. Headless, some seconds per career.
+## Run: tools\balance.cmd [careers] [cable 0-3] [style 0-2] [shift 0-6] [goal 3-6]
+## Cable or style below zero means all of them. Goal 5 is the lock, 6 the heart.
+## Headless, some seconds per career.
 
 
 func _init() -> void:
-	var numbers: Array[int] = [6, -1, 0, 0]
+	var numbers: Array[int] = [6, -1, 0, 0, DemoRules.LAST_LAYER]
 	var at: int = 0
 	for raw: String in OS.get_cmdline_user_args():
 		if raw.is_valid_int() and at < numbers.size():
@@ -16,26 +17,28 @@ func _init() -> void:
 			continue
 		for cable: int in CableTable.COUNT:
 			if numbers[1] < 0 or numbers[1] == cable:
-				_report(cable, style as MineBot.Style, numbers[3], numbers[0])
+				_report(cable, style as MineBot.Style, numbers[3], numbers[0], numbers[4])
 	quit(0)
 
 
-func _report(cable: int, style: MineBot.Style, shift: int, count: int) -> void:
+func _report(cable: int, style: MineBot.Style, shift: int, count: int, goal: int) -> void:
 	var cable_id: String = CableTable.IDS[cable].to_upper()
 	print("\n%s %s shift %d" % [cable_id, MineBot.STYLE_IDS[style], shift])
-	print("seed won min mines blackouts lost_bag$ given_up dives sale_s L2 L3 L4")
-	print("    | min/layer cuts black/layer | burnt frayed spilled money")
+	print("seed won min mines blackouts lost_bag$ given_up dives sale_s L2 L3 L4 L5")
+	print("    | min/layer cuts black/layer | burnt frayed spilled money hooked sunk")
 	var minutes: float = 0.0
 	var wins: int = 0
 	var losses: int = 0
 	var lost: int = 0
 	var slowest_sale: int = 0
-	var per_layer: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+	var per_layer: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 	for career_seed: int in count:
 		var career: Career = Career.new()
 		career.cable = cable
 		career.style = style
 		career.shift = shift
+		career.goal_layer = goal
+		career.lifts = goal == DemoRules.LAST_LAYER
 		career.run(career_seed + 1, 60 * 60 * 90)
 		minutes += career.minutes()
 		wins += 1 if career.won else 0
@@ -46,7 +49,10 @@ func _report(cable: int, style: MineBot.Style, shift: int, count: int) -> void:
 			per_layer[layer] += career.layer_losses[layer]
 		print(
 			(
-				"%4d %-3s %5.1f %4d %4d %6d %2d %4d %4.0f %4.1f %4.1f %4.1f | %s %s %s | %d %d %d %d"
+				(
+					"%4d %-3s %5.1f %4d %4d %6d %2d %4d %4.0f"
+					+ " %4.1f %4.1f %4.1f %4.1f | %s %s %s | %d %d %d %d %d %d"
+				)
 				% [
 					career_seed + 1,
 					"yes" if career.won else "no",
@@ -60,6 +66,7 @@ func _report(cable: int, style: MineBot.Style, shift: int, count: int) -> void:
 					float(career.first_layer2_tick) / 3600.0,
 					float(career.first_layer3_tick) / 3600.0,
 					float(career.first_layer4_tick) / 3600.0,
+					float(career.first_layer5_tick) / 3600.0,
 					_minutes(career.layer_ticks),
 					str(career.layer_cuts),
 					str(career.layer_losses),
@@ -67,6 +74,8 @@ func _report(cable: int, style: MineBot.Style, shift: int, count: int) -> void:
 					career.frayed,
 					career.spilled,
 					career.profile.money,
+					career.hooked,
+					career.heart_lost,
 				]
 			)
 		)

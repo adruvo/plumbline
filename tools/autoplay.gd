@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_scenes.gd"
+extends "res://tools/autoplay_deep.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -8,7 +8,9 @@ extends "res://tools/autoplay_scenes.gd"
 ##   start   quick, then pause, save and continue, a blackout, the choice of cable
 ##   career  a bot career from nothing through the seal into the Ember Hall
 ##   kiln    layer 3 on three cable types, through the gate
-##   vault   layer 4 on every cable type, the lock and the win
+##   vault   layer 4 on every cable type, the lock
+##   deep    layer 5 on every cable type
+##   finale  the heart, the ending and the endless mine under it
 ##   modes   the shift and start choice, every shift, the weekly dig
 ##   extras  contracts, the daily dig, the demo end screen
 ##   walls   the miner at both walls: nothing of the HUD may cover him
@@ -86,6 +88,13 @@ func _tour() -> void:
 		for cable: int in CableTable.COUNT:
 			print("AUTOPLAY: the Magnet Vault on the %s" % CableTable.IDS[cable])
 			await _vault(cable)
+	if all or argument == "deep":
+		for cable: int in CableTable.COUNT:
+			print("AUTOPLAY: the Living Rock on the %s" % CableTable.IDS[cable])
+			await _living(cable)
+	if all or argument == "finale":
+		print("AUTOPLAY: the heart, the ending, the endless mine")
+		await _finale()
 	if all or argument == "modes":
 		print("AUTOPLAY: shifts, deeper starts, the weekly dig")
 		await _choices()

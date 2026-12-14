@@ -231,8 +231,15 @@ func _vault(cable: int) -> void:
 	var look: Callable = func() -> void: _vault_shots(game, shots, label)
 	await _bot_play(func() -> bool: return game.sim.depth() > MineWorld.VAULT_ROW + 9, 40.0, look)
 	Engine.time_scale = FAST
-	await _bot_play(func() -> bool: return game.sim.state != MineSim.State.PLAYING, 200.0, look)
+	await _bot_play(
+		func() -> bool: return game.sim.stations == 3 or game.sim.state != MineSim.State.PLAYING,
+		200.0,
+		look
+	)
 	Engine.time_scale = 1.0
+	if game.sim.stations == 3:
+		await _wait(1.0)
+		await _shot("living_hall_%s" % label)
 	if game.sim.state == MineSim.State.PLAYING:
 		await _leave_to_menu()
 		return
@@ -274,7 +281,7 @@ func _vault_shots(game: Game, shots: Dictionary[String, bool], label: String) ->
 		_want(wanted + label, shots)
 
 
-## The choice before a mine for an old hand, then a start in the Iron Hall on shift 4.
+## The choice before a mine for an old hand, then a start in the Iron Hall on the last shift.
 func _choices() -> void:
 	var profile: Profile = _veteran()
 	profile.money = 9000
@@ -300,14 +307,14 @@ func _choices() -> void:
 		screen.next_shift()
 	screen.next_start()
 	screen.next_start()
-	await _shot("choice_shift_4")
+	await _shot("choice_shift_6")
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(0.8)
-	_check(game.sim.shift == ShiftTable.LAST, "the mine runs on shift 4")
+	_check(game.sim.shift == ShiftTable.LAST, "the mine runs on the last shift")
 	_check(game.sim.cell.y == MineWorld.DEEP_STATION.y, "the miner starts in the Iron Hall")
 	_check(game.profile.money < 9000, "the start is paid")
-	await _shot("shift_4_start")
+	await _shot("shift_6_start")
 	await _leave_to_menu()
 
 
