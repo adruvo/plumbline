@@ -174,14 +174,17 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 
 | Class | Job |
 | --- | --- |
-| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 20 relics, 4 cable types |
-| `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the six shifts and the prices of deeper starts, what the demo holds |
+| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 30 relics, 6 cable types |
+| `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the eight shifts and the prices of deeper starts, what the demo holds |
 | `MineWorld`, `MineGenerator`, `VaultGenerator`, `DeepGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layers 4 and 5 have their own generators and random numbers, so a change there leaves the upper layers and the contracts alone |
+| `NatureTable`, `NatureGenerator` | The seven natures of a mine. The generator goes over a finished mine, adds the newer rooms and nests and then the nature, with its own random numbers and only on plain ground, so old seeds keep their shape |
+| `Chart`, `OrderTable`, `OrderRules` | The three mines on offer after the first win; the goal that comes with one and who judges it |
 | `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons. A taut cable lies on the line between two tiles: `cells()` gives the open one, on either side |
 | `LightField` | Which tiles the lamp lights and which were seen |
 | `Loadout` | Gear numbers from upgrade levels, relics and the cable type |
 | `MineSim` | One descent: moving, digging, air, cargo, the winches, counters (`tally`), events for the view |
 | `MineCable` | What the cable does: stretch, weight, sawing, heat, fraying, spilling, cut ends and splicing |
+| `MineStrand` | What the strand does while it lies: roots, cracks of a brittle cable, grubs, ore on the trolley |
 | `MineMagnets` | Layer 4: what magnet rock holds, sparks, pulse stones |
 | `MineDig` | What the miner does with his hands: digging, loosening rock, pitons, dynamite |
 | `MineLiving` | Layer 5: holes that heal, glands, valves |
@@ -230,8 +233,12 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
 | `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
+| `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game |
+| `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
+| `StrandView` | Roots, grubs and the ore of the trolley along the cable |
 | `ContractsScreen` | The contract board in the menu |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
+| `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu |
 
 Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 232 RGBA

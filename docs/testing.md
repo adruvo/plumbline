@@ -137,6 +137,8 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |
 | `deep` | layer 5 on each of the four cables, from the Living Hall to the heart |
 | `finale` | the heart on the cable, the ending, the win screen, three endless rounds and the list |
+| `charts` | the choice of chart in both languages, other charts for money, one dive in every nature |
+| `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
 | `walls` | the miner along both walls: he may never lie under a panel |
 | `poses` | every pose of the miner, large |
 | `modes` | the choice of shift and start, a paid start on shift 6, the weekly dig twice with its list |
@@ -164,6 +166,9 @@ heaviest layer: lava, vents, glow), lets the bot dig and sets off a dynamite bla
 the miner every 40 frames. It prints average, p95 and worst frame time plus `Performance`
 monitors. Vsync is off for the run. The argument is the number of measured frames. The last
 measured numbers are in the README.
+
+`tools\balance.cmd again [profiles]` plays the first five careers of a profile one after the other, and
+`tools\balance.cmd relics [mines] [cable]` the same mines with every relic and without one.
 
 There is also `tools\balance.cmd [careers] [cable] [style] [shift] [goal]`: bot careers for every
 cable type with first sale time, time to each layer, minutes, cuts and blackouts per layer,

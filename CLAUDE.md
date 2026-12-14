@@ -35,10 +35,11 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
-tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, walls, poses, extras, first_en, first_sk, surface
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
 tools\balance.cmd [careers] [cable] [style] [shift] [goal]  bot careers: time to first sale, blackouts per layer
+tools\balance.cmd again [profiles]   careers 1 to 5 of one profile; "relics [mines] [cable]": what each relic is worth
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
 tools\android.cmd debug|run|log       Android debug APK, install and start, see docs\mobile.md
@@ -116,7 +117,7 @@ tools\steam_check.cmd                check the Steam adapter against the running
 - `MineSim` talks to the view only through `events` (one tick) and `dirty_cells`. New
   feedback goes into `MineFeedback`, never into the sim.
 - `mine_sim.gd` is close to the 600 line lint limit. Put new rules in `MineCable`,
-  `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`, `MineItems`,
+  `MineStrand`, `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`, `MineItems`,
   `MineAir` or a new static helper.
 - No upgrade, relic or cable may let the player ignore the cable (length, bends, heat, cuts).
 - Layer 4 belongs to `VaultGenerator` with its own random numbers. Its magnet ribs must keep
@@ -129,6 +130,10 @@ tools\steam_check.cmd                check the Steam adapter against the running
   beat (`MineHeart`), never from a fight.
 - A change of `MineGenerator` changes every seed: run `contract_test.gd`, the contracts are
   fixed mines. Every hot seam must keep a cool column (`mine_world_test.gd`).
+- `NatureGenerator` goes over a finished mine with its own random numbers. Every nature must keep
+  a way down on every seed (`chart_test.gd`). The old contracts do not use it.
+- A new relic has to fit `RelicTable` as "changes how the cable is laid"; add it to
+  `MineBot.RELIC_TASTE` and run `tools\balance.cmd relics`.
 - What the demo holds is decided only in `DemoRules`.
 - A running descent is saved. New state in `MineSim` goes into `MineSnapshot` too.
 - One-shot actions (shop, piton, dynamite) are polled with `is_action_just_pressed` in

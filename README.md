@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.4.1).
+to 1.0 (version 0.5.0).
 
 ## What is playable
 
@@ -19,13 +19,16 @@ to 1.0 (version 0.4.1).
   with a best list.
 - The cable: wraps and unwraps around tile corners, length limit, bend friction on the
   winch, pitons, reel-in along the laid line, cuts by falling rock, lava and heat.
-- Four cable types, chosen before each mine, each with its own way to fail: a line that can be
-  spliced, a spring that stretches, an armored chain, a hemp rope that frays.
-- Six shifts of difficulty after the first win, each with one rule, and paid starts deeper
+- Six cable types, chosen before each mine, each with its own way to fail: a line that can be
+  spliced, a spring that stretches, an armored chain, a hemp rope that frays, a root line that grows at its
+  bends, a glass line that cracks from too many.
+- After the first win three charts to choose from: seven natures of mine that change the way of
+  the cable, each with an order that opens a new relic.
+- Eight shifts of difficulty after the first win, each with one rule, and paid starts deeper
   down.
 - Eleven ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
-  glands, valves, dynamite.
-- Sixteen handmade rooms, 20 relics, 15 upgrade lines, 18 contracts on fixed mines.
+  glands, valves, grubs, dynamite.
+- 25 handmade rooms, 30 relics, 15 upgrade lines, 30 contracts on fixed mines.
 - Three more winches with a shop, in the halls between the layers.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
@@ -33,7 +36,7 @@ to 1.0 (version 0.4.1).
   best tries.
 - Darkness with a headlamp cone, glinting ore, a cable that changes color with tension,
   dust, cracks, rising ore streak sounds, screen shake. All art and sound is made in code.
-- Keyboard, gamepad, mouse and basic touch controls. English and Slovak.
+- Keyboard, gamepad, mouse and touch controls. English and Slovak.
 - Save and resume in the middle of a descent.
 
 The design is in [docs/gdd.md](docs/gdd.md), open work in [docs/plan.md](docs/plan.md).

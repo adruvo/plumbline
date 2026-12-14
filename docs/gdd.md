@@ -48,6 +48,10 @@ the danger of a cut.
 8. Hang the heart on the cable and winch it up. That is the ending. It opens the next shift,
    a harder mine that pays better, and the endless depth.
 
+After the first win every new mine is picked from three charts (see "Charts"), and it takes three
+halls to the heart, not five. So the second career is a choice of a place and a cable for it, not
+the first one again.
+
 Money and upgrades belong to the profile and stay between descents. The mine belongs to
 the descent: a blackout, a win or "open a new mine" in the shop digs a fresh one from a
 new seed. Relics belong to the mine too.
@@ -116,7 +120,37 @@ heart. A blackout ends it. The best tries are kept on this device and go to the 
 `endless_depth` through the platform interface. Relics come along, and it can be started from
 the choice of cable.
 
-### Rooms (16)
+## Charts, natures and orders
+
+The reason to play again. Measured before it existed, careers two to five of a bot were one
+straight fall: a lift to the last hall, about 5 minutes, two to four rooms, no more than two relics. The
+upgrades were bought, so nothing was left to choose.
+
+- **Three charts.** With the first heart (or a first shift) the profile draws three charts
+  before a mine, each with a real picture of the rock below (`Chart`, `ChartScreen`). The lift
+  goes to the Ember Hall at the deepest, so three layers are played. Leaving and coming back
+  shows the same three. Three others cost 4000: something to do with late money.
+- **Seven natures** (`NatureTable`, `NatureGenerator`). A nature takes the cable rule of one layer
+  into the others, or changes how open the rock is, so another cable fits.
+
+| Nature | What it does to the way of the cable |
+| --- | --- |
+| Common | nothing; the mine everybody starts with |
+| Hollow | caverns: long straight drops, few bends, rocks fall far |
+| Faulted | plates no drill can bite, with gaps that never lie under one another: the way swings from side to side |
+| Drowned | lakes cool the cable and eat the air; ore on their beds |
+| Iron | magnet ribs and sparks from the Shale Deeps on |
+| Burning | hot seams above and below the Kiln too: the short way burns |
+| Living | the rock heals from the Shale Deeps on |
+
+- **Orders** (`OrderTable`, `OrderRules`). Each chart carries one goal for the whole mine that is
+  about how the cable lies: hang 34 m plumb, have 14 bends at once, open two halls below 50 percent heat, let
+  magnets hold 9 m. It pays, and it opens one of the ten closed relics.
+- **Relics are a choice of two.** A chest shows two that fit this cable, one is taken.
+
+Every nature keeps a way down: no plate, seam or rib closes a mine (`chart_test.gd`).
+
+### Rooms (25)
 
 Handmade rooms are stamped into each layer, different ones in every mine (15 to 19 in all):
 old camp, lost cargo (strongbox), flooded pocket, broken winch (spare cable), rockfall
@@ -124,10 +158,17 @@ vault, crystal cave, relic shrine, old furnace, and in layer 4 the magnet chambe
 walls that hold the cable), the coil gallery (two pairs of pulse stones pull in turn), the
 spark cage (a relic behind live veins) and the forgotten depot. The newest four: the bellows (Kiln,
 a cool breath between two fires), the compass room (Vault, one free lane between ribs), the
-ribcage (Living Rock, pearls between bones) and the valve gate. Shapes and contents: `RoomTable`. A contract can
+ribcage (Living Rock, pearls between bones) and the valve gate.
+
+Nine more are added by `NatureGenerator` to every mine but the old contracts, and each asks
+something of the cable: the old shaft (a plumb way down), the pin works (three turns and two
+pitons behind them), the cable workshop (makes the cable whole again, with a nest at the door), the
+chimney (the straight way is the hot one), the cooling basin (a cable in water cools), the
+magnet slalom (swing around or pay), the pulse lift (the stone pulls up on every beat), the gland
+garden and the throat (two valves in turn). Shapes and contents: `RoomTable`. A contract can
 ask the generator for certain rooms.
 
-## Cables (4)
+## Cables (6)
 
 Chosen on a screen before a new mine as soon as there is something to choose: enough money for
 the second cable, or layer 2 reached (`Profile.has_a_choice`). The first is free, the others are
@@ -139,6 +180,9 @@ bought once. They replace "one character".
 | Spring line | stretches almost a third past its end and snaps back | snapping back from a far stretch spills a fifth of the bag, the best ore first | reach for one more ore, but with an empty bag |
 | Anchor chain | two cuts per trip bounce off, saws twice as fast, stays cool | the winch lifts it slowly and magnets hold it harder: the air runs out | straight, brutal routes |
 | Hemp rope | a fast winch at bends, no magnet or spark shock touches it | every bend it runs over frays it, down and up, a full bag twice as fast, until it parts; sparks and heat burn it, it cannot saw, and after a cut there is no stump to climb on | plumb straight shafts, small bags, fresh rope at every winch |
+
+| Root line | a bend that stands for two and a half seconds takes root and lets out 3 m, nine roots at most | a quarter shorter, every root slows the winch until it is torn loose, grubs eat it twice as fast | winding is the plan: bends are planted where they can stay |
+| Glass line | lights the rock along its whole way and shows ore beside it, never hot, no magnet holds it, two pitons to begin with | five bends since the last piton crack it, a spark too | few bends, or a piton before the fifth |
 
 The longer the way and the fuller the bag, the slower the winch. A white mark on the air
 gauge shows the air the way home needs right now.
@@ -164,6 +208,8 @@ gauge shows the air the way home needs right now.
   cable through. Dig them out early or pull the cable away. Away from it they shrink again.
 - **Valves** (layer 5) sit across the open vessels and shut on a steady beat. A shut valve
   holds the cable, so the winch stops, and it hurts a miner who stands in it.
+- **Grubs** (from layer 2, in nests) come to a cable that lies still beside their nest and bite off
+  2 m for the rest of the dive. Keep the cable moving, lay it elsewhere or dig the nest out.
 - **Dynamite** is the player's own hazard: a 3 by 3 blast on a fuse, which loosens
   everything above it.
 
@@ -184,9 +230,9 @@ Values and prices: `UpgradeTable`.
 - **Rescue beacon** sells a part of the bag after a blackout.
 - **Survey map** shows the old rooms of a mine before the first dig.
 
-## Relics (20)
+## Relics (30)
 
-Found in chests, one effect each for the rest of that mine. Sixteen of them change a rule:
+Found in chests, one effect each for the rest of that mine. Twenty-six of them change a rule:
 
 | Relic | Effect |
 | --- | --- |
@@ -206,12 +252,24 @@ Found in chests, one effect each for the rest of that mine. Sixteen of them chan
 | Last inch | on the last 8 m of cable the drill bites twice as hard |
 | Echo stone | every room entered for the first time fills the tank |
 | Spark eater | shocks along the cable give air instead of taking it |
+| Pulley | every set piton gives 5 m of cable |
+| Worm gear | every third bend makes the drill stronger, up to twelve; the same bends slow the winch |
+| Ore trolley | with a full bag, ore the winch passes hangs on the cable; a cut drops it |
+| Shear pin | a set piton tears out in place of a cut |
+| Air hose | half the air on a short cable, half as much again at full length |
+| Knotted string | every bend of a trip raises the price of its ore |
+| Long fuse | dynamite goes off at the last bend and spares the cable |
+| Harvest wire | the cable saws ore out where it bends around it |
+| Hot wire | from 30 percent heat the cable cuts every ordinary rock |
+| Reversed pole | magnets no longer hold the cable, they pull more of it off the drum |
+
+The last ten are closed at first. Orders open them, one each.
 
 The other four change numbers: Lodestone, Silk spool, Iron lung, Hungry bit. A relic that
 would do nothing (a knife on the splice line, the coil above the Kiln) is not offered.
 Fixed, known effects; nothing is sold as a random reward.
 
-## Contracts (18)
+## Contracts (30)
 
 Handmade goals on fixed seeds, opened from the main menu. The client lends the kit and the
 cable, so a contract tests the player, not the shop. Ore sold in a contract is not paid out;
@@ -220,10 +278,13 @@ layer reached. Goals: copper in four dives, depth with one bend, a fast sale, a 
 silver without a cut, sawing, visiting rooms, gold on the smallest tank, opals below 60
 percent heat, the gate, hemp that may hardly fray, a sale without spilling, sunstones against
 the clock, star iron on a cable the magnets hardly hold, aurorite with few shocks, the lock on
-hemp, pearls against the clock, the heart with one cut at most. Contracts for layer 3 and
+hemp, pearls against the clock, the heart with one cut at most. The
+newer twelve lie in mines of a nature, and six of them lend a relic the player has to understand:
+depth between plates, metres from the pulley, roots, glass, a lake bed, paid bends, the trolley, the hot
+wire, rooms among grubs, the reversed pole, holes that close and the heart on glass. Contracts for layer 3 and
 below start at the winch above it. Data: `ContractTable`.
 
-## Shifts (difficulty 1 to 6)
+## Shifts (difficulty 1 to 8)
 
 Bringing up the heart opens the next shift. Each one keeps the rules of those before it and adds
 exactly one; ore pays 10 percent more per step. Data: `ShiftTable`, rules: `MineShift`.
@@ -236,6 +297,8 @@ exactly one; ore pays 10 percent more per step. Data: `ShiftTable`, rules: `Mine
 | 4 Quakes | every 90 seconds, 3 seconds after a rumble, the ceiling over the cable comes down wherever it is one tile thick |
 | 5 Rusty winch | every bend slows the winch twice as much |
 | 6 Worn drum | every dive costs 1 m of cable until the next hall |
+| 7 Brittle cable | more than ten bends since the last piton crack any cable (glass: from five) |
+| 8 Closing rock | every hole away from the cable closes again, in the whole mine |
 
 **Starts below.** Who has seen a lower hall can pay for a lift down to it when a
 new mine is opened (prices: `ShiftTable`). It saves the way and skips the chests above. Together with
@@ -245,14 +308,19 @@ the shifts and the last upgrade levels this is what late money is for.
 
 | Action | Keyboard | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Move and dig | WASD or arrows | left stick or D-pad | four way pad |
-| Reel in (hold) | Space | A | Reel in button |
+| Move and dig | WASD or arrows | left stick or D-pad | wheel under the left thumb |
+| Reel in (hold) | Space | A | cable drum under the right thumb (hold) |
 | Set piton | Shift | X | Piton button |
 | Dynamite | Q | Y | Dynamite button |
 | Shop (at a winch) | E | RB | Shop button |
 | Pause | Escape | Start | Pause button |
 
 All game actions can be rebound in the settings.
+
+The touch controls are things of the mine: a wooden wheel with a knob that follows the thumb
+anywhere on it, and a drum with the player's own cable wound on it, which turns while it reels and gets emptier
+as the cable runs out. Piton, dynamite and shop are lids of a tool box in an arc the right thumb
+reaches. A finger keeps what it took hold of, so moving and reeling work together.
 
 ## Feel and look
 
@@ -266,8 +334,8 @@ miner (air left, cable right); the same numbers are in the HUD.
 
 Each layer has its own ambience loop, back wall and tint; the Kiln glows from the seams
 themselves, the Vault from the field around magnet rock. Every rock has its own dig and
-break sound. The four cables are drawn
-differently (twisted rope, coils, links, laid hemp that loses threads) and glow when they are hot.
+break sound. The six cables are drawn
+differently (twisted rope, coils, links, laid hemp that loses threads, a vine with leaves, glass with light in it) and glow when they are hot.
 
 Palette: umber black, bone white text, verdigris accent, lamp amber and coin gold.
 Fonts: Big Shoulders (display) and Outfit (text), both OFL.
@@ -290,8 +358,8 @@ Fonts: Big Shoulders (display) and Outfit (text), both OFL.
 ## Demo and money
 
 Premium game with a demo. The demo ends when layer 3 is reached (the Ember Hall), with a
-"wishlist the full game" screen. It has two of the four cables and the first four
-contracts, no shifts, no endless depth, no weekly dig and no starts below. All limits are in one place: `DemoRules`. No in-game purchases are planned for
+"wishlist the full game" screen. It has two of the six cables and the first four
+contracts, no charts, no shifts, no endless depth, no weekly dig and no starts below. All limits are in one place: `DemoRules`. No in-game purchases are planned for
 the PC version. On mobile the model is free to try with one unlock (`Entitlements`); the
 same wall offers the unlock there.
 
@@ -302,14 +370,14 @@ What "finished" means. Own designs only: no content, names or art from other gam
 | | Now | 1.0 |
 | --- | --- | --- |
 | Layers | 5 and a finale | 5 and a finale |
-| Cable types | 4 | 6 |
-| Relics | 20 | 30 |
-| Contracts | 18 | 30 |
-| Set-piece rooms | 16 | 25 |
-| Hazards | 11 | 12 |
-| Difficulty steps | 6 | 8 |
+| Cable types | 6 | 6 |
+| Relics | 30 | 30 |
+| Contracts | 30 | 30 |
+| Set-piece rooms | 25 | 25 |
+| Hazards | 12 | 12 |
+| Difficulty steps | 8 | 8 |
 | Seeded modes | daily and weekly | daily and weekly |
-| After the ending | a harder shift, endless depth | the same |
+| After the ending | charts with natures and orders, a harder shift, endless depth | the same |
 | Price | | 12.99 to 14.99 USD |
 
 Why: players of comparable games praise the loop, the digging, the pixel art and the music.

@@ -2,6 +2,45 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.5.0, reasons to play again
+
+- Measured first: after the first win a bot took the lift to the last hall, five minutes, no choice
+  left. Now three charts lie on the table after a win, three layers are played, and a chart has one
+  of seven natures that let the cable rule of one layer into the others, and an order.
+- Six profiles, five careers each, careful bot, a new cable and shift every time
+  (`tools\balance.cmd again 6`):
+
+  | | Career 1 | Careers 2 to 5 |
+  | --- | --- | --- |
+  | Minutes | 19 to 35 | 5 to 24, median 10 |
+  | Layers played | 5 | 3 |
+  | Relics taken | 8 to 19 | 2 to 14, median 6 |
+  | Orders filled | none yet | one per career |
+  | Bends on the cable | 4.6 to 6.2 | 6.1 to 9.7 |
+
+- Root line and glass line, ten relics that orders open, nine rooms, nests of grubs, twelve
+  contracts, shifts 7 and 8. A chest shows two relics, one is taken.
+- The touch controls are painted: a wheel, a drum with the player's own cable, tool lids. Every
+  finger is followed on its own.
+- A new ambience of eight seconds per layer and sounds for everything new, limited below the peak.
+- Found by the bots and fixed: a miner who set a piton and held reel at once hung on it forever.
+- Save version 8.
+- Minutes to the heart from no gear, two careers per cell (careful / careless). All of them won:
+
+  | Shift | Line | Spring | Chain | Hemp | Root | Glass |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 0 | 25 / 33 | 22 / 22 | 23 / 25 | 26 / 22 | 25 / 25 | 20 / 22 |
+  | 1 | 19 | 21 | 24 | 25 | 28 | 22 |
+  | 2 | 24 | 23 | 21 | 21 | 27 | 21 |
+  | 3 | 23 | 22 | 21 | 27 | 26 | 23 |
+  | 4 | 23 / 23 | 25 / 27 | 24 / 26 | 30 / 26 | 21 / 20 | 21 / 23 |
+  | 5 | 24 | 32 | 29 | 22 | 22 | 23 |
+  | 6 | 26 | 25 | 31 | 24 | 27 | 22 |
+  | 7 | 25 / 31 | 30 / 23 | 25 / 26 | 26 / 24 | 23 / 32 | 22 / 24 |
+  | 8 | 28 / 32 | 24 / 23 | 23 / 33 | 30 / 33 | 21 / 28 | 23 / 27 |
+
+  Blackouts per career in the cells with both: careful 0.3, careless 0.8.
+
 ## Done: 0.4.1, quality round
 
 No new content. The first ten minutes were looked at like a new player would, then:
@@ -84,26 +123,25 @@ No new content. The first ten minutes were looked at like a new player would, th
 
 ## Known weak spots (honest list)
 
-1. **No music.** Only a synthesized drone per layer and effects.
-2. Balance is tuned against bots, not people. Shifts 1 to 6, layer 5 and the endless depth
+1. **No music.** Only ambience and effects.
+2. Balance is tuned against bots, not people. The natures, orders, shifts and the endless depth
    were only played by bots.
-3. Late money has no use once every upgrade and lift is paid. Endless depth gives a reason to
-   dig, not to earn.
+3. Late money is still more than anybody needs. Other charts cost 4000, that is a small drain.
 4. Every contract is finished by a script or a bot in the tests, which proves that it is
    possible, not that it is fun or fair for a person.
-5. Touch controls are a plain button pad, never tested on a phone by hand.
+5. The touch controls were tried on an emulator, never with real thumbs.
 6. The daily and weekly boards show only local scores until the game has its own app id.
+7. The bot picks relics from a fixed list. Which relic people like is not known.
 
-## Next: 0.5.0, people
+## Next: people
 
 1. Playtest with people; retune prices, shifts, the strain of the heart and cable lengths from
-   their runs. Find out where they stop.
-2. Cable 5 with its own way to fail, and rooms to 20.
-3. Something to do with late money that is not a number.
-4. Touch controls tried on real phones, Android frame times in layer 5.
+   their runs. Find out where they stop, and whether they read the charts.
+2. Something to do with late money that is not a number.
+3. Real phones, Android frame times in layer 5.
 
 ## Later
 
-Cable 6; difficulty steps to 8; rooms to 25; music (a shared system exists in a
+Music (a shared system exists in a
 sibling project and waits for a decision); own Steam app id with achievements, stats, boards
 and the demo app; Android on real devices.
