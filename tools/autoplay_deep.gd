@@ -157,6 +157,10 @@ func _endless() -> void:
 	await _bot_play(func() -> bool: return game.sim.dives >= 1, 40.0)
 	Engine.time_scale = 1.0
 	_release_all()
+	# A stop in the Living Hall, where the game starts to dig the next round.
+	game.sim.cell = Vector2i(MineWorld.SHAFT_X, MineWorld.LAYER5_ROW)
+	game.sim.prev_cell = game.sim.cell
+	await get_tree().create_timer(0.5).timeout
 	game.sim.cell = Vector2i(MineWorld.SHAFT_X, MineWorld.HEART_ROW + 1)
 	game.sim.prev_cell = game.sim.cell
 	game.sim.move_left = 0

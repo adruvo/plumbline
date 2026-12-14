@@ -34,10 +34,10 @@ static func start(
 
 
 ## The round after this one. The miner keeps his relics, his bag and what he sold.
-static func next(sim: MineSim) -> MineSim:
+static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	var number: int = sim.round_number + 1
 	var world_seed: int = sim.world.seed_value + SEED_STEP
-	var world: MineWorld = MineWorld.generate_endless(world_seed, number)
+	var world: MineWorld = dug if dug != null else dig_next(sim.world.seed_value, number)
 	var deeper: MineSim = MineSim.new(world_seed, sim.levels, world, sim.cable, sim.shift)
 	deeper.goal_layer = DemoRules.ENDLESS
 	deeper.round_number = number
@@ -58,6 +58,12 @@ static func next(sim: MineSim) -> MineSim:
 	deeper.air = float(deeper.gear.air_ticks)
 	MineItems.sell(deeper)
 	return deeper
+
+
+## The mine of round number, under the one with this seed. Takes a frame or two, so the game
+## digs it on another thread while the miner is still on his way.
+static func dig_next(seed_above: int, number: int) -> MineWorld:
+	return MineWorld.generate_endless(seed_above + SEED_STEP, number)
 
 
 ## True for a mine without a bottom.

@@ -315,6 +315,9 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 		camera = target
 	else:
 		camera = camera.lerp(target, clampf(delta * 6.0, 0.0, 1.0))
+		if ride != NO_RIDE:
+			# The heart rises fast and stays in the middle of the picture all the same.
+			camera.y = clampf(camera.y, target.y - 2.0 * CELL, target.y + 2.0 * CELL)
 		# A fast winch may not carry him under a panel while the camera is still behind.
 		camera.x = _clear_of_panels(camera.x, miner.x * CELL, screen_size.x, CLEAR)
 		if side_margins != Vector2.ZERO:

@@ -11,6 +11,10 @@ var game: Game
 ## True when the mine was just dug and nobody has chosen a cable for it.
 var is_fresh: bool = false
 
+## The mine of the next endless round, dug in the background.
+var _ahead: MineWorld
+var _ahead_task: int = -1
+
 
 func load_or_create() -> MineSim:
 	if game.weekly:
@@ -52,6 +56,30 @@ func _mine(world_seed: int) -> MineSim:
 	)
 	fresh.goal_layer = goal_layer()
 	return fresh
+
+
+## Digs the next endless round ahead of time, once the miner is in the last layer of this one.
+func dig_ahead(sim: MineSim) -> void:
+	if _ahead_task >= 0 or not EndlessRules.runs(sim) or sim.cell.y < MineWorld.LAYER5_ROW:
+		return
+	var world_seed: int = sim.world.seed_value
+	var number: int = sim.round_number + 1
+	_ahead_task = WorkerThreadPool.add_task(
+		func() -> void: _ahead = EndlessRules.dig_next(world_seed, number)
+	)
+
+
+func next_round(sim: MineSim) -> MineSim:
+	finish_digging()
+	var deeper: MineSim = EndlessRules.next(sim, _ahead)
+	_ahead = null
+	return deeper
+
+
+func finish_digging() -> void:
+	if _ahead_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_ahead_task)
+		_ahead_task = -1
 
 
 func goal_layer() -> int:

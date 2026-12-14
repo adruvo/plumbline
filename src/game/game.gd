@@ -133,6 +133,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	_start.finish_digging()
 	Engine.time_scale = 1.0
 
 
@@ -311,6 +312,7 @@ func _play(delta: float) -> void:
 			break
 		if sim.state != MineSim.State.PLAYING or _overlay != null or _ended:
 			break
+	_start.dig_ahead(sim)
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0
@@ -320,7 +322,9 @@ func _play(delta: float) -> void:
 ## Through the bottom of an endless mine into the next one.
 func _next_round() -> void:
 	var before: int = sim.banked
-	sim = EndlessRules.next(sim)
+	var began: int = Time.get_ticks_usec()
+	sim = _start.next_round(sim)
+	FrameWatch.span("next round", began)
 	profile.earn(sim.banked - before)
 	_bind_sim()
 	_ticker.reset()
