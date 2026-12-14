@@ -121,7 +121,7 @@ tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\scree
 real key and gamepad events and holds input actions, checks the expected screen after each
 step and saves a PNG with `get_viewport().get_texture().get_image()` after
 `RenderingServer.frame_post_draw`. It needs a real window (not `--headless`). It uses its
-own settings and save files. Exit code 0 and the line `AUTOPLAY OK` mean every step saw
+own settings and save files for each window size, so two sizes can run side by side. Exit code 0 and the line `AUTOPLAY OK` mean every step saw
 what it expected.
 
 The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):

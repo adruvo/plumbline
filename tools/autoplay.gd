@@ -22,8 +22,8 @@ extends "res://tools/autoplay_first.gd"
 ##   smoke   all of it except the three above
 ## Exit code 0 means every step saw the screen it expected.
 
-const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
-const SAVE_PATH: String = "user://autoplay_save.json"
+const SETTINGS_PATH: String = "user://%s_settings.cfg"
+const SAVE_PATH: String = "user://%s_save.json"
 
 ## Scenario name from --autoplay=NAME.
 var argument: String = "smoke"
@@ -42,13 +42,15 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
 	# Keeps Godot from importing the screenshots as project assets.
 	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
-	# Never touch the developer's real settings and save.
-	for path: String in [SETTINGS_PATH, SAVE_PATH, SAVE_PATH + ".bak"]:
+	# Never touch the developer's real settings and save, nor those of a tour in another size.
+	var settings_path: String = SETTINGS_PATH % _out_dir.get_file()
+	var save_path: String = SAVE_PATH % _out_dir.get_file()
+	for path: String in [settings_path, save_path, save_path + ".bak"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
-	Settings.use_path(SETTINGS_PATH)
+	Settings.use_path(settings_path)
 	Settings.set_language("en")
-	Save.use_path(SAVE_PATH)
+	Save.use_path(save_path)
 	Game.forced_seed = 4
 	_watch = FrameWatch.new()
 	add_child(_watch)
