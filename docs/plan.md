@@ -40,6 +40,11 @@ The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
   | 8 | 28 / 32 | 24 / 23 | 23 / 33 | 30 / 33 | 21 / 28 | 23 / 27 |
 
   Blackouts per career in the cells with both: careful 0.3, careless 0.8.
+- No relic wins a mine alone (`tools\balance.cmd relics 7 0`, the same seven mines from the Ember
+  Hall with and without it). Time: from 32 percent less (Ember coil) to 6 percent more. Money: from 9
+  percent less (Geode heart) to 49 percent more (Knotted string, which wins fewer mines). The
+  Worm gear was too strong and now needs three bends for a step. Eight relics change nothing for
+  the bot, because it does not use pitons, dynamite or full bags on purpose.
 
 ## Done: 0.4.1, quality round
 

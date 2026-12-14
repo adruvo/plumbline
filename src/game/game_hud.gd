@@ -93,7 +93,7 @@ func refresh(delta: float) -> void:
 	_refresh_gauges()
 	_refresh_goal()
 	# Whoever has come up a few times knows the keys.
-	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES
+	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES and not counts_on_buttons
 	_items.visible = not counts_on_buttons
 	_piton_box.visible = sim.gear.pitons > 0
 	_show(_piton_count, &"pitons", str(sim.pitons_left))
