@@ -2,6 +2,38 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.4.1, quality round
+
+No new content. The first ten minutes were looked at like a new player would, then:
+
+- The surface and the heart are painted on the pixel grid of the tiles, with light, dithered sky
+  and small motion. The heart hangs in a sling on the cable and rides up to the headframe.
+- The first tips name the key and say the next step. The shop starts with five cards, the cable
+  is asked for when there is a choice, the goal and shop hints wait for the first ore, the cable
+  cards lost a paragraph each. Slovak was read through on every screen.
+- Found and fixed: a cable along a right-hand wall did not count as "in the hole", so the Living
+  Rock grew over it and jammed the winch for good. This, not the strain, lost the heart for careful
+  players. They now bring it up in 24 of 24 tries (5 before) and lose it 0.6 times on the way,
+  careless ones 3.2 times.
+- Found and fixed: a miner held next to an air pin could stay there forever. The pause menu can
+  end a dive, the bot goes home when it has dug nothing for 30 seconds. A winch no longer reaches through the floor.
+- Cable on the right and under a ceiling now counts for heat and magnets like cable on the left.
+  The Kiln heats 15 percent slower in return, and the gate contract has 8 dives.
+- Shift 2 takes 4 m per cut and stops at 16 m, shift 6 takes 1 m per dive. Hemp frays a little
+  slower, climbs faster after a cut and strains less at a bend under the heart.
+- Bot careers from no gear to the heart, 4 to 8 per cell, minutes (careful / careless):
+
+  | Shift | Line | Spring | Chain | Hemp |
+  | --- | --- | --- | --- | --- |
+  | 0 | 24 / 28 | 28 / 26 | 28 / 29 | 27 / 34 |
+  | 4 | 22 / 28 | 30 / 28 | 27 / 31 | 25 / 33 |
+  | 5 | 25 / 32 | 29 / 28 | 31 / 37 | 31 / 45 |
+  | 6 | 32 / 37 | 33 / 35 | 29 / 43 | 29 / 36 |
+
+  Every one of them finished. Before, shift 4 on hemp took a careless bot 51 minutes and shift 5
+  66, with one career in three not finished.
+- Code: `Loose`, `Parts`, `HudBanner`, `TileOverlays` replace copies; dead texts and constants gone.
+
 ## Done: 0.4.0, the bottom
 
 - Layer 5, the Living Rock: dug holes heal shut except along the cable. Two ores, glands and

@@ -21,6 +21,10 @@ route: it bends around every corner the miner turned, and it is the lifeline.
 - **Air runs down** the whole time below ground. Out of air means blackout: the descent is
   lost with everything carried.
 
+**There is always a way on.** A new mine is free and pays without any gear, the shop opens it
+from every winch, and the pause menu ends a dive that cannot go on ("Give up this dive", the
+same as a blackout). `way_forward_test.gd` holds this.
+
 So every block is a question: one more block means more cable, one more bend and less air.
 
 **Rule for everything we add: no upgrade, relic or cable may let the player ignore the
@@ -32,7 +36,9 @@ the danger of a cut.
 1. Dig down from the winch. Push into a tile to dig it. Four directions, grid locked.
 2. Fill the bag with ore. Copper, silver, gold in layer 1; azurite and starglass deeper.
 3. Reel in (or walk) back to the surface. Ore is sold on arrival, air and items refill.
-4. Spend the money in the winch house on fifteen upgrade lines.
+4. Spend the money in the winch house. It starts with five upgrade lines; the next five come
+   out once 60 coins were earned and the last five at 300 (`Profile.sells`), so a beginner
+   chooses between things he can pay soon.
 5. Dive again, deeper. Break the seal under layer 2 and start the old winch in the Ember
    Hall: a second surface with its own shop, where the cable starts again.
 6. From there cross the Kiln and break the gate under it. The Iron Hall behind it has a
@@ -98,7 +104,8 @@ chamber. A loaded cable saws through any rock it bends around. So the route the 
 on the way down decides the ending: a straight one is short and quiet, a winding one has to
 saw itself straight first. The last scene names the cable and tells how it went: straight,
 held at the last strand, or only after the heart was lost. Rules: `MineHeart`, scene:
-`HeartEnding`.
+`HeartEnding`. Measured with a careful bot and full gear: a cable with 12 bends or fewer at the
+hook holds at the first pull in 7 of 8 tries, one with 17 or more in 5 of 16.
 
 ### Endless depth
 
@@ -122,8 +129,9 @@ ask the generator for certain rooms.
 
 ## Cables (4)
 
-Chosen on a screen before every mine from the second one on. The first is free, the others
-are bought once. They replace "one character".
+Chosen on a screen before a new mine as soon as there is something to choose: enough money for
+the second cable, or layer 2 reached (`Profile.has_a_choice`). The first is free, the others are
+bought once. They replace "one character".
 
 | Cable | Good | How it fails | What it changes |
 | --- | --- | --- | --- |
@@ -223,11 +231,11 @@ exactly one; ore pays 10 percent more per step. Data: `ShiftTable`, rules: `Mine
 | Shift | Rule |
 | --- | --- |
 | 1 Loose rock | loose rock falls twice as soon |
-| 2 Short cable | every cut costs 6 m of cable for the rest of the mine |
+| 2 Short cable | every cut costs 4 m of cable for the rest of the mine, 16 m at most |
 | 3 Heavy bag | with more than half a bag the miner uses half as much air again |
 | 4 Quakes | every 90 seconds, 3 seconds after a rumble, the ceiling over the cable comes down wherever it is one tile thick |
 | 5 Rusty winch | every bend slows the winch twice as much |
-| 6 Worn drum | every dive costs 1.5 m of cable until the next hall |
+| 6 Worn drum | every dive costs 1 m of cable until the next hall |
 
 **Starts below.** Who has seen a lower hall can pay for a lift down to it when a
 new mine is opened (prices: `ShiftTable`). It saves the way and skips the chests above. Together with

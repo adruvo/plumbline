@@ -129,7 +129,9 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | Part | What it does |
 | --- | --- |
 | `quick` | menu and settings (also in Slovak), a first dive by hand, the bot finishes it through the same input actions, first sale within five minutes of game time, the shop card by card. CI runs this. |
-| `start` | `quick`, then pause, leave, "Continue descent" with a check of the restored descent, a blackout, the choice of cable |
+| `start` | `quick`, then pause, leave, "Continue descent" with a check of the restored descent, a blackout, the next mine |
+| `first_en`, `first_sk` | the first ten minutes of a new player in one language, a picture every few seconds. Not part of `smoke`: for looking at the game with fresh eyes |
+| `surface` | the surface in the evening and at dawn. Not part of `smoke` |
 | `career` | dive after dive with the bot and the shop until the lower winch in the Ember Hall runs |
 | `kiln` | layer 3 on three cables from a saved descent at the lower winch, to the gate |
 | `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |

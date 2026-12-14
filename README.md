@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.4.0).
+to 1.0 (version 0.4.1).
 
 ## What is playable
 

@@ -149,6 +149,7 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - `ui_accept` and `ui_cancel` are overridden in `project.godot` to add gamepad A and B.
   Godot's defaults have no gamepad button for them.
 - Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code.
+- Pieces that several screens share (dim, label, button, purse) are in `Parts`.
 - Motion goes through `Juice` presets and respects the reduced motion setting.
 
 ## Dev tools
@@ -176,7 +177,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 20 relics, 4 cable types |
 | `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the six shifts and the prices of deeper starts, what the demo holds |
 | `MineWorld`, `MineGenerator`, `VaultGenerator`, `DeepGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layers 4 and 5 have their own generators and random numbers, so a change there leaves the upper layers and the contracts alone |
-| `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons |
+| `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons. A taut cable lies on the line between two tiles: `cells()` gives the open one, on either side |
 | `LightField` | Which tiles the lamp lights and which were seen |
 | `Loadout` | Gear numbers from upgrade levels, relics and the cable type |
 | `MineSim` | One descent: moving, digging, air, cargo, the winches, counters (`tally`), events for the view |
@@ -216,15 +217,18 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
 | `GameMood` | Ambience loop and tint per layer |
+| `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion; turf, hatch and the waiting miner lie in front |
+| `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
+| `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
 | `MinerPainter` | The ten poses of the miner |
-| `TileAtlas`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
+| `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
 | `MineFx` | Fixed size particle and floating text buffers |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
-| `GameHud`, `GaugeBar`, `HudIcon` | The HUD |
+| `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
 | `ContractsScreen` | The contract board in the menu |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
@@ -241,7 +245,8 @@ explored rock, a cool dim silhouette for rock nobody has seen, and glints from t
 channel (ore winks faintly even outside the light).
 
 Scale: a tile is 16 world units and 28 art pixels. The game runs at zoom 7, so one art
-pixel is 4 screen pixels at 1920x1080. The miner is painted on the same 28 px grid.
+pixel is 4 screen pixels at 1920x1080. The miner, the heart and everything on the surface are
+painted on the same 28 px grid.
 `MineChunk` tints tiles with `TileAtlas.strata_tint` so wavy strata run through the mine.
 
 ### Saving
