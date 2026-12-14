@@ -4,8 +4,12 @@ extends RefCounted
 ## simple envelopes. Built once and cached.
 
 const RATE: int = 22050
-const AMBIENT_RATE: int = 11025
-const AMBIENT_SECONDS: float = 6.0
+## Loudest sample of a single sound: several of them play at once.
+const PEAK: float = 0.92
+## The loops of the layers, from the surface down.
+const AMBIENT: Array[StringName] = [
+	&"ambient", &"ambient_shale", &"ambient_kiln", &"ambient_vault", &"ambient_living"
+]
 
 static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
 static var _task: int = -1
@@ -89,12 +93,12 @@ static func _build() -> void:
 	_add_cable_sounds()
 	_add_vault_sounds()
 	_cache[&"reel"] = _reel_loop()
-	_cache[&"ambient"] = _ambient_loop()
-	_cache[&"ambient_shale"] = _drip_loop()
-	_cache[&"ambient_kiln"] = _kiln_loop()
-	_cache[&"ambient_vault"] = _vault_loop()
-	_cache[&"ambient_living"] = _living_loop()
 	_add_living_sounds()
+	var strand: Dictionary[StringName, Array] = StrandSounds.layers()
+	for sound: StringName in strand:
+		_cache[sound] = _make(StrandSounds.seconds_of(strand[sound]), strand[sound])
+	for loop: StringName in AMBIENT:
+		_cache[loop] = _wav(MineAmbience.build(loop), MineAmbience.RATE, true)
 
 
 ## Every rock answers the drill in its own voice: shale snaps, basalt thuds, glass rings.
@@ -262,20 +266,6 @@ static func _add_vault_sounds() -> void:
 	_cache[&"rumble"] = _make(2.2, [[0.0, 2.2, 38.0, 62.0, 0.8, 0.5, 0.4]])
 
 
-## The Magnet Vault: two close tones that beat against each other like a big coil.
-static func _vault_loop() -> AudioStreamWAV:
-	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	buffer.resize(frames)
-	for frame: int in frames:
-		var time: float = float(frame) / float(AMBIENT_RATE)
-		var swell: float = 0.5 + 0.5 * sin(time * TAU * 2.0 / AMBIENT_SECONDS)
-		var coil: float = sin(time * TAU * 60.0) * 0.32 + sin(time * TAU * 60.5) * 0.28
-		coil += sin(time * TAU * 120.0) * 0.12 * swell + sin(time * TAU * 181.0) * 0.05
-		buffer[frame] = coil * 0.6 + sin(time * TAU * 723.0) * 0.012 * swell
-	return _wav(buffer, AMBIENT_RATE, true)
-
-
 ## Wet, soft and slow: rock that is alive, and what it does to a cable.
 static func _add_living_sounds() -> void:
 	_cache[&"dig_bone"] = _make(
@@ -312,97 +302,8 @@ static func _add_living_sounds() -> void:
 	)
 
 
-## The Living Rock: breath that comes and goes, with a low tone under it.
-static func _living_loop() -> AudioStreamWAV:
-	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	buffer.resize(frames)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 29
-	var smooth: float = 0.0
-	for frame: int in frames:
-		var time: float = float(frame) / float(AMBIENT_RATE)
-		var breath: float = pow(0.5 + 0.5 * sin(time * TAU * 2.0 / AMBIENT_SECONDS), 2.0)
-		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.05 + 0.05 * breath)
-		var tone: float = sin(time * TAU * 49.0) * 0.3 + sin(time * TAU * 73.5) * 0.14 * breath
-		buffer[frame] = tone * 0.7 + smooth * 0.9 * breath
-	return _wav(buffer, AMBIENT_RATE, true)
-
-
-## Cave air: low drone with slow beating, loops without a seam.
-static func _ambient_loop() -> AudioStreamWAV:
-	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	buffer.resize(frames)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 3
-	var smooth: float = 0.0
-	for frame: int in frames:
-		var time: float = float(frame) / float(AMBIENT_RATE)
-		var swell: float = 0.6 + 0.4 * sin(time * TAU / AMBIENT_SECONDS)
-		var drone: float = sin(time * TAU * 55.0) * 0.3 + sin(time * TAU * 82.5) * 0.18 * swell
-		drone += sin(time * TAU * 110.5) * 0.1 + sin(time * TAU * 165.0) * 0.05 * (1.0 - swell)
-		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.04)
-		buffer[frame] = drone * 0.6 + smooth * 0.35
-	return _wav(buffer, AMBIENT_RATE, true)
-
-
-## The Shale Deeps: a thinner drone with water dripping at uneven times.
-static func _drip_loop() -> AudioStreamWAV:
-	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	buffer.resize(frames)
-	for frame: int in frames:
-		var time: float = float(frame) / float(AMBIENT_RATE)
-		var swell: float = 0.5 + 0.5 * sin(time * TAU / AMBIENT_SECONDS + 1.2)
-		buffer[frame] = (
-			sin(time * TAU * 73.5) * 0.2
-			+ sin(time * TAU * 110.0) * 0.12 * swell
-			+ sin(time * TAU * 147.5) * 0.05 * (1.0 - swell)
-		)
-	for drop: Vector2 in [
-		Vector2(0.35, 1180.0),
-		Vector2(1.5, 1570.0),
-		Vector2(1.72, 1320.0),
-		Vector2(3.1, 990.0),
-		Vector2(4.4, 1760.0),
-		Vector2(5.05, 1250.0)
-	]:
-		for echo: int in 3:
-			var first: int = int((drop.x + float(echo) * 0.21) * float(AMBIENT_RATE))
-			for frame: int in int(0.14 * float(AMBIENT_RATE)):
-				var time: float = float(frame) / float(AMBIENT_RATE)
-				var tone: float = sin(time * TAU * (drop.y + time * 2600.0)) * exp(-time * 38.0)
-				buffer[(first + frame) % frames] += tone * 0.3 * pow(0.4, float(echo))
-	return _wav(buffer, AMBIENT_RATE, true)
-
-
-## The Kiln: a deep rumble that breathes, with the crackle of hot rock.
-static func _kiln_loop() -> AudioStreamWAV:
-	var frames: int = int(AMBIENT_SECONDS * float(AMBIENT_RATE))
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	buffer.resize(frames)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 17
-	var smooth: float = 0.0
-	for frame: int in frames:
-		var time: float = float(frame) / float(AMBIENT_RATE)
-		var swell: float = 0.55 + 0.45 * sin(time * TAU * 2.0 / AMBIENT_SECONDS)
-		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.025)
-		buffer[frame] = (
-			sin(time * TAU * 41.0) * 0.32
-			+ sin(time * TAU * 61.5) * 0.16 * swell
-			+ smooth * (0.7 + 0.8 * swell)
-		)
-	for crackle: int in 46:
-		var first: int = rng.randi_range(0, frames - 1)
-		var loud: float = rng.randf_range(0.08, 0.3)
-		for frame: int in rng.randi_range(12, 50):
-			buffer[(first + frame) % frames] += rng.randf_range(-loud, loud)
-	return _wav(buffer, AMBIENT_RATE, true)
-
-
-static func _wav(buffer: PackedFloat32Array, rate: int, loop: bool) -> AudioStreamWAV:
+static func _wav(raw: PackedFloat32Array, rate: int, loop: bool) -> AudioStreamWAV:
+	var buffer: PackedFloat32Array = MineAmbience.limit(raw, PEAK)
 	var bytes: PackedByteArray = PackedByteArray()
 	bytes.resize(buffer.size() * 2)
 	for frame: int in buffer.size():
