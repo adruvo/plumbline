@@ -161,6 +161,19 @@ func test_a_warning_that_is_still_on_screen_is_not_said_twice() -> void:
 	assert_int(fx.texts().size()).is_equal(3)
 
 
+func test_messages_that_come_together_stand_above_each_other() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	for text: String in ["Sheath held", "Cable is straining", "Cargo dropped"]:
+		fx.float_text(Vector2(50.0, 50.0), text, Color.WHITE, true)
+	var lines: Array[float] = []
+	for text: String in fx.texts():
+		lines.append(fx._text_position[fx.text_slot(text)].y)
+	lines.sort()
+	assert_float(lines[1] - lines[0]).is_greater_equal(MineFx.TEXT_ROOM.y)
+	assert_float(lines[2] - lines[1]).is_greater_equal(MineFx.TEXT_ROOM.y)
+
+
 func test_only_the_chunks_near_the_screen_are_shown() -> void:
 	var view: MineView = auto_free(MineView.new())
 	add_child(view)

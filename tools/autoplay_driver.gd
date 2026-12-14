@@ -236,6 +236,7 @@ func _shot(label: String) -> void:
 	FrameWatch.note("~screenshot")
 	var image: Image = get_viewport().get_texture().get_image()
 	_shot_index += 1
+	FrameWatch.place = label
 	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]
 	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
 	if error != OK:

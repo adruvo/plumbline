@@ -7,6 +7,10 @@ signal picked(contract: int)
 
 const COLUMNS: int = 2
 const CARD: Vector2 = Vector2(850.0, 136.0)
+## Cards built at once when the board opens, and per frame after that: laying out the words
+## of all of them in one frame would be a visible stop.
+const FIRST_CARDS: int = 6
+const CARDS_PER_FRAME: int = 2
 
 var profile: Profile
 var full_game: bool = true
@@ -14,6 +18,7 @@ var full_game: bool = true
 var running: String = ""
 
 var _cards: Array[Button] = []
+var _grid: GridContainer
 
 
 func _ready() -> void:
@@ -34,25 +39,35 @@ func _ready() -> void:
 	column.add_child(titles)
 	_label(titles, &"HeaderLabel", "CONTRACTS_TITLE").uppercase = true
 	_label(titles, &"DimLabel", "CONTRACTS_SUB")
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = COLUMNS
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 12)
+	_grid = GridContainer.new()
+	_grid.columns = COLUMNS
+	_grid.add_theme_constant_override("h_separation", 14)
+	_grid.add_theme_constant_override("v_separation", 12)
 	# Five rows and a bit of the sixth, so it is plain that there is more.
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var width: float = CARD.x * float(COLUMNS) + 14.0 * float(COLUMNS - 1) + 24.0
 	scroll.custom_minimum_size = Vector2(width, CARD.y * 5.35 + 60.0)
-	scroll.add_child(grid)
+	scroll.add_child(_grid)
 	column.add_child(scroll)
-	for contract: int in ContractTable.count():
-		var button: Button = _build_card(contract)
-		grid.add_child(button)
-		_cards.append(button)
+	_add_cards(maxi(FIRST_CARDS, _first() + 1))
 	_build_footer(column)
 	UiOverlay.focus(_cards[_first()])
 	Juice.fade_in(self, 0.16)
+
+
+func _process(_delta: float) -> void:
+	_add_cards(CARDS_PER_FRAME)
+	if _cards.size() == ContractTable.count():
+		set_process(false)
+
+
+func _add_cards(count: int) -> void:
+	for contract: int in range(_cards.size(), mini(_cards.size() + count, ContractTable.count())):
+		var button: Button = _build_card(contract)
+		_grid.add_child(button)
+		_cards.append(button)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,6 +84,7 @@ func close() -> void:
 
 
 func card(contract: int) -> Button:
+	_add_cards(contract + 1 - _cards.size())
 	return _cards[contract]
 
 

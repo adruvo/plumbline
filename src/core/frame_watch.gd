@@ -14,6 +14,9 @@ const EXCUSE: String = "~"
 ## Spans shorter than this are not worth a note.
 const SPAN_MSEC: float = 3.0
 
+## Where the tour is, for the report: the last screenshot or part.
+static var place: String = ""
+
 static var _active: FrameWatch
 
 var hitches: PackedStringArray = PackedStringArray()
@@ -100,6 +103,8 @@ func take(msec: float, notes: PackedStringArray) -> void:
 
 func _remember(msec: float, notes: PackedStringArray) -> void:
 	var why: String = ", ".join(notes) if not notes.is_empty() else "no note"
+	if not place.is_empty():
+		why += ", after %s" % place
 	hitches.append("%.0f ms at %.1f s: %s" % [msec, float(_last_usec) / 1000000.0, why])
 
 

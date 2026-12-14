@@ -186,26 +186,16 @@ static func _ensure_atlas() -> void:
 	_normal_texture = ImageTexture.create_from_image(atlas.normal_image)
 
 
-## Shows a (new) sim. Rebuilds every chunk.
+## Shows a (new) sim. Every chunk is drawn anew.
 func bind(mine: MineSim) -> void:
 	sim = mine
+	if _chunks.is_empty():
+		_make_chunks()
 	for chunk: MineChunk in _chunks.values():
-		chunk.queue_free()
-	_chunks.clear()
-	var first: int = -MARGIN_TILES / MineChunk.SIZE
-	var last_x: int = (MineWorld.WIDTH + MARGIN_TILES) / MineChunk.SIZE
-	var last_y: int = (MineWorld.HEIGHT + 8) / MineChunk.SIZE
-	for chunk_y: int in range(0, last_y + 1):
-		for chunk_x: int in range(first, last_x + 1):
-			var chunk: MineChunk = MineChunk.new()
-			chunk.sim = sim
-			chunk.atlas = _atlas_texture
-			chunk.origin = Vector2i(chunk_x, chunk_y) * MineChunk.SIZE
-			chunk.use_parent_material = true
-			_chunk_root.add_child(chunk)
-			# Drawn when the camera comes near, see _show_chunks.
-			chunk.visible = false
-			_chunks[Vector2i(chunk_x, chunk_y)] = chunk
+		chunk.sim = sim
+		# Drawn when the camera comes near, see _show_chunks.
+		chunk.visible = false
+		chunk.queue_redraw()
 	actors.sim = sim
 	actors.view = self
 	props.sim = sim
@@ -225,6 +215,21 @@ func bind(mine: MineSim) -> void:
 	_update_sky()
 	_update_glow(MineWorld.LAYER3_ROW, MineWorld.HEIGHT - 1)
 	_update_light(1.0, true)
+
+
+## The same chunks serve every mine: all mines have the same size.
+func _make_chunks() -> void:
+	var first: int = -MARGIN_TILES / MineChunk.SIZE
+	var last_x: int = (MineWorld.WIDTH + MARGIN_TILES) / MineChunk.SIZE
+	var last_y: int = (MineWorld.HEIGHT + 8) / MineChunk.SIZE
+	for chunk_y: int in range(0, last_y + 1):
+		for chunk_x: int in range(first, last_x + 1):
+			var chunk: MineChunk = MineChunk.new()
+			chunk.atlas = _atlas_texture
+			chunk.origin = Vector2i(chunk_x, chunk_y) * MineChunk.SIZE
+			chunk.use_parent_material = true
+			_chunk_root.add_child(chunk)
+			_chunks[Vector2i(chunk_x, chunk_y)] = chunk
 
 
 ## Where the miner is drawn, in tile units (cell centers are n + 0.5).

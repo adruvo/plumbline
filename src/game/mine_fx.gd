@@ -5,6 +5,8 @@ extends Node2D
 
 const MAX_PARTICLES: int = 420
 const MAX_TEXTS: int = 16
+## Art pixels a message needs for itself.
+const TEXT_ROOM: Vector2 = Vector2(56.0, 11.0)
 const GRAVITY: float = 150.0
 
 var _position: PackedVector2Array = PackedVector2Array()
@@ -68,16 +70,33 @@ func burst(
 
 
 ## A number or word that pops up and drifts away. at is in art pixels. A message (once) that
-## is still on screen is not said twice: the first one moves here and starts again.
+## is still on screen is not said twice: the first one moves here and starts again. Messages
+## that come together stand above each other.
 func float_text(at: Vector2, text: String, color: Color, once: bool = false) -> void:
 	var slot: int = text_slot(text) if once else -1
 	if slot < 0:
 		slot = _next_text
 		_next_text = (_next_text + 1) % MAX_TEXTS
 	_text[slot] = text
-	_text_position[slot] = at
+	_text_position[slot] = _free_line(at, slot) if once else at
 	_text_color[slot] = color
 	_text_life[slot] = 1.0
+
+
+## The first line from here upwards that no other text stands on.
+func _free_line(at: Vector2, own: int) -> Vector2:
+	var line: Vector2 = at
+	for attempt: int in MAX_TEXTS:
+		var taken: bool = false
+		for slot: int in MAX_TEXTS:
+			if slot == own or _text_life[slot] <= 0.0:
+				continue
+			var apart: Vector2 = (_text_position[slot] - line).abs()
+			taken = taken or (apart.x < TEXT_ROOM.x and apart.y < TEXT_ROOM.y)
+		if not taken:
+			break
+		line.y -= TEXT_ROOM.y
+	return line
 
 
 ## Where a text stands that can still be seen, -1 when it is not on screen.

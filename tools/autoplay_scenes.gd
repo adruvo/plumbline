@@ -26,6 +26,7 @@ var _sheet: Array[Image] = []
 
 ## A profile and a descent become the save, then the game continues them from the menu.
 func _continue_with(sim: MineSim, profile: Profile) -> Game:
+	FrameWatch.note("~a mine staged by the tool")
 	profile.levels = sim.levels.duplicate()
 	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE", "TIP_REEL"])
 	Save.data["mine"] = profile.to_dict()
@@ -194,6 +195,7 @@ func _poses() -> void:
 ## Cuts the miner out of the screen.
 func _pose_shot(game: Game) -> void:
 	await RenderingServer.frame_post_draw
+	FrameWatch.note("~contact sheet")
 	var image: Image = get_viewport().get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	var ratio: float = float(image.get_width()) / get_viewport().get_visible_rect().size.x
@@ -203,6 +205,7 @@ func _pose_shot(game: Game) -> void:
 
 
 func _save_sheet(label: String) -> void:
+	FrameWatch.note("~contact sheet")
 	var rows: int = ceili(float(_sheet.size()) / float(SHEET_COLUMNS))
 	var all: Image = Image.create_empty(
 		SHEET_CELL.x * SHEET_COLUMNS, SHEET_CELL.y * rows, false, Image.FORMAT_RGBA8

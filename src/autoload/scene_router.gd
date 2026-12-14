@@ -4,6 +4,7 @@ extends Node
 
 signal scene_changed(path: String)
 
+const HIDDEN_FRAMES: int = 3
 const MAIN_MENU: String = "res://src/ui/main_menu/main_menu.tscn"
 const GAME: String = "res://src/game/game.tscn"
 const FADE_SECONDS: float = 0.22
@@ -57,6 +58,10 @@ func go_to(path: String) -> void:
 	FrameWatch.note(FrameWatch.SCENE)
 	await get_tree().scene_changed
 	FrameWatch.note(FrameWatch.SCENE)
+	# The first pictures of a scene take longest to draw. They stay behind the black screen.
+	for frame: int in HIDDEN_FRAMES:
+		await get_tree().process_frame
+		FrameWatch.note(FrameWatch.SCENE)
 	await _fade_to(0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.gui_disable_input = false

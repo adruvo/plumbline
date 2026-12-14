@@ -11,6 +11,8 @@ var game: Game
 ## True when the mine was just dug and nobody has chosen a cable for it.
 var is_fresh: bool = false
 
+## The mine nobody has dug in yet: the choice of cable and start opens the same one again.
+var _untouched: MineWorld
 ## The mine of the next endless round, dug in the background.
 var _ahead: MineWorld
 var _ahead_task: int = -1
@@ -51,8 +53,11 @@ func _start_deeper() -> MineSim:
 
 
 func _mine(world_seed: int) -> MineSim:
+	if _untouched == null or _untouched.seed_value != world_seed:
+		_untouched = MineWorld.generate(world_seed)
+	var world: MineWorld = _untouched.duplicate_world()
 	var fresh: MineSim = MineSim.new(
-		world_seed, game.profile.levels, null, game.profile.cable, game.profile.shift
+		world_seed, game.profile.levels, world, game.profile.cable, game.profile.shift
 	)
 	fresh.goal_layer = goal_layer()
 	return fresh
