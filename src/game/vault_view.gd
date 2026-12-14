@@ -18,6 +18,7 @@ const GLOW: Dictionary[int, float] = {
 	Tiles.GLAND: 90.0,
 	Tiles.BUD: 40.0,
 	Tiles.CAUL: 46.0,
+	Tiles.NEST: 26.0,
 }
 
 var sim: MineSim

@@ -1,13 +1,49 @@
 class_name RelicPopup
 extends Control
-## A found relic: its name and what it changes for the rest of this mine.
+## A found relic: its name and what it changes for the rest of this mine. A chest with two
+## of them asks which one to take.
 
 signal closed
 
-var relic: int = 0
+const CARD: Vector2 = Vector2(540.0, 410.0)
+## Pictogram of a relic, by what it has to do with. Everything else is a plain gem.
+const ICONS: Dictionary[int, HudIcon.Kind] = {
+	RelicTable.LODESTONE: HudIcon.Kind.COIN,
+	RelicTable.SPOOL: HudIcon.Kind.CABLE,
+	RelicTable.LUNG: HudIcon.Kind.AIR,
+	RelicTable.CANARY: HudIcon.Kind.AIR,
+	RelicTable.SAW: HudIcon.Kind.CABLE,
+	RelicTable.KNIFE: HudIcon.Kind.CABLE,
+	RelicTable.HOOK: HudIcon.Kind.BAG,
+	RelicTable.AIRPIN: HudIcon.Kind.PITON,
+	RelicTable.BALLAST: HudIcon.Kind.BAG,
+	RelicTable.COIL: HudIcon.Kind.HEAT,
+	RelicTable.CHARGE: HudIcon.Kind.DYNAMITE,
+	RelicTable.PLUMB: HudIcon.Kind.CABLE,
+	RelicTable.GREENLUNG: HudIcon.Kind.AIR,
+	RelicTable.INCH: HudIcon.Kind.CABLE,
+	RelicTable.ECHO: HudIcon.Kind.AIR,
+	RelicTable.EATER: HudIcon.Kind.AIR,
+	RelicTable.PULLEY: HudIcon.Kind.PITON,
+	RelicTable.WORM: HudIcon.Kind.CABLE,
+	RelicTable.TROLLEY: HudIcon.Kind.BAG,
+	RelicTable.SHEARPIN: HudIcon.Kind.PITON,
+	RelicTable.AIRHOSE: HudIcon.Kind.AIR,
+	RelicTable.BEADS: HudIcon.Kind.COIN,
+	RelicTable.FUSE: HudIcon.Kind.DYNAMITE,
+	RelicTable.HARVEST: HudIcon.Kind.CABLE,
+	RelicTable.HOTWIRE: HudIcon.Kind.HEAT,
+}
 
-var _button: Button
-var _panel: PanelContainer
+## One relic to read about, or two to choose from.
+var relics: PackedInt32Array = PackedInt32Array()
+## Which of them was taken.
+var picked: int = 0
+## Seconds in which the cards do not listen yet.
+var deaf: float = 0.0
+
+var _buttons: Array[Button] = []
+var _panel: Control
 
 
 func _ready() -> void:
@@ -15,52 +51,32 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.7)
 	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.keep(center)
 	add_child(center)
-	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(760.0, 0.0)
-	center.add_child(_panel)
-	var column: VBoxContainer = VBoxContainer.new()
-	_panel.add_child(column)
-	var caption: Label = Label.new()
-	caption.theme_type_variation = &"SectionLabel"
-	caption.text = "RELIC_FOUND"
-	caption.uppercase = true
-	column.add_child(caption)
-	var row: HBoxContainer = HBoxContainer.new()
-	column.add_child(row)
-	row.add_child(HudIcon.create(HudIcon.Kind.RELIC, 84.0))
-	var title: Label = Label.new()
-	title.theme_type_variation = &"HeaderLabel"
-	title.text = RelicTable.name_key(relic)
-	title.uppercase = true
-	title.add_theme_color_override("font_color", Palette.ACCENT_BRIGHT)
-	row.add_child(title)
-	var text: Label = Label.new()
-	text.text = RelicTable.text_key(relic)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(660.0, 0.0)
-	column.add_child(text)
-	var hint: Label = Label.new()
-	hint.theme_type_variation = &"DimLabel"
-	hint.text = "RELIC_HINT"
-	column.add_child(hint)
-	_button = Button.new()
-	_button.theme_type_variation = &"PrimaryButton"
-	_button.text = "RELIC_CONTINUE"
-	_button.custom_minimum_size = Vector2(0.0, 80.0)
-	_button.pressed.connect(close)
-	column.add_child(_button)
-	UiOverlay.focus(_button)
+	if relics.size() > 1:
+		_build_choice(center)
+	else:
+		_build_single(center)
+	UiOverlay.focus(_buttons[0])
 	Juice.fade_in(self, 0.15)
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.3, 0.8)
 
 
+func _process(delta: float) -> void:
+	deaf = maxf(deaf - delta, 0.0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
-		get_viewport().set_input_as_handled()
+	if not event.is_action_pressed(&"ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if relics.size() > 1:
+		# A chest with two relics stays open until one of them is taken.
+		_buttons[0].grab_focus()
+		Audio.play_ui(&"ui_back")
+	else:
 		close()
 
 
@@ -72,5 +88,88 @@ func close() -> void:
 	closed.emit()
 
 
+func pick(at: int) -> void:
+	if deaf > 0.0:
+		return
+	picked = at
+	close()
+
+
+## The button that goes on: the only one, or the first of two relics.
 func continue_button() -> Button:
-	return _button
+	return _buttons[0]
+
+
+func card(at: int) -> Button:
+	return _buttons[at]
+
+
+static func icon_of(relic: int) -> HudIcon.Kind:
+	return ICONS.get(relic, HudIcon.Kind.RELIC)
+
+
+func _build_single(center: CenterContainer) -> void:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760.0, 0.0)
+	center.add_child(panel)
+	_panel = panel
+	var column: VBoxContainer = VBoxContainer.new()
+	panel.add_child(column)
+	Parts.label(column, &"SectionLabel", "RELIC_FOUND").uppercase = true
+	_fill(column, relics[0], 660.0)
+	Parts.label(column, &"DimLabel", "RELIC_HINT")
+	var button: Button = Parts.button(column, "RELIC_CONTINUE", true)
+	button.pressed.connect(close)
+	_buttons.append(button)
+
+
+func _build_choice(center: CenterContainer) -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 20)
+	center.add_child(column)
+	_panel = column
+	var title: Label = Parts.label(column, &"HeaderLabel", "RELIC_CHOOSE")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	column.add_child(row)
+	for at: int in relics.size():
+		var button: Button = Button.new()
+		button.name = "Relic%d" % at
+		button.theme_type_variation = &"CardButton"
+		button.custom_minimum_size = CARD
+		button.pressed.connect(pick.bind(at))
+		row.add_child(button)
+		_buttons.append(button)
+		var box: VBoxContainer = VBoxContainer.new()
+		box.set_anchors_and_offsets_preset(
+			Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 26
+		)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_theme_constant_override("separation", 18)
+		button.add_child(box)
+		_fill(box, relics[at], 0.0)
+		var gap: Control = Control.new()
+		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(gap)
+		var take: Label = Parts.label(box, &"AccentLabel", "RELIC_TAKE")
+		take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var hint: Label = Parts.label(column, &"DimLabel", "RELIC_HINT")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _fill(column: VBoxContainer, relic: int, width: float) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 18)
+	column.add_child(row)
+	row.add_child(HudIcon.create(icon_of(relic), 84.0))
+	var title: Label = Parts.label(row, &"HeaderLabel", RelicTable.name_key(relic))
+	title.uppercase = true
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_color_override("font_color", Palette.ACCENT_BRIGHT)
+	var text: Label = Parts.label(column, &"", RelicTable.text_key(relic))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(width, 0.0)

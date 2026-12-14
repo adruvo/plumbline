@@ -31,6 +31,7 @@ var feedback: MineFeedback = MineFeedback.new()
 var ending: DescentEnd = DescentEnd.new()
 
 var _start: DescentStart = DescentStart.new()
+var _choices: GameChoices
 var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND)
 var _shake: ScreenShake = ScreenShake.new()
 var _pause_menu: PauseMenu
@@ -58,7 +59,8 @@ func _ready() -> void:
 	profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
 	_start.game = self
 	sim = _start.load_or_create()
-	_choose_cable = _start.is_fresh and profile.has_a_choice()
+	_choices = GameChoices.new(self, _start)
+	_choose_cable = _choices.has_a_choice()
 	_build_scene()
 	hud.profile = profile
 	hud.daily = daily
@@ -73,7 +75,7 @@ func _ready() -> void:
 	_mood.tip = show_tip
 	_bind_sim()
 	if _choose_cable:
-		_open_cable_screen.call_deferred()
+		_choices.open_first.call_deferred()
 	if contract >= 0:
 		hud.show_banner.call_deferred(
 			tr(ContractTable.name_key(contract)), tr("CONTRACT_TITLE"), Palette.lamp()
@@ -81,6 +83,7 @@ func _ready() -> void:
 		hud.show_tip.call_deferred(tr(ContractTable.text_key(contract)))
 	else:
 		_first_tip.call_deferred()
+	_choices.reopen_chest.call_deferred()
 	if weekly:
 		var rule: String = tr(ShiftTable.name_key(sim.shift))
 		var about: String = "%s, %s" % [tr(CableTable.name_key(sim.cable)), rule]
@@ -111,6 +114,7 @@ func _process(delta: float) -> void:
 	view.side_margins = MineView.margins_of(_blockers(), _world.size, SafeArea.insets(hud))
 	view.update_view(delta, _world.size)
 	hud.refresh(delta)
+	_touch.refresh(sim, hud.prompt_label())
 	_update_prompt()
 	_mood.update(delta, not _ended and _overlay == null)
 	FrameWatch.span("view", began)
@@ -161,6 +165,7 @@ func show_end(screen: RunEndScreen, wait: float) -> void:
 	screen.menu_pressed.connect(_on_end_menu)
 	screen.deeper_pressed.connect(_on_deeper)
 	_overlay = screen
+	_touch.listens = false
 	if wait > 0.0 and not Juice.reduced_motion and not DevTools.force_automated:
 		await get_tree().create_timer(wait).timeout
 	if screen.mode == RunEndScreen.Mode.WIN and not DevTools.force_automated:
@@ -230,6 +235,7 @@ func open_pause() -> void:
 	_mood.hush()
 	_pause_menu = PauseMenu.new()
 	_pause_menu.can_give_up = sim.state == MineSim.State.PLAYING and not sim.at_base()
+	_pause_menu.task = _choices.task()
 	_pause_menu.given_up.connect(func() -> void: sim.gives_up = true)
 	_pause_menu.resumed.connect(_on_resumed)
 	_pause_menu.menu_requested.connect(_on_menu_requested)
@@ -248,8 +254,8 @@ func open_shop() -> void:
 	shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
 	shop.buy_requested.connect(_on_buy.bind(shop))
 	shop.new_mine_requested.connect(_on_new_mine)
-	shop.closed.connect(_on_overlay_closed)
-	_open_overlay(shop)
+	shop.closed.connect(close_overlay)
+	open_overlay(shop)
 	Audio.play_ui(&"ui_confirm")
 
 
@@ -268,21 +274,10 @@ func store_progress() -> void:
 	Save.data["run"] = {} if _ended else MineSnapshot.save(sim)
 
 
-func _open_cable_screen() -> void:
-	var screen: CableScreen = CableScreen.new()
-	screen.profile = profile
-	screen.full_game = Platform.entitlements.is_full_game()
-	screen.chosen.connect(_on_cable_chosen.bind(screen))
-	_open_overlay(screen)
-
-
-func _on_cable_chosen(_cable: int, screen: CableScreen) -> void:
-	if profile.cable != sim.cable or profile.shift != sim.shift or screen.start > 0:
-		sim = _start.begin(sim.world.seed_value, screen.start)
-		_bind_sim()
-	store_progress()
-	Save.save_soon()
-	_on_overlay_closed()
+## Another mine, or the same one with another cable, before the first step into it.
+func change_sim(fresh: MineSim) -> void:
+	sim = fresh
+	_bind_sim()
 
 
 func _build_scene() -> void:
@@ -301,6 +296,7 @@ func _build_scene() -> void:
 	add_child(hud)
 	_touch = TouchControls.new()
 	add_child(_touch)
+	hud.counts_on_buttons = _touch.visible
 
 
 func _play(delta: float) -> void:
@@ -377,39 +373,45 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.ORE:
 			add_stat(GameConfig.STAT_ORE)
 		MineSim.Ev.SOLD:
-			if _counts():
+			if counts():
 				profile.earn(event.w)
 				_achieve(GameConfig.ACHIEVEMENT_FIRST_SALE)
 		MineSim.Ev.SURFACE:
 			_on_surface()
 		MineSim.Ev.RELIC:
-			_on_relic(event.w)
+			_choices.on_relic(event.w)
+		MineSim.Ev.OFFER:
+			_choices.on_offer()
+		MineSim.Ev.ORDER_DONE:
+			_choices.on_order_done()
+		MineSim.Ev.ORDER_LOST:
+			_choices.on_order_lost(event.w)
 		MineSim.Ev.LAYER:
-			if _counts():
+			if counts():
 				profile.reach_layer(event.w)
 			if event.w >= 2:
 				_achieve(GameConfig.ACHIEVEMENT_LAYER_2)
 			if event.w >= 3:
 				_achieve(GameConfig.ACHIEVEMENT_EMBER_HALL)
 		MineSim.Ev.STATION:
-			if _counts():
+			if counts():
 				profile.earn(event.w)
 		MineSim.Ev.BLACKOUT:
 			if contract < 0:
 				ending.finish(RunEndScreen.Mode.LOSS)
 		MineSim.Ev.WIN:
-			if _counts():
+			if counts():
 				profile.earn(event.w)
 			if contract < 0:
 				ending.finish(RunEndScreen.Mode.WIN, event.w)
-	if not _record_announced and sim.max_depth > profile.best_depth and _counts():
+	if not _record_announced and sim.max_depth > profile.best_depth and counts():
 		_record_announced = true
 		Events.toast_requested.emit("TOAST_NEW_BEST")
 		Audio.play_sfx(&"sold")
 
 
 ## False for the daily dig and for contracts: they pay no ore money and set no records.
-func _counts() -> bool:
+func counts() -> bool:
 	return not daily and contract < 0
 
 
@@ -435,22 +437,16 @@ func _on_surface() -> void:
 		show_tip("TIP_SHOP", &"open_shop")
 
 
-func _on_relic(relic: int) -> void:
-	profile.see_relic(relic)
-	var popup: RelicPopup = RelicPopup.new()
-	popup.relic = relic
-	popup.closed.connect(_on_overlay_closed)
-	_open_overlay(popup)
-
-
-func _open_overlay(screen: Control) -> void:
+func open_overlay(screen: Control) -> void:
 	_overlay = screen
+	_touch.listens = false
 	_mood.hush()
 	UiOverlay.open(hud, screen, self)
 
 
-func _on_overlay_closed() -> void:
+func close_overlay() -> void:
 	_overlay = null
+	_touch.listens = true
 	_ticker.reset()
 
 

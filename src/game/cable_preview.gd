@@ -6,6 +6,11 @@ extends Control
 ## Screen pixels per world unit, a tile is 16 units.
 const ZOOM: float = 4.6
 const CELL: float = 16.0
+## Rock and back wall behind each cable: the place it was made for.
+const ROCKS: PackedInt32Array = [
+	Tiles.SHALE, Tiles.STONE, Tiles.BASALT, Tiles.FERRITE, Tiles.DIRT, Tiles.STEELROCK
+]
+const WALLS: PackedInt32Array = [1, 0, 3, 4, 0, 4]
 
 var cable: int = CableTable.LINE
 var _clock: float = 0.0
@@ -41,8 +46,15 @@ func _draw() -> void:
 		CableTable.HEMP:
 			strain = 0.45
 			miner += Vector2(sin(time * 1.1) * 1.2 - 1.2, 0.0)
+		CableTable.ROOT:
+			miner += Vector2(sin(time * 0.9) * 1.0 - 1.0, sin(time * 0.9) * 1.5)
+		CableTable.GLASS:
+			miner += Vector2(sin(time * 1.3) * 0.8 - 0.8, 0.0)
+			LampGlow.draw(self, corner, 40.0, Color(MineActors.cable_color(cable), 0.22))
 	LampGlow.draw(self, miner + Vector2(4.0, 2.0), 26.0, Color(1.0, 0.8, 0.5, 0.22))
 	_draw_rope([winch, corner + Vector2(-0.8, -0.8), miner + Vector2(0.0, 2.0)], strain)
+	if cable == CableTable.ROOT:
+		RopePainter.roots(self, corner, 0.75 + 0.25 * sin(time * 0.9), 1)
 	_draw_winch(winch)
 	_draw_miner(miner)
 
@@ -50,8 +62,8 @@ func _draw() -> void:
 ## The rock of the layer where the cable is at home, with the back wall behind it.
 func _draw_rock(corner: Vector2, area: Vector2) -> void:
 	var atlas: Texture2D = MineView.atlas_texture()
-	var kind: int = [Tiles.SHALE, Tiles.STONE, Tiles.BASALT, Tiles.FERRITE][cable]
-	var back: int = [1, 0, 3, 4][cable]
+	var kind: int = ROCKS[cable]
+	var back: int = WALLS[cable]
 	var origin: Vector2 = Vector2(fposmod(corner.x, CELL) - CELL, fposmod(corner.y, CELL) - CELL)
 	for y: int in ceili(area.y / CELL) + 1:
 		for x: int in ceili(area.x / CELL) + 1:

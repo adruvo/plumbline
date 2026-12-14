@@ -1,0 +1,130 @@
+class_name GameChoices
+extends RefCounted
+## What the player decides around a descent: the chart, the cable, one of two relics, and
+## what an order brings. Belongs to a Game, which opens and closes the screens.
+
+## Seconds in which a choice of relics does not listen: the keys are still held from digging.
+const DEAF: float = 0.35
+
+var game: Game
+
+var _start: DescentStart
+var _picked: bool = false
+
+
+func _init(owner_game: Game, start: DescentStart) -> void:
+	game = owner_game
+	_start = start
+
+
+## True when something has to be chosen before the first step into this mine.
+func has_a_choice() -> bool:
+	return _start.is_fresh and game.profile.has_a_choice()
+
+
+## The screens before a fresh mine: the chart first, then the cable that fits it.
+func open_first() -> void:
+	if not _start.offers_charts():
+		_open_cables()
+		return
+	var screen: ChartScreen = ChartScreen.new()
+	screen.profile = game.profile
+	screen.charts = game.profile.charts()
+	screen.chosen.connect(_on_chart)
+	game.open_overlay(screen)
+
+
+## A chest that was open when the game was saved is still open.
+func reopen_chest() -> void:
+	if not game.sim.offer.is_empty():
+		on_offer()
+
+
+func on_offer() -> void:
+	_show_relics(game.sim.offer)
+
+
+## A relic is in the bag. Who just picked it from two knows what it does.
+func on_relic(relic: int) -> void:
+	game.profile.see_relic(relic)
+	if _picked:
+		_picked = false
+		return
+	_show_relics(PackedInt32Array([relic]))
+
+
+func on_order_done() -> void:
+	if not game.counts():
+		return
+	var opened: int = game.profile.next_relic()
+	var money: int = OrderTable.pay(game.sim.shift)
+	game.profile.orders_done += 1
+	game.profile.earn(money)
+	game.sim.relics_open = game.profile.relics_open()
+	var about: String = "+%d" % money
+	if opened >= 0:
+		var relic: String = game.tr(RelicTable.name_key(opened))
+		about += "   " + game.tr("ORDER_OPENS").format({"relic": relic})
+	game.hud.show_banner(game.tr("ORDER_DONE"), about, Palette.lamp())
+	game.hud.punch_money()
+
+
+## The order or the contract of this mine in one line, empty when there is none.
+func task() -> String:
+	if game.contract >= 0:
+		return game.tr(ContractTable.text_key(game.contract))
+	if OrderRules.status(game.sim) != OrderRules.Status.OPEN:
+		return ""
+	var title: String = game.tr(OrderTable.name_key(game.sim.order))
+	title = game.tr("ORDER_TITLE").format({"name": title})
+	return "%s. %s" % [title, game.tr(OrderTable.text_key(game.sim.order))]
+
+
+func on_order_lost(order: int) -> void:
+	var name: String = game.tr(OrderTable.name_key(order))
+	game.hud.show_banner(game.tr("ORDER_LOST"), name, Palette.TEXT_DIM)
+
+
+func _show_relics(relics: PackedInt32Array) -> void:
+	var popup: RelicPopup = RelicPopup.new()
+	popup.relics = relics.duplicate()
+	popup.deaf = 0.0 if DevTools.force_automated else DEAF
+	popup.closed.connect(_on_relic_closed.bind(popup))
+	game.open_overlay(popup)
+
+
+func _on_relic_closed(popup: RelicPopup) -> void:
+	if popup.relics.size() > 1:
+		game.sim.offer_pick = popup.picked
+		_picked = true
+	game.close_overlay()
+
+
+func _on_chart(chart: Chart, world: MineWorld) -> void:
+	_start.take_chart(chart, world)
+	game.change_sim(_start.begin(chart.world_seed, 0))
+	_open_cables()
+
+
+func _open_cables() -> void:
+	var screen: CableScreen = CableScreen.new()
+	screen.profile = game.profile
+	screen.full_game = Platform.entitlements.is_full_game()
+	screen.chosen.connect(_on_cable.bind(screen))
+	game.open_overlay(screen)
+
+
+func _on_cable(_cable: int, screen: CableScreen) -> void:
+	var sim: MineSim = game.sim
+	if game.profile.cable != sim.cable or game.profile.shift != sim.shift or screen.start > 0:
+		game.change_sim(_start.begin(sim.world.seed_value, screen.start))
+	game.store_progress()
+	Save.save_soon()
+	game.close_overlay()
+	if OrderTable.is_valid(game.sim.order):
+		var order: int = game.sim.order
+		var title: String = game.tr("ORDER_TITLE").format(
+			{"name": game.tr(OrderTable.name_key(order))}
+		)
+		game.hud.show_banner(title, game.tr(OrderTable.text_key(order)), Palette.lamp())
+		game.show_tip("TIP_ORDER", &"")

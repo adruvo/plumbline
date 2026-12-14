@@ -210,6 +210,19 @@ func _draw_item(item: int, at: Vector2, dark: float) -> void:
 				_box(at, -4.0 + float(stick) * 3.0, -7.0, 2.0, 7.0, red.darkened(dark))
 			_box(at, -4.0, -4.0, 8.0, 1.0, Color("d9c9a3").darkened(dark))
 			_box(at, 0.0, -10.0, 1.0, 3.0, Color("d9c9a3").darkened(dark))
+		RoomTable.Item.PITONS:
+			for pin: int in 2:
+				var x: float = -5.0 + float(pin) * 6.0
+				_box(at, x, -9.0, 5.0, 2.0, BRASS.darkened(dark))
+				_box(at, x + 2.0, -7.0, 1.0, 7.0, METAL.darkened(dark))
+		RoomTable.Item.PATCH:
+			# A drum of new cable on a splicing bench.
+			_box(at, -8.0, -4.0, 16.0, 2.0, WOOD.darkened(dark))
+			_box(at, -7.0, -2.0, 2.0, 2.0, WOOD.darkened(dark + 0.2))
+			_box(at, 5.0, -2.0, 2.0, 2.0, WOOD.darkened(dark + 0.2))
+			_box(at, -4.0, -11.0, 8.0, 7.0, MineActors.cable_color(sim.cable).darkened(dark))
+			for turn: int in 3:
+				_box(at, -3.0 + float(turn) * 3.0, -11.0, 1.0, 7.0, METAL_DARK.darkened(dark))
 		RoomTable.Item.STRONGBOX:
 			_box(at, -6.0, -8.0, 12.0, 8.0, METAL_DARK.darkened(dark))
 			_box(at, -6.0, -8.0, 12.0, 2.0, METAL.darkened(dark))

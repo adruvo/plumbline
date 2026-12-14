@@ -32,6 +32,7 @@ const RAMPS: Dictionary[int, Array] = {
 	Tiles.BUD: ["3a1230", "6a2448", "a63f64", "dc6f82", "ffc0aa"],
 	Tiles.GLAND: ["26330f", "48631a", "7a9a24", "b6d93a", "f0ff9a"],
 	Tiles.CAUL: ["1c0a18", "3a1230", "631f4a", "943866", "d06a8a"],
+	Tiles.NEST: ["120a06", "2c1a0e", "4d2f18", "74502c", "b48a54"],
 	Tiles.LOCK: ["0c0f1a", "1a2036", "2d3557", "46527f", "6f80b8"],
 }
 const ORE_COLORS: Array[Array] = [

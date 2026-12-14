@@ -5,6 +5,7 @@ extends RefCounted
 
 const ACID: Color = Color("d8ff5a")
 const FLESH: Color = Color("e2768a")
+const GRUB: Color = Color("f3e3b8")
 
 
 static func level(kind: int, x: int, y: int, variant: int, big: float, small: float) -> float:
@@ -53,10 +54,42 @@ static func paint(atlas: TileAtlas, cell: int, kind: int, variant: int) -> void:
 		Tiles.GLAND:
 			atlas.paint_rock(cell, Tiles.BONE, variant)
 			_sac(atlas, cell)
+		Tiles.NEST:
+			_nest(atlas, cell)
 		Tiles.CAUL:
 			atlas.paint_rock(cell, kind, variant)
 			for vein: int in 2:
 				_vein(atlas, cell, Vector2i(6 + vein * 14, 0))
+
+
+## Earth riddled with burrows, and the pale grubs that dug them.
+static func _nest(atlas: TileAtlas, cell: int) -> void:
+	for y: int in TileAtlas.CELL:
+		for x: int in TileAtlas.CELL:
+			var crumb: float = 0.3 + atlas.rng.randf() * 0.4
+			atlas.px(cell, x, y, atlas.ramp_color(Tiles.NEST, crumb), crumb * 0.5)
+	for hole: int in 6:
+		var at: Vector2i = Vector2i(5 + (hole % 3) * 9, 8 + (hole / 3) * 12)
+		at += Vector2i(atlas.rng.randi_range(-2, 2), atlas.rng.randi_range(-2, 2))
+		var reach: float = atlas.rng.randf_range(2.6, 4.0)
+		for dy: int in range(-5, 6):
+			for dx: int in range(-5, 6):
+				var far: float = Vector2(dx, dy).length()
+				if far <= reach:
+					atlas.px(cell, at.x + dx, at.y + dy, atlas.ramp_color(Tiles.NEST, 0.0), 0.0)
+				elif far <= reach + 1.1:
+					atlas.px(cell, at.x + dx, at.y + dy, atlas.ramp_color(Tiles.NEST, 0.95), 0.9)
+		if hole % 2 == 0:
+			_grub(atlas, cell, at)
+
+
+static func _grub(atlas: TileAtlas, cell: int, at: Vector2i) -> void:
+	for part: int in 5:
+		var bend: int = roundi(sin(float(part) * 0.9) * 2.0)
+		for thick: int in 3:
+			var tone: Color = GRUB if thick < 2 else GRUB.darkened(0.35)
+			atlas.px(cell, at.x - 2 + part, at.y + bend - 1 + thick, tone, 0.9, 0.35)
+	atlas.px(cell, at.x + 2, at.y + roundi(sin(3.6) * 2.0) - 1, Color("5a1c10"), 0.9)
 
 
 ## Folds that close over each other from all sides, with a glow in the seam.

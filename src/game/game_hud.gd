@@ -16,6 +16,8 @@ const HEAT_COLOR: Color = Color("ff9a3d")
 var sim: MineSim
 var profile: Profile
 var daily: bool = false
+## True on a touch screen: the buttons show how many tools are left.
+var counts_on_buttons: bool = false
 ## The contract being played, -1 for none.
 var contract: int = -1
 
@@ -55,6 +57,7 @@ var _tip_left: float = 0.0
 var _prompt: PanelContainer
 var _prompt_hints: HintBar
 var _prompt_action: StringName = &""
+var _prompt_label: String = ""
 var _cache: Dictionary[StringName, String] = {}
 var _solid: Array[Control] = []
 
@@ -91,6 +94,7 @@ func refresh(delta: float) -> void:
 	_refresh_goal()
 	# Whoever has come up a few times knows the keys.
 	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES
+	_items.visible = not counts_on_buttons
 	_piton_box.visible = sim.gear.pitons > 0
 	_show(_piton_count, &"pitons", str(sim.pitons_left))
 	_bomb_box.visible = sim.gear.dynamite > 0
@@ -127,9 +131,15 @@ func set_prompt(action: StringName, label: String) -> void:
 	if action == _prompt_action:
 		return
 	_prompt_action = action
+	_prompt_label = label
 	_prompt.visible = action != &""
 	if action != &"":
 		_prompt_hints.set_hints([action], [label])
+
+
+## What can be done where the miner stands, a translation key. Empty for nothing.
+func prompt_label() -> String:
+	return _prompt_label
 
 
 ## Panels that could cover the miner, in canvas units. The camera keeps him clear of them.
@@ -212,10 +222,24 @@ func _refresh_gauges() -> void:
 	_heat_bar.alarm = sim.heat > MineCable.WARM
 	_heat_bar.color = HEAT_COLOR.lerp(Palette.negative(), clampf(sim.heat * 1.4 - 0.4, 0.0, 1.0))
 	_show(_heat_text, &"heat", "%d%%" % roundi(sim.heat * 100.0))
-	_fray_row.visible = sim.gear.fray > 0.0
+	_fray_row.visible = sim.gear.fray > 0.0 or sim.gear.brittle > 0
+	if sim.gear.brittle > 0:
+		_refresh_bends()
+		return
 	_fray_bar.value = sim.fray
 	_fray_bar.alarm = sim.fray > MineCable.FRAY_WARN
 	_show(_fray_text, &"fray", "%d%%" % roundi(sim.fray * 100.0))
+
+
+## A brittle cable: how many bends hang on it, and how near it is to cracking.
+func _refresh_bends() -> void:
+	var most: int = sim.gear.brittle
+	var bends: int = 0 if sim.cable_cut else sim.rope.corner_count()
+	var over: bool = bends > most
+	_fray_bar.value = sim.strand.stress if over else float(bends) / float(most)
+	_fray_bar.alarm = over or sim.strand.stress > MineStrand.CRACK_WARN
+	_fray_bar.color = Palette.negative() if over else MineActors.cable_color(sim.cable)
+	_show(_fray_text, &"fray", "%d / %d" % [bends, most])
 
 
 ## The goal panel of a contract: what is asked for, how far it is, and what may go wrong.
@@ -238,8 +262,34 @@ func _refresh_contract() -> void:
 		limits.append(pattern.format({"now": cap.x, "most": cap.y}))
 	_show(_goal_limit, &"goal_limit", "   ".join(limits))
 	_goal_limit.visible = not limits.is_empty()
-	var close: bool = seconds >= 0 and seconds < 30
-	close = close or (cap.y > 0 and cap.x * 4 >= cap.y * 3)
+	_warn_limit((seconds >= 0 and seconds < 30) or (cap.y > 0 and cap.x * 4 >= cap.y * 3))
+
+
+## The order of this mine, for as long as it can be filled. False when there is none.
+func _refresh_order() -> bool:
+	var cap: Vector2i = Vector2i(-1, 0)
+	var open: bool = OrderRules.status(sim) == OrderRules.Status.OPEN
+	if open:
+		cap = OrderRules.cap(sim)
+	_goal_limit.visible = cap.x >= 0
+	if not open:
+		return false
+	_goal_panel.visible = true
+	var done: Vector2i = OrderRules.progress(sim)
+	var title: String = tr(OrderTable.name_key(sim.order))
+	_show(_goal_name, &"goal", tr("ORDER_TITLE").format({"name": title}))
+	_show(_goal_cost, &"goal_cost", "%d / %d" % [done.x, done.y])
+	_goal_bar.visible = true
+	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
+	_goal_bar.color = Palette.lamp()
+	if cap.x >= 0:
+		var pattern: String = tr("ORDER_LIMIT_%s" % OrderTable.id_of(sim.order).to_upper())
+		_show(_goal_limit, &"goal_limit", pattern.format({"now": cap.x, "most": cap.y}))
+		_warn_limit(cap.x * 4 >= cap.y * 3 and cap.y > 0)
+	return true
+
+
+func _warn_limit(close: bool) -> void:
 	_goal_limit.add_theme_color_override(
 		"font_color", Palette.negative() if close else Palette.lamp()
 	)
@@ -248,6 +298,8 @@ func _refresh_contract() -> void:
 func _refresh_goal() -> void:
 	if contract >= 0:
 		_refresh_contract()
+		return
+	if _refresh_order():
 		return
 	# The first ore brings the first goal.
 	_goal_panel.visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)

@@ -25,9 +25,7 @@ void fragment() {
 	COLOR = vec4(color, max(alpha, flash * 0.55));
 }
 """
-const LOOPS: Array[StringName] = [
-	&"ambient", &"ambient_shale", &"ambient_kiln", &"ambient_vault", &"ambient_living"
-]
+const LOOPS: Array[StringName] = MineSounds.AMBIENT
 const SILENT_DB: float = -60.0
 
 var sim: MineSim

@@ -12,6 +12,8 @@ var game: Game
 func record(won: bool) -> bool:
 	game.stop()
 	var sim: MineSim = game.sim
+	if not EndlessRules.runs(sim):
+		game.profile.last_nature = sim.world.nature
 	var is_record: bool = game.profile.record_descent(sim.max_depth, sim.banked, won)
 	SaveProfile.record_run(Save.data, sim.score(), game.feedback.ore_dug)
 	game.add_stat(GameConfig.STAT_RUNS)
@@ -48,7 +50,8 @@ func _finish_mine(screen: RunEndScreen) -> void:
 	var won: bool = screen.mode == RunEndScreen.Mode.WIN
 	var full_game: bool = Platform.entitlements.is_full_game()
 	if won and full_game:
-		var opened: bool = game.profile.finish_shift(game.sim.shift)
+		var lift: int = game.sim.tally.get("lift", 0)
+		var opened: bool = game.profile.finish_shift(game.sim.shift, lift)
 		screen.opened_shift = game.profile.shifts_open if opened else 0
 		game.profile.hearts += 1
 	screen.is_record = record(won)

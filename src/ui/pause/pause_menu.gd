@@ -10,6 +10,8 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 
 ## Shows the way out of a dive that cannot go on. Set it before adding the menu.
 var can_give_up: bool = false
+## What the player is asked to do in this mine, ready to read. Empty for nothing.
+var task: String = ""
 
 var _content: CenterContainer
 var _panel: PanelContainer
@@ -35,6 +37,11 @@ func _ready() -> void:
 	title.theme_type_variation = &"HeaderLabel"
 	title.text = "PAUSE_TITLE"
 	column.add_child(title)
+	if not task.is_empty():
+		var about: Label = Parts.label(column, &"DimLabel", task)
+		about.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		about.custom_minimum_size = Vector2(540.0, 0.0)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_RESUME"])
 	var gap: Control = Control.new()

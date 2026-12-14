@@ -46,6 +46,7 @@ const DIG_SOUNDS: Dictionary[int, StringName] = {
 	Tiles.GLAND: &"dig_flesh",
 	Tiles.CAUL: &"dig_flesh",
 	Tiles.ICHOR: &"dig_flesh",
+	Tiles.NEST: &"dig_nest",
 	Tiles.TIMBER: &"dig_wood",
 	Tiles.RELIC: &"dig_wood",
 }
@@ -57,6 +58,7 @@ const BREAK_SOUNDS: Dictionary[StringName, StringName] = {
 	&"dig_iron": &"break_iron",
 	&"dig_bone": &"break_bone",
 	&"dig_flesh": &"break_flesh",
+	&"dig_nest": &"break_nest",
 }
 const LAYER_COLORS: Array[Color] = [
 	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("9db4ff"), Color("ff9aa0")
@@ -310,11 +312,11 @@ func _handle_vault(kind: int, center: Vector2, value: int) -> void:
 				var spot: Vector2 = _miner_center() + Vector2(randf_range(-110.0, 110.0), -60.0)
 				view.fx.burst(spot, Color("918a80"), 4, 30.0, 1.4, 0.9)
 		_:
-			_handle_living(kind, center)
+			_handle_living(kind, center, value)
 
 
 ## The Living Rock and the heart on the cable.
-func _handle_living(kind: int, center: Vector2) -> void:
+func _handle_living(kind: int, center: Vector2, value: int) -> void:
 	match kind:
 		MineSim.Ev.BEAT:
 			view.living.beat = 1.0
@@ -362,6 +364,45 @@ func _handle_living(kind: int, center: Vector2) -> void:
 		MineSim.Ev.STRAIN_WARN:
 			Audio.play_sfx(&"strain")
 			_say(center, "GAME_STRAIN", Palette.negative())
+		_:
+			_handle_strand(kind, center, value)
+
+
+## What the cable does on its own (see MineStrand), and the order of the mine.
+func _handle_strand(kind: int, center: Vector2, value: int) -> void:
+	match kind:
+		MineSim.Ev.ROOTED:
+			_near_sound(&"root", center, 0.9 + 0.06 * float(sim.strand.rooted()), -6.0)
+			_float(center, tree.root.tr("GAME_ROOTED"), MineActors.cable_color(CableTable.ROOT))
+			view.fx.burst(center, MineActors.cable_color(CableTable.ROOT), 10, 40.0, 0.2, 0.6)
+			tip.call("TIP_ROOT", &"")
+		MineSim.Ev.CRACK_WARN:
+			Audio.play_sfx(&"crack_warn")
+			_say(center, "GAME_CRACKING", Palette.negative())
+			tip.call("TIP_CRACK", &"")
+		MineSim.Ev.CRACKED:
+			Audio.play_sfx(&"cracked")
+			view.fx.burst(center, MineActors.cable_color(sim.cable), 26, 110.0, 0.7, 0.8)
+		MineSim.Ev.GNAW_WARN:
+			Audio.play_sfx(&"gnaw")
+			_say(center, "GAME_GNAWING", LivingTiles.GRUB)
+			tip.call("TIP_GNAW", &"")
+		MineSim.Ev.GNAWED:
+			Audio.play_sfx(&"gnawed")
+			var lost: String = tree.root.tr("GAME_GNAWED").format({"count": value})
+			_float(center - Vector2(0.0, 12.0), lost, Palette.negative())
+			view.fx.burst(center, MineActors.cable_color(sim.cable), 14, 60.0, 0.8, 0.6)
+			shake.add_trauma(0.15)
+		MineSim.Ev.PIN_TORN:
+			Audio.play_sfx(&"pin_torn")
+			_say(center, "GAME_PIN_TORN", Palette.gold())
+			view.fx.burst(center, Color("ffe38a"), 14, 90.0, 0.5, 0.4)
+			shake.add_trauma(0.25)
+		MineSim.Ev.ORDER_DONE:
+			Audio.play_sfx(&"order")
+			_flash(Palette.lamp(), 0.3)
+		MineSim.Ev.ORDER_LOST:
+			Audio.play_sfx(&"order_lost")
 
 
 func _miner_center() -> Vector2:

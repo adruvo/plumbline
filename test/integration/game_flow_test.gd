@@ -152,15 +152,67 @@ func test_a_relic_stops_the_game_until_the_popup_is_closed() -> void:
 	await runner.simulate_frames(3)
 	var popup: RelicPopup = game.overlay()
 	assert_object(popup).is_not_null()
-	assert_int(game.sim.relics.size()).is_equal(1)
-	assert_array(Array(game.profile.relics_seen)).contains([popup.relic])
+	assert_int(game.sim.relics.size()).is_equal(0)
+	assert_int(popup.relics.size()).is_equal(2)
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(popup.continue_button())
 	var ticks: int = game.sim.ticks
 	await runner.simulate_frames(5)
 	assert_int(game.sim.ticks).is_equal(ticks)
+	# Back does not choose by accident, the second card is one step to the right.
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_object(game.overlay()).is_same(popup)
+	popup.deaf = 0.0
+	var wanted: int = popup.relics[1]
+	await _key(runner, KEY_RIGHT)
 	await _key(runner, KEY_ENTER)
 	await runner.simulate_frames(3)
 	assert_object(game.overlay()).is_null()
+	await _ticks(runner, 5)
+	assert_array(Array(game.sim.relics)).is_equal([wanted])
+	assert_array(Array(game.profile.relics_seen)).contains([wanted])
+	assert_object(game.overlay()).is_null()
+
+
+func test_who_knows_the_vault_picks_a_chart_and_gets_its_order() -> void:
+	var known: Profile = Profile.new()
+	known.descents = 3
+	known.deepest_layer = 4
+	Save.data["mine"] = known.to_dict()
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	var screen: ChartScreen = game.overlay()
+	assert_object(screen).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(screen.card(0))
+	var picked: Chart = screen.charts[1]
+	await _key(runner, KEY_RIGHT)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(game.overlay()).is_instanceof(CableScreen)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(game.overlay()).is_null()
+	assert_int(game.sim.order).is_equal(picked.order)
+	assert_int(game.sim.world.nature).is_equal(picked.nature)
+	assert_int(game.sim.world.seed_value).is_equal(picked.world_seed)
+	var order: String = tr(OrderTable.name_key(picked.order))
+	assert_str(game.hud.banner_text().to_lower()).contains(order.to_lower())
+	# Filling it pays and opens a relic.
+	game.sim.count(OrderTable.counter(picked.order, "need"), 999)
+	await _ticks(runner, OrderRules.STEP + 2)
+	assert_int(game.profile.orders_done).is_equal(1)
+	assert_int(game.profile.money).is_equal(OrderTable.pay(0))
+	assert_int(game.sim.relics_open).is_equal(1)
+
+
+func test_a_chest_left_open_is_open_again_after_the_save() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.sim.offer = PackedInt32Array([RelicTable.LUNG, RelicTable.BIT])
+	game.store_progress()
+	var again: GdUnitSceneRunner = await _start()
+	var popup: RelicPopup = _game(again).overlay()
+	assert_array(Array(popup.relics)).is_equal([RelicTable.LUNG, RelicTable.BIT])
 
 
 func test_running_out_of_air_ends_the_descent_with_the_blackout_screen() -> void:
@@ -444,9 +496,52 @@ func test_touch_buttons_hold_the_same_actions_as_keys() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var touch: TouchControls = runner.find_child("TouchControls")
 	assert_bool(touch.visible).is_true()
-	touch.button(&"move_down").button_down.emit()
+	var wheel: Vector2 = touch.button(&"move_down").center()
+	touch._input(_finger(0, wheel + Vector2(0.0, 120.0), true))
 	assert_bool(Input.is_action_pressed(&"move_down")).is_true()
 	await _ticks(runner, 40)
 	assert_bool(_game(runner).sim.world.is_solid(X, 0)).is_false()
-	touch.button(&"move_down").button_up.emit()
+	# A second finger reels while the first one goes on steering.
+	touch._input(_finger(1, touch.button(&"action_primary").center(), true))
+	assert_bool(Input.is_action_pressed(&"action_primary")).is_true()
+	assert_bool(Input.is_action_pressed(&"move_down")).is_true()
+	var slide: InputEventScreenDrag = InputEventScreenDrag.new()
+	slide.index = 0
+	slide.position = wheel + Vector2(-260.0, 20.0)
+	touch._input(slide)
 	assert_bool(Input.is_action_pressed(&"move_down")).is_false()
+	assert_bool(Input.is_action_pressed(&"move_left")).is_true()
+	touch._input(_finger(1, Vector2.ZERO, false))
+	touch._input(_finger(0, Vector2.ZERO, false))
+	for action: StringName in [&"move_left", &"move_down", &"action_primary"]:
+		assert_bool(Input.is_action_pressed(action)).is_false()
+
+
+func test_a_screen_over_the_game_takes_the_fingers_off_the_controls() -> void:
+	TouchControls.force_visible = true
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	var touch: TouchControls = runner.find_child("TouchControls")
+	assert_bool(touch.button(&"action_secondary").visible).is_false()
+	touch._input(_finger(0, touch.button(&"action_primary").center(), true))
+	assert_bool(Input.is_action_pressed(&"action_primary")).is_true()
+	game.sim.offer = PackedInt32Array([RelicTable.LUNG, RelicTable.BIT])
+	game._choices.on_offer()
+	assert_bool(Input.is_action_pressed(&"action_primary")).is_false()
+	touch._input(_finger(0, touch.button(&"action_primary").center(), true))
+	assert_bool(Input.is_action_pressed(&"action_primary")).is_false()
+
+
+func test_a_thumb_that_wobbles_keeps_its_way() -> void:
+	assert_vector(TouchControls.way_of(Vector2(0.05, 0.1), Vector2i.DOWN)).is_equal(Vector2i.ZERO)
+	assert_vector(TouchControls.way_of(Vector2(0.5, 0.55), Vector2i.ZERO)).is_equal(Vector2i.DOWN)
+	assert_vector(TouchControls.way_of(Vector2(0.5, 0.55), Vector2i.RIGHT)).is_equal(Vector2i.RIGHT)
+	assert_vector(TouchControls.way_of(Vector2(-0.2, -0.8), Vector2i.LEFT)).is_equal(Vector2i.UP)
+
+
+func _finger(index: int, at: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+	touch.index = index
+	touch.position = at
+	touch.pressed = pressed
+	return touch

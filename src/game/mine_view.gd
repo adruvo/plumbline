@@ -122,6 +122,7 @@ var props: MineProps
 var ride: Vector2 = NO_RIDE
 var vault: VaultView
 var living: LivingView
+var strand: StrandView
 var surface: SurfaceView
 var fx: MineFx
 
@@ -174,6 +175,8 @@ func _ready() -> void:
 	add_child(vault)
 	living = LivingView.new()
 	add_child(living)
+	strand = StrandView.new()
+	add_child(strand)
 	fx = MineFx.new()
 	add_child(fx)
 
@@ -209,6 +212,8 @@ func bind(mine: MineSim) -> void:
 	vault.view = self
 	living.sim = sim
 	living.view = self
+	strand.sim = sim
+	strand.view = self
 	surface.sim = sim
 	_front.sim = sim
 	sim.dirty_cells.clear()
@@ -297,6 +302,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	vault.queue_redraw()
 	living.clock = _clock
 	living.queue_redraw()
+	strand.clock = _clock
+	strand.queue_redraw()
 	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
 	surface.look = camera

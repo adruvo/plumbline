@@ -10,6 +10,8 @@ static var deeper_relics: PackedInt32Array = PackedInt32Array()
 var game: Game
 ## True when the mine was just dug and nobody has chosen a cable for it.
 var is_fresh: bool = false
+## The chart this mine was picked from, null for a common one.
+var chart: Chart
 
 ## The mine nobody has dug in yet: the choice of cable and start opens the same one again.
 var _untouched: MineWorld
@@ -40,6 +42,8 @@ func load_or_create() -> MineSim:
 	var world_seed: int = Game.forced_seed if Game.forced_seed >= 0 else int(randi())
 	# The very first mine starts at once, the choice of cable comes with the second.
 	is_fresh = true
+	if Game.forced_seed >= 0 or game.profile.chart_seed == 0:
+		game.profile.chart_seed = world_seed
 	return _mine(world_seed)
 
 
@@ -47,19 +51,32 @@ func _start_deeper() -> MineSim:
 	var below: MineSim = EndlessRules.start(
 		deeper_seed, game.profile.levels, game.profile.cable, game.profile.shift, deeper_relics
 	)
+	below.relics_open = game.profile.relics_open()
 	deeper_seed = -1
 	deeper_relics = PackedInt32Array()
 	return below
 
 
+## Three charts to choose from, for who knows every layer but the last.
+func offers_charts() -> bool:
+	return is_fresh and game.profile.has_charts() and Platform.entitlements.is_full_game()
+
+
+func take_chart(picked: Chart, world: MineWorld) -> void:
+	chart = picked
+	_untouched = world
+
+
 func _mine(world_seed: int) -> MineSim:
 	if _untouched == null or _untouched.seed_value != world_seed:
-		_untouched = MineWorld.generate(world_seed)
+		_untouched = MineWorld.generate_charted(world_seed)
 	var world: MineWorld = _untouched.duplicate_world()
 	var fresh: MineSim = MineSim.new(
 		world_seed, game.profile.levels, world, game.profile.cable, game.profile.shift
 	)
 	fresh.goal_layer = goal_layer()
+	fresh.relics_open = game.profile.relics_open()
+	fresh.order = chart.order if chart != null else OrderTable.NONE
 	return fresh
 
 
@@ -108,4 +125,5 @@ func begin(world_seed: int, start: int) -> MineSim:
 	var fresh: MineSim = _mine(world_seed)
 	if start > 0:
 		fresh.begin_at_station(start)
+		fresh.tally["lift"] = start
 	return fresh

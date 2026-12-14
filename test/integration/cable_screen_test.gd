@@ -30,6 +30,6 @@ func test_the_words_fit_on_every_cable_card() -> void:
 			(
 				assert_float(content.get_combined_minimum_size().y)
 				. override_failure_message("%s %d" % [locale, cable])
-				. is_less_equal(CableScreen.CARD.y - 36.0)
+				. is_less_equal(CableScreen.CARD.y - 32.0)
 			)
 	TranslationServer.set_locale(before)

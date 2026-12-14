@@ -6,7 +6,7 @@ extends Control
 ## The profile already owns the cable and has it picked.
 signal chosen(cable: int)
 
-const CARD: Vector2 = Vector2(415.0, 600.0)
+const CARD: Vector2 = Vector2(290.0, 684.0)
 
 var profile: Profile
 var full_game: bool = true
@@ -32,7 +32,7 @@ func _ready() -> void:
 	center.add_child(_panel)
 	_build_header()
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 12)
 	_build_options()
 	_panel.add_child(row)
 	for cable: int in CableTable.COUNT:
@@ -152,7 +152,10 @@ func _show_options() -> void:
 	if start == ShiftTable.START_ENDLESS:
 		price = tr("START_ENDLESS_TEXT")
 	elif start > 0:
-		price = tr("START_PRICE").format({"price": ShiftTable.START_PRICE[start]})
+		var counts: bool = start <= ShiftTable.DEEPEST_COUNTED_START
+		counts = counts or profile.shifts_open >= ShiftTable.LAST
+		price = tr("START_PRICE" if counts else "START_NOT_COUNTED")
+		price = price.format({"price": ShiftTable.START_PRICE[start]})
 	_start_button.text = "%s\n%s" % [place, price]
 
 
@@ -163,7 +166,7 @@ func _build_card(cable: int) -> Button:
 	button.custom_minimum_size = CARD
 	button.pressed.connect(pick.bind(cable))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 18)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 10)
 	button.add_child(box)
@@ -175,7 +178,7 @@ func _build_card(cable: int) -> Button:
 	box.add_child(preview)
 	var title: Label = Parts.label(box, &"AccentLabel", CableTable.name_key(cable))
 	title.uppercase = true
-	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", MineActors.cable_color(cable))
 	_point(box, "+", CableTable.good_key(cable), Palette.positive())
 	_point(box, "-", CableTable.bad_key(cable), Palette.negative())
@@ -210,16 +213,17 @@ func _build_price(box: VBoxContainer, cable: int) -> void:
 
 func _point(box: VBoxContainer, mark: String, key: String, color: Color) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(row)
 	var sign_label: Label = Parts.label(row, &"", mark)
 	sign_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	sign_label.custom_minimum_size = Vector2(22.0, 0.0)
+	sign_label.custom_minimum_size = Vector2(20.0, 0.0)
 	sign_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sign_label.add_theme_color_override("font_color", color)
 	var text: Label = _paragraph(row, key, Palette.TEXT)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_font_size_override("font_size", 27)
 
 
 func _paragraph(parent: Control, key: String, color: Color) -> Label:
