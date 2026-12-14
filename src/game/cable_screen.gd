@@ -175,11 +175,11 @@ func _build_card(cable: int) -> Button:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 18)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 10)
 	button.add_child(box)
 	var preview: CablePreview = CablePreview.new()
 	preview.cable = cable
-	preview.custom_minimum_size = Vector2(0.0, 176.0)
+	preview.custom_minimum_size = Vector2(0.0, 148.0)
 	preview.clip_contents = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(preview)

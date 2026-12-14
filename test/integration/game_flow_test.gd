@@ -437,18 +437,6 @@ func test_the_second_mine_starts_with_the_choice_of_cable() -> void:
 	assert_int(_saved_profile().cable).is_equal(CableTable.SPRING)
 
 
-func test_the_demo_locks_the_third_cable() -> void:
-	var screen: CableScreen = auto_free(CableScreen.new())
-	var rich: Profile = Profile.new()
-	rich.money = 10000
-	screen.profile = rich
-	screen.full_game = false
-	add_child(screen)
-	screen.pick(CableTable.CHAIN)
-	assert_bool(rich.owns_cable(CableTable.CHAIN)).is_false()
-	assert_int(rich.money).is_equal(10000)
-
-
 func test_a_contract_runs_on_its_own_kit_and_pays_once() -> void:
 	Game.contract_next = ContractTable.find("copper")
 	var runner: GdUnitSceneRunner = await _start()

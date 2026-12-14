@@ -332,9 +332,9 @@ TIP_FRAY,Every bend frays a hemp rope. Dig straight and return to the winch for 
 TIP_SPILL,A far stretched spring line shakes ore out of the bag when it snaps back.,Silno natiahnuté pružinové lano pri návrate vytrasie rudu z vaku.
 TIP_LOCK,The lock above the core. It takes the two best drills.,Zámok nad jadrom. Zvládnu ho len dva najlepšie vrtáky.
 CABLE_HEMP,Hemp rope,Konopné lano
-CABLE_HEMP_TEXT,"The quickest way up, and no magnet can hold it. Bends fray it, a full bag twice as fast.","Najrýchlejšia cesta hore a magnet ho neudrží. Ohyby ho strapkajú, s plným vakom dvakrát rýchlejšie."
-CABLE_HEMP_GOOD,Fast winch at bends. Ignores magnets.,Rýchly navijak aj v ohyboch. Magnety naň neplatia.
-CABLE_HEMP_BAD,"Frays at bends and burns at sparks. Once it parts, the climb is slow.","Strapká sa na ohyboch, horí od iskier. Keď praskne, lezieš pomaly."
+CABLE_HEMP_TEXT,The quickest way up. But every bend wears it out.,Najrýchlejšia cesta hore. No každý ohyb ho ničí.
+CABLE_HEMP_GOOD,Fast at bends. Ignores magnets.,Rýchle v ohyboch. Magnety ho nedržia.
+CABLE_HEMP_BAD,"Frays, most with a full bag. Burns at sparks.","Strapká sa, najviac s plným vakom. Horí od iskier."
 ROOM_VAULT,Magnet chamber,Magnetová komora
 ROOM_VAULT_TEXT,Rich walls that will not let go,"Bohaté steny, ktoré nepustia"
 ROOM_COILS,Coil gallery,Cievková chodba

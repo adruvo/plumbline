@@ -3,6 +3,8 @@ extends RefCounted
 ## Turns sim events into what the player feels: particles, sounds, shake, hit-stop,
 ## floating numbers, banners and one-time tips. Changes nothing in the sim.
 
+## Tiles from the right wall that warnings keep free.
+const SAY_EDGE: float = 4.6
 const CELL: float = 16.0
 ## How every rock sounds under the drill. What is missing sounds like soil.
 const DIG_SOUNDS: Dictionary[int, StringName] = {
@@ -415,7 +417,9 @@ func _float(at: Vector2, text: String, color: Color, once: bool = false) -> void
 
 
 func _say(at: Vector2, key: String, color: Color) -> void:
-	_float(at - Vector2(0.0, 12.0), tree.root.tr(key), color, true)
+	# At the right wall the text moves left, out from under the goal panel.
+	var x: float = minf(at.x, (float(MineWorld.WIDTH) - SAY_EDGE) * MineView.CELL)
+	_float(Vector2(x, at.y - 12.0), tree.root.tr(key), color, true)
 
 
 func _flash(color: Color, amount: float) -> void:
