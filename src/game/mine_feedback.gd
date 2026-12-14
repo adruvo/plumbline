@@ -4,6 +4,8 @@ extends RefCounted
 ## floating numbers, banners and one-time tips. Changes nothing in the sim.
 
 ## Tiles from the right wall that warnings keep free.
+## Beside the headframe, where nothing stands behind the number.
+const SOLD_SIDE: float = 35.0
 const SAY_EDGE: float = 4.6
 const CELL: float = 16.0
 ## How every rock sounds under the drill. What is missing sounds like soil.
@@ -470,7 +472,7 @@ func _on_ore(center: Vector2, ore: int) -> void:
 	shake.add_trauma(0.05 + 0.02 * float(mini(sim.ore_streak, 6)))
 	if sim.ore_streak >= 3:
 		HitStop.trigger(tree, 0.025, 0.2)
-	tip.call("TIP_ORE", &"")
+	tip.call("TIP_ORE", &"action_primary")
 
 
 func _on_boom(center: Vector2) -> void:
@@ -495,7 +497,8 @@ func _on_cut(center: Vector2) -> void:
 
 func _on_sold(center: Vector2, value: int) -> void:
 	Audio.play_sfx(&"sold")
-	_float(center - Vector2(0.0, 14.0), "+%d" % value, Palette.gold())
+	var side: float = SOLD_SIDE if center.y < 0.0 else 0.0
+	view.fx.float_text(center + Vector2(side, -18.0), "+%d" % value, Palette.gold())
 	view.fx.burst(center, Palette.gold(), 22, 80.0, 0.7, 0.8)
 	hud.punch_money()
 

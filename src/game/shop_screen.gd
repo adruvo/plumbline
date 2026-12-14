@@ -1,7 +1,7 @@
 class_name ShopScreen
 extends Control
-## The winch house: fifteen upgrade lines as cards. Emits what the player wants, the game
-## applies it to the profile and calls refresh().
+## The winch house: upgrades as cards, a row more once the miner has earned it.
+## Emits what the player wants, the game applies it to the profile and calls refresh().
 
 signal buy_requested(id: StringName)
 signal new_mine_requested
@@ -9,26 +9,27 @@ signal closed
 
 const UNITS: Dictionary[StringName, String] = {
 	&"cable": "%d m",
-	&"drill": "%d",
+	&"drill": "%dx",
 	&"tank": "%d s",
 	&"bag": "%d",
-	&"lamp": "%.1f",
-	&"winch": "%d",
-	&"grease": "%d%%",
-	&"boots": "%d%%",
+	&"lamp": "%.1f m",
+	&"winch": "%d m/s",
+	&"grease": "-%d%%",
+	&"boots": "+%d%%",
 	&"pitons": "%d",
 	&"dynamite": "%d",
-	&"scanner": "%d",
+	&"scanner": "%d m",
 	&"sheath": "%d",
 	&"jacket": "-%d%%",
 	&"beacon": "%d%%",
 	&"survey": "%d",
 }
-const COLUMNS: int = 5
 
 var profile: Profile
 ## True when the mine has nothing left in reach: the new mine button is highlighted.
 var suggest_new_mine: bool = false
+## False on the first trips: there is nothing to leave yet.
+var offer_new_mine: bool = true
 
 var _content: CenterContainer
 var _panel: PanelContainer
@@ -44,10 +45,7 @@ var _accepts_input: bool = false
 func _ready() -> void:
 	name = "ShopScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.8)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	Parts.dim(self, 0.8)
 	_content = CenterContainer.new()
 	SafeArea.keep(_content)
 	add_child(_content)
@@ -58,7 +56,7 @@ func _ready() -> void:
 	_panel.add_child(column)
 	_build_header(column)
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = COLUMNS
+	grid.columns = UpgradeTable.ROW
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	column.add_child(grid)
@@ -101,10 +99,6 @@ func card(id: StringName) -> Button:
 	return _cards[id]
 
 
-func close_button() -> Button:
-	return _close
-
-
 func new_mine_button() -> Button:
 	return _new_mine
 
@@ -113,6 +107,7 @@ func new_mine_button() -> Button:
 func refresh() -> void:
 	_money.text = str(profile.money)
 	for id: StringName in _cards:
+		_cards[id].visible = profile.sells(id)
 		_fill_card(id)
 
 
@@ -139,17 +134,7 @@ func _build_header(column: VBoxContainer) -> void:
 	title.uppercase = true
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	var purse: PanelContainer = PanelContainer.new()
-	purse.theme_type_variation = &"HudPanel"
-	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(purse)
-	var row: HBoxContainer = HBoxContainer.new()
-	purse.add_child(row)
-	row.add_child(HudIcon.create(HudIcon.Kind.COIN, 42.0))
-	_money = Label.new()
-	_money.theme_type_variation = &"GoldLabel"
-	_money.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	row.add_child(_money)
+	_money = Parts.purse(header)
 
 
 func _build_footer(column: VBoxContainer) -> void:
@@ -175,6 +160,7 @@ func _build_footer(column: VBoxContainer) -> void:
 	_new_mine.text = "SHOP_NEW_MINE"
 	_new_mine.custom_minimum_size = Vector2(0.0, 76.0)
 	_new_mine.pressed.connect(_on_new_mine)
+	_new_mine.visible = offer_new_mine or suggest_new_mine
 	buttons.add_child(_new_mine)
 	_close = Button.new()
 	_close.theme_type_variation = &"PrimaryButton"
@@ -272,7 +258,7 @@ func _stat_text(id: StringName, level: int) -> String:
 		stat = 100.0 * (UpgradeTable.value(id, 0) / stat - 1.0)
 	var pattern: String = UNITS[id]
 	if roundi(stat) == 0:
-		pattern = pattern.trim_prefix("-")
+		pattern = pattern.trim_prefix("-").trim_prefix("+")
 	if pattern.contains("%.1f"):
 		return pattern % stat
 	return pattern % roundi(stat)

@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_deep.gd"
+extends "res://tools/autoplay_first.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -15,7 +15,9 @@ extends "res://tools/autoplay_deep.gd"
 ##   extras  contracts, the daily dig, the demo end screen
 ##   walls   the miner at both walls: nothing of the HUD may cover him
 ##   poses   a contact sheet of everything the miner does
-##   smoke   all of it
+##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
+##   surface only the first picture of the mine, to work on its looks
+##   smoke   all of it except the three above
 ## Exit code 0 means every step saw the screen it expected.
 
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
@@ -64,6 +66,9 @@ func _ready() -> void:
 func _tour() -> void:
 	await _wait(1.5)
 	var all: bool = argument == "smoke"
+	if argument.begins_with("first_"):
+		await _first_minutes(argument.trim_prefix("first_"))
+		return
 	if all or argument == "quick" or argument == "start":
 		await _menu_and_settings()
 		await _first_dive()
@@ -95,6 +100,8 @@ func _tour() -> void:
 	if all or argument == "finale":
 		print("AUTOPLAY: the heart, the ending, the endless mine")
 		await _finale()
+	if argument == "surface":
+		await _surface_only()
 	if all or argument == "modes":
 		print("AUTOPLAY: shifts, deeper starts, the weekly dig")
 		await _choices()
@@ -120,7 +127,6 @@ func _menu_and_settings() -> void:
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _shot("menu_gamepad_hints")
 	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(0.5)
 	_expect_node("SettingsScreen")
@@ -137,7 +143,7 @@ func _menu_and_settings() -> void:
 	await _shot("settings_controls")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
-	for step: int in 4:
+	for step: int in 3:
 		await _key(KEY_UP)
 
 
@@ -238,11 +244,9 @@ func _blackout() -> void:
 	await _wait(1.5)
 	await _expect_scene("Game")
 	_check(_game().profile.descents == 1, "the lost descent is recorded")
-	_expect_node("CableScreen")
-	await _shot("cable_choice")
-	await _key(KEY_ENTER)
-	await _wait(0.4)
-	_check(_game().overlay() == null, "a cable is chosen")
+	# One cable and no money for another: no question is asked, the next mine is simply there.
+	_check(_game().overlay() == null, "a new miner is not asked for a cable")
+	await _shot("next_mine")
 
 
 ## Dive after dive with the bot, buying in the shop, until the lower winch runs.
@@ -254,6 +258,9 @@ func _career_to_the_hall() -> void:
 		if game == null:
 			return
 		if game.overlay() is CableScreen:
+			if not shots.has("cable_choice"):
+				shots["cable_choice"] = true
+				await _shot("cable_choice")
 			await _key(KEY_ENTER)
 			await _wait(0.4)
 		Engine.time_scale = FAST

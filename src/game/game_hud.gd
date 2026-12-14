@@ -6,7 +6,8 @@ extends MarginContainer
 signal pause_pressed
 
 const TIP_SECONDS: float = 7.0
-const BANNER_SECONDS: float = 2.8
+## Trips after which the keys at the bottom are gone.
+const HINT_DIVES: int = 3
 const AIR_COLOR: Color = Color("6fd3ff")
 const CABLE_COLOR: Color = Color("9be8d6")
 const BAG_COLOR: Color = Color("f0a25a")
@@ -47,10 +48,7 @@ var _piton_count: Label
 var _bomb_box: PanelContainer
 var _bomb_count: Label
 var _hints: HintBar
-var _banner: VBoxContainer
-var _banner_title: Label
-var _banner_sub: Label
-var _banner_tween: Tween
+var _banner: HudBanner
 var _tip_panel: PanelContainer
 var _tip: Label
 var _tip_left: float = 0.0
@@ -91,6 +89,8 @@ func refresh(delta: float) -> void:
 	_refresh_money(delta)
 	_refresh_gauges()
 	_refresh_goal()
+	# Whoever has come up a few times knows the keys.
+	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES
 	_piton_box.visible = sim.gear.pitons > 0
 	_show(_piton_count, &"pitons", str(sim.pitons_left))
 	_bomb_box.visible = sim.gear.dynamite > 0
@@ -115,22 +115,11 @@ func tip_text() -> String:
 
 ## Big words across the top: a new layer, a cut cable.
 func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> void:
-	_banner_title.text = title
-	_banner_title.add_theme_color_override("font_color", color)
-	_banner_sub.text = sub
-	_banner.visible = true
-	_banner.modulate.a = 0.0
-	if _banner_tween != null and _banner_tween.is_valid():
-		_banner_tween.kill()
-	_banner_tween = create_tween()
-	_banner_tween.tween_property(_banner, "modulate:a", 1.0, 0.25)
-	_banner_tween.tween_interval(BANNER_SECONDS)
-	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.6)
-	_banner_tween.tween_callback(_banner.hide)
+	_banner.announce(title, sub, color)
 
 
 func banner_text() -> String:
-	return _banner_title.text if _banner.visible else ""
+	return _banner.title()
 
 
 ## The key prompt above the miner's head at the surface. Empty action hides it.
@@ -260,8 +249,9 @@ func _refresh_goal() -> void:
 	if contract >= 0:
 		_refresh_contract()
 		return
-	_goal_panel.visible = not daily
-	if daily:
+	# The first ore brings the first goal.
+	_goal_panel.visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)
+	if not _goal_panel.visible:
 		return
 	var full_game: bool = Platform.entitlements.is_full_game()
 	var goal: GoalRules = GoalRules.next(profile, sim.cargo_value(), sim.depth(), full_game)
@@ -272,8 +262,6 @@ func _refresh_goal() -> void:
 		GoalRules.Kind.BUY:
 			title = "GAME_GOAL_BUY"
 			progress = str(goal.need)
-			if goal.more > 0:
-				progress = tr("GAME_GOAL_MORE").format({"price": goal.need, "count": goal.more})
 		GoalRules.Kind.CABLE:
 			what = tr(CableTable.name_key(goal.cable))
 		GoalRules.Kind.HEART:
@@ -424,7 +412,8 @@ func _build_bottom() -> void:
 	_hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_hints.size_flags_vertical = Control.SIZE_SHRINK_END
 	_hints.set_hints(
-		[&"move_down", &"action_primary", &"pause"], ["HINT_DOWN", "HINT_REEL", "HINT_PAUSE"]
+		[&"move_left", &"move_down", &"move_right", &"action_primary"],
+		["", "", "HINT_DIG", "HINT_REEL"]
 	)
 	add_child(_hints)
 	_items = HBoxContainer.new()
@@ -459,17 +448,8 @@ func _build_center() -> void:
 	spacer.custom_minimum_size = Vector2(0.0, 120.0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(spacer)
-	_banner = VBoxContainer.new()
-	_banner.add_theme_constant_override("separation", -10)
-	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner.visible = false
+	_banner = HudBanner.new()
 	top.add_child(_banner)
-	_banner_sub = _label(_banner, &"AccentLabel")
-	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner_sub.uppercase = true
-	_banner_title = _label(_banner, &"BannerLabel")
-	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner_title.uppercase = true
 	var low: VBoxContainer = _column(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END)
 	low.alignment = BoxContainer.ALIGNMENT_END
 	_prompt = _panel(low)

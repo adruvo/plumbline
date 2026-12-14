@@ -55,10 +55,10 @@ func _ready() -> void:
 	contract = contract_next
 	daily_next = false
 	contract_next = -1
-	profile = Profile.from_dict(_dict(Save.data.get("mine")))
+	profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
 	_start.game = self
 	sim = _start.load_or_create()
-	_choose_cable = _start.is_fresh and profile.descents > 0
+	_choose_cable = _start.is_fresh and profile.has_a_choice()
 	_build_scene()
 	hud.profile = profile
 	hud.daily = daily
@@ -80,7 +80,7 @@ func _ready() -> void:
 		)
 		hud.show_tip.call_deferred(tr(ContractTable.text_key(contract)))
 	else:
-		show_tip.call_deferred("TIP_DAILY" if daily else "TIP_START", &"")
+		_first_tip.call_deferred()
 	if weekly:
 		var rule: String = tr(ShiftTable.name_key(sim.shift))
 		var about: String = "%s, %s" % [tr(CableTable.name_key(sim.cable)), rule]
@@ -195,13 +195,28 @@ func _blockers() -> Array[Rect2]:
 	return covered
 
 
+func _first_tip() -> void:
+	if daily:
+		show_tip("TIP_DAILY", &"")
+	elif InputHints.glyph(&"move_down").is_empty():
+		show_tip("TIP_START_TOUCH", &"")
+	else:
+		show_tip("TIP_START", &"move_down")
+
+
 ## Shows a tip once per profile. action names the key the text mentions.
 func show_tip(id: String, action: StringName) -> void:
 	if not profile.claim_hint(id):
 		return
 	var text: String = tr(id)
 	if action != &"":
-		text = text.format({"key": InputHints.glyph(action)})
+		var key: String = InputHints.glyph(action)
+		if key.is_empty():
+			# On a touch screen the button carries its name.
+			key = '"%s"' % tr("HINT_REEL" if action == &"action_primary" else "HINT_PITON")
+			if action == &"open_shop":
+				key = '"%s"' % tr("HINT_SHOP")
+		text = text.format({"key": key})
 	hud.show_tip(text)
 
 
@@ -214,6 +229,8 @@ func open_pause() -> void:
 	Events.pause_changed.emit(true)
 	_mood.hush()
 	_pause_menu = PauseMenu.new()
+	_pause_menu.can_give_up = sim.state == MineSim.State.PLAYING and not sim.at_base()
+	_pause_menu.given_up.connect(func() -> void: sim.gives_up = true)
 	_pause_menu.resumed.connect(_on_resumed)
 	_pause_menu.menu_requested.connect(_on_menu_requested)
 	UiOverlay.open(hud, _pause_menu, self)
@@ -228,6 +245,7 @@ func open_shop() -> void:
 	var shop: ShopScreen = ShopScreen.new()
 	shop.profile = profile
 	shop.suggest_new_mine = sim.empty_dives >= 2
+	shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
 	shop.buy_requested.connect(_on_buy.bind(shop))
 	shop.new_mine_requested.connect(_on_new_mine)
 	shop.closed.connect(_on_overlay_closed)
@@ -415,8 +433,6 @@ func _on_surface() -> void:
 		show_tip("TIP_EMPTY", &"")
 	elif profile.can_buy(profile.next_goal()):
 		show_tip("TIP_SHOP", &"open_shop")
-	elif sim.dives == 1:
-		show_tip("TIP_REEL", &"action_primary")
 
 
 func _on_relic(relic: int) -> void:
@@ -508,8 +524,11 @@ func _update_prompt() -> void:
 			hud.set_prompt(&"open_shop", "HINT_FINISH")
 		else:
 			hud.set_prompt(&"", "")
-	else:
+	elif sim.dives > 0 or profile.can_buy(profile.next_goal()):
 		hud.set_prompt(&"open_shop", "HINT_SHOP")
+	else:
+		# Nothing to spend yet: the first mine has one way to go, down.
+		hud.set_prompt(&"", "")
 
 
 ## See GameConfig.may_write_to_platform: nothing is written to Valve's test app.
@@ -530,17 +549,3 @@ func store_stats() -> void:
 func _achieve(id: String) -> void:
 	if platform_writes():
 		Platform.backend.unlock_achievement(id)
-
-
-static func _dict(value: Variant) -> Dictionary:
-	if value is Dictionary:
-		var result: Dictionary = value
-		return result
-	return {}
-
-
-static func _whole(value: Variant) -> int:
-	if value is int or value is float:
-		var number: float = value
-		return int(number)
-	return 0

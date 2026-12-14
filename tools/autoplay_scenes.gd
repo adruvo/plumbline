@@ -28,7 +28,7 @@ var _sheet: Array[Image] = []
 func _continue_with(sim: MineSim, profile: Profile) -> Game:
 	FrameWatch.note("~a mine staged by the tool")
 	profile.levels = sim.levels.duplicate()
-	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE", "TIP_REEL"])
+	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE"])
 	Save.data["mine"] = profile.to_dict()
 	Save.data["run"] = MineSnapshot.save(sim)
 	Save.data["trial"] = {}
@@ -291,7 +291,7 @@ func _choices() -> void:
 	profile.deepest_layer = 5
 	profile.shifts_open = ShiftTable.LAST
 	profile.levels = VAULT_LEVELS.duplicate()
-	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE", "TIP_REEL"])
+	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE"])
 	Save.data["mine"] = profile.to_dict()
 	Save.data["run"] = {}
 	Save.data["trial"] = {}

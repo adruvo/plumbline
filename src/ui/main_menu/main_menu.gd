@@ -54,23 +54,25 @@ func _is_blocked() -> bool:
 
 
 func _refresh_best_score() -> void:
-	var profile: Profile = Profile.from_dict(_dict(Save.data.get("mine")))
+	var profile: Profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
 	var parts: PackedStringArray = PackedStringArray()
 	if profile.best_depth > 0:
 		parts.append(tr("MENU_BEST_SCORE").format({"score": profile.best_depth}))
 	if profile.descents > 0:
 		parts.append(tr("MENU_DESCENTS").format({"count": profile.descents}))
-	var today: int = _whole(_dict(Save.data.get("daily")).get(_today(), 0))
+	var today: int = Loose.whole(Loose.dict(Save.data.get("daily")).get(_today(), 0))
 	if today > 0:
 		parts.append(tr("MENU_DAILY_BEST").format({"score": today}))
 	var week: int = WeeklyRules.week_of(int(Time.get_unix_time_from_system()))
-	var best_week: int = _whole(_dict(Save.data.get("weekly")).get(str(week), 0))
+	var best_week: int = Loose.whole(Loose.dict(Save.data.get("weekly")).get(str(week), 0))
 	if best_week > 0:
 		parts.append(tr("MENU_WEEKLY_BEST").format({"score": best_week}))
+	# A new player sees only what he can play. The demo shows what the full game adds.
+	_weekly.visible = _weekly_lock(profile) != "WEEKLY_LOCKED"
 	_weekly.modulate.a = 1.0 if _weekly_lock(profile).is_empty() else 0.55
 	_best_score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_best_score.text = "    ".join(parts)
-	_play.text = "MENU_PLAY" if _dict(Save.data.get("run")).is_empty() else "MENU_CONTINUE"
+	_play.text = "MENU_PLAY" if Loose.dict(Save.data.get("run")).is_empty() else "MENU_CONTINUE"
 
 
 func _today() -> String:
@@ -99,7 +101,7 @@ func _weekly_lock(profile: Profile) -> String:
 
 
 func _on_weekly() -> void:
-	var lock: String = _weekly_lock(Profile.from_dict(_dict(Save.data.get("mine"))))
+	var lock: String = _weekly_lock(Profile.from_dict(Loose.dict(Save.data.get("mine"))))
 	if not lock.is_empty():
 		Audio.play_ui(&"ui_error")
 		Events.toast_requested.emit(lock)
@@ -113,9 +115,9 @@ func _on_weekly() -> void:
 
 func _on_contracts() -> void:
 	var screen: ContractsScreen = ContractsScreen.new()
-	screen.profile = Profile.from_dict(_dict(Save.data.get("mine")))
+	screen.profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
 	screen.full_game = Platform.entitlements.is_full_game()
-	screen.running = str(_dict(Save.data.get("trial")).get("contract", ""))
+	screen.running = str(Loose.dict(Save.data.get("trial")).get("contract", ""))
 	screen.picked.connect(_on_contract_picked)
 	UiOverlay.open(_content, screen, self)
 
@@ -141,17 +143,3 @@ func _on_quit() -> void:
 func _on_quit_answer(confirmed: bool) -> void:
 	if confirmed:
 		SceneRouter.quit_game()
-
-
-static func _dict(value: Variant) -> Dictionary:
-	if value is Dictionary:
-		var result: Dictionary = value
-		return result
-	return {}
-
-
-static func _whole(value: Variant) -> int:
-	if value is int or value is float:
-		var number: float = value
-		return int(number)
-	return 0

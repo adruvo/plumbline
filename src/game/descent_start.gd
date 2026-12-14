@@ -27,7 +27,7 @@ func load_or_create() -> MineSim:
 		return _contract()
 	if deeper_seed >= 0:
 		return _start_deeper()
-	var saved: Dictionary = Game._dict(Save.data.get("run"))
+	var saved: Dictionary = Loose.dict(Save.data.get("run"))
 	if not saved.is_empty():
 		var restored: MineSim = MineSnapshot.restore(saved)
 		if restored != null and restored.state == MineSim.State.PLAYING:
@@ -92,9 +92,9 @@ func goal_layer() -> int:
 
 
 func _contract() -> MineSim:
-	var trial: Dictionary = Game._dict(Save.data.get("trial"))
+	var trial: Dictionary = Loose.dict(Save.data.get("trial"))
 	if str(trial.get("contract", "")) == ContractTable.id_of(game.contract):
-		var restored: MineSim = MineSnapshot.restore(Game._dict(trial.get("run")))
+		var restored: MineSim = MineSnapshot.restore(Loose.dict(trial.get("run")))
 		if restored != null and restored.state == MineSim.State.PLAYING:
 			return restored
 	return ContractRules.start(game.contract)

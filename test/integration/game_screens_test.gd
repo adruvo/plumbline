@@ -1,0 +1,57 @@
+extends GameSceneSuite
+## What the HUD, the shop and the pause menu of the real game scene offer, and when.
+
+
+func test_hud_shows_gauges_goal_and_prompt() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await runner.simulate_frames(3)
+	assert_array(_hud_labels(game)).contains(["0 m", "50 s", "20 m", "0 / 6"])
+	# Nothing to save for and nothing to sell yet: no goal, no way into the shop.
+	assert_array(_hud_labels(game)).not_contains(["0 / 40", "Next: Air tank"])
+	var hints: Array[Node] = game.hud.find_children("*", "HintBar", true, false)
+	var glyphs: PackedStringArray = PackedStringArray()
+	for bar: Node in hints:
+		glyphs.append_array((bar as HintBar).shown_glyphs())
+	assert_array(Array(glyphs)).contains(["S", "Space"]).not_contains(["E"])
+	game.profile.earn(12)
+	game.hud.refresh(0.1)
+	assert_array(_hud_labels(game)).contains(["12 / 40", "Next: Air tank"])
+	game.hud.show_banner("Shale Deeps", "Layer 2")
+	assert_str(game.hud.banner_text()).is_equal("Shale Deeps")
+
+
+func test_a_dive_can_be_given_up_from_the_pause_menu() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.open_pause()
+	assert_object(runner.find_child("GiveUp")).is_null()
+	(runner.find_child("PauseMenu") as PauseMenu).resume()
+	await runner.simulate_frames(3)
+	_open_shaft(game, 6)
+	await _walk_to(runner, &"move_down", Vector2i(X, 4))
+	assert_bool(game.sim.at_base()).is_false()
+	game.open_pause()
+	await runner.simulate_frames(3)
+	(runner.find_child("GiveUp") as Button).pressed.emit()
+	await runner.simulate_frames(3)
+	(runner.find_child("ConfirmDialog") as ConfirmDialog).confirm_button().pressed.emit()
+	await runner.simulate_frames(3)
+	assert_int(game.sim.state).is_equal(MineSim.State.LOST)
+	assert_bool(game.has_ended()).is_true()
+
+
+## A first mine that gave nothing is the one case in which a beginner needs the new mine.
+func test_the_shop_offers_a_new_mine_when_this_one_gives_nothing() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.open_shop()
+	var shop: ShopScreen = game.overlay()
+	assert_bool(shop.new_mine_button().visible).is_false()
+	shop.close()
+	await runner.simulate_frames(3)
+	game.sim.empty_dives = 1
+	game.open_shop()
+	await runner.simulate_frames(2)
+	shop = game.overlay()
+	assert_bool(shop.new_mine_button().visible).is_true()

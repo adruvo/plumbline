@@ -6,7 +6,7 @@ extends Control
 ## The profile already owns the cable and has it picked.
 signal chosen(cable: int)
 
-const CARD: Vector2 = Vector2(415.0, 690.0)
+const CARD: Vector2 = Vector2(415.0, 600.0)
 
 var profile: Profile
 var full_game: bool = true
@@ -23,10 +23,7 @@ var _money: Label
 func _ready() -> void:
 	name = "CableScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.86)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	Parts.dim(self, 0.95)
 	var center: CenterContainer = CenterContainer.new()
 	SafeArea.keep(center)
 	add_child(center)
@@ -92,17 +89,10 @@ func _build_header() -> void:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", -6)
 	header.add_child(titles)
-	_label(titles, &"HeaderLabel", "CABLE_TITLE").uppercase = true
-	_label(titles, &"DimLabel", "CABLE_SUB")
-	var purse: PanelContainer = PanelContainer.new()
-	purse.theme_type_variation = &"HudPanel"
-	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(purse)
-	var row: HBoxContainer = HBoxContainer.new()
-	purse.add_child(row)
-	row.add_child(HudIcon.create(HudIcon.Kind.COIN, 42.0))
-	_money = _label(row, &"GoldLabel", str(profile.money))
-	_money.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	Parts.label(titles, &"HeaderLabel", "CABLE_TITLE").uppercase = true
+	Parts.label(titles, &"DimLabel", "CABLE_SUB")
+	_money = Parts.purse(header)
+	_money.text = str(profile.money)
 
 
 ## Two buttons that step through the shifts and the starts. Hidden until there is a choice.
@@ -183,11 +173,10 @@ func _build_card(cable: int) -> Button:
 	preview.clip_contents = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(preview)
-	var title: Label = _label(box, &"AccentLabel", CableTable.name_key(cable))
+	var title: Label = Parts.label(box, &"AccentLabel", CableTable.name_key(cable))
 	title.uppercase = true
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", MineActors.cable_color(cable))
-	_paragraph(box, CableTable.text_key(cable), Palette.TEXT)
 	_point(box, "+", CableTable.good_key(cable), Palette.positive())
 	_point(box, "-", CableTable.bad_key(cable), Palette.negative())
 	var gap: Control = Control.new()
@@ -205,14 +194,14 @@ func _build_price(box: VBoxContainer, cable: int) -> void:
 	box.add_child(row)
 	if not DemoRules.cable_allowed(cable, full_game):
 		row.add_child(HudIcon.create(HudIcon.Kind.LOCK, 35.0))
-		_label(row, &"DimLabel", "CABLE_LOCKED")
+		Parts.label(row, &"DimLabel", "CABLE_LOCKED")
 		return
 	if profile.owns_cable(cable):
-		_label(row, &"AccentLabel", "CABLE_TAKE").uppercase = true
+		Parts.label(row, &"AccentLabel", "CABLE_TAKE").uppercase = true
 		return
 	row.add_child(HudIcon.create(HudIcon.Kind.COIN, 35.0))
 	var price: int = CableTable.PRICE[cable]
-	var label: Label = _label(row, &"GoldLabel", tr("CABLE_BUY").format({"price": price}))
+	var label: Label = Parts.label(row, &"GoldLabel", tr("CABLE_BUY").format({"price": price}))
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.add_theme_font_size_override("font_size", 36)
 	if profile.money < price:
@@ -224,26 +213,17 @@ func _point(box: VBoxContainer, mark: String, key: String, color: Color) -> void
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(row)
-	var sign_label: Label = _label(row, &"", mark)
+	var sign_label: Label = Parts.label(row, &"", mark)
 	sign_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sign_label.custom_minimum_size = Vector2(22.0, 0.0)
 	sign_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sign_label.add_theme_color_override("font_color", color)
-	var text: Label = _paragraph(row, key, Palette.TEXT_DIM)
+	var text: Label = _paragraph(row, key, Palette.TEXT)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _paragraph(parent: Control, key: String, color: Color) -> Label:
-	var label: Label = _label(parent, &"", key)
+	var label: Label = Parts.label(parent, &"", key)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_color_override("font_color", color)
-	return label
-
-
-func _label(parent: Control, variation: StringName, text: String) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = variation
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
 	return label

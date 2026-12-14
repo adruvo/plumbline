@@ -49,7 +49,7 @@ func _pad(runner: GdUnitSceneRunner, button: JoyButton) -> void:
 
 ## From the first button down to the settings.
 func _to_settings(runner: GdUnitSceneRunner) -> void:
-	for step: int in 4:
+	for step: int in 3:
 		await _key(runner, KEY_DOWN)
 
 
@@ -67,13 +67,25 @@ func test_keyboard_moves_focus_down_and_up() -> void:
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Daily")
 	await _key(runner, KEY_DOWN)
-	assert_str(_focused()).is_equal("Weekly")
-	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Settings")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Quit")
 	await _key(runner, KEY_UP)
 	assert_str(_focused()).is_equal("Settings")
+
+
+func test_the_weekly_dig_appears_when_it_can_be_played() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var weekly: Button = runner.find_child("Weekly")
+	assert_bool(weekly.visible).is_false()
+	var known: Profile = Profile.new()
+	known.deepest_layer = DemoRules.WALL_LAYER
+	Save.data["mine"] = known.to_dict()
+	runner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	weekly = runner.find_child("Weekly")
+	assert_bool(weekly.visible).is_true()
 
 
 func test_gamepad_moves_focus_and_switches_hints() -> void:
@@ -105,7 +117,7 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	for step: int in 4:
+	for step: int in 3:
 		await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	await _pad(runner, JOY_BUTTON_A)
 	assert_object(runner.find_child("SettingsScreen")).is_not_null()
@@ -153,7 +165,7 @@ func test_language_cycle_switches_texts_live() -> void:
 	await _key(runner, KEY_RIGHT)
 	assert_str(cycle.current_text()).is_equal("Slovenčina")
 	assert_str(TranslationServer.get_locale()).is_equal("sk")
-	assert_str(tr("MENU_PLAY")).is_equal("Zostúpiť")
+	assert_str(tr("MENU_PLAY")).is_equal("Do bane")
 	await _key(runner, KEY_LEFT)
 	assert_str(TranslationServer.get_locale()).is_equal("en")
 

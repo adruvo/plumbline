@@ -4,8 +4,12 @@ extends Control
 
 signal resumed
 signal menu_requested
+signal given_up
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+
+## Shows the way out of a dive that cannot go on. Set it before adding the menu.
+var can_give_up: bool = false
 
 var _content: CenterContainer
 var _panel: PanelContainer
@@ -17,10 +21,7 @@ func _ready() -> void:
 	name = "PauseMenu"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.78)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	Parts.dim(self, 0.78)
 	_content = CenterContainer.new()
 	SafeArea.keep(_content)
 	add_child(_content)
@@ -39,10 +40,14 @@ func _ready() -> void:
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 8.0)
 	column.add_child(gap)
-	_resume = _button(column, "PAUSE_RESUME", true)
+	_resume = Parts.button(column, "PAUSE_RESUME", true)
 	_resume.pressed.connect(resume)
-	_button(column, "MENU_SETTINGS", false).pressed.connect(_on_settings)
-	_button(column, "PAUSE_TO_MENU", false).pressed.connect(_on_menu)
+	Parts.button(column, "MENU_SETTINGS", false).pressed.connect(_on_settings)
+	Parts.button(column, "PAUSE_TO_MENU", false).pressed.connect(_on_menu)
+	if can_give_up:
+		var give_up: Button = Parts.button(column, "PAUSE_GIVE_UP", false)
+		give_up.name = "GiveUp"
+		give_up.pressed.connect(_on_give_up)
 	var gap2: Control = Control.new()
 	gap2.custom_minimum_size = Vector2(0.0, 8.0)
 	column.add_child(gap2)
@@ -77,19 +82,22 @@ func resume_button() -> Button:
 	return _resume
 
 
-func _button(parent: Control, text: String, primary: bool) -> Button:
-	var button: Button = Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(0.0, 80.0)
-	if primary:
-		button.theme_type_variation = &"PrimaryButton"
-	parent.add_child(button)
-	return button
-
-
 func _on_settings() -> void:
 	var screen: Control = SETTINGS_SCENE.instantiate()
 	UiOverlay.open(_content, screen, self)
+
+
+func _on_give_up() -> void:
+	var dialog: ConfirmDialog = ConfirmDialog.create(
+		"PAUSE_GIVE_UP_TITLE", "PAUSE_GIVE_UP_TEXT", "PAUSE_GIVE_UP"
+	)
+	UiOverlay.open(_content, dialog, self)
+	dialog.finished.connect(
+		func(confirmed: bool) -> void:
+			if confirmed:
+				resume()
+				given_up.emit()
+	)
 
 
 func _on_menu() -> void:

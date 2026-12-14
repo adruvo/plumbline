@@ -59,6 +59,9 @@ func _rebuild() -> void:
 		cap_label.text = glyph
 		cap.add_child(cap_label)
 		add_child(cap)
+		if _labels[index].is_empty():
+			# Keys without a word of their own belong to the next one.
+			continue
 		var text: Label = Label.new()
 		text.theme_type_variation = &"DimLabel"
 		text.text = _labels[index]
