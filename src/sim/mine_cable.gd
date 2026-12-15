@@ -73,10 +73,13 @@ static func reel_ticks(sim: MineSim) -> int:
 	ticks *= 1.0 + sim.grip * MineMagnets.GRIP_SLOW
 	if strain(sim, sim.cable_used()) > 0.0:
 		ticks /= SNAP_SPEED
+	var felt: float = load_share(sim)
+	if sim.gear.has_relic(RelicTable.TROLLEY):
+		felt *= RelicTable.TROLLEY_WEIGHT
 	if sim.gear.has_relic(RelicTable.BALLAST):
-		ticks /= 1.0 + load_share(sim) * RelicTable.BALLAST_LIFT
+		ticks /= 1.0 + felt * RelicTable.BALLAST_LIFT
 	else:
-		ticks *= 1.0 + load_share(sim) * LOAD_SLOW
+		ticks *= 1.0 + felt * LOAD_SLOW
 	if sim.gear.has_relic(RelicTable.COIL):
 		ticks /= 1.0 + sim.heat
 	else:

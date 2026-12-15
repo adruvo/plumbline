@@ -30,7 +30,7 @@ const BEND: PackedFloat32Array = [1.0, 1.3, 1.35, 0.8, 1.0, 0.7]
 ## Damage a bend does to the rock it is wrapped around, per tile reeled in.
 const SAW: PackedInt32Array = [1, 1, 2, 0, 0, 0]
 ## Multiplier of how fast hot rock heats it.
-const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6, 1.6, 1.7, 0.35]
+const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6, 1.6, 1.35, 0.35]
 ## Cuts it shrugs off per trip on top of the steel sheath.
 const ARMOR: PackedInt32Array = [0, 0, 2, 0, 0, 0]
 ## Heat one spark puts into it. Iron carries the shock on to the miner instead.

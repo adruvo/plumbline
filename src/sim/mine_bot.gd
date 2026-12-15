@@ -50,8 +50,8 @@ const RELIC_TASTE: PackedFloat32Array = [
 	6.4,
 	4.5,
 	5.5,
-	3.8,
-	3.8,
+	4.0,
+	6.5,
 	5.6,
 	6.0,
 	3.8,
@@ -66,7 +66,7 @@ const RELIC_TASTE: PackedFloat32Array = [
 	6.0,
 	4.1,
 	6.5,
-	3.4,
+	5.5,
 	3.2,
 	5.0,
 	6.5,
@@ -255,6 +255,9 @@ func _should_return(sim: MineSim) -> bool:
 	if sees_the_winch:
 		per_tile = MineCable.reel_ticks(sim)
 	var way_back: float = sim.rope.length() * float(per_tile)
+	if sees_the_winch:
+		# Roots that stood long grip hard, the winch has to tear every one of them loose.
+		way_back += float(sim.strand.tear_ahead())
 	if sees_the_winch and not sim.valves.is_empty() and sim.cell.y >= MineWorld.LAYER5_ROW:
 		# Every valve above can hold the winch once.
 		way_back += float(MineLiving.VALVE_SHUT) * 2.0

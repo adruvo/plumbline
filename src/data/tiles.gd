@@ -219,6 +219,20 @@ static func ore_index(kind: int) -> int:
 	return -1
 
 
+## The plain rock of a layer, what is left when the ore is taken out of a tile.
+static func host_rock(layer: int) -> int:
+	match layer:
+		2:
+			return SHALE
+		3:
+			return BASALT
+		4:
+			return FERRITE
+		5:
+			return BONE
+	return STONE
+
+
 ## Rock that heats a cable lying next to it.
 static func is_hot(kind: int) -> bool:
 	return kind == HOTROCK or kind == MAGMA

@@ -14,6 +14,8 @@ const FUSE_BENDS: int = 3
 const BLAST_WORK: int = 260
 ## Rows above a hall from which it is worth going for, whatever the bag and the heat say.
 const DOOR_ROWS: int = 6
+## Tiles of cable the bot keeps before it knots a piton from it with the Splicing knife.
+const KNOT_FROM: float = 10.0
 const DOOR_AIR: float = 0.25
 const DOOR_HEAT: float = 0.88
 
@@ -21,7 +23,9 @@ const DOOR_HEAT: float = 0.88
 ## A brittle cable is pinned before it has too many bends, a long way home gets a fresh
 ## start, and whoever found a relic about pitons does what it says.
 static func wants_a_piton(bot: MineBot, sim: MineSim) -> bool:
-	if sim.pitons_left <= 0 or bot.is_returning() or sim.cable_cut or sim.at_base():
+	if bot.is_returning() or sim.cable_cut or sim.at_base():
+		return false
+	if sim.pitons_left <= 0 and not _would_knot(sim):
 		return false
 	if sim.gear.has_relic(RelicTable.PULLEY) and sim.cable_left() < PULLEY_FROM:
 		return true
@@ -33,6 +37,12 @@ static func wants_a_piton(bot: MineBot, sim: MineSim) -> bool:
 		return sim.strand.stress >= MineStrand.CRACK_WARN
 	var bends: int = sim.rope.corner_count()
 	return bends >= PIN_BENDS or (sim.gear.brittle > 0 and bends >= sim.gear.brittle)
+
+
+## With the Splicing knife a piton costs cable: worth it only where too many bends crack the
+## cable, and only with cable to spare.
+static func _would_knot(sim: MineSim) -> bool:
+	return sim.gear.brittle > 0 and MineDig.can_knot(sim) and sim.cable_left() > KNOT_FROM
 
 
 static func _ore_around(sim: MineSim, reach: int) -> int:

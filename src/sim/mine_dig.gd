@@ -52,6 +52,8 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 				sim.emit(MineSim.Ev.BAG_FULL, target, ore)
 	elif by_miner:
 		sim.ore_streak = 0
+	if by_miner:
+		_hook_beside(sim, target)
 	match kind:
 		Tiles.RELIC:
 			if by_miner:
@@ -73,11 +75,47 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 	loosen_above(sim, target)
 
 
+## The Drag hook: ore right and left of the broken tile, across the way the drill went, comes
+## out of the rock into the bag. The rock stays, so a plumb shaft reaps three columns.
+static func _hook_beside(sim: MineSim, target: Vector2i) -> void:
+	if not sim.gear.has_relic(RelicTable.HOOK) or sim.cable_cut:
+		return
+	var way: Vector2i = target - sim.cell
+	var across: Vector2i = Vector2i(way.y, way.x).abs()
+	if across == Vector2i.ZERO:
+		return
+	for side: Vector2i in [across, -across]:
+		var at: Vector2i = target + side
+		var ore: int = Tiles.ore_index(sim.world.tile(at.x, at.y))
+		if ore < 0 or sim.cargo_count() >= sim.gear.bag_size:
+			continue
+		sim.world.set_tile(at.x, at.y, Tiles.host_rock(MineWorld.layer_of(at.y)))
+		sim.damage.erase(MineWorld.index(at.x, at.y))
+		sim.dirty_cells.append(at)
+		sim.cargo[ore] += 1
+		sim.count("hook_ore")
+		sim.emit(MineSim.Ev.ORE, at, ore)
+
+
+## True when the Splicing knife can knot a piton from the cable right now.
+static func can_knot(sim: MineSim) -> bool:
+	if not sim.gear.has_relic(RelicTable.KNIFE) or sim.cable_cut:
+		return false
+	return sim.cable_left() > RelicTable.KNIFE_KNOT + 1.0
+
+
 static func place_piton(sim: MineSim) -> void:
-	if sim.pitons_left <= 0 or sim.at_base() or sim.cable_cut:
+	if sim.at_base() or sim.cable_cut:
+		return
+	var knot: bool = sim.pitons_left <= 0
+	if knot and not can_knot(sim):
 		return
 	if sim.rope.place_piton():
-		sim.pitons_left -= 1
+		if knot:
+			sim.splice_loss += RelicTable.KNIFE_KNOT
+			sim.count("knots")
+		else:
+			sim.pitons_left -= 1
 		sim.count("pitons")
 		sim.emit(MineSim.Ev.PITON_SET, sim.cell)
 

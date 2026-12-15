@@ -157,6 +157,62 @@ func test_the_knife_keeps_the_bag_through_a_cut() -> void:
 		assert_int(sim.cargo[1]).is_equal(3 if knife else 0)
 
 
+## With no piton left the knife knots one from the cable, which is shorter until the winch.
+func test_the_knife_knots_a_piton_from_the_cable() -> void:
+	var sim: MineSim = _sim(CableTable.LINE, [RelicTable.KNIFE])
+	_go(sim, Vector2i.DOWN, 4)
+	_go(sim, Vector2i.RIGHT, 3)
+	_go(sim, Vector2i.DOWN, 3)
+	sim.pitons_left = 0
+	var limit: float = MineCable.limit(sim)
+	_step(sim, Vector2i.ZERO, false, true)
+	assert_int(sim.rope.piton_count()).is_equal(1)
+	assert_float(MineCable.limit(sim)).is_equal_approx(limit - RelicTable.KNIFE_KNOT, 0.01)
+	assert_int(sim.pitons_left).is_equal(0)
+	assert_int(sim.tally.get("knots", 0)).is_equal(1)
+
+
+func test_without_the_knife_no_piton_means_no_piton() -> void:
+	var sim: MineSim = _sim(CableTable.LINE)
+	_go(sim, Vector2i.DOWN, 4)
+	_go(sim, Vector2i.RIGHT, 3)
+	sim.pitons_left = 0
+	_step(sim, Vector2i.ZERO, false, true)
+	assert_int(sim.rope.piton_count()).is_equal(0)
+	assert_bool(MineDig.can_knot(sim)).is_false()
+
+
+## The hook takes the ore beside a broken tile out of the rock, across the way of the drill.
+func test_the_hook_reaps_ore_beside_the_shaft() -> void:
+	for hook: bool in [false, true]:
+		var sim: MineSim = _sim(CableTable.LINE, [RelicTable.HOOK] if hook else [])
+		_go(sim, Vector2i.DOWN, 4)
+		var below: Vector2i = sim.cell + Vector2i.DOWN
+		sim.world.set_tile(below.x - 1, below.y, Tiles.GOLD)
+		sim.world.set_tile(below.x + 1, below.y, Tiles.SILVER)
+		sim.world.set_tile(below.x, below.y, Tiles.DIRT)
+		sim.world.set_tile(below.x, below.y + 1, Tiles.GOLD)
+		sim.cargo.fill(0)
+		sim.break_tile(below, true)
+		assert_int(sim.cargo[2]).is_equal(1 if hook else 0)
+		assert_int(sim.cargo[1]).is_equal(1 if hook else 0)
+		var left: int = sim.world.tile(below.x - 1, below.y)
+		assert_int(left).is_equal(Tiles.STONE if hook else Tiles.GOLD)
+		# Ahead of the drill is not across it.
+		assert_int(sim.world.tile(below.x, below.y + 1)).is_equal(Tiles.GOLD)
+
+
+## The trolley takes the weight of the bag off the winch.
+func test_the_trolley_eases_the_winch_under_a_full_bag() -> void:
+	var ticks: Array[int] = []
+	for relics: Array in [[], [RelicTable.TROLLEY]]:
+		var sim: MineSim = _sim(CableTable.LINE, relics)
+		_go(sim, Vector2i.DOWN, 10)
+		sim.cargo[0] = sim.gear.bag_size
+		ticks.append(MineCable.reel_ticks(sim))
+	assert_int(ticks[1]).is_less(ticks[0])
+
+
 ## The drag hook pulls in ore that lies near, also when the miner walks up to it.
 func test_the_hook_pulls_in_ore_lying_near() -> void:
 	var sim: MineSim = _sim(CableTable.LINE, [RelicTable.HOOK])
@@ -249,3 +305,14 @@ func test_the_trolley_takes_ore_dug_with_a_full_bag() -> void:
 	assert_int(sim.strand.trolley_count()).is_greater(0)
 	sim.cut_cable(sim.cell)
 	assert_int(sim.strand.trolley_count()).is_equal(0)
+
+
+## The bot counts the roots the winch will have to tear on the way home.
+func test_roots_on_the_cable_cost_winch_time_ahead() -> void:
+	assert_int(MineStrand.tear_ticks(MineStrand.ROOT_TICKS - 1)).is_equal(0)
+	assert_int(MineStrand.tear_ticks(MineStrand.ROOT_TICKS)).is_equal(MineStrand.TEAR_TICKS)
+	var sim: MineSim = _sim(CableTable.ROOT)
+	_stairs(sim, 3)
+	_wait(sim, MineStrand.ROOT_TICKS + 12)
+	assert_int(sim.strand.tear_ahead()).is_equal(sim.strand.rooted() * MineStrand.TEAR_TICKS)
+	assert_int(sim.strand.tear_ahead()).is_greater(0)

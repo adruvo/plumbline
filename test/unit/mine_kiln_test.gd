@@ -163,7 +163,8 @@ func test_other_cables_need_the_knife_to_splice() -> void:
 	_go(sim, Vector2i.DOWN, 10)
 	sim.cut_cable(Vector2i(X, 5))
 	assert_object(sim.stump).is_null()
-	assert_bool(RelicTable.is_useful(RelicTable.KNIFE, 1, CableTable.LINE)).is_false()
+	# The knife knots pitons on every cable, so it is offered on the splice line too.
+	assert_bool(RelicTable.is_useful(RelicTable.KNIFE, 1, CableTable.LINE)).is_true()
 	assert_bool(RelicTable.is_useful(RelicTable.KNIFE, 1, CableTable.SPRING)).is_true()
 	assert_bool(RelicTable.is_useful(RelicTable.COIL, 1, CableTable.LINE)).is_false()
 

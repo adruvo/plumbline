@@ -9,9 +9,11 @@ const BIT: int = 3
 const CANARY: int = 4
 ## The cable saws through every ordinary rock, not only shale.
 const SAW: int = 5
-## Any cable can be spliced where it was cut, and a cut does not cost the bag.
+## Any cable can be spliced where it was cut, a cut does not cost the bag, and with no piton
+## left one is knotted from the cable itself.
 const KNIFE: int = 6
-## Ore that lies near the miner jumps into the bag.
+## Ore that lies near the miner jumps into the bag, and ore beside a tile the drill breaks,
+## across the way it digs, is hooked out of the rock.
 const HOOK: int = 7
 ## Near a piton no air is used.
 const AIRPIN: int = 8
@@ -43,7 +45,8 @@ const FIRST_CLOSED: int = 20
 const PULLEY: int = 20
 ## Every bend on the cable drives the drill.
 const WORM: int = 21
-## Ore that does not fit into the bag hangs on the cable and comes up with it.
+## Ore that does not fit into the bag hangs on the cable and comes up with it, and the
+## winch feels only part of the load.
 const TROLLEY: int = 22
 ## A piton tears out instead of the cable.
 const SHEARPIN: int = 23
@@ -105,6 +108,8 @@ const BIT_POWER: int = 2
 const BIT_AIR_DRAIN: float = 1.4
 ## Tiles around the miner the Drag hook reaches.
 const HOOK_REACH: int = 3
+## Tiles of cable one knotted piton of the Splicing knife costs until the next winch.
+const KNIFE_KNOT: float = 2.0
 ## Tiles around a piton where the Breathing pin stops the air from running down.
 const AIRPIN_REACH: int = 3
 const CHARGE_ROWS: int = 5
@@ -128,6 +133,8 @@ const WORM_BENDS: int = 4
 const WORM_MOST: int = 1
 ## Pieces of ore the Trolley can carry on the cable.
 const TROLLEY_MOST: int = 12
+## Share of the load the winch still feels with the Trolley.
+const TROLLEY_WEIGHT: float = 0.4
 ## Air drain with the Air hose: with no cable out, and with all of it.
 const AIRHOSE_DRAIN: Vector2 = Vector2(0.45, 1.5)
 ## Share of the price one bend adds with the Knotted string, and the most bends it counts.
@@ -149,12 +156,10 @@ static func text_key(relic: int) -> String:
 	return "RELIC_%s_TEXT" % IDS[relic].to_upper()
 
 
-## False for relics that would do nothing here: a knife for a line that splices anyway,
-## relics about a danger above the layer that has it.
+## False for relics that would do nothing here: relics about a danger above the layer that
+## has it.
 static func is_useful(relic: int, layer: int, cable: int, nature: int = NatureTable.PLAIN) -> bool:
 	var magnets: bool = layer >= 4 or nature == NatureTable.IRON
-	if relic == KNIFE:
-		return CableTable.SPLICE[cable] == 0
 	if relic == CANARY:
 		return layer <= 3
 	if relic == COIL:

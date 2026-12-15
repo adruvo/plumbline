@@ -158,9 +158,10 @@ func test_a_career_takes_the_lift_it_can_pay() -> void:
 
 
 ## Danger has to matter: who does not look at the gauges pays for it, but still gets on.
+## A careless career blacks out about once in two (tools\balance.cmd matrix), so four of them.
 func test_a_careless_player_blacks_out_and_still_gets_on() -> void:
 	var losses: int = 0
-	for career_seed: int in 2:
+	for career_seed: int in 4:
 		var career: Career = Career.new()
 		career.style = MineBot.Style.CARELESS
 		career.goal_layer = 5

@@ -94,8 +94,21 @@ func uproot(sim: MineSim) -> int:
 	for point: Vector2i in roots.keys():
 		if sim.rope.points.has(point):
 			continue
-		ticks += TEAR_TICKS if roots[point] >= ROOT_TICKS else 0
+		ticks += tear_ticks(roots[point])
 		roots.erase(point)
+	return ticks
+
+
+## Ticks the winch needs to tear a root of this age loose, 0 when it has not taken root.
+static func tear_ticks(age: int) -> int:
+	return TEAR_TICKS if age >= ROOT_TICKS else 0
+
+
+## Ticks the winch will need for all the roots on the way home.
+func tear_ahead() -> int:
+	var ticks: int = 0
+	for point: Vector2i in roots:
+		ticks += tear_ticks(roots[point])
 	return ticks
 
 
