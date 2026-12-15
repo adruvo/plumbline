@@ -2,6 +2,66 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.0, release candidate
+
+A release-readiness audit for a Steam buyer at 12.99 to 14.99 USD. No new layers or cables; the
+content table of the roadmap was already complete.
+
+- **Length, measured and estimated.** Bots reach the heart from no gear in 20 to 27 minutes (the
+  matrix below). A first-time player reads tips, dies, shops slowly and learns six cable rules,
+  so we count 2.5 to 4 times the bot: **the first heart after about 1 to 2 hours.** After it, the
+  game is a choice of mine, cable and shift: careers of three layers (bot median 10 minutes,
+  person 25 to 40), eight shifts to open, six cables, 30 contracts of 5 to 15 minutes each, the
+  endless depth and the seeded digs. Opening shift 8 takes **5 to 8 hours**, the ledger and the
+  achievements **15 to 20**. That is in the range of comparable games at this price, so the
+  first ending was not stretched: no price went up and no layer got longer.
+- **Depth after the ending: the ledger.** The hardest shift each cable brought a heart up on is
+  a seal (6 cables by 9 shifts); a new seal is named on the last screen, each owned cable card
+  shows its seal, and charts of a nature no heart came out of yet say so. A harder shift now
+  matters per cable, which gives the shifts a reason beyond better pay.
+- **31 achievements** (`AchievementTable`, `AchievementRules`), earned and kept on the device,
+  listed in the ledger with a toast when earned. Steam writes stay off on app id 480; with an
+  own id `FeatKeeper` sends every earned one, also old ones. A save from before earns what it
+  already did at the first look.
+- **The weak relics.** Each now pays on every dive and is about the cable (42 mines from the
+  Ember Hall with and without it, bot worth before / now): Splicing knife knots a piton from 2 m
+  of cable when none is left (-2 / +1; the bot uses it only on brittle cables, people who get
+  cut get more from the old half), Drag hook takes the ore right and left of every broken tile
+  out of the rock, so a plumb shaft reaps three columns (-2 / +20), Ore trolley makes the winch
+  feel 40 percent of the load (-1 / +12).
+- **Root line at shift 0.** The careless bot was faster because the careful one stalled in the
+  Kiln: a root line that heated 1.7 times as fast as a plain one could not be pulled out of the
+  seams in time over its roots, and the careful bot turned back again and again at 62 percent
+  heat. It now heats 1.35 times as fast (32 careers per style): careful 20.0, careless 20.3
+  minutes, with 0.09 and 0.47 blackouts per career (before: 21.9 and 20.0). The bot also counts the roots the winch
+  will tear on the way home.
+- **Release basics.**
+  - Gamepad and Steam Deck: every screen has a first focus and closes with B; the new ledger and
+    credits too. Button names follow the pad (A B X Y on the Deck and Xbox pads, shapes on
+    PlayStation, swapped letters on Nintendo) and every hint changes with the device.
+  - Rebinding: keys and pad buttons apart, a pad button no longer drops the stick, and a key
+    taken from another action hands that action the old key.
+  - Accessibility: text and interface size, screen shake, reduced motion, **fewer flashes** (new),
+    a color-safe palette that now also draws a **sign over every hazard** (new). The music slider
+    is gone while there is no music.
+  - First launch: language, size and the comfort options, once, all changeable later.
+  - Credits screen with the licenses (Godot, the two OFL fonts, GodotSteam).
+  - Saves: a running descent is written every 32 seconds and when the game is closed or put to
+    sleep; damaged, old and newer files were already handled and are tested again. Save
+    version 10.
+  - English and Slovak complete (a test checks every key in both).
+- Version 0.9.0.
+
+Minutes to the heart from no gear at shift 0, 16 careers per cell, careful / careless,
+with blackouts per career:
+
+| | Line | Spring | Chain | Hemp | Root | Glass |
+| --- | --- | --- | --- | --- | --- | --- |
+| Minutes | 22.0 / 23.8 | 23.4 / 23.6 | 24.4 / 27.3 | 22.7 / 25.4 | 19.8 / 19.9 | 20.9 / 23.9 |
+| Blackouts | 0.31 / 0.63 | 0.44 / 0.69 | 0.25 / 0.31 | 0.38 / 0.63 | 0.00 / 0.38 | 0.06 / 0.69 |
+
+All 192 careers won. Careful play is now as fast or faster in every cell, with fewer blackouts.
+
 ## Done: 0.5.1, balance and polish
 
 No new content. Every number below is from bots (`tools\balance.cmd matrix 16`, `again 12`,
@@ -185,16 +245,23 @@ No new content. The first ten minutes were looked at like a new player would, th
    possible, not that it is fun or fair for a person.
 5. The touch controls were tried on an emulator, never with real thumbs.
 6. The daily and weekly boards show only local scores until the game has its own app id.
-7. The bot picks relics by measured worth. Which relic people like is not known, and three
-   relics (knife, hook, trolley) only pay in mishaps that bots rarely have.
-8. On the root line at shift 0 careless play is faster than careful play.
+7. The bot picks relics by measured worth. Which relic people like is not known. The Splicing
+   knife is still worth little to the bot (+1), the Drag hook now ranks with the strongest.
+8. Achievements are defined and earned locally, but their Steam names, icons and the own app id
+   do not exist yet; nothing was written to Steam.
+9. The human length estimate (first heart after 1 to 2 hours) is a factor on bot times, not a
+   measurement with people.
 
-## Next: people
+## Next: what blocks 1.0
 
-1. Playtest with people; retune prices, shifts, the strain of the heart and cable lengths from
-   their runs. Find out where they stop, and whether they read the charts.
-2. Something to do with late money that is not a number.
-3. Real phones, Android frame times in layer 5.
+1. Playtest with people (at least five who never saw it): the real time to the first heart,
+   where they stop, whether they read the charts and the ledger. Retune from their runs.
+2. Own Steam app id: create the 31 achievements, the stats and the boards, run
+   `tools\steam_check.cmd`, check that `FeatKeeper` sends what was earned.
+3. A real Steam Deck: controls, text size at 1280x800 in handheld, suspend and resume.
+4. Music (a decision of the owner) or a clear choice to ship without it.
+5. Something to do with late money that is not a number.
+6. Real phones, Android frame times in layer 5.
 
 ## Later
 

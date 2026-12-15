@@ -255,8 +255,8 @@ Found in chests, one effect each for the rest of that mine. Twenty-six of them c
 | Relic | Effect |
 | --- | --- |
 | Wire saw | the cable saws ordinary rock in every layer |
-| Splicing knife | any cable can be tied again after a cut, and a cut does not cost the bag |
-| Drag hook | ore lying within three tiles jumps into the bag |
+| Splicing knife | with no piton left, one is knotted from 2 m of the cable (until the next winch); any cable can be tied again after a cut, and a cut does not cost the bag |
+| Drag hook | ore right and left of every tile the drill breaks, across the way it digs, is hooked out of the rock into the bag (the rock stays), and ore lying within three tiles jumps in: a plumb shaft reaps three columns |
 | Breathing pin | no air is used within three tiles of a set piton |
 | Counterweight | the fuller the bag, the faster the winch |
 | Geode heart | falling boulders burst into four pieces of ore |
@@ -272,7 +272,7 @@ Found in chests, one effect each for the rest of that mine. Twenty-six of them c
 | Spark eater | shocks along the cable give air instead of taking it |
 | Pulley | every set piton gives 8 m of cable |
 | Worm gear | from the fourth bend on, the drill is one step stronger; the same bends slow the winch |
-| Ore trolley | ore that a full bag has no room for hangs on the cable; a cut drops it |
+| Ore trolley | the winch feels 40 percent of the load; ore that a full bag has no room for hangs on the cable, a cut drops it |
 | Shear pin | a set piton tears out in place of a cut; comes with two pitons |
 | Air hose | half the air on a short cable, half as much again at full length |
 | Knotted string | every bend of a trip raises the price of its ore, up to eight |
@@ -333,7 +333,20 @@ the shifts and the last upgrade levels this is what late money is for.
 | Shop (at a winch) | E | RB | Shop button |
 | Pause | Escape | Start | Pause button |
 
-All game actions can be rebound in the settings.
+All game actions can be rebound in the settings, keys and pad buttons each on their own; a key
+taken from another action hands that action the old key. The button names follow the pad: A B X
+Y on the Steam Deck and Xbox pads, shapes on PlayStation pads, the swapped letters on Nintendo
+pads.
+
+## Accessibility and comfort
+
+Asked once at the first launch (language, text and interface size, screen shake, reduced motion,
+fewer flashes, color-safe palette) and always in the settings. Fewer flashes dims every flash of
+the screen to a sixth and stops fast blinking. The color-safe palette changes the signal colors
+and draws a sign over every hazard in the mine (waves for heat and lava, dots for gas, a zigzag
+for sparks, rings for glands and pulse stones, arrows for vents, a cross for nests, bars for
+magnet rock), so no danger is told only by its color. A running descent is written to disk every
+32 seconds and when the game is closed or put to sleep.
 
 The touch controls are things of the mine: a wooden wheel with a knob that follows the thumb
 anywhere on it, and a drum with the player's own cable wound on it, which turns while it reels and gets emptier
@@ -357,6 +370,24 @@ differently (twisted rope, coils, links, laid hemp that loses threads, a vine wi
 
 Palette: umber black, bone white text, verdigris accent, lamp amber and coin gold.
 Fonts: Big Shoulders (display) and Outfit (text), both OFL.
+
+## Mastery: the ledger and achievements
+
+After the first heart the game asks for mastery, not for more of the same:
+
+- **Seals.** The ledger (main menu) keeps the hardest shift each cable brought a heart up on:
+  six cables by nine shifts, 54 seals. A new seal is named on the last screen of the mine. A
+  harder shift therefore matters for each cable on its own, and the cable screen is a choice of
+  which seal to go for next.
+- **Natures.** The ledger marks the natures a heart came out of; the charts are the way to the
+  missing ones.
+- **Achievements** (31, `AchievementTable`, rules in `AchievementRules`): the halls, the heart,
+  a quiet pull and a heart without a cut, shifts 2, 4 and 8, all cables and a heart with each,
+  three cables with the seal of shift 4, every nature, orders, relics, contracts, the endless
+  depth, seeded digs, and skills of one mine (nine roots, a splice, 40 tiles sawn, 40 m plumb, a
+  strongbox, three knots). They are kept in the profile on this device and shown in the ledger.
+  While the Steam app id is the test id 480 nothing is written to Steam; with an own id
+  `FeatKeeper` sends every earned one, also the ones from before.
 
 ## Retention
 

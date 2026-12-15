@@ -142,9 +142,10 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `walls` | the miner along both walls: he may never lie under a panel |
 | `poses` | every pose of the miner, large |
 | `modes` | the choice of shift and start, a paid start on shift 6, the weekly dig twice with its list |
-| `extras` | the contract board, one contract to its end, the daily dig, the demo end screen |
+| `extras` | the contract board, one contract to its end, the daily dig, the demo end screen, the ledger, the credits, the first launch screen |
 
-The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
+`--color-safe` after the part turns on the color-safe palette with the hazard signs for every
+shot. The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
 screenshot and bot helpers.
 
 Screenshots go to `out/autoplay/`, or `out/autoplay_<width>/` for other widths.

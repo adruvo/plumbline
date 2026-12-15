@@ -104,8 +104,12 @@ Steamworks for lobbies. Usage and the local two window stand-in: `docs/steam-int
 
 ### Achievements and stats
 
-- Define them in Steamworks > Stats & Achievements with the same API names as the constants
-  in `GameConfig`, then publish the Steamworks changes (they are not live before that).
+- Define the 31 achievements in Steamworks > Stats & Achievements with the API names of
+  `AchievementTable.IDS` (names and descriptions: the `ACH_*` keys of `locale/strings.csv`, en
+  and sk), and the stats of `GameConfig`, then publish the Steamworks changes (they are not live
+  before that). Icons: 64 by 64, earned and not earned, drawn in code like the rest.
+- With the own app id in `GameConfig.STEAM_APP_ID`, `FeatKeeper.push` sends every achievement a
+  player earned on this device before, at the main menu. Run `tools\steam_check.cmd` first.
 - Code: `Platform.backend.unlock_achievement(id)`, `set_stat_int`, `add_stat_int`,
   `set_stat_float`, then `store_stats()` at checkpoints (end of run), not every frame.
 - Stats are loaded by the Steam client before the game starts; nothing has to be requested.

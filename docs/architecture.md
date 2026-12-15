@@ -120,7 +120,9 @@ Game code asks `owns(...)` and never calls a store SDK.
 - `SaveStore.last_status` tells what happened, `Save` turns it into a toast.
 
 `Save.save_soon()` writes a copy in the background and is used for every save in the middle
-of play; `Save.save_game()` waits and is for leaving and quitting.
+of play; `Save.save_game()` waits and is for leaving and quitting. A running descent is copied
+into the save data every 8 seconds and written every 32, and written at once when the window is
+closed or the game is put to sleep.
 
 To change the format: bump `CURRENT_VERSION`, add one migration step, add
 `test/fixtures/saves/vN.json` and a test. Old steps are never edited.
@@ -129,7 +131,9 @@ To change the format: bump `CURRENT_VERSION`, add one migration step, add
 
 `SettingsData` holds the values; `Settings` applies them: master / music / SFX volume (the
 UI bus follows SFX), window mode, vsync, UI scale (`content_scale_factor`), language,
-reduced motion, screen shake amount, color-safe palette flag and input bindings. Bindings
+reduced motion, screen shake amount, color-safe palette flag (also the hazard signs), fewer
+flashes, whether the first launch screen was answered, and input bindings. The first launch
+screen is `SettingsScreen` with `first_launch` set: language, size and the comfort options. Bindings
 are stored as `InputEvent` objects in the config file, only for actions the player changed.
 `ui_*` actions are not rebindable so menus always work.
 
@@ -203,6 +207,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
 | `GoalRules` | What the goal panel asks for: buy now, save for, a cable, the next depth |
+| `AchievementTable`, `AchievementRules` | The 31 achievements (Steamworks api names) and who earned them, from the profile and the counters of one mine |
 | `MineBot`, `BotCraft`, `RelicTaste`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
 
 `MineCable`, `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`,
@@ -240,6 +245,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
 | `StrandView` | Roots, grubs and the ore of the trolley along the cable |
 | `ContractsScreen` | The contract board in the menu |
+| `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
+| `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
+| `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu |
@@ -268,7 +276,8 @@ surface, after a purchase, on leaving to the menu and when a descent ends.
 ### Platform writes
 
 `GameConfig.may_write_to_platform()` is false while the Steam app id is still Valve's test
-app 480. `Game` then skips stats, achievements and score uploads, so playing a development
+app 480. Achievements are still earned and kept in the profile (`feats`); `FeatKeeper.push`
+sends all of them once writing is allowed. `Game` skips stats, achievements and score uploads, so playing a development
 build never changes the player's Spacewar record. Reading (the daily board) still happens.
 `Platform.local_boards` is a `NullBackend` that keeps the weekly best list on this device,
 also when Steam runs; nothing in it leaves the computer.
