@@ -55,6 +55,18 @@ func _ready() -> void:
 	_tool(&"action_secondary", "HINT_PITON", HudIcon.Kind.PITON, hub, 182.0)
 	_tool(&"use_dynamite", "HINT_DYNAMITE", HudIcon.Kind.DYNAMITE, hub, 222.0)
 	_tool(&"open_shop", "HINT_SHOP", HudIcon.Kind.COIN, hub, 262.0)
+	if visible:
+		_appear()
+
+
+## The big ones are painted when they are seen first, which takes 30 ms: one a frame, while
+## the screen is still black.
+func _appear() -> void:
+	_pad.hide()
+	_drum.hide()
+	for key: TouchKey in [_pad, _drum]:
+		await get_tree().process_frame
+		key.show()
 
 
 func _exit_tree() -> void:

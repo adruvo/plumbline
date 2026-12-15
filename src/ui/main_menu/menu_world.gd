@@ -47,14 +47,17 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var began: int = Time.get_ticks_usec()
 	_finish_thought()
 	if _spare_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_spare_task)
 		_spare_task = -1
+	FrameWatch.span("menu waits", began)
 
 
 func _process(delta: float) -> void:
-	if not Juice.reduced_motion and not _is_thinking():
+	# While the screen fades nothing new is begun that the change of scene would wait for.
+	if not Juice.reduced_motion and not _is_thinking() and not SceneRouter.is_transitioning:
 		for tick: int in _ticker.advance(delta):
 			if _is_thinking():
 				break

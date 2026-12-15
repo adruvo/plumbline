@@ -38,7 +38,10 @@ func go_to_menu() -> void:
 	go_to(MAIN_MENU)
 
 
+## The mine is dug while the screen fades.
 func go_to_game() -> void:
+	if not is_transitioning:
+		DescentStart.dig_early()
 	go_to(GAME)
 
 
@@ -50,9 +53,18 @@ func go_to(path: String) -> void:
 	var root: Window = get_tree().root
 	root.gui_disable_input = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Read while the screen fades, so that the swap has nothing to wait for.
+	var asked: Error = ResourceLoader.load_threaded_request(path)
 	await _fade_to(1.0)
 	get_tree().paused = false
-	var error: Error = get_tree().change_scene_to_file(path)
+	var began: int = Time.get_ticks_usec()
+	var scene: PackedScene = null
+	if asked == OK:
+		scene = ResourceLoader.load_threaded_get(path)
+	FrameWatch.span("load", began)
+	var error: Error = ERR_CANT_OPEN
+	if scene != null:
+		error = get_tree().change_scene_to_packed(scene)
 	if error != OK:
 		push_error("Cannot open scene %s: %s" % [path, error_string(error)])
 	FrameWatch.note(FrameWatch.SCENE)

@@ -49,7 +49,9 @@ var _touch: TouchControls
 
 
 func _ready() -> void:
+	var began: int = Time.get_ticks_usec()
 	Audio.register_all(MineSounds.all())
+	FrameWatch.span("sounds", began)
 	weekly = weekly_next
 	daily = daily_next or weekly
 	weekly_next = false
@@ -58,10 +60,15 @@ func _ready() -> void:
 	contract_next = -1
 	profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
 	_start.game = self
+	began = Time.get_ticks_usec()
 	sim = _start.load_or_create()
+	FrameWatch.span("mine", began)
+	began = Time.get_ticks_usec()
 	_choices = GameChoices.new(self, _start)
 	_choose_cable = _choices.has_a_choice()
 	_build_scene()
+	FrameWatch.span("scene", began)
+	began = Time.get_ticks_usec()
 	hud.profile = profile
 	hud.daily = daily
 	hud.contract = contract
@@ -74,6 +81,7 @@ func _ready() -> void:
 	_mood.feedback = feedback
 	_mood.tip = show_tip
 	_bind_sim()
+	FrameWatch.span("bind", began)
 	if _choose_cable:
 		_choices.open_first.call_deferred()
 	if contract >= 0:
@@ -253,6 +261,9 @@ func open_shop() -> void:
 	shop.suggest_new_mine = sim.empty_dives >= 2
 	shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
 	shop.buy_requested.connect(_on_buy.bind(shop))
+	shop.metres_lost = PaidHelp.metres_lost(sim)
+	shop.mend_price = PaidHelp.mend_price(sim)
+	shop.mend_requested.connect(_on_mend.bind(shop))
 	shop.new_mine_requested.connect(_on_new_mine)
 	shop.closed.connect(close_overlay)
 	open_overlay(shop)
@@ -459,6 +470,19 @@ func _on_buy(id: StringName, shop: ShopScreen) -> void:
 	shop.refresh()
 	shop.celebrate(id)
 	Events.toast_requested.emit(tr("SHOP_BOUGHT").format({"name": tr(UpgradeTable.name_key(id))}))
+	store_progress()
+	Save.save_soon()
+
+
+func _on_mend(shop: ShopScreen) -> void:
+	if not PaidHelp.mend(sim, profile):
+		Audio.play_ui(&"ui_error")
+		return
+	Audio.play_sfx(&"buy")
+	shop.metres_lost = 0
+	shop.refresh()
+	shop.focus_first()
+	Events.toast_requested.emit("TOAST_MENDED")
 	store_progress()
 	Save.save_soon()
 

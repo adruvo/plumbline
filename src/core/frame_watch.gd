@@ -26,6 +26,8 @@ var total_msec: float = 0.0
 var slowest_msec: float = 0.0
 var over_vsync: int = 0
 var slowest_scene_msec: float = 0.0
+## What was going on in it.
+var slowest_scene: String = ""
 
 var _notes: PackedStringArray = PackedStringArray()
 var _last_usec: int = 0
@@ -107,7 +109,9 @@ func take(msec: float, notes: PackedStringArray) -> void:
 			return
 	for text: String in notes:
 		if text.begins_with(SCENE):
-			slowest_scene_msec = maxf(slowest_scene_msec, msec)
+			if msec > slowest_scene_msec:
+				slowest_scene_msec = msec
+				slowest_scene = ", ".join(notes) + _parts()
 			if msec > SCENE_MSEC:
 				_remember(msec, notes)
 			return
@@ -124,8 +128,15 @@ func take(msec: float, notes: PackedStringArray) -> void:
 
 func _remember(msec: float, notes: PackedStringArray) -> void:
 	var why: String = ", ".join(notes) if not notes.is_empty() else "no note"
+	why += _parts()
+	hitches.append("%.0f ms at %.1f s: %s" % [msec, float(_last_usec) / 1000000.0, why])
+
+
+## Where the time of the last frame went and where the tour was.
+func _parts() -> String:
+	var parts: String = ""
 	if _scripts_usec > 0:
-		why += (
+		parts = (
 			", scripts %.0f ms, to draw %.0f ms, draw %.0f ms, after %.0f ms"
 			% [
 				float(_scripts_usec) / 1000.0,
@@ -134,9 +145,7 @@ func _remember(msec: float, notes: PackedStringArray) -> void:
 				float(Time.get_ticks_usec() - _draw_to) / 1000.0
 			]
 		)
-	if not place.is_empty():
-		why += ", after %s" % place
-	hitches.append("%.0f ms at %.1f s: %s" % [msec, float(_last_usec) / 1000000.0, why])
+	return parts if place.is_empty() else "%s, after %s" % [parts, place]
 
 
 func report() -> String:

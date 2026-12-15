@@ -16,6 +16,9 @@ const LIGHT_SPEED: float = 7.0
 const LIGHT_WINDOW: int = 18
 ## Rows the sky light is followed down.
 const SKY_DEPTH: int = 40
+## Rows above and below the miner that a new mine lights at once, and rows per frame after it.
+const FIRST_ROWS: int = 20
+const ROWS_PER_FRAME: int = 16
 ## Tiles the glow of the heart reaches on its way up.
 const RIDE_LIGHT: float = 9.0
 ## Keeps the cable over the heart in the picture.
@@ -139,6 +142,8 @@ var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _camera_ready: bool = false
 var _shown_rows: Vector2i = Vector2i(1, 0)
+## First row whose light a new mine still waits for: all of them at once would cost a frame.
+var _row_to_light: int = MineWorld.HEIGHT
 
 
 func _ready() -> void:
@@ -219,13 +224,12 @@ func bind(mine: MineSim) -> void:
 	sim.dirty_cells.clear()
 	_shown_lit.fill(0.0)
 	_shown_seen.fill(0.0)
-	for at: int in _shown_seen.size():
-		_shown_seen[at] = float(sim.light.explored[at])
 	_camera_ready = false
 	_shown_rows = Vector2i(1, 0)
 	_update_sky()
-	_update_glow(MineWorld.LAYER3_ROW, MineWorld.HEIGHT - 1)
-	_update_light(1.0, true)
+	_light_rows(sim.cell.y - FIRST_ROWS, sim.cell.y + FIRST_ROWS)
+	_row_to_light = 0
+	_update_light(1.0)
 
 
 ## The same chunks serve every mine: all mines have the same size.
@@ -282,7 +286,10 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 		else:
 			_update_glow(sim.cell.y - LIGHT_WINDOW, sim.cell.y + LIGHT_WINDOW)
 	sim.dirty_cells.clear()
-	_update_light(delta, false)
+	if _row_to_light < MineWorld.HEIGHT:
+		_light_rows(_row_to_light, _row_to_light + ROWS_PER_FRAME - 1)
+		_row_to_light += ROWS_PER_FRAME
+	_update_light(delta)
 	var miner: Vector2 = miner_position()
 	_follow(miner if ride == NO_RIDE else ride, delta, screen_size)
 	var lamp: Vector2 = (miner + Vector2(sim.facing) * 0.2) * CELL
@@ -402,18 +409,31 @@ func _redraw_around(cell: Vector2i) -> void:
 			_chunks[key].queue_redraw()
 
 
+## What a mine that was just bound looks like in these rows: where the miner has been, and
+## what glows.
+func _light_rows(first: int, last: int) -> void:
+	var low: int = maxi(first, 0)
+	var high: int = mini(last, MineWorld.HEIGHT - 1)
+	for at: int in range(low * MineWorld.WIDTH, (high + 1) * MineWorld.WIDTH):
+		var seen: int = sim.light.explored[at]
+		_shown_seen[at] = float(seen)
+		_light_bytes[at * 4] = int(_shown_lit[at] * 255.0)
+		_light_bytes[at * 4 + 1] = seen * 255
+		_light_bytes[at * 4 + 2] = 0
+	_update_glow(low, high)
+
+
 ## Eases the shown light toward the sim's light so it glides instead of jumping per tile.
-func _update_light(delta: float, everything: bool) -> void:
+func _update_light(delta: float) -> void:
 	var light: LightField = sim.light
 	var step: float = clampf(delta * LIGHT_SPEED, 0.0, 1.0)
-	var low: Vector2i = Vector2i.ZERO
-	var high: Vector2i = Vector2i(MineWorld.WIDTH - 1, MineWorld.HEIGHT - 1)
-	if not everything:
-		low = Vector2i(maxi(sim.cell.x - LIGHT_WINDOW, 0), maxi(sim.cell.y - LIGHT_WINDOW, 0))
-		high = Vector2i(
-			mini(sim.cell.x + LIGHT_WINDOW, MineWorld.WIDTH - 1),
-			mini(sim.cell.y + LIGHT_WINDOW, MineWorld.HEIGHT - 1)
-		)
+	var low: Vector2i = Vector2i(
+		maxi(sim.cell.x - LIGHT_WINDOW, 0), maxi(sim.cell.y - LIGHT_WINDOW, 0)
+	)
+	var high: Vector2i = Vector2i(
+		mini(sim.cell.x + LIGHT_WINDOW, MineWorld.WIDTH - 1),
+		mini(sim.cell.y + LIGHT_WINDOW, MineWorld.HEIGHT - 1)
+	)
 	var scan: float = maxf(sim.gear.scanner_radius, sim.gear.lamp_radius + 1.0)
 	var scan_squared: float = scan * scan
 	for y: int in range(low.y, high.y + 1):
