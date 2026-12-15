@@ -124,6 +124,30 @@ func test_a_rising_word_keeps_out_of_the_banner() -> void:
 	assert_vector(fx.on_screen(at, text)).is_equal_approx(at, Vector2(0.01, 0.01))
 
 
+## Two words moved under the same banner, or a number rising into a warning, never stand on
+## each other: the later one goes under, or above when there is no room under.
+func test_rising_words_never_stand_on_each_other() -> void:
+	var first: Rect2 = Rect2(Vector2(400.0, 300.0), Vector2(200.0, 40.0))
+	var placed: Array[Rect2] = [first]
+	var free: Rect2 = Rect2(Vector2(900.0, 300.0), Vector2(120.0, 40.0))
+	assert_object(MineFx.stacked(free, placed, 1000.0)).is_equal(free)
+	var second: Rect2 = MineFx.stacked(
+		Rect2(Vector2(450.0, 310.0), Vector2(80.0, 40.0)), placed, 1000.0
+	)
+	assert_bool(second.intersects(first)).is_false()
+	assert_float(second.position.y).is_greater_equal(first.end.y)
+	placed.append(second)
+	var third: Rect2 = MineFx.stacked(
+		Rect2(Vector2(420.0, 300.0), Vector2(80.0, 40.0)), placed, 1000.0
+	)
+	for other: Rect2 in placed:
+		assert_bool(third.intersects(other)).is_false()
+	var low: Rect2 = MineFx.stacked(
+		Rect2(Vector2(420.0, 300.0), Vector2(80.0, 40.0)), placed, 380.0
+	)
+	assert_float(low.end.y).is_less_equal(first.position.y)
+
+
 func test_gauge_bar_clamps() -> void:
 	var bar: GaugeBar = auto_free(GaugeBar.create(Color.RED, 5, 100.0))
 	bar.value = 3.0
@@ -290,3 +314,26 @@ func test_motes_float_only_over_open_rock() -> void:
 	for index: int in MineMotes.COUNT:
 		var spot: Vector2 = motes.spot_of(index)
 		assert_float(spot.x).is_between(240.0 - 137.0 - 0.01, 240.0 + 137.0 + 0.01)
+
+
+## Damage reads as broken rock: a crack runs in from the edge of the tile and grows with every
+## step (a star of legs from the middle read as a spider).
+func test_cracks_run_in_from_an_edge_and_grow() -> void:
+	var atlas: TileAtlas = TileAtlas.new()
+	var before: int = 0
+	for stage: int in 3:
+		var cell: int = TileAtlas.CRACK_FIRST + stage
+		var corner: Vector2i = Vector2i(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS)
+		var dark: int = 0
+		var at_edge: bool = false
+		for y: int in TileAtlas.CELL:
+			for x: int in TileAtlas.CELL:
+				var color: Color = atlas.color_image.get_pixelv(
+					corner * TileAtlas.CELL + Vector2i(x, y)
+				)
+				if color.a > 0.8 and color.v < 0.1:
+					dark += 1
+					at_edge = at_edge or x <= 1
+		assert_bool(at_edge).is_true()
+		assert_int(dark).is_greater(before)
+		before = dark

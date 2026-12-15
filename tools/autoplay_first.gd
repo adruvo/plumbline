@@ -1,6 +1,7 @@
 extends "res://tools/autoplay_charts.gd"
 ## The first ten minutes as a new player sees them, from an empty save: a picture on every
 ## screen and every few seconds of game time. For reading like a comic, in both languages.
+## "--minutes=N" plays N minutes of game time instead of ten.
 
 const FIRST_STEP: float = 12.0
 const FIRST_MINUTES: float = 10.0
@@ -32,7 +33,10 @@ func _first_minutes(language: String) -> void:
 	await _shot("reel")
 	var played: float = 0.0
 	var visits: int = 0
-	while played < FIRST_MINUTES * 60.0 and not _failed:
+	# "--minutes=30" plays longer than the first ten minutes.
+	var asked: String = DevTools.argument(DevTools.user_arguments(), "--minutes")
+	var minutes: float = asked.to_float() if asked.is_valid_float() else FIRST_MINUTES
+	while played < minutes * 60.0 and not _failed:
 		game = _game()
 		if game == null:
 			return
