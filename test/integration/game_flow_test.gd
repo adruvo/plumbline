@@ -89,17 +89,17 @@ func test_pause_stops_the_sim_and_escape_resumes() -> void:
 func test_shop_opens_at_the_surface_buys_and_closes() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
-	game.profile.money = 100
+	game.profile.money = 44
 	await _key(runner, KEY_E)
 	var shop: ShopScreen = runner.find_child("ShopScreen")
 	assert_object(shop).is_not_null()
 	assert_object(game.overlay()).is_same(shop)
-	# Focus starts on the cheapest thing still to buy: the air tank.
+	# Focus starts on what the goal panel names: the best the purse pays, the air tank.
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(shop.card(UpgradeTable.TANK))
 	var ticks: int = game.sim.ticks
 	await _key(runner, KEY_ENTER)
 	assert_int(game.profile.level(UpgradeTable.TANK)).is_equal(1)
-	assert_int(game.profile.money).is_equal(100 - UpgradeTable.cost(UpgradeTable.TANK, 0))
+	assert_int(game.profile.money).is_equal(44 - UpgradeTable.cost(UpgradeTable.TANK, 0))
 	assert_int(game.sim.gear.air_ticks).is_equal(70 * Loadout.TICKS_PER_SECOND)
 	assert_int(_saved_profile().level(UpgradeTable.TANK)).is_equal(1)
 	# The next level costs more than what is left: nothing happens.

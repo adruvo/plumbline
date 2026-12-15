@@ -163,7 +163,9 @@ func _build_choice(center: CenterContainer) -> void:
 		box.add_child(gap)
 		var take: Label = Parts.label(box, &"AccentLabel", "RELIC_TAKE")
 		take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if both_price > 0:
+	# Both for money only once the purse can pay: an offer far out of reach is noise to a new
+	# player.
+	if both_price > 0 and purse >= both_price:
 		_build_both(column)
 	for at: int in relics.size():
 		# Left and right move between the cards, never down to the button below them.

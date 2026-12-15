@@ -317,7 +317,8 @@ func _refresh_goal() -> void:
 	var progress: String = "%d / %d" % [mini(goal.have, goal.need), goal.need]
 	match goal.kind:
 		GoalRules.Kind.BUY:
-			title = "GAME_GOAL_BUY"
+			# Paid for only with the ore still in the bag: it has to be sold first.
+			title = "GAME_GOAL_BUY" if profile.money >= goal.need else "GAME_GOAL_SELL"
 			progress = str(goal.need)
 		GoalRules.Kind.CABLE:
 			what = tr(CableTable.name_key(goal.cable))

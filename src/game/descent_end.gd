@@ -39,8 +39,23 @@ func finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 		_finish_contract(screen)
 	else:
 		_finish_mine(screen)
+	screen.next_goal = NextGoal.after(
+		game.profile, _what_ended(), game.contract, Platform.entitlements.is_full_game()
+	)
 	Save.save_soon()
 	game.show_end(screen, 0.0 if game.daily else WAIT)
+
+
+func _what_ended() -> NextGoal.After:
+	if game.weekly:
+		return NextGoal.After.WEEKLY
+	if game.daily:
+		return NextGoal.After.DAILY
+	if game.contract >= 0:
+		return NextGoal.After.CONTRACT
+	if EndlessRules.runs(game.sim):
+		return NextGoal.After.ENDLESS
+	return NextGoal.After.MINE
 
 
 func _finish_mine(screen: RunEndScreen) -> void:

@@ -141,7 +141,7 @@ UPGRADE_SHEATH,Steel sheath,Oceľový oplet
 UPGRADE_SHEATH_TEXT,"Saves the cable from a cut, once per trip and level.",Zachráni lano pred pretrhnutím. Každá úroveň raz za zostup.
 RELIC_FOUND,Relic found,Nájdená relikvia
 RELIC_CONTINUE,Keep digging,Kopať ďalej
-RELIC_HINT,Lasts until this mine is finished.,Platí do konca tejto bane.
+RELIC_HINT,Yours until you leave this mine.,"Patrí ti, kým neopustíš túto baňu."
 RELIC_LODESTONE,Lodestone,Magnetovec
 RELIC_LODESTONE_TEXT,All ore sells for a fifth more.,Za všetku rudu dostaneš o pätinu viac.
 RELIC_SPOOL,Silk spool,Hodvábna cievka
@@ -666,3 +666,17 @@ ACH_MAXED_TEXT,Buy every upgrade to its last level.,Kúp každé vylepšenie na 
 CHART_TAKE_NEW,Dig here - no heart from here yet,Kopať tu - odtiaľto ešte srdce nevyšlo
 CABLE_SEAL,Seal of shift {shift},Pečať zmeny {shift}
 CABLE_NO_SEAL,No heart yet,Zatiaľ bez srdca
+NEXT_TITLE,Next goal,Ďalší cieľ
+NEXT_BUY,"You can pay for it now: {upgrade}, in the shop.","Už na to máš: {upgrade}, v obchode."
+NEXT_SAVE,Save up for the {upgrade}: {have} of {need}.,Ďalej šetri na: {upgrade} ({have} z {need}).
+NEXT_HEART,Bring the heart up from {need} m.,Vynes srdce z hĺbky {need} m.
+NEXT_CABLE,A new cable waits in the shop: {cable} for {need}.,V obchode čaká nové lano: {cable} za {need}.
+NEXT_DEPTH,"Reach {need} m, deeper than ever.","Dostaň sa do {need} m, hlbšie ako doteraz."
+NEXT_SEAL,"Next seal: {cable}, {shift}. Bring a heart up with it.","Ďalšia pečať: {cable}, {shift}. Vynes s ním srdce."
+NEXT_SHIFT,Next shift to open: {next}. Win a mine on {shift}.,Ďalšia zmena: {next}. Otvorí ju výhra na: {shift}.
+NEXT_CONTRACT,Next contract: {contract}.,Ďalšia zákazka: {contract}.
+NEXT_ENDLESS,Go deeper than {have} m under the heart.,Dostaň sa pod srdcom hlbšie ako {have} m.
+NEXT_DAILY,A new daily mine comes tomorrow. The weekly dig waits in the menu.,Zajtra príde nová denná baňa. Týždenná ťa čaká v menu.
+NEXT_WEEKLY,The same mine stays all week: beat your best score.,Tá istá baňa ostáva celý týždeň: prekonaj svoje skóre.
+GAME_GOAL_SELL,Sell the bag for: {name},Predaj vak a máš na: {name}
+SHOP_MISSING,{count} more coins needed.,Ešte ti chýba: {count}.

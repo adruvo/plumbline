@@ -10,6 +10,9 @@ signal deeper_pressed
 
 enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY, ENDLESS }
 
+## Rows of a best list shown above the attempt that was just made.
+const SHOWN_ROWS: int = 3
+
 var mode: Mode = Mode.WIN
 var depth: int = 0
 var banked: int = 0
@@ -31,6 +34,8 @@ var round_number: int = 1
 var subject: String = ""
 ## True where the full game is one purchase away (mobile) instead of another store page.
 var can_unlock: bool = false
+## What to go for next, shown under the text. null for none.
+var next_goal: NextGoal
 
 var _panel: PanelContainer
 var _again: Button
@@ -55,6 +60,7 @@ func _ready() -> void:
 	_build_stats(column)
 	if mode == Mode.DAILY or mode == Mode.WEEKLY or mode == Mode.ENDLESS:
 		_build_board(column)
+	_build_next(column)
 	_build_buttons(column)
 	UiOverlay.focus(_again)
 	Juice.fade_in(self, 0.3)
@@ -79,6 +85,51 @@ func title_key() -> String:
 		"END_ENDLESS_TITLE"
 	]
 	return keys[mode]
+
+
+## The line that says what to go for next, translated and filled in.
+static func goal_text(goal: NextGoal) -> String:
+	var values: Dictionary = {"have": goal.have, "need": goal.need}
+	if goal.upgrade != &"":
+		values["upgrade"] = TranslationServer.translate(UpgradeTable.name_key(goal.upgrade))
+	if goal.cable >= 0:
+		values["cable"] = TranslationServer.translate(CableTable.name_key(goal.cable))
+	values["shift"] = TranslationServer.translate(ShiftTable.name_key(maxi(goal.shift - 1, 0)))
+	if goal.kind == NextGoal.Kind.SEAL:
+		values["shift"] = TranslationServer.translate(ShiftTable.name_key(goal.shift))
+	values["next"] = TranslationServer.translate(ShiftTable.name_key(goal.shift))
+	if goal.contract >= 0:
+		values["contract"] = TranslationServer.translate(ContractTable.name_key(goal.contract))
+	return TranslationServer.translate(goal.key()).format(values)
+
+
+## The next goal as shown, for tests. Empty when there is none.
+func next_text() -> String:
+	return goal_text(next_goal) if next_goal != null and mode != Mode.DEMO else ""
+
+
+func _build_next(column: VBoxContainer) -> void:
+	var line: String = next_text()
+	if line.is_empty():
+		return
+	var panel: PanelContainer = PanelContainer.new()
+	panel.theme_type_variation = &"RowPanel"
+	column.add_child(panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	panel.add_child(box)
+	var caption: Label = Label.new()
+	caption.theme_type_variation = &"SectionLabel"
+	caption.text = "NEXT_TITLE"
+	caption.uppercase = true
+	caption.add_theme_color_override("font_color", Palette.ACCENT)
+	box.add_child(caption)
+	var text: Label = Label.new()
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(780.0, 0.0)
+	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	text.text = line
+	box.add_child(text)
 
 
 ## Rows of the daily board as shown, for tests.
@@ -198,6 +249,10 @@ func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -
 		_board.add_child(empty)
 		return
 	for entry: LeaderboardEntry in entries:
+		var own: bool = entry.is_local_player or (entry.player_id == own_row and own_row != "")
+		# The top of the list and this attempt: the screen keeps room for the next goal.
+		if entry.rank > SHOWN_ROWS and not own:
+			continue
 		var panel: PanelContainer = PanelContainer.new()
 		panel.theme_type_variation = &"RowPanel"
 		_board.add_child(panel)

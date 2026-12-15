@@ -92,8 +92,14 @@ func focus_first() -> void:
 	var first: Button = _close
 	if suggest_new_mine:
 		first = _new_mine
-	elif _cards.has(profile.next_goal()):
-		first = _cards[profile.next_goal()]
+	else:
+		# The card the goal panel of the HUD names, so the shop opens where the player looks.
+		var goal: GoalRules = GoalRules.next(profile, 0, 0)
+		var wanted: StringName = profile.next_goal()
+		if goal.kind == GoalRules.Kind.BUY or goal.kind == GoalRules.Kind.SAVE:
+			wanted = goal.upgrade
+		if _cards.has(wanted):
+			first = _cards[wanted]
 	UiOverlay.focus(first)
 
 
@@ -290,6 +296,19 @@ func _stat_text(id: StringName, level: int) -> String:
 func _show_detail(id: StringName) -> void:
 	_detail_name.text = UpgradeTable.name_key(id)
 	_detail_text.text = UpgradeTable.text_key(id)
+	var price: int = profile.next_cost(id)
+	if price > profile.money and not profile.is_maxed(id):
+		# Says how far away it is, so a player who cannot buy yet knows what one more dive is for.
+		_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_detail_text.text = (
+			"%s %s"
+			% [
+				tr(UpgradeTable.text_key(id)),
+				tr("SHOP_MISSING").format({"count": price - profile.money})
+			]
+		)
+	else:
+		_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 
 
 func _on_new_mine() -> void:
