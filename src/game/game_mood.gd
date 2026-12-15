@@ -11,6 +11,7 @@ uniform float heat = 0.0;
 uniform float wet = 0.0;
 uniform vec3 flash_color = vec3(1.0);
 uniform float flash = 0.0;
+uniform float lamp_out = 0.0;
 
 void fragment() {
 	vec2 offset = UV - vec2(0.5);
@@ -22,11 +23,18 @@ void fragment() {
 	color = mix(color, vec3(1.0, 0.38, 0.05), heat * 0.7);
 	float alpha = edge * (0.28 + 0.6 * danger + 0.3 * gas + 0.25 * wet) + rim * 0.35 * heat;
 	color = mix(color, flash_color, flash);
-	COLOR = vec4(color, max(alpha, flash * 0.55));
+	alpha = max(alpha, flash * 0.55);
+	// The lamp goes out: darkness closes in on the miner in the middle of the screen.
+	float reach = mix(1.25, 0.06, lamp_out);
+	float dark = smoothstep(reach, reach + 0.3, length(offset * vec2(1.78, 1.0)) * 1.4);
+	color = mix(color, vec3(0.02, 0.0, 0.0), dark);
+	COLOR = vec4(color, max(alpha, dark * 0.93 * lamp_out));
 }
 """
 const LOOPS: Array[StringName] = MineSounds.AMBIENT
 const SILENT_DB: float = -60.0
+## The blackout closes in a little faster than the end card comes (DescentEnd.WAIT).
+const LAMP_OUT_SECONDS: float = 0.9
 
 var sim: MineSim
 var feedback: MineFeedback
@@ -39,6 +47,8 @@ var _loops: Array[AudioStreamPlayer] = []
 var _beep: float = 0.0
 var _danger: float = 0.0
 var _heat: float = 0.0
+## 0 while the lamp burns, 1 when a blackout has closed in.
+var _lamp_out: float = 0.0
 
 
 func _ready() -> void:
@@ -83,6 +93,9 @@ func update(delta: float, playing: bool) -> void:
 			Audio.play_sfx_pitched(&"low_air", 1.0 + danger * 0.3, -6.0)
 	var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
 	_heat = move_toward(_heat, clampf((sim.heat - 0.35) / 0.65, 0.0, 1.0), delta)
+	var lost: bool = sim.state == MineSim.State.LOST
+	_lamp_out = move_toward(_lamp_out, 1.0 if lost else 0.0, delta / LAMP_OUT_SECONDS)
+	_material.set_shader_parameter("lamp_out", _lamp_out)
 	_material.set_shader_parameter("danger", _danger * pulse)
 	_material.set_shader_parameter("heat", _heat * pulse)
 	_material.set_shader_parameter("gas", 1.0 if sim.in_gas() and below else 0.0)

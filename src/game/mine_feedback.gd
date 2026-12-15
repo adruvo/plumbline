@@ -432,6 +432,7 @@ func _on_break(center: Vector2, kind: int) -> void:
 	var sound: StringName = dig_sound(kind)
 	var crash: StringName = BREAK_SOUNDS.get(sound, &"break")
 	Audio.play_sfx(crash, 0.14)
+	view.fx.pop(center, color, true)
 	match sound:
 		&"dig_shale":
 			# Flat chips that fly far and drop.
@@ -477,6 +478,7 @@ func _flash(color: Color, amount: float) -> void:
 func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 	var face: Vector2 = center - Vector2(sim.facing) * 7.0
 	view.fx.burst(face, TileAtlas.dust_color(kind), 4, 48.0, 0.9, 0.45)
+	view.fx.pop(face, TileAtlas.dust_color(kind), false)
 	var health: float = sim.tile_health(at.x, at.y)
 	var pitch: float = (0.85 + (1.0 - health) * 0.45) * randf_range(0.94, 1.06)
 	Audio.play_sfx_pitched(dig_sound(kind), pitch, -4.0)

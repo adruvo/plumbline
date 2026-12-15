@@ -8,6 +8,12 @@ const MAX_TEXTS: int = 16
 ## Art pixels a message needs for itself.
 const TEXT_ROOM: Vector2 = Vector2(56.0, 11.0)
 const GRAVITY: float = 150.0
+## Screen units kept between a rising text and the edge of the safe area.
+const TEXT_MARGIN: float = 24.0
+## Short shapes that mark a hit: a tile that breaks pops, the face the drill bites flashes.
+const MAX_POPS: int = 12
+const POP_SECONDS: float = 0.22
+const CELL: float = 16.0
 
 var _position: PackedVector2Array = PackedVector2Array()
 var _velocity: PackedVector2Array = PackedVector2Array()
@@ -24,6 +30,12 @@ var _text_position: PackedVector2Array = PackedVector2Array()
 var _text_color: PackedColorArray = PackedColorArray()
 var _text_life: PackedFloat32Array = PackedFloat32Array()
 var _next_text: int = 0
+var _pop_at: PackedVector2Array = PackedVector2Array()
+var _pop_color: PackedColorArray = PackedColorArray()
+var _pop_life: PackedFloat32Array = PackedFloat32Array()
+## 1 for a broken tile (a square that swells and a ring), 0 for a bite (a small spark).
+var _pop_size: PackedFloat32Array = PackedFloat32Array()
+var _next_pop: int = 0
 var _font: Font
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -40,6 +52,10 @@ func _init() -> void:
 	_text_position.resize(MAX_TEXTS)
 	_text_color.resize(MAX_TEXTS)
 	_text_life.resize(MAX_TEXTS)
+	_pop_at.resize(MAX_POPS)
+	_pop_color.resize(MAX_POPS)
+	_pop_life.resize(MAX_POPS)
+	_pop_size.resize(MAX_POPS)
 	_rng.seed = 99
 
 
@@ -67,6 +83,24 @@ func burst(
 		_life[slot] = _span[slot]
 		_size[slot] = 1.0 if _rng.randf() < 0.6 else 2.0
 		_weight[slot] = weight
+
+
+## A hit mark at a point in art pixels: a whole tile that breaks (big) or the bite of the drill.
+func pop(at: Vector2, color: Color, big: bool) -> void:
+	var slot: int = _next_pop
+	_next_pop = (_next_pop + 1) % MAX_POPS
+	_pop_at[slot] = at
+	_pop_color[slot] = color
+	_pop_life[slot] = POP_SECONDS if big else POP_SECONDS * 0.5
+	_pop_size[slot] = 1.0 if big else 0.0
+
+
+## Hit marks on screen, for tests.
+func pop_count() -> int:
+	var count: int = 0
+	for slot: int in MAX_POPS:
+		count += 1 if _pop_life[slot] > 0.0 else 0
+	return count
 
 
 ## A number or word that pops up and drifts away. at is in art pixels. A message (once) that
@@ -116,6 +150,61 @@ func texts() -> PackedStringArray:
 	return shown
 
 
+func _draw_pops() -> void:
+	var strength: float = 0.35 if Juice.fewer_flashes else 1.0
+	for slot: int in MAX_POPS:
+		var life: float = _pop_life[slot]
+		if life <= 0.0:
+			continue
+		var big: bool = _pop_size[slot] > 0.5
+		var span: float = POP_SECONDS if big else POP_SECONDS * 0.5
+		var gone: float = 1.0 - life / span
+		var color: Color = _pop_color[slot]
+		var at: Vector2 = _pop_at[slot]
+		if big:
+			# The broken tile swells a little and fades, a ring runs out from it.
+			var half: float = CELL * 0.5 * (1.0 + gone * 0.3)
+			draw_rect(
+				Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0),
+				Color(color.lightened(0.35), 0.5 * (1.0 - gone) * strength)
+			)
+			draw_arc(
+				at,
+				CELL * (0.45 + gone * 0.6),
+				0.0,
+				TAU,
+				20,
+				Color(color.lightened(0.6), 0.7 * (1.0 - gone) * strength),
+				1.4 * (1.0 - gone) + 0.4
+			)
+		else:
+			# A bite: a small bright cross on the face of the rock.
+			var arm: float = 2.0 + gone * 2.5
+			var bite: Color = Color(1.0, 0.96, 0.85, 0.85 * (1.0 - gone) * strength)
+			draw_line(at - Vector2(arm, 0.0), at + Vector2(arm, 0.0), bite, 1.0)
+			draw_line(at - Vector2(0.0, arm), at + Vector2(0.0, arm), bite, 1.0)
+
+
+## A text place moved so the whole text (size in art pixels) stays inside the safe part of
+## the screen: a word said at the top or side of the view is never cut by the edge.
+func on_screen(at: Vector2, text_size: Vector2) -> Vector2:
+	if not is_inside_tree():
+		return at
+	var to_screen: Transform2D = get_global_transform_with_canvas()
+	var screen: Rect2 = get_viewport_rect()
+	var edge: Vector4 = SafeArea.insets(self)
+	var scale_by: Vector2 = to_screen.get_scale()
+	var half: Vector2 = Vector2(text_size.x * 0.5, text_size.y) * scale_by.abs()
+	var low: Vector2 = Vector2(edge.x + TEXT_MARGIN + half.x, edge.y + TEXT_MARGIN + half.y)
+	var high: Vector2 = Vector2(
+		screen.size.x - edge.z - TEXT_MARGIN - half.x, screen.size.y - edge.w - TEXT_MARGIN
+	)
+	if high.x < low.x or high.y < low.y:
+		return at
+	var point: Vector2 = to_screen * at
+	return to_screen.affine_inverse() * point.clamp(low, high)
+
+
 func _process(delta: float) -> void:
 	_alive = 0
 	for slot: int in MAX_PARTICLES:
@@ -127,6 +216,10 @@ func _process(delta: float) -> void:
 		)
 		_position[slot] += _velocity[slot] * delta
 		_alive += 1
+	for slot: int in MAX_POPS:
+		if _pop_life[slot] > 0.0:
+			_pop_life[slot] -= delta
+			_alive += 1
 	for slot: int in MAX_TEXTS:
 		if _text_life[slot] > 0.0:
 			_text_life[slot] -= delta * 0.9
@@ -143,6 +236,7 @@ func _draw() -> void:
 		color.a *= clampf(_life[slot] / _span[slot] * 2.0, 0.0, 1.0)
 		var size: float = _size[slot]
 		draw_rect(Rect2(_position[slot].floor(), Vector2(size, size)), color)
+	_draw_pops()
 	for slot: int in MAX_TEXTS:
 		var life: float = _text_life[slot]
 		if life <= 0.0:
@@ -150,9 +244,10 @@ func _draw() -> void:
 		var color: Color = _text_color[slot]
 		color.a = clampf(life * 2.5, 0.0, 1.0)
 		var pop: float = 1.0 + maxf(life - 0.85, 0.0) * 4.0
-		# The node is scaled by the world zoom, so text is drawn small and crisp via transform.
-		draw_set_transform(_text_position[slot], 0.0, Vector2(0.25, 0.25) * pop)
 		var width: float = _font.get_string_size(_text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		# The node is scaled by the world zoom, so text is drawn small and crisp via transform.
+		var at: Vector2 = on_screen(_text_position[slot], Vector2(width, 34.0) * 0.25 * pop)
+		draw_set_transform(at, 0.0, Vector2(0.25, 0.25) * pop)
 		var origin: Vector2 = Vector2(-width * 0.5, 0.0)
 		draw_string_outline(
 			_font,

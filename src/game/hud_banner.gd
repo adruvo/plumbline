@@ -28,7 +28,8 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 	_tween = create_tween()
 	_tween.tween_property(self, "modulate:a", 1.0, 0.25)
 	_tween.tween_interval(SECONDS)
-	_tween.tween_property(self, "modulate:a", 0.0, 0.6)
+	# A short fade: a half-seen ghost of the words over the rock reads as a mistake.
+	_tween.tween_property(self, "modulate:a", 0.0, 0.3)
 	_tween.tween_callback(hide)
 
 
@@ -44,6 +45,9 @@ func _line(variation: StringName) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.uppercase = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A dark rim keeps the words whole where a cable or a bright seam runs behind them.
+	label.add_theme_constant_override("outline_size", 10)
+	label.add_theme_color_override("font_outline_color", Color(Palette.BACKGROUND_DEEP, 0.9))
 	add_child(label)
 	return label
 
@@ -52,7 +56,7 @@ func _line(variation: StringName) -> Label:
 func _draw() -> void:
 	var area: Rect2 = Rect2(Vector2.ZERO, size).grow_individual(260.0, 14.0, 260.0, 6.0)
 	var clear: Color = Color(Palette.BACKGROUND_DEEP, 0.0)
-	var dark: Color = Color(Palette.BACKGROUND_DEEP, 0.72)
+	var dark: Color = Color(Palette.BACKGROUND_DEEP, 0.86)
 	var left: float = area.position.x + 300.0
 	var right: float = area.end.x - 300.0
 	for part: Vector4 in [

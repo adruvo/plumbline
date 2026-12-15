@@ -83,6 +83,33 @@ func test_particles_live_and_die_in_a_fixed_buffer() -> void:
 	assert_int(fx.alive_count()).is_equal(0)
 
 
+## A tile that breaks pops, the bite of the drill flashes, and both are gone a moment later.
+func test_hits_leave_a_short_mark() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	fx.pop(Vector2.ZERO, Color.WHITE, true)
+	fx.pop(Vector2(4.0, 0.0), Color.WHITE, false)
+	assert_int(fx.pop_count()).is_equal(2)
+	fx._process(MineFx.POP_SECONDS * 0.6)
+	assert_int(fx.pop_count()).is_equal(1)
+	fx._process(MineFx.POP_SECONDS)
+	assert_int(fx.pop_count()).is_equal(0)
+
+
+## A word said above the top of the view comes down into the safe part of the screen.
+func test_a_rising_word_stays_on_the_screen() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	var screen: Vector2 = fx.get_viewport_rect().size
+	var text: Vector2 = Vector2(60.0, 10.0)
+	var above: Vector2 = fx.on_screen(Vector2(screen.x * 0.5, -400.0), text)
+	assert_float(above.y).is_greater_equal(MineFx.TEXT_MARGIN + text.y - 0.01)
+	var beside: Vector2 = fx.on_screen(Vector2(screen.x + 300.0, screen.y * 0.5), text)
+	assert_float(beside.x).is_less_equal(screen.x - MineFx.TEXT_MARGIN - text.x * 0.5 + 0.01)
+	var inside: Vector2 = Vector2(screen.x * 0.5, screen.y * 0.5)
+	assert_vector(fx.on_screen(inside, text)).is_equal_approx(inside, Vector2(0.01, 0.01))
+
+
 func test_gauge_bar_clamps() -> void:
 	var bar: GaugeBar = auto_free(GaugeBar.create(Color.RED, 5, 100.0))
 	bar.value = 3.0
