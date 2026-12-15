@@ -26,10 +26,26 @@ func set_hints(actions: Array[StringName], labels: Array[String]) -> void:
 ## Glyph texts currently shown, in order. Used by tests.
 func shown_glyphs() -> PackedStringArray:
 	var result: PackedStringArray = PackedStringArray()
-	for index: int in _actions.size():
-		var glyph: String = InputHints.glyph(_actions[index])
+	for glyph: String in _glyphs():
 		if not glyph.is_empty():
 			result.append(glyph)
+	return result
+
+
+## The glyph of every action, "" where none is shown. On a pad the moves are one stick: the
+## keys of the d-pad that belong to the same words become a single "LS".
+func _glyphs() -> PackedStringArray:
+	var result: PackedStringArray = PackedStringArray()
+	var stick: bool = false
+	for index: int in _actions.size():
+		var action: StringName = _actions[index]
+		var glyph: String = InputHints.glyph(action)
+		if InputHints.device == InputGlyphs.Device.GAMEPAD and InputGlyphs.on_stick(action):
+			glyph = "" if stick else InputGlyphs.STICK
+			stick = _labels[index].is_empty() if index < _labels.size() else false
+		else:
+			stick = false
+		result.append(glyph)
 	return result
 
 
@@ -46,10 +62,17 @@ func _rebuild() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	var glyphs: PackedStringArray = _glyphs()
+	# A key shown for the ones after it (the stick) still gets their word.
+	var waiting: bool = false
 	for index: int in mini(_actions.size(), _labels.size()):
-		var glyph: String = InputHints.glyph(_actions[index])
+		var glyph: String = glyphs[index]
 		if glyph.is_empty():
+			if waiting and not _labels[index].is_empty():
+				_word(_labels[index])
+				waiting = false
 			continue
+		waiting = _labels[index].is_empty()
 		var cap: PanelContainer = PanelContainer.new()
 		cap.theme_type_variation = &"KeycapPanel"
 		cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -62,15 +85,19 @@ func _rebuild() -> void:
 		if _labels[index].is_empty():
 			# Keys without a word of their own belong to the next one.
 			continue
-		var text: Label = Label.new()
-		text.theme_type_variation = &"DimLabel"
-		text.text = _labels[index]
-		add_child(text)
-		var gap: Control = Control.new()
-		gap.custom_minimum_size = Vector2(20.0, 0.0)
-		add_child(gap)
+		_word(_labels[index])
 	var panel: Node = get_parent()
 	if panel is PanelContainer:
 		var holder: PanelContainer = panel
 		if holder.theme_type_variation == &"HintPanel":
 			holder.self_modulate.a = 0.0 if shown_glyphs().is_empty() else 1.0
+
+
+func _word(key: String) -> void:
+	var text: Label = Label.new()
+	text.theme_type_variation = &"DimLabel"
+	text.text = key
+	add_child(text)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(20.0, 0.0)
+	add_child(gap)

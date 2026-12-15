@@ -14,6 +14,21 @@ func test_hud_shows_gauges_goal_and_prompt() -> void:
 	for bar: Node in hints:
 		glyphs.append_array((bar as HintBar).shown_glyphs())
 	assert_array(Array(glyphs)).contains(["S", "Space"]).not_contains(["E"])
+	# On a pad the three moves are one stick, and their words stay.
+	InputHints.set_device(InputGlyphs.Device.GAMEPAD)
+	var moves: HintBar = HintBar.new()
+	moves.set_hints(
+		[&"move_left", &"move_down", &"move_right", &"action_primary"],
+		["", "", "HINT_DIG", "HINT_REEL"]
+	)
+	game.add_child(moves)
+	assert_array(Array(moves.shown_glyphs())).is_equal([InputGlyphs.STICK, "A"])
+	var words: PackedStringArray = PackedStringArray()
+	for child: Node in moves.get_children():
+		if child is Label:
+			words.append((child as Label).text)
+	assert_array(Array(words)).contains(["HINT_DIG", "HINT_REEL"])
+	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 	game.profile.earn(12)
 	game.hud.refresh(0.1)
 	assert_array(_hud_labels(game)).contains(["12 / 40", "Next: Air tank"])

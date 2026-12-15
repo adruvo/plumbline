@@ -61,6 +61,13 @@ func test_keycode_fallback_when_no_physical_key() -> void:
 	assert_str(InputGlyphs.event_text(event)).is_equal("Enter")
 
 
+func test_moves_are_on_the_left_stick() -> void:
+	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+		assert_bool(InputGlyphs.on_stick(action)).is_true()
+	assert_bool(InputGlyphs.on_stick(&"action_primary")).is_false()
+	assert_bool(InputGlyphs.on_stick(&"no_such_action")).is_false()
+
+
 func test_action_text_by_device() -> void:
 	assert_str(InputGlyphs.action_text(&"ui_accept", InputGlyphs.Device.KEYBOARD)).is_equal("Enter")
 	assert_str(InputGlyphs.action_text(&"ui_accept", InputGlyphs.Device.GAMEPAD)).is_equal("A")

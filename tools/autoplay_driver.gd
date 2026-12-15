@@ -10,6 +10,12 @@ const DIRECTIONS: Dictionary[Vector2i, StringName] = {
 }
 
 const FAST: float = 4.0
+## The buttons a pad presses for the actions of the game, when only a pad is used.
+const PAD_ACTIONS: Dictionary[StringName, JoyButton] = {
+	&"action_primary": JOY_BUTTON_A,
+	&"action_secondary": JOY_BUTTON_X,
+	&"use_dynamite": JOY_BUTTON_Y,
+}
 
 var _out_dir: String = "res://out/autoplay"
 var _prefix: String = ""
@@ -20,11 +26,18 @@ var _pending_shot: String = ""
 var _relic_shot: bool = false
 var _new_mine_shot: bool = false
 var _watch: FrameWatch
+## True while the tour plays with a pad alone: every action goes in as a pad event.
+var _pad_only: bool = false
+var _pad_held: Dictionary[StringName, bool] = {}
 
 
 ## The bot heads straight out again after selling; this reels the miner back and stops him.
 func _climb_out(game: Game) -> void:
 	_release_all()
+	if _pad_only:
+		# Pad events reach the game a frame later: a last step may still be on its way.
+		for frame: int in 3:
+			await get_tree().process_frame
 	var speed: float = Engine.time_scale
 	Engine.time_scale = 1.0
 	for frame: int in 600:
@@ -70,7 +83,10 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 			if not _relic_shot:
 				_relic_shot = true
 				await _shot("relic_found")
-			await _key(KEY_ENTER)
+			if _pad_only:
+				await _pad(JOY_BUTTON_A)
+			else:
+				await _key(KEY_ENTER)
 			await _wait(0.3)
 			Engine.time_scale = speed
 			continue
@@ -129,10 +145,38 @@ func _apply(move: Vector2i, reel: bool, piton: bool, dynamite: bool) -> void:
 
 
 func _set_action(action: StringName, pressed: bool) -> void:
+	if _pad_only:
+		_pad_action(action, pressed)
+		return
 	if pressed and not Input.is_action_pressed(action):
 		Input.action_press(action)
 	elif not pressed and Input.is_action_pressed(action):
 		Input.action_release(action)
+
+
+## Holds an action through the pad: the left stick for moving, face buttons for the rest.
+func _pad_action(action: StringName, pressed: bool) -> void:
+	if _pad_held.get(action, false) == pressed:
+		return
+	_pad_held[action] = pressed
+	if PAD_ACTIONS.has(action):
+		var button: InputEventJoypadButton = InputEventJoypadButton.new()
+		button.button_index = PAD_ACTIONS[action]
+		button.pressed = pressed
+		Input.parse_input_event(button)
+		return
+	var stick: Vector2 = Vector2(
+		_held(&"move_right") - _held(&"move_left"), _held(&"move_down") - _held(&"move_up")
+	)
+	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		motion.axis = axis
+		motion.axis_value = stick.x if axis == JOY_AXIS_LEFT_X else stick.y
+		Input.parse_input_event(motion)
+
+
+func _held(action: StringName) -> float:
+	return 1.0 if _pad_held.get(action, false) else 0.0
 
 
 func _release_all() -> void:

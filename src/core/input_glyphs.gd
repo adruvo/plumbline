@@ -11,6 +11,8 @@ enum Family { XBOX, PLAYSTATION, NINTENDO }
 
 const STICK_DEADZONE: float = 0.5
 const PHONE_KEYS: Array[Key] = [KEY_BACK, KEY_MENU, KEY_VOLUMEDOWN, KEY_VOLUMEUP, KEY_VOLUMEMUTE]
+## The left stick, for the moves shown as one key.
+const STICK: String = "LS"
 const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A",
 	JOY_BUTTON_B: "B",
@@ -113,6 +115,18 @@ static func event_text(event: InputEvent, family: Family = Family.XBOX) -> Strin
 		var mouse: InputEventMouseButton = event
 		return "Mouse %d" % mouse.button_index
 	return ""
+
+
+## True when the action is bound to a direction of the left stick.
+static func on_stick(action: StringName) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventJoypadMotion:
+			var motion: InputEventJoypadMotion = event
+			if motion.axis == JOY_AXIS_LEFT_X or motion.axis == JOY_AXIS_LEFT_Y:
+				return true
+	return false
 
 
 ## Glyph of the first binding of an action that matches the device. Empty for touch or

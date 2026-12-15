@@ -158,6 +158,7 @@ are stored as `InputEvent` objects in the config file, only for actions the play
   never lie over a panel in the group `Toast.AVOID` (the last screen, shop, pause menu, a
   question, the relic, cable and chart screens): a toast stands at the top, else at the bottom,
   else beside the panels, and waits when there is no room (`Toast.spot`).
+- Hints (`HintBar`) follow the device in hand. On a pad the three moves are one key, `LS`.
 - Motion goes through `Juice` presets and respects the reduced motion setting.
 
 ## Dev tools

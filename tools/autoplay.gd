@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_first.gd"
+extends "res://tools/autoplay_pad.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -19,6 +19,7 @@ extends "res://tools/autoplay_first.gd"
 ##   poses   a contact sheet of everything the miner does
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
 ##   surface only the first picture of the mine, to work on its looks
+##   pad     a pad alone: menu, two dives, the shop and the pause menu, pad names in every hint
 ##   smoke   all of it except the three above
 ## Exit code 0 means every step saw the screen it expected.
 
@@ -110,6 +111,8 @@ func _tour() -> void:
 		await _finale()
 	if argument == "surface":
 		await _surface_only()
+	if argument == "pad":
+		await _pad_tour()
 	if all or argument == "modes":
 		print("AUTOPLAY: shifts, deeper starts, the weekly dig")
 		await _choices()
