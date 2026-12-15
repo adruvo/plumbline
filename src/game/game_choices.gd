@@ -9,7 +9,8 @@ const DEAF: float = 0.35
 var game: Game
 
 var _start: DescentStart
-var _picked: bool = false
+## Relics on their way into the bag that the player has just read about.
+var _picked: int = 0
 
 
 func _init(owner_game: Game, start: DescentStart) -> void:
@@ -47,8 +48,8 @@ func on_offer() -> void:
 ## A relic is in the bag. Who just picked it from two knows what it does.
 func on_relic(relic: int) -> void:
 	game.profile.see_relic(relic)
-	if _picked:
-		_picked = false
+	if _picked > 0:
+		_picked -= 1
 		return
 	_show_relics(PackedInt32Array([relic]))
 
@@ -88,6 +89,9 @@ func on_order_lost(order: int) -> void:
 func _show_relics(relics: PackedInt32Array) -> void:
 	var popup: RelicPopup = RelicPopup.new()
 	popup.relics = relics.duplicate()
+	if relics.size() > 1 and game.counts():
+		popup.both_price = PaidHelp.both_price(game.sim)
+		popup.purse = game.profile.money
 	popup.deaf = 0.0 if DevTools.force_automated else DEAF
 	popup.closed.connect(_on_relic_closed.bind(popup))
 	game.open_overlay(popup)
@@ -96,7 +100,13 @@ func _show_relics(relics: PackedInt32Array) -> void:
 func _on_relic_closed(popup: RelicPopup) -> void:
 	if popup.relics.size() > 1:
 		game.sim.offer_pick = popup.picked
-		_picked = true
+		_picked = 1
+		if popup.picked == PaidHelp.BOTH:
+			game.sim.offer_pick = 0
+			if PaidHelp.take_both(game.sim, game.profile):
+				_picked = 2
+				Audio.play_sfx(&"buy")
+				game.store_progress()
 	game.close_overlay()
 
 

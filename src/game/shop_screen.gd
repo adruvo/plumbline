@@ -5,6 +5,7 @@ extends Control
 
 signal buy_requested(id: StringName)
 signal new_mine_requested
+signal mend_requested
 signal closed
 
 const UNITS: Dictionary[StringName, String] = {
@@ -30,6 +31,9 @@ var profile: Profile
 var suggest_new_mine: bool = false
 ## False on the first trips: there is nothing to leave yet.
 var offer_new_mine: bool = true
+## Metres the cable has lost for more than this dive, and what it costs to get them back.
+var metres_lost: int = 0
+var mend_price: int = 0
 
 var _content: CenterContainer
 var _panel: PanelContainer
@@ -38,6 +42,7 @@ var _detail_name: Label
 var _detail_text: Label
 var _cards: Dictionary[StringName, Button] = {}
 var _close: Button
+var _mend: Button
 var _new_mine: Button
 var _accepts_input: bool = false
 
@@ -66,12 +71,7 @@ func _ready() -> void:
 		_cards[id] = card
 	_build_footer(column)
 	refresh()
-	var first: Button = _close
-	if suggest_new_mine:
-		first = _new_mine
-	elif _cards.has(profile.next_goal()):
-		first = _cards[profile.next_goal()]
-	UiOverlay.focus(first)
+	focus_first()
 	Juice.fade_in(self, 0.14)
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
@@ -87,6 +87,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
+## The card worth looking at first, or the way on when there is none.
+func focus_first() -> void:
+	var first: Button = _close
+	if suggest_new_mine:
+		first = _new_mine
+	elif _cards.has(profile.next_goal()):
+		first = _cards[profile.next_goal()]
+	UiOverlay.focus(first)
+
+
 func close() -> void:
 	if is_queued_for_deletion():
 		return
@@ -99,6 +109,10 @@ func card(id: StringName) -> Button:
 	return _cards[id]
 
 
+func mend_button() -> Button:
+	return _mend
+
+
 func new_mine_button() -> Button:
 	return _new_mine
 
@@ -106,6 +120,10 @@ func new_mine_button() -> Button:
 ## Updates every card from the profile. Call after a purchase.
 func refresh() -> void:
 	_money.text = str(profile.money)
+	_mend.visible = metres_lost > 0
+	_mend.text = tr("SHOP_MEND").format({"count": metres_lost, "price": mend_price})
+	var rich: bool = profile.money >= mend_price
+	_mend.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
 		_fill_card(id)
@@ -156,6 +174,11 @@ func _build_footer(column: VBoxContainer) -> void:
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_BUY", "HINT_CLOSE"])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(hints)
+	_mend = Parts.button(buttons, "", false)
+	_mend.name = "Mend"
+	_mend.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_mend.custom_minimum_size = Vector2(0.0, 76.0)
+	_mend.pressed.connect(mend_requested.emit)
 	_new_mine = Button.new()
 	_new_mine.text = "SHOP_NEW_MINE"
 	_new_mine.custom_minimum_size = Vector2(0.0, 76.0)

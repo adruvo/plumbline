@@ -106,6 +106,16 @@ func test_v4_mine_profile_survives_migration() -> void:
 	assert_int(loaded.level(UpgradeTable.CABLE)).is_equal(1)
 
 
+func test_v8_has_never_drawn_other_charts() -> void:
+	var source: Dictionary = {"version": 8, "mine": {"hearts": 1, "chart_seed": 5}, "run": {}}
+	var mine: Dictionary = SaveMigrations.migrate(source)["mine"]
+	var profile: Profile = Profile.from_dict(mine)
+	assert_int(profile.redraws).is_equal(0)
+	assert_int(profile.chart_seed).is_equal(5)
+	var empty: Dictionary = SaveMigrations.migrate({"version": 8, "mine": {}, "run": {}})
+	assert_dict(empty["mine"]).is_empty()
+
+
 func test_v7_gets_the_charts_and_keeps_its_hearts() -> void:
 	var source: Dictionary = {"version": 7, "mine": {"hearts": 2, "money": 40}, "run": {}}
 	var mine: Dictionary = SaveMigrations.migrate(source)["mine"]

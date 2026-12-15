@@ -16,8 +16,10 @@ extends RefCounted
 ## v6: v5 plus weekly: {} (best score by week number). mine gains shifts_open and shift.
 ## v7: mine gains hearts and best_endless. A running descent gets the new layer under it
 ##     from MineSnapshot, the goal moves down to the heart.
+## v8: mine gains orders_done, chart_seed and last_nature.
+## v9: mine gains redraws, how often the charts on the table were paid for.
 
-const CURRENT_VERSION: int = 8
+const CURRENT_VERSION: int = 9
 
 
 static func defaults() -> Dictionary:
@@ -74,6 +76,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v6_to_v7(result)
 			7:
 				result = _v7_to_v8(result)
+			8:
+				result = _v8_to_v9(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -168,6 +172,19 @@ static func _v7_to_v8(data: Dictionary) -> Dictionary:
 		mine["orders_done"] = 0
 		mine["chart_seed"] = 0
 		mine["last_nature"] = "plain"
+	result["mine"] = mine
+	return result
+
+
+## Other charts had one price before v9.
+static func _v8_to_v9(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	result["version"] = 9
+	var mine: Dictionary = {}
+	if result.get("mine") is Dictionary:
+		mine = result["mine"]
+	if not mine.is_empty():
+		mine["redraws"] = 0
 	result["mine"] = mine
 	return result
 

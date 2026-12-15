@@ -41,6 +41,9 @@ const ICONS: Dictionary[int, HudIcon.Kind] = {
 var relics: PackedInt32Array = PackedInt32Array()
 ## Which of them was taken.
 var picked: int = 0
+## What both of them cost, 0 when that is not for sale, and the money to pay with.
+var both_price: int = 0
+var purse: int = 0
 ## Seconds in which the cards do not listen yet.
 var deaf: float = 0.0
 
@@ -92,6 +95,9 @@ func close() -> void:
 
 func pick(at: int) -> void:
 	if deaf > 0.0:
+		return
+	if at == PaidHelp.BOTH and purse < both_price:
+		Audio.play_ui(&"ui_error")
 		return
 	picked = at
 	close()
@@ -157,8 +163,32 @@ func _build_choice(center: CenterContainer) -> void:
 		box.add_child(gap)
 		var take: Label = Parts.label(box, &"AccentLabel", "RELIC_TAKE")
 		take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if both_price > 0:
+		_build_both(column)
+	for at: int in relics.size():
+		# Left and right move between the cards, never down to the button below them.
+		var other: Button = _buttons[1 - at]
+		_buttons[at].focus_neighbor_left = _buttons[at].get_path_to(other)
+		_buttons[at].focus_neighbor_right = _buttons[at].get_path_to(other)
 	var hint: Label = Parts.label(column, &"DimLabel", "RELIC_HINT")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## Both relics for money, next to what is in the purse.
+func _build_both(column: VBoxContainer) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	column.add_child(row)
+	var button: Button = Parts.button(row, "", false)
+	button.name = "Both"
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.text = tr("RELIC_BOTH").format({"price": both_price})
+	button.pressed.connect(pick.bind(PaidHelp.BOTH))
+	if purse < both_price:
+		button.add_theme_color_override("font_color", Palette.TEXT_DIM)
+	_buttons.append(button)
+	Parts.purse(row).text = str(purse)
 
 
 ## Picture, name and words of a relic. Returns the name.

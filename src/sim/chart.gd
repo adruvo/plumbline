@@ -5,8 +5,6 @@ extends RefCounted
 ## can shuffle the charts by leaving and coming back.
 
 const OFFERED: int = 3
-## Three other charts cost this much: something to spend late money on.
-const REDRAW_PRICE: int = 4000
 
 var world_seed: int = 0
 var nature: int = NatureTable.PLAIN

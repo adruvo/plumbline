@@ -181,7 +181,7 @@ const ANY_ROCK: PackedInt32Array = [
 	NEST
 ]
 ## Sale value per ore index (COPPER is ore 0).
-const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 140, 150, 240, 330, 520, 780, 1200]
+const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 110, 120, 160, 175, 220, 240, 320]
 const ORE_NAME_KEYS: PackedStringArray = [
 	"ORE_COPPER",
 	"ORE_SILVER",

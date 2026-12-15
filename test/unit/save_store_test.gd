@@ -57,10 +57,19 @@ func test_fixture_v7_is_migrated() -> void:
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
 
 
-func test_fixture_v8_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v8.json")
+func test_fixture_v9_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v9.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(profile.redraws).is_equal(2)
+	assert_int(profile.redraw_price()).is_equal(4 * PaidHelp.REDRAW_PRICE)
+
+
+func test_fixture_v8_is_migrated() -> void:
+	var store: SaveStore = _store_with("v8.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	var mine: Dictionary = data["mine"]
 	var profile: Profile = Profile.from_dict(mine)
 	assert_int(profile.orders_done).is_equal(3)

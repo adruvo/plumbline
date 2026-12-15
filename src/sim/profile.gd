@@ -34,6 +34,8 @@ var orders_done: int = 0
 ## What the charts are drawn from, and the nature of the mine before.
 var chart_seed: int = 0
 var last_nature: int = NatureTable.PLAIN
+## How often other charts were drawn since the last mine: each time costs more.
+var redraws: int = 0
 
 
 static func from_dict(data: Dictionary) -> Profile:
@@ -70,6 +72,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.orders_done = maxi(Loose.whole(data.get("orders_done", 0)), 0)
 	profile.chart_seed = Loose.whole(data.get("chart_seed", 0))
 	profile.last_nature = maxi(NatureTable.IDS.find(str(data.get("last_nature", "plain"))), 0)
+	profile.redraws = maxi(Loose.whole(data.get("redraws", 0)), 0)
 	profile._read_cables(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
 	if raw_contracts is Array:
@@ -109,6 +112,7 @@ func to_dict() -> Dictionary:
 		"orders_done": orders_done,
 		"chart_seed": chart_seed,
 		"last_nature": NatureTable.IDS[last_nature],
+		"redraws": redraws,
 		"money": money,
 		"levels": levels.duplicate(),
 		"best_depth": best_depth,
@@ -205,11 +209,15 @@ func charts() -> Array[Chart]:
 	return Chart.offer(chart_seed + descents * 7907, last_nature)
 
 
+func redraw_price() -> int:
+	return PaidHelp.redraw_price(redraws)
+
+
 ## Has three other charts drawn. Returns false when the miner cannot pay for that.
 func redraw_charts() -> bool:
-	if money < Chart.REDRAW_PRICE:
+	if not pay(redraw_price()):
 		return false
-	money -= Chart.REDRAW_PRICE
+	redraws += 1
 	chart_seed += 104729
 	return true
 
@@ -264,6 +272,14 @@ func next_goal() -> StringName:
 	return best
 
 
+## Takes money out of the purse. Returns false, and takes nothing, when there is too little.
+func pay(price: int) -> bool:
+	if price < 0 or money < price:
+		return false
+	money -= price
+	return true
+
+
 func earn(amount: int) -> void:
 	money += maxi(amount, 0)
 	total_sold += maxi(amount, 0)
@@ -272,6 +288,7 @@ func earn(amount: int) -> void:
 ## Records a finished descent. Returns true when the depth is a new record.
 func record_descent(depth: int, value: int, won: bool) -> bool:
 	descents += 1
+	redraws = 0
 	if won:
 		wins += 1
 	best_value = maxi(best_value, value)

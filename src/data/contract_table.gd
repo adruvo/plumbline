@@ -162,7 +162,7 @@ const LIST: Array[Dictionary] = [
 		"cable": CableTable.LINE,
 		"layer": 2,
 		"kit": {"cable": 3, "drill": 3, "tank": 3, "bag": 3, "winch": 3, "grease": 3, "lamp": 2},
-		"need": {"sold": 1200},
+		"need": {"sold": 950},
 		"dives": 3,
 		"nature": NatureTable.FAULTED,
 		"relics": [RelicTable.BEADS],
@@ -256,7 +256,7 @@ const LIST: Array[Dictionary] = [
 			"lamp": 3,
 			"jacket": 1
 		},
-		"need": {"sold": 3600},
+		"need": {"sold": 3200},
 		"dives": 3,
 		"nature": NatureTable.BURNING,
 		"relics": [RelicTable.TROLLEY],
