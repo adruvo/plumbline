@@ -82,10 +82,11 @@ func _nature(nature: int) -> void:
 	var shots: Dictionary[String, bool] = {}
 	Engine.time_scale = 2.0
 	var first: int = game.sim.depth()
+	# The bot sells on the way: 46 rows take it up to four minutes of game time.
 	await _bot_play(
 		func() -> bool:
 			return game.sim.state != MineSim.State.PLAYING or game.sim.depth() > first + 46,
-		45.0,
+		130.0,
 		func() -> void: _nature_shots(game, shots, id, first)
 	)
 	Engine.time_scale = 1.0
