@@ -31,6 +31,8 @@ const WOOD_OLD: PackedColorArray = [Color("2a1c20"), Color("4c3430"), Color("7c5
 const WOOD_RED: PackedColorArray = [Color("431c22"), Color("7c3230"), Color("b5523f")]
 const IRON: PackedColorArray = [Color("343b4a"), Color("66707e"), Color("a9b4bf")]
 const STONE: PackedColorArray = [Color("322c3a"), Color("564c5a"), Color("80737c")]
+## The town in the evening haze: wall, lit side, roof, rim.
+const TOWN: PackedColorArray = [Color("3a3050"), Color("4f4268"), Color("4a2a42"), Color("74486a")]
 const GLASS: PackedColorArray = [Color("e08a3a"), Color("ffc25c"), Color("ffeaa4")]
 const SKY_SIZE: Vector2i = Vector2i(32, 300)
 const RANGE_SIZE: Vector2i = Vector2i(512, 120)
@@ -38,6 +40,7 @@ const FRAME_X: int = 36
 const WHEEL: int = 33
 const WHEEL_FRAMES: int = 6
 const CLOUDS: int = 3
+const TOWN_SIZE: Vector2i = Vector2i(640, 52)
 
 static var _kept: SurfaceArt
 
@@ -54,6 +57,7 @@ var crates: ImageTexture
 var fence: ImageTexture
 var pines: Array[ImageTexture] = []
 var lamp_post: ImageTexture
+var town: ImageTexture
 var turf: ImageTexture
 var hatch: ImageTexture
 
@@ -84,6 +88,7 @@ func _init() -> void:
 	fence = _fence()
 	pines = [_pine(3, 60), _pine(5, 44)]
 	lamp_post = _lamp_post()
+	town = _town()
 	turf = _turf()
 	hatch = _hatch()
 
@@ -458,6 +463,95 @@ func _pine(seed_value: int, height: int) -> ImageTexture:
 				canvas.dot(22 + side, top + row, PixelCanvas.blend(tones, light, side + 40, row))
 	canvas.outline(Color("0d1418"))
 	return canvas.texture()
+
+
+## The mining town behind the yard, in the blue of the evening: houses with lit windows, a
+## chapel, a water tower and a smoke stack, in a row that joins itself at both ends.
+func _town() -> ImageTexture:
+	var canvas: PixelCanvas = PixelCanvas.new(TOWN_SIZE.x, TOWN_SIZE.y, 21)
+	var ground: int = TOWN_SIZE.y
+	var specials: Dictionary[int, String] = {2: "chapel", 6: "tower", 10: "stack", 14: "tower"}
+	var x: int = 4
+	var count: int = 0
+	while x < TOWN_SIZE.x - 40:
+		var kind: String = specials.get(count, "house")
+		if kind == "chapel":
+			x += _chapel(canvas, x, ground)
+		elif kind == "tower":
+			x += _water_tower(canvas, x, ground)
+		elif kind == "stack":
+			x += _stack(canvas, x, ground)
+		else:
+			x += _town_house(canvas, x, ground)
+		x += canvas.rng.randi_range(1, 7)
+		count += 1
+	return canvas.texture()
+
+
+func _town_house(canvas: PixelCanvas, x: int, ground: int) -> int:
+	var wide: int = canvas.rng.randi_range(16, 28)
+	var high: int = canvas.rng.randi_range(14, 26)
+	var top: int = ground - high
+	canvas.rect(x, top, wide, high, TOWN[0])
+	canvas.rect(x, top, 2, high, TOWN[1])
+	var rows: int = wide / 2 + 1
+	for row: int in rows / 2 + 1:
+		var inset: int = row * 2
+		canvas.rect(x - 1 + inset, top - 1 - row, wide + 2 - inset * 2, 1, TOWN[2])
+	canvas.rect(x - 1, top - 1, wide + 2, 1, TOWN[3])
+	_lit_windows(canvas, x + 3, top + 3, wide - 6, high - 6)
+	return wide
+
+
+func _lit_windows(canvas: PixelCanvas, x: int, y: int, wide: int, high: int) -> void:
+	for row: int in range(y, y + high - 2, 6):
+		for column: int in range(x, x + wide - 2, 5):
+			if canvas.rng.randf() < 0.45:
+				canvas.rect(column, row, 2, 3, GLASS[0])
+				canvas.dot(column, row + 1, GLASS[1])
+
+
+func _chapel(canvas: PixelCanvas, x: int, ground: int) -> int:
+	var top: int = ground - 16
+	canvas.rect(x, top, 22, 16, TOWN[0])
+	canvas.rect(x, top, 2, 16, TOWN[1])
+	for row: int in 6:
+		canvas.rect(x - 1 + row * 2, top - 1 - row, 24 - row * 4, 1, TOWN[2])
+	# The steeple with its bell lit from inside.
+	canvas.rect(x + 7, top - 22, 8, 16, TOWN[0])
+	canvas.rect(x + 7, top - 22, 1, 16, TOWN[1])
+	canvas.rect(x + 9, top - 18, 4, 4, GLASS[0])
+	canvas.dot(x + 10, top - 17, GLASS[2])
+	for row: int in 8:
+		canvas.rect(x + 7 + row / 2, top - 23 - row, 8 - (row / 2) * 2, 1, TOWN[2])
+	canvas.rect(x + 10, top - 34, 2, 4, TOWN[3])
+	canvas.rect(x + 9, top - 33, 4, 1, TOWN[3])
+	canvas.rect(x + 9, top + 6, 4, 6, GLASS[0])
+	canvas.rect(x + 10, top + 7, 2, 4, GLASS[1])
+	return 22
+
+
+func _water_tower(canvas: PixelCanvas, x: int, ground: int) -> int:
+	var bottom: int = ground - 20
+	for leg: int in [1, 6, 11, 16]:
+		canvas.rect(x + leg, bottom, 1, 20, TOWN[1])
+	canvas.beam(Vector2i(x + 1, bottom + 2), Vector2i(x + 16, bottom + 12), 1, TOWN)
+	canvas.beam(Vector2i(x + 16, bottom + 2), Vector2i(x + 1, bottom + 12), 1, TOWN)
+	canvas.rect(x, bottom - 12, 18, 12, TOWN[0])
+	canvas.rect(x, bottom - 12, 3, 12, TOWN[1])
+	for band: int in [bottom - 10, bottom - 4]:
+		canvas.rect(x, band, 18, 1, TOWN[3])
+	for row: int in 6:
+		canvas.rect(x - 1 + row * 2, bottom - 13 - row, 20 - row * 4, 1, TOWN[2])
+	return 18
+
+
+func _stack(canvas: PixelCanvas, x: int, ground: int) -> int:
+	var wide: int = _town_house(canvas, x, ground)
+	canvas.rect(x + wide - 8, ground - 44, 5, 30, TOWN[0])
+	canvas.rect(x + wide - 8, ground - 44, 1, 30, TOWN[1])
+	canvas.rect(x + wide - 9, ground - 45, 7, 2, TOWN[3])
+	return wide
 
 
 func _lamp_post() -> ImageTexture:

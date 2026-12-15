@@ -15,6 +15,11 @@ const CHIMNEY: Vector2 = Vector2(150.0, -98.0)
 const DEPTHS: PackedFloat32Array = [0.55, 0.4, 0.22]
 const SMOKE: int = 7
 const STARS: int = 46
+const BIRDS: int = 5
+## How far the town stays behind the camera.
+const TOWN_DEPTH: float = 0.12
+## The town stands on rising ground behind the fence, its foot this far above the yard.
+const TOWN_FOOT: float = -14.0
 
 var sim: MineSim
 var clock: float = 0.0
@@ -48,6 +53,7 @@ func _draw() -> void:
 	draw_set_transform(MOUTH, 0.0, Vector2(ART, ART))
 	_draw_sky()
 	_draw_ranges()
+	_draw_town()
 	_draw_yard()
 	_draw_house()
 	_draw_headframe()
@@ -78,6 +84,27 @@ func _draw_sky() -> void:
 		var at: Vector2 = Vector2(x, -84.0 - float((index * 53) % 70)) + _behind(0.7)
 		var tint: Color = Color(0.80, 0.36, 0.38, 0.62).lerp(Color(1.0, 0.93, 0.82, 0.8), dawn)
 		draw_texture(cloud, at.round(), tint)
+	_draw_birds()
+
+
+## A few birds going home over the hills, wings up and down.
+func _draw_birds() -> void:
+	var tone: Color = Color(0.16, 0.1, 0.16, 0.85).lerp(Color(0.3, 0.3, 0.36, 0.8), dawn)
+	for bird: int in BIRDS:
+		var span: float = 900.0
+		var x: float = fposmod(clock * (9.0 + float(bird) * 1.7) + float(bird) * 41.0, span)
+		var at: Vector2 = Vector2(
+			x - span * 0.5, -150.0 + float(bird % 3) * 9.0 - float(bird) * 4.0
+		)
+		at += _behind(0.5) + Vector2(0.0, roundf(sin(clock * 0.7 + float(bird)) * 2.0))
+		at = at.round()
+		var up: bool = fposmod(clock * 3.0 + float(bird) * 0.4, 1.0) < 0.5
+		var wing: float = -1.0 if up else 0.0
+		draw_rect(Rect2(at, Vector2.ONE), tone)
+		draw_rect(Rect2(at + Vector2(-1.0, wing), Vector2.ONE), tone)
+		draw_rect(Rect2(at + Vector2(1.0, wing), Vector2.ONE), tone)
+		draw_rect(Rect2(at + Vector2(-2.0, wing * 2.0), Vector2.ONE), tone)
+		draw_rect(Rect2(at + Vector2(2.0, wing * 2.0), Vector2.ONE), tone)
 
 
 ## Far things stay behind when the camera moves.
@@ -95,6 +122,22 @@ func _draw_ranges() -> void:
 		var left: float = fposmod(shift.x, size.x) - size.x * 2.0
 		for tile: int in 4:
 			draw_texture(chain, Vector2(left + float(tile) * size.x, shift.y - size.y), tint)
+
+
+## The town lies between the hills and the yard and moves a little slower than the yard.
+func _draw_town() -> void:
+	var size: Vector2 = _art.town.get_size()
+	var shift: Vector2 = _behind(TOWN_DEPTH)
+	shift.y = maxf(shift.y, 0.0)
+	var tint: Color = Color.WHITE.lerp(Color(0.9, 1.2, 1.3), dawn)
+	var left: float = fposmod(shift.x - 300.0, size.x) - size.x * 2.0
+	for tile: int in 4:
+		draw_texture(
+			_art.town, Vector2(left + float(tile) * size.x, shift.y + TOWN_FOOT - size.y), tint
+		)
+	# Some of its windows still burn: the light breathes a little.
+	_glow(Vector2(-150.0, -30.0) + shift, 40.0, 0.12, 2.3)
+	_glow(Vector2(120.0, -28.0) + shift, 40.0, 0.12, 5.1)
 
 
 func _draw_yard() -> void:

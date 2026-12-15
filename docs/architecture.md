@@ -237,7 +237,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout |
-| `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion; turf, hatch and the waiting miner lie in front |
+| `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, the mining town with its lit windows, chapel, water towers and stack, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch and the waiting miner lie in front |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock |
