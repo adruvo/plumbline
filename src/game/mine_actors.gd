@@ -17,6 +17,8 @@ const ROPE_HOT: Color = Color("ff7a1e")
 const ROPE_WARM: Color = Color("ffc45e")
 const ROPE_TAUT: Color = Color("ff5340")
 const LAMP: Color = Color("fff3c4")
+## A bend that slows the winch.
+const BEND: Color = Color("ffb347")
 const METAL: Color = Color("c3ccd6")
 const METAL_DARK: Color = Color("6f7a86")
 ## World units per art pixel: the miner is painted on the same 28 px grid as the tiles.
@@ -144,13 +146,32 @@ func _draw_rope(at_miner: Vector2) -> void:
 	if sim.gear.fray <= 0.0 and sim.gear.brittle == 0:
 		state = MineCable.strain(sim, sim.cable_used())
 	RopePainter.paint(self, sim.cable, _rope_points, _rope_colors, state)
+	# The bends under the last piton slow the winch: they are drawn as warm knuckles that
+	# grind while the winch pulls. Bends above a piton no longer count and stay small.
+	var first_counted: int = sim.rope.points.size() - sim.rope.corner_count()
 	for at: int in range(1, count - 1):
 		var point: Vector2 = line[at] * CELL
 		if sim.rope.kinds[at] == CableRope.PITON:
 			_draw_piton(point)
+		elif at >= first_counted:
+			_draw_bend(point, at)
 		else:
 			draw_circle(point, 1.3, Color(0.02, 0.02, 0.03, 0.85))
 			draw_circle(point, 0.75, base.lightened(0.5))
+
+
+## A bend that slows the winch; while the winch pulls, it grinds.
+func _draw_bend(at: Vector2, index: int) -> void:
+	draw_circle(at, 2.1, Color(0.02, 0.02, 0.03, 0.9))
+	draw_circle(at, 1.3, BEND)
+	if not sim.reeling:
+		return
+	var strength: float = 0.4 if Juice.fewer_flashes else 0.9
+	for ray: int in 3:
+		var turn: float = clock * 9.0 + float(index) * 2.1 + float(ray) * TAU / 3.0
+		var reach: float = 3.0 + 1.2 * sin(clock * 23.0 + float(ray + index))
+		var tip: Vector2 = at + Vector2.RIGHT.rotated(turn) * reach
+		draw_line(at + Vector2.RIGHT.rotated(turn) * 2.0, tip, Color(LAMP, strength), 0.7)
 
 
 func _draw_piton(at: Vector2) -> void:
