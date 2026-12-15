@@ -129,7 +129,10 @@ upgrades were bought, so nothing was left to choose.
 - **Three charts.** With the first heart (or a first shift) the profile draws three charts
   before a mine, each with a real picture of the rock below (`Chart`, `ChartScreen`). The lift
   goes to the Ember Hall at the deepest, so three layers are played. Leaving and coming back
-  shows the same three. Three others cost 4000: something to do with late money.
+  shows the same three. Three others cost 1000, then 2000, 4000 and so on before the same mine.
+  Every card has the same things in the same places: the drawing, the name, six bars (open rock,
+  plates, water, heat, magnets, living rock, counted in the real mine by `ChartSignature`) and the
+  order. The bar a mine is known for is bright, the others step back.
 - **Seven natures** (`NatureTable`, `NatureGenerator`). A nature takes the cable rule of one layer
   into the others, or changes how open the rock is, so another cable fits.
 
@@ -146,7 +149,8 @@ upgrades were bought, so nothing was left to choose.
 - **Orders** (`OrderTable`, `OrderRules`). Each chart carries one goal for the whole mine that is
   about how the cable lies: hang 34 m plumb, have 14 bends at once, open two halls below 50 percent heat, let
   magnets hold 9 m. It pays, and it opens one of the ten closed relics.
-- **Relics are a choice of two.** A chest shows two that fit this cable, one is taken.
+- **Relics are a choice of two.** A chest shows two that fit this cable, one is taken. Both can be
+  had for money, see "Money".
 
 Every nature keeps a way down: no plate, seam or rib closes a mine (`chart_test.gd`).
 
@@ -230,6 +234,20 @@ Values and prices: `UpgradeTable`.
 - **Rescue beacon** sells a part of the bag after a blackout.
 - **Survey map** shows the old rooms of a mine before the first dig.
 
+## Money
+
+Money must stay a question until the heart, and after it. Three things ask for it besides the shop
+(`PaidHelp`), and each gets dearer the more it is used:
+
+| What | Price |
+| --- | --- |
+| Both relics of a chest | 1500, twice as much at every further chest of the mine |
+| Three other charts | 1000, twice as much every time before the same mine |
+| The cable made whole again at a winch (cuts, worn drum) | 250 for each metre |
+
+The ores of the layers are closer together than before: the deepest is worth about 50 copper, not
+200. One full bag of the Living Rock used to pay for everything left in the shop.
+
 ## Relics (30)
 
 Found in chests, one effect each for the rest of that mine. Twenty-six of them change a rule:
@@ -237,27 +255,27 @@ Found in chests, one effect each for the rest of that mine. Twenty-six of them c
 | Relic | Effect |
 | --- | --- |
 | Wire saw | the cable saws ordinary rock in every layer |
-| Splicing knife | any cable can be tied again after a cut |
-| Drag hook | ore that falls within three tiles jumps into the bag |
-| Breathing pin | no air is used beside a set piton |
+| Splicing knife | any cable can be tied again after a cut, and a cut does not cost the bag |
+| Drag hook | ore lying within three tiles jumps into the bag |
+| Breathing pin | no air is used within three tiles of a set piton |
 | Counterweight | the fuller the bag, the faster the winch |
-| Geode heart | falling boulders burst into ore |
+| Geode heart | falling boulders burst into four pieces of ore |
 | Guardian bell | the first blackout brings the miner home without the bag |
 | Ember coil | the hotter the cable, the faster the winch |
 | Shaped charge | dynamite blasts a shaft five tiles down |
-| Brass canary | gas does no harm |
-| Plumb bob | half the air while the cable has no bend |
+| Brass canary | gas and steam do no harm, and in gas no air is used |
+| Plumb bob | half the air while the cable has two bends at most |
 | Green lung | every bud that is dug gives air |
 | Iron shoe | the more cable the magnets hold, the harder the drill hits |
-| Last inch | on the last 8 m of cable the drill bites twice as hard |
+| Last inch | on the last 12 m of cable the drill bites twice as hard |
 | Echo stone | every room entered for the first time fills the tank |
 | Spark eater | shocks along the cable give air instead of taking it |
-| Pulley | every set piton gives 5 m of cable |
-| Worm gear | every third bend makes the drill stronger, up to twelve; the same bends slow the winch |
-| Ore trolley | with a full bag, ore the winch passes hangs on the cable; a cut drops it |
-| Shear pin | a set piton tears out in place of a cut |
+| Pulley | every set piton gives 8 m of cable |
+| Worm gear | from the fourth bend on, the drill is one step stronger; the same bends slow the winch |
+| Ore trolley | ore that a full bag has no room for hangs on the cable; a cut drops it |
+| Shear pin | a set piton tears out in place of a cut; comes with two pitons |
 | Air hose | half the air on a short cable, half as much again at full length |
-| Knotted string | every bend of a trip raises the price of its ore |
+| Knotted string | every bend of a trip raises the price of its ore, up to eight |
 | Long fuse | dynamite goes off at the last bend and spares the cable |
 | Harvest wire | the cable saws ore out where it bends around it |
 | Hot wire | from 30 percent heat the cable cuts every ordinary rock |

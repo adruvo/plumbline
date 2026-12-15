@@ -167,8 +167,15 @@ the miner every 40 frames. It prints average, p95 and worst frame time plus `Per
 monitors. Vsync is off for the run. The argument is the number of measured frames. The last
 measured numbers are in the README.
 
-`tools\balance.cmd again [profiles]` plays the first five careers of a profile one after the other, and
-`tools\balance.cmd relics [mines] [cable]` the same mines with every relic and without one.
+`tools\balance.cmd again [profiles]` plays the first six careers of a profile one after the other: the
+purse at every layer, what was spent, and how often each relic was picked when it lay next to another.
+`tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
+without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
+of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.
+`tools\balance.cmd matrix [careers] [shifts 048] [cables 012345] [styles 01]` is the table of every cable
+and style: minutes, wins, blackouts, the longest time the bot stood still and the purse. It wants 16
+careers per cell. Set `BALANCE_THREADS=2` and start several with one cable each: script threads
+share little, processes share nothing.
 
 There is also `tools\balance.cmd [careers] [cable] [style] [shift] [goal]`: bot careers for every
 cable type with first sale time, time to each layer, minutes, cuts and blackouts per layer,

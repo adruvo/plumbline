@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.5.0).
+to 1.0 (version 0.5.1).
 
 ## What is playable
 
@@ -72,6 +72,8 @@ tools\autoplay.cmd                played tour with screenshots in out\autoplay (
 tools\autoplay.cmd 1280x800       the same at Steam Deck size, in out\autoplay_1280
 tools\bench.cmd 3000              frame times of the real game under dynamite blasts
 tools\balance.cmd 10              bot careers per cable type: first sale, layers, time to the win
+tools\balance.cmd matrix 16       16 careers per cable, style and shift 0, 4, 8, with the purse
+tools\balance.cmd relics 42       what each relic is worth: the same mines with and without it
 tools\android.cmd debug           Android debug APK, then: tools\android.cmd run
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
@@ -100,6 +102,10 @@ Vault, 12 for each cell, 143 of 144 won. Average bot minutes, then blackouts in 
 
 Hemp hardly ever kills, it costs ropes: the careful bot lost 110 of them in 12 careers (62
 burnt, 48 frayed through), against 59 burnt splice lines and 22 burnt chains.
+
+`tools\balance.cmd matrix 16`, from no gear to the heart, 576 careers, all won: careful bots
+take 19 to 26 minutes, careless ones 20 to 33 with more blackouts in every cell. The full
+table is in [docs/plan.md](docs/plan.md).
 
 The bot sees the whole map; people will take longer.
 

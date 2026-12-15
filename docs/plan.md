@@ -2,6 +2,53 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.5.1, balance and polish
+
+No new content. Every number below is from bots (`tools\balance.cmd matrix 16`, `again 12`,
+`relics 42`).
+
+- Money stays a question until the heart. Late ore is worth less (gold seams of layers 4 and 5
+  from 330 to 1200 down to 175 to 320), and late money has places to go that are choices, not
+  prices: a chest gives both relics for 1500 (doubling in the same mine), the shop mends a cable
+  shortened by cuts for 250 per metre, other charts cost 1000 and double until the next descent.
+  Purse of a profile at the Shale Deeps, Kiln, Vault, Living Rock and the end (12 profiles):
+
+  | | L2 | L3 | L4 | L5 | End | Spent |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Career 1 before | 61 | 391 | 1200 | 5383 | 77274 | 57961 |
+  | Career 1 now | 83 | 202 | 1000 | 1457 | 17105 | 47720 |
+  | Career 6 end before | | | | | 937517 | 1900 |
+  | Career 6 end now | | | | | 213281 | 24766 |
+
+- Minutes to the heart from no gear, 16 careers per cell, careful / careless, with blackouts per
+  career:
+
+  | Shift | Line | Spring | Chain | Hemp | Root | Glass |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 0 | 21.2 / 23.2 | 22.8 / 24.8 | 25.5 / 30.3 | 22.8 / 27.8 | 21.9 / 20.0 | 22.3 / 25.0 |
+  | 0 blackouts | 0.25 / 0.44 | 0.25 / 0.63 | 0.31 / 0.38 | 0.06 / 0.63 | 0.00 / 0.25 | 0.06 / 0.63 |
+  | 4 | 20.6 / 24.6 | 23.8 / 25.9 | 24.4 / 28.0 | 22.7 / 27.2 | 19.2 / 20.8 | 22.3 / 25.9 |
+  | 4 blackouts | 0.25 / 1.19 | 0.56 / 1.63 | 0.75 / 1.13 | 0.44 / 2.13 | 0.25 / 0.75 | 0.56 / 0.81 |
+  | 8 | 22.9 / 26.1 | 24.4 / 31.4 | 25.4 / 32.7 | 23.3 / 30.1 | 21.5 / 22.8 | 22.2 / 26.9 |
+  | 8 blackouts | 0.13 / 0.56 | 0.13 / 1.63 | 0.31 / 1.69 | 0.13 / 1.56 | 0.13 / 0.81 | 0.19 / 0.50 |
+
+  All 576 careers won. Careful play is faster with fewer blackouts in every cell but one: on the
+  root line at shift 0 the careless bot is two minutes faster, with four times the blackouts.
+- Relics: the bot now uses pitons, dynamite, full bags and the trolley, so every relic was
+  measured (42 mines from the Ember Hall, with and without it, base wins 50 percent). The
+  strongest are Lodestone (+21), Hungry bit (+19) and Long fuse (+18); Counterweight went from 100
+  percent of mines won to 64. Worm gear (+37), Knotted string (+26) and Pulley, Drag hook,
+  Splicing knife, Shear pin, Last inch, Geode heart, Ore trolley were retuned. The weakest for the
+  bot are Splicing knife (-2), Drag hook (-2) and Ore trolley (-1): they pay off in mishaps the
+  bot rarely has. `MineBot.RELIC_TASTE` is set from these numbers and `RelicTaste` adds what the
+  kit, the cable and the mine make of each.
+- The bot timeouts were the bot, not a rule: on a chain the next step needed more cable than was
+  left and the bot kept trying instead of reeling; and it turned back on the doorstep of a hall.
+- Chart cards: six bars with icons for the same six things on every card, the map beside them.
+- Scene changes: the mine is dug while the screen fades and the lights come row by row. The
+  slowest change went from 75 to about 30 ms; the phone tour had one 53 ms frame, now none.
+- Save version 9.
+
 ## Done: 0.5.0, reasons to play again
 
 - Measured first: after the first win a bot took the lift to the last hall, five minutes, no choice
@@ -131,12 +178,16 @@ No new content. The first ten minutes were looked at like a new player would, th
 1. **No music.** Only ambience and effects.
 2. Balance is tuned against bots, not people. The natures, orders, shifts and the endless depth
    were only played by bots.
-3. Late money is still more than anybody needs. Other charts cost 4000, that is a small drain.
+3. From the second career on a profile still saves about 40000 per career on top of what it
+   spends. The sinks are choices (both relics, mending, other charts), a player who skips them
+   gets rich.
 4. Every contract is finished by a script or a bot in the tests, which proves that it is
    possible, not that it is fun or fair for a person.
 5. The touch controls were tried on an emulator, never with real thumbs.
 6. The daily and weekly boards show only local scores until the game has its own app id.
-7. The bot picks relics from a fixed list. Which relic people like is not known.
+7. The bot picks relics by measured worth. Which relic people like is not known, and three
+   relics (knife, hook, trolley) only pay in mishaps that bots rarely have.
+8. On the root line at shift 0 careless play is faster than careful play.
 
 ## Next: people
 

@@ -48,7 +48,7 @@ func _charts() -> void:
 	await _shot("charts_slovak")
 	Settings.set_language("en")
 	_check(screen.is_drawn(), "the other charts are drawn")
-	_check(profile.money - game.profile.money == Chart.REDRAW_PRICE, "other charts cost money")
+	_check(profile.money - game.profile.money == PaidHelp.REDRAW_PRICE, "other charts cost money")
 	await _key(KEY_RIGHT)
 	var picked: Chart = screen.charts[1]
 	await _key(KEY_ENTER)

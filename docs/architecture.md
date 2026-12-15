@@ -164,7 +164,10 @@ with it: the "slowest frame" of 120 to 150 ms in older tours was the tool saving
 screenshot; the game itself stopped for 0.8 s at the first descent (sounds made in code, now
 started in the background at launch), for about 1 s on every return to the menu (its mine was
 dug ahead again, now it goes on) and for 10 to 17 ms at every sale (the save file). Chunks of
-the mine are painted when the camera comes near, not all at once.
+the mine are painted when the camera comes near, not all at once. A change of scene takes under
+50 ms: `DescentStart.dig_early` digs the mine in the background while the screen fades,
+`SceneRouter` reads the scene file meanwhile, a new mine is lit row by row over a few frames
+(`MineView._light_rows`), and the big touch controls are painted one a frame.
 
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.
 
@@ -200,7 +203,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
 | `GoalRules` | What the goal panel asks for: buy now, save for, a cable, the next depth |
-| `MineBot`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
+| `MineBot`, `BotCraft`, `RelicTaste`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
 
 `MineCable`, `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`,
 `MineItems` and `MineAir` hold static functions on a
