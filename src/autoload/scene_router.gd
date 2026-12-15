@@ -86,6 +86,11 @@ func toast_text() -> String:
 	return _toast.current_text()
 
 
+## The toast on screen or waiting for room, then the ones after it.
+func toasts_pending() -> PackedStringArray:
+	return _toast.pending()
+
+
 func quit_game() -> void:
 	Settings.save()
 	Save.save_game()

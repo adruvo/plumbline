@@ -37,6 +37,7 @@ func _ready() -> void:
 	SafeArea.keep(center)
 	add_child(center)
 	_panel = VBoxContainer.new()
+	_panel.add_to_group(Toast.AVOID)
 	_panel.add_theme_constant_override("separation", 16)
 	center.add_child(_panel)
 	var header: HBoxContainer = HBoxContainer.new()

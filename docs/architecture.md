@@ -154,6 +154,10 @@ are stored as `InputEvent` objects in the config file, only for actions the play
   Godot's defaults have no gamepad button for them.
 - Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code.
 - Pieces that several screens share (dim, label, button, purse) are in `Parts`.
+- Toasts (`Toast`, hosted by `SceneRouter`) come one after another, never twice the same, and
+  never lie over a panel in the group `Toast.AVOID` (the last screen, shop, pause menu, a
+  question, the relic, cable and chart screens): a toast stands at the top, else at the bottom,
+  else beside the panels, and waits when there is no room (`Toast.spot`).
 - Motion goes through `Juice` presets and respects the reduced motion setting.
 
 ## Dev tools

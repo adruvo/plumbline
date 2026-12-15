@@ -39,6 +39,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	_panel = PanelContainer.new()
+	_panel.add_to_group(Toast.AVOID)
 	_panel.custom_minimum_size = Vector2(760.0, 0.0)
 	center.add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()

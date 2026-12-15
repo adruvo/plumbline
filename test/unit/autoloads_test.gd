@@ -247,4 +247,32 @@ func test_scene_router_knows_existing_scenes() -> void:
 
 func test_toast_shows_message_from_event_bus() -> void:
 	Events.toast_requested.emit("TOAST_NEW_BEST")
-	assert_str(SceneRouter.toast_text()).is_equal("TOAST_NEW_BEST")
+	assert_array(SceneRouter.toasts_pending()).contains(["TOAST_NEW_BEST"])
+	# Twice the same is shown once.
+	Events.toast_requested.emit("TOAST_NEW_BEST")
+	var shown: int = 0
+	for text: String in SceneRouter.toasts_pending():
+		shown += 1 if text == "TOAST_NEW_BEST" else 0
+	assert_int(shown).is_equal(1)
+
+
+func test_toast_never_lies_over_a_panel() -> void:
+	var toast: Vector2 = Vector2(400.0, 70.0)
+	var screen: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
+	# Nothing in the way: the top middle.
+	var free: Rect2 = Toast.spot(toast, screen, [])
+	assert_vector(free.position).is_equal(Vector2(760.0, Toast.TOP_MARGIN))
+	# A panel that reaches the top: under it.
+	var tall: Array[Rect2] = [Rect2(510.0, 40.0, 900.0, 800.0)]
+	var below: Rect2 = Toast.spot(toast, screen, tall)
+	assert_float(below.position.y).is_greater(840.0)
+	# A phone with a panel from top to bottom: beside it, inside the safe area.
+	var phone: Rect2 = Rect2(90.0, 0.0, 1420.0, 680.0)
+	var full: Array[Rect2] = [Rect2(495.0, 0.0, 610.0, 686.0)]
+	var side: Rect2 = Toast.spot(Vector2(300.0, 60.0), phone, full)
+	assert_vector(side.size).is_not_equal(Vector2.ZERO)
+	assert_bool(phone.encloses(side)).is_true()
+	assert_bool(full[0].intersects(side)).is_false()
+	# No room anywhere: it waits.
+	var wall: Array[Rect2] = [Rect2(100.0, 0.0, 1720.0, 1080.0)]
+	assert_vector(Toast.spot(toast, screen, wall).size).is_equal(Vector2.ZERO)

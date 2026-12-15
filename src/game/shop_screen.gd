@@ -55,6 +55,7 @@ func _ready() -> void:
 	SafeArea.keep(_content)
 	add_child(_content)
 	_panel = PanelContainer.new()
+	_panel.add_to_group(Toast.AVOID)
 	_content.add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)

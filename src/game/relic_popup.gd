@@ -62,6 +62,7 @@ func _ready() -> void:
 		_build_choice(center)
 	else:
 		_build_single(center)
+	_panel.add_to_group(Toast.AVOID)
 	UiOverlay.focus(_buttons[0])
 	Juice.fade_in(self, 0.15)
 	await get_tree().process_frame
