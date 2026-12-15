@@ -2,6 +2,22 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.1, feel and the knife
+
+- **Digging has weight.** Every bite of the drill leaves a short bright mark on the face of the
+  rock, and a tile that breaks swells, flashes and sends out a ring (`MineFx.pop`, dimmed by
+  fewer flashes).
+- **The blackout is a moment.** The lamp goes out: darkness closes in on the miner in 0.9 s,
+  before the end card comes (`GameMood`, `lamp_out`).
+- **Banners read on any rock.** The band behind the big words is darker and the words have a
+  dark rim, so a cable or a bright seam behind "The heart" no longer cuts them.
+- **Rising words stay on the screen.** A warning said at the top or side of the view comes down
+  into the safe part of the screen (`MineFx.on_screen`), also on phones with cut corners.
+- **Splicing knife, a reason on every cable.** Every piton in the cable holds 1 m of
+  spliced-in spare cable, and a knot costs 1.5 m instead of 2. Pinning well now also means more
+  cable, on any cable (bot worth +1 before, +11 now, 42 mines; the bot knots only while 30
+  percent of its cable is left).
+
 ## Done: 0.9.0, release candidate
 
 A release-readiness audit for a Steam buyer at 12.99 to 14.99 USD. No new layers or cables; the
@@ -245,8 +261,9 @@ No new content. The first ten minutes were looked at like a new player would, th
    possible, not that it is fun or fair for a person.
 5. The touch controls were tried on an emulator, never with real thumbs.
 6. The daily and weekly boards show only local scores until the game has its own app id.
-7. The bot picks relics by measured worth. Which relic people like is not known. The Splicing
-   knife is still worth little to the bot (+1), the Drag hook now ranks with the strongest.
+7. The bot picks relics by measured worth. Which relic people like is not known. The Drag hook
+   (+20) and the Ore trolley (+12) now rank with the strongest, the Splicing knife is close
+   behind (+11).
 8. Achievements are defined and earned locally, but their Steam names, icons and the own app id
    do not exist yet; nothing was written to Steam.
 9. The human length estimate (first heart after 1 to 2 hours) is a factor on bot times, not a

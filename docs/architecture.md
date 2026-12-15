@@ -227,7 +227,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
-| `GameMood` | Ambience loop and tint per layer |
+| `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion; turf, hatch and the waiting miner lie in front |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
@@ -237,7 +237,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
-| `MineFx` | Fixed size particle and floating text buffers |
+| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
 | `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
