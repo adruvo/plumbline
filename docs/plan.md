@@ -2,6 +2,45 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.2, depth in the picture and a goal on every last screen
+
+Looked at like a Steam buyer and a new player, before and after shots of the same scenes at
+1920x1080, 1280x800 and a phone (1600x720 with cut corners).
+
+- **The mine has depth.** The rock behind the tunnels is one layer under the tile chunks that
+  moves at 0.88 of the camera (`BackWall`), darker and greyer than any rock in front: in the
+  shale and the living rock a dug tunnel used to look almost like solid rock.
+- **Every layer hangs its own things on that wall** (`BackDecor`, 18 pictures): props and
+  lanterns near the surface, fossils and drips in the shale, glowing cracks and charred props
+  in the Ember Hall, lava veins, glassy drips and broken columns in the Kiln, iron plates, blue
+  runes and standing filings in the Vault, veins, pores and tendrils in the living rock. Props
+  only stand between floor and ceiling, roots and lanterns only hang from rock.
+- **Air you can see** (`MineMotes`): lamp-lit dust near the surface and in the shale, embers
+  rising in the hot layers, sparks drifting along the field in the Vault, spores in the living
+  rock, in two depths. Fewer and slower with reduced motion.
+- **Rock reads as shapes, not squares.** Outer corners of rock are worn round and two kinds of
+  rock meet at a thin joint, so a vein or a stone block has an outline.
+- **Ore flies into the bag.** Gems jump out of the broken tile and home in on the miner's bag,
+  more on a streak. The drill kicks the body back on every bite; a blow throws the miner back
+  with stars round the helmet.
+- **First minutes (English and Slovak).** The goal panel said "Enough for" while the purse was
+  short and only the bag would pay: it now says to sell first. The shop opens on the card the
+  goal panel names (it opened on the cheapest one) and says how many coins are missing. The
+  relic chest no longer offers "both for 1500" to a player with 36 coins; it shows up once the
+  purse can pay. "Lasts until this mine is finished" became "Yours until you leave this mine".
+- **A next goal on every last screen** (`NextGoal`): before the first heart what the goal panel
+  says; after it a shift still closed, then the owned cable with the weakest seal, then the
+  endless depth. Contracts name the next open one; daily and weekly say when they come again.
+  Best lists on the last screen show the top three and this attempt, so the goal still fits.
+- **Scene changes.** A new mine paints at most 10 chunks a frame, nearest first, behind the
+  black screen. Slowest scene change per tour, before and after: quick 29 to 20 ms, poses 28
+  to 21, finale 32 to 26, first minutes English 42 to 24 and Slovak 28 to 41, vault 32 to 31,
+  extras 34 to 33. The worst cases are the first frame after a last screen ("to draw"), and
+  the numbers move by 10 ms between runs while other Godot processes share the machine.
+- **Bench** (1920x1080, 900 frames under blasts): average 2.99 to 3.37 ms, p95 3.94 to 4.57,
+  worst 12.3 to 12.1, no frame over 16.7 ms. The back wall and the motes cost 0.4 ms a frame.
+- Version 0.9.2.
+
 ## Done: 0.9.1, feel and the knife
 
 - **Digging has weight.** Every bite of the drill leaves a short bright mark on the face of the
@@ -269,6 +308,8 @@ No new content. The first ten minutes were looked at like a new player would, th
    do not exist yet; nothing was written to Steam.
 9. The human length estimate (first heart after 1 to 2 hours) is a factor on bot times, not a
    measurement with people.
+10. The first frame after a last screen can still take 35 to 45 ms ("to draw"), the 33 ms goal
+    is not held in every run. An achievement toast still covers the top of a last screen.
 
 ## Next: what blocks 1.0
 

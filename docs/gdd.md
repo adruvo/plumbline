@@ -363,7 +363,11 @@ stages on tiles, rising pitch on ore streaks, shake and hit-stop on cave-ins and
 a red edge and a beeping tank when the air is low. Two diegetic gauges arc around the
 miner (air left, cable right); the same numbers are in the HUD.
 
-Each layer has its own ambience loop, back wall and tint; the Kiln glows from the seams
+Each layer has its own ambience loop, back wall and tint. The back wall lies deeper than
+the rock and moves a little slower with the camera; on it hang things of the layer (props and
+lanterns, fossils, glowing cracks, iron plates and runes, veins and tendrils). Dust, embers,
+sparks or spores float in the open tunnels. Rock is worn round at its outer corners and two
+kinds of rock meet at a joint. Ore that breaks jumps out and flies into the bag. The Kiln glows from the seams
 themselves, the Vault from the field around magnet rock. Every rock has its own dig and
 break sound. The six cables are drawn
 differently (twisted rope, coils, links, laid hemp that loses threads, a vine with leaves, glass with light in it) and glow when they are hot.
@@ -395,6 +399,11 @@ After the first heart the game asks for mastery, not for more of the same:
 - Layer reveal banner on first entry into a layer.
 - The goal panel in the HUD counts the ore in the bag. It names the best thing the money
   buys right now, else the nearest thing to save for, else a cable, else the next depth.
+  When the money is only there with the bag sold, it says so.
+- Every last screen ends with a next goal (`NextGoal`): before the first heart the same as the
+  goal panel; after it a shift still closed, then the owned cable with the weakest seal, then
+  the endless depth to beat. Contracts name the next open one, the daily and weekly digs say
+  when they come again. Best lists on the last screen show the top three and this attempt.
 - Daily dig: the same mine for everybody on a UTC day, a fixed kit, one descent. Score is
   sold value plus five per meter of depth, sent to a per day leaderboard through
   `Platform.backend`.
