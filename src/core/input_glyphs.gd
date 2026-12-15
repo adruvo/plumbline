@@ -4,6 +4,10 @@ extends RefCounted
 ## Replace the text with icon textures per game if wanted; the lookup stays the same.
 
 enum Device { KEYBOARD, GAMEPAD, TOUCH }
+## Which names the face buttons of a pad carry. Godot numbers them by place (A is the bottom
+## one), the labels differ: the Steam Deck and Xbox pads say A B X Y, PlayStation pads show
+## shapes, Nintendo pads swap the letters.
+enum Family { XBOX, PLAYSTATION, NINTENDO }
 
 const STICK_DEADZONE: float = 0.5
 const PHONE_KEYS: Array[Key] = [KEY_BACK, KEY_MENU, KEY_VOLUMEDOWN, KEY_VOLUMEUP, KEY_VOLUMEMUTE]
@@ -23,6 +27,41 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_DPAD_LEFT: "D-Left",
 	JOY_BUTTON_DPAD_RIGHT: "D-Right",
 }
+
+const PLAYSTATION_BUTTONS: Dictionary[int, String] = {
+	JOY_BUTTON_A: "Cross",
+	JOY_BUTTON_B: "Circle",
+	JOY_BUTTON_X: "Square",
+	JOY_BUTTON_Y: "Triangle",
+	JOY_BUTTON_BACK: "Share",
+	JOY_BUTTON_START: "Options",
+	JOY_BUTTON_LEFT_SHOULDER: "L1",
+	JOY_BUTTON_RIGHT_SHOULDER: "R1",
+	JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_RIGHT_STICK: "R3",
+}
+const NINTENDO_BUTTONS: Dictionary[int, String] = {
+	JOY_BUTTON_A: "B",
+	JOY_BUTTON_B: "A",
+	JOY_BUTTON_X: "Y",
+	JOY_BUTTON_Y: "X",
+	JOY_BUTTON_BACK: "-",
+	JOY_BUTTON_START: "+",
+	JOY_BUTTON_LEFT_SHOULDER: "L",
+	JOY_BUTTON_RIGHT_SHOULDER: "R",
+}
+
+
+## The family of a pad from the name the system gives it.
+static func family_of(pad_name: String) -> Family:
+	var lower: String = pad_name.to_lower()
+	for mark: String in ["playstation", "dualsense", "dualshock", "ps4", "ps5", "sony"]:
+		if lower.contains(mark):
+			return Family.PLAYSTATION
+	for mark: String in ["nintendo", "switch", "pro controller", "joy-con"]:
+		if lower.contains(mark):
+			return Family.NINTENDO
+	return Family.XBOX
 
 
 ## Device an event belongs to, or -1 when the event should not switch hints (mouse motion,
@@ -45,7 +84,7 @@ static func device_for_event(event: InputEvent) -> int:
 
 
 ## Short label for one event, for example "Space", "A" or "LS Left".
-static func event_text(event: InputEvent) -> String:
+static func event_text(event: InputEvent, family: Family = Family.XBOX) -> String:
 	if event is InputEventKey:
 		var key: InputEventKey = event
 		var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
@@ -53,14 +92,19 @@ static func event_text(event: InputEvent) -> String:
 	if event is InputEventJoypadButton:
 		var button: InputEventJoypadButton = event
 		var fallback: String = "Btn %d" % button.button_index
-		return PAD_BUTTONS.get(button.button_index, fallback)
+		var label: String = PAD_BUTTONS.get(button.button_index, fallback)
+		if family == Family.PLAYSTATION:
+			label = PLAYSTATION_BUTTONS.get(button.button_index, label)
+		elif family == Family.NINTENDO:
+			label = NINTENDO_BUTTONS.get(button.button_index, label)
+		return label
 	if event is InputEventJoypadMotion:
 		var motion: InputEventJoypadMotion = event
 		var stick: String = "LS" if motion.axis <= JOY_AXIS_LEFT_Y else "RS"
 		if motion.axis == JOY_AXIS_TRIGGER_LEFT:
-			return "LT"
+			return ["LT", "L2", "ZL"][family]
 		if motion.axis == JOY_AXIS_TRIGGER_RIGHT:
-			return "RT"
+			return ["RT", "R2", "ZR"][family]
 		var horizontal: bool = motion.axis == JOY_AXIS_LEFT_X or motion.axis == JOY_AXIS_RIGHT_X
 		if horizontal:
 			return stick + (" Left" if motion.axis_value < 0.0 else " Right")
@@ -73,13 +117,13 @@ static func event_text(event: InputEvent) -> String:
 
 ## Glyph of the first binding of an action that matches the device. Empty for touch or
 ## when nothing is bound.
-static func action_text(action: StringName, device: int) -> String:
+static func action_text(action: StringName, device: int, family: Family = Family.XBOX) -> String:
 	if device == Device.TOUCH or not InputMap.has_action(action):
 		return ""
 	for event: InputEvent in InputMap.action_get_events(action):
 		var is_pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 		if device == Device.GAMEPAD and is_pad:
-			return event_text(event)
+			return event_text(event, family)
 		if device == Device.KEYBOARD and event is InputEventKey:
 			return event_text(event)
 	return ""

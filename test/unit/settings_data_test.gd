@@ -45,6 +45,8 @@ func test_round_trip_of_every_value() -> void:
 	data.reduced_motion = true
 	data.screen_shake = 0.25
 	data.color_safe_palette = true
+	data.fewer_flashes = true
+	data.first_launch_done = true
 	assert_int(data.save_to(_path)).is_equal(OK)
 	var loaded: SettingsData = SettingsData.new()
 	assert_int(loaded.load_from(_path)).is_equal(OK)
@@ -58,6 +60,8 @@ func test_round_trip_of_every_value() -> void:
 	assert_bool(loaded.reduced_motion).is_true()
 	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
 	assert_bool(loaded.color_safe_palette).is_true()
+	assert_bool(loaded.fewer_flashes).is_true()
+	assert_bool(loaded.first_launch_done).is_true()
 
 
 func test_input_bindings_are_saved_as_events() -> void:
@@ -118,7 +122,12 @@ func test_reset_restores_defaults() -> void:
 	data.master_volume = 0.2
 	data.language = "sk"
 	data.set_binding("pause", [_key(KEY_P)])
+	data.fewer_flashes = true
+	data.first_launch_done = true
 	data.reset()
+	assert_bool(data.fewer_flashes).is_false()
+	# Resetting the settings does not bring the first launch screen back.
+	assert_bool(data.first_launch_done).is_true()
 	assert_float(data.master_volume).is_equal(1.0)
 	assert_str(data.language).is_equal("")
 	assert_dict(data.input_bindings).is_empty()

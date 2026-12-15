@@ -74,3 +74,18 @@ func test_every_gameplay_action_has_keyboard_and_gamepad_binding() -> void:
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
 		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)).is_not_empty()
 		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)).is_not_empty()
+
+
+func test_pad_families_name_their_buttons() -> void:
+	var cross: InputGlyphs.Family = InputGlyphs.family_of("PS5 Controller")
+	assert_int(cross).is_equal(InputGlyphs.Family.PLAYSTATION)
+	assert_int(InputGlyphs.family_of("DualSense Wireless Controller")).is_equal(cross)
+	var pro: InputGlyphs.Family = InputGlyphs.family_of("Nintendo Switch Pro Controller")
+	assert_int(pro).is_equal(InputGlyphs.Family.NINTENDO)
+	assert_int(InputGlyphs.family_of("Steam Deck")).is_equal(InputGlyphs.Family.XBOX)
+	assert_int(InputGlyphs.family_of("XInput Gamepad")).is_equal(InputGlyphs.Family.XBOX)
+	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_A), cross)).is_equal("Cross")
+	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_START), cross)).is_equal("Options")
+	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_A), pro)).is_equal("B")
+	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_DPAD_UP), pro)).is_equal("D-Up")
+	assert_str(InputGlyphs.event_text(_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), cross)).is_equal("L2")

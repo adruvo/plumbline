@@ -98,12 +98,26 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_WEEKLY"
 
+[node name="Ledger" type="Button" parent="Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 58)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "MENU_LEDGER"
+
 [node name="Settings" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 58)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_SETTINGS"
+
+[node name="Credits" type="Button" parent="Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 58)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "MENU_CREDITS"
 
 [node name="Quit" type="Button" parent="Content/Column"]
 unique_name_in_owner = true

@@ -23,6 +23,10 @@ var language: String = ""
 var reduced_motion: bool = false
 var screen_shake: float = 1.0
 var color_safe_palette: bool = false
+## Dims screen flashes and stops fast blinking.
+var fewer_flashes: bool = false
+## False until the first launch screen was answered.
+var first_launch_done: bool = false
 ## Phones only.
 var haptics: bool = true
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
@@ -41,6 +45,7 @@ func reset() -> void:
 	reduced_motion = fresh.reduced_motion
 	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
+	fewer_flashes = fresh.fewer_flashes
 	haptics = fresh.haptics
 	input_bindings = {}
 
@@ -74,6 +79,8 @@ func read_config(config: ConfigFile) -> void:
 	reduced_motion = _bool(config.get_value(SECTION_GAME, "reduced_motion", false), false)
 	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
+	fewer_flashes = _bool(config.get_value(SECTION_GAME, "fewer_flashes", false), false)
+	first_launch_done = _bool(config.get_value(SECTION_GAME, "first_launch_done", false), false)
 	haptics = _bool(config.get_value(SECTION_GAME, "haptics", haptics), true)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
@@ -95,6 +102,8 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "reduced_motion", reduced_motion)
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
+	config.set_value(SECTION_GAME, "fewer_flashes", fewer_flashes)
+	config.set_value(SECTION_GAME, "first_launch_done", first_launch_done)
 	config.set_value(SECTION_GAME, "haptics", haptics)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])

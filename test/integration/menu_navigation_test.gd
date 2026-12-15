@@ -17,6 +17,7 @@ func before_test() -> void:
 	Settings.use_path(settings_path)
 	Settings.set_language("en")
 	Settings.set_reduced_motion(true)
+	Settings.data.first_launch_done = true
 	Save.use_path(_dir.path_join("save.json"))
 	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 
@@ -49,7 +50,7 @@ func _pad(runner: GdUnitSceneRunner, button: JoyButton) -> void:
 
 ## From the first button down to the settings.
 func _to_settings(runner: GdUnitSceneRunner) -> void:
-	for step: int in 3:
+	for step: int in 4:
 		await _key(runner, KEY_DOWN)
 
 
@@ -67,11 +68,15 @@ func test_keyboard_moves_focus_down_and_up() -> void:
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Daily")
 	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Ledger")
+	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Settings")
+	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Credits")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Quit")
 	await _key(runner, KEY_UP)
-	assert_str(_focused()).is_equal("Settings")
+	assert_str(_focused()).is_equal("Credits")
 
 
 func test_the_weekly_dig_appears_when_it_can_be_played() -> void:
@@ -117,7 +122,7 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	for step: int in 3:
+	for step: int in 4:
 		await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	await _pad(runner, JOY_BUTTON_A)
 	assert_object(runner.find_child("SettingsScreen")).is_not_null()
@@ -157,7 +162,7 @@ func test_language_cycle_switches_texts_live() -> void:
 	await runner.simulate_frames(3)
 	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
-	for step: int in 6:
+	for step: int in 5:
 		await _key(runner, KEY_DOWN)
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
@@ -257,3 +262,42 @@ func test_contracts_open_from_the_menu_and_locked_ones_do_not_start() -> void:
 	await runner.simulate_frames(3)
 	assert_object(runner.find_child("ContractsScreen", true, false)).is_null()
 	assert_str(_focused()).is_equal("Contracts")
+
+
+func test_the_first_launch_asks_for_language_and_comfort_once() -> void:
+	Settings.data.first_launch_done = false
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(4)
+	var screen: SettingsScreen = runner.find_child("SettingsScreen", true, false)
+	assert_object(screen).is_not_null()
+	assert_bool(screen.first_launch).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_bool(Settings.data.first_launch_done).is_true()
+	assert_str(_focused()).is_equal("Play")
+
+
+func test_ledger_and_credits_open_and_close_with_the_pad() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	for step: int in 3:
+		await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Ledger")
+	await _pad(runner, JOY_BUTTON_A)
+	var ledger: LedgerScreen = runner.find_child("LedgerScreen", true, false)
+	assert_object(ledger).is_not_null()
+	assert_str(_focused()).is_equal(AchievementTable.IDS[0])
+	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
+	assert_str(_focused()).is_equal(AchievementTable.IDS[1])
+	await _pad(runner, JOY_BUTTON_B)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Ledger")
+	for step: int in 2:
+		await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Credits")
+	await _key(runner, KEY_ENTER)
+	assert_object(runner.find_child("CreditsScreen", true, false)).is_not_null()
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Credits")

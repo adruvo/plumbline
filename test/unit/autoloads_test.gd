@@ -117,6 +117,43 @@ func test_rebind_replaces_only_the_same_device_kind() -> void:
 	Settings.rebind(&"no_such_action", key)
 
 
+## A key taken from another action hands that action the old key, so none is left without.
+func test_rebind_swaps_a_key_that_another_action_had() -> void:
+	Settings.reset_bindings()
+	var dynamite: String = InputGlyphs.action_text(&"use_dynamite", InputGlyphs.Device.KEYBOARD)
+	var piton: String = InputGlyphs.action_text(&"action_secondary", InputGlyphs.Device.KEYBOARD)
+	var copy: InputEventKey = InputEventKey.new()
+	for event: InputEvent in InputMap.action_get_events(&"use_dynamite"):
+		if event is InputEventKey:
+			var found: InputEventKey = event
+			copy.physical_keycode = found.physical_keycode
+			copy.keycode = found.keycode
+			break
+	Settings.rebind(&"action_secondary", copy)
+	assert_str(InputGlyphs.action_text(&"action_secondary", InputGlyphs.Device.KEYBOARD)).is_equal(
+		dynamite
+	)
+	assert_str(InputGlyphs.action_text(&"use_dynamite", InputGlyphs.Device.KEYBOARD)).is_equal(
+		piton
+	)
+	# The stick stays on a move when a pad button is bound to it.
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_LEFT_SHOULDER
+	Settings.rebind(&"move_up", pad)
+	var kinds: Array[String] = []
+	for event: InputEvent in InputMap.action_get_events(&"move_up"):
+		kinds.append(event.get_class())
+	assert_bool(kinds.has("InputEventJoypadMotion")).is_true()
+	Settings.reset_bindings()
+
+
+func test_fewer_flashes_reach_the_juice() -> void:
+	Settings.set_fewer_flashes(true)
+	assert_bool(Juice.fewer_flashes).is_true()
+	Settings.set_fewer_flashes(false)
+	assert_bool(Juice.fewer_flashes).is_false()
+
+
 func test_bindings_survive_save_and_reset_restores_defaults() -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_P

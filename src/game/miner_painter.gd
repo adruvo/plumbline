@@ -128,7 +128,7 @@ func paint(on: CanvasItem, at: Vector2, zoom: float = 1.0) -> void:
 		on.draw_rect(rect.grow(1.0), OUTLINE)
 	var flash: float = 0.0
 	if pose == Pose.HURT:
-		flash = 0.65 if fmod(clock * 12.0, 1.0) < 0.5 else 0.25
+		flash = 0.45 if Juice.fewer_flashes else (0.65 if fmod(clock * 12.0, 1.0) < 0.5 else 0.25)
 	for part: int in _rects.size():
 		on.draw_rect(_rects[part], _colors[part].lerp(HURT, flash))
 	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

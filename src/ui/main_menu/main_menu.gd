@@ -9,7 +9,9 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 @onready var _contracts: Button = %Contracts
 @onready var _daily: Button = %Daily
 @onready var _weekly: Button = %Weekly
+@onready var _ledger: Button = %Ledger
 @onready var _settings: Button = %Settings
+@onready var _credits: Button = %Credits
 @onready var _quit: Button = %Quit
 @onready var _best_score: Label = %BestScore
 @onready var _demo_badge: PanelContainer = %DemoBadge
@@ -23,7 +25,9 @@ func _ready() -> void:
 	_contracts.pressed.connect(_on_contracts)
 	_daily.pressed.connect(_on_daily)
 	_weekly.pressed.connect(_on_weekly)
+	_ledger.pressed.connect(_on_ledger)
 	_settings.pressed.connect(_on_settings)
+	_credits.pressed.connect(_on_credits)
 	_quit.pressed.connect(_on_quit)
 	_demo_badge.visible = Platform.entitlements.is_demo()
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -34,6 +38,9 @@ func _ready() -> void:
 	_refresh_best_score()
 	UiOverlay.focus(_play)
 	Juice.slide_in(_content, Vector2(-60.0, 0.0), 0.4)
+	FeatKeeper.push(Profile.from_dict(Loose.dict(Save.data.get("mine"))))
+	if not Settings.data.first_launch_done and not DevTools.is_automated():
+		_open_first_launch.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -127,6 +134,25 @@ func _on_contract_picked(contract: int) -> void:
 	Game.daily_next = false
 	Game.contract_next = contract
 	SceneRouter.go_to_game()
+
+
+## Once, before anything else: language, size and comfort, all of it changeable later.
+func _open_first_launch() -> void:
+	var screen: SettingsScreen = SETTINGS_SCENE.instantiate()
+	screen.first_launch = true
+	UiOverlay.open(_content, screen, self)
+
+
+func _on_ledger() -> void:
+	Audio.play_ui(&"ui_confirm")
+	var screen: LedgerScreen = LedgerScreen.new()
+	screen.profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
+	UiOverlay.open(_content, screen, self)
+
+
+func _on_credits() -> void:
+	Audio.play_ui(&"ui_confirm")
+	UiOverlay.open(_content, CreditsScreen.new(), self)
 
 
 func _on_settings() -> void:

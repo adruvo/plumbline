@@ -65,6 +65,7 @@ func apply_all() -> void:
 	_apply_bindings()
 	Juice.reduced_motion = data.reduced_motion
 	Palette.color_safe = data.color_safe_palette
+	Juice.fewer_flashes = data.fewer_flashes
 	Haptics.enabled = data.haptics
 	Events.setting_changed.emit(&"")
 
@@ -128,6 +129,19 @@ func set_color_safe_palette(enabled: bool) -> void:
 	_changed(&"color_safe_palette")
 
 
+func set_fewer_flashes(enabled: bool) -> void:
+	data.fewer_flashes = enabled
+	Juice.fewer_flashes = enabled
+	_changed(&"fewer_flashes")
+
+
+## The first launch screen was answered; it does not come again.
+func finish_first_launch() -> void:
+	data.first_launch_done = true
+	_changed(&"first_launch_done")
+	save()
+
+
 func set_haptics(on: bool) -> void:
 	data.haptics = on
 	Haptics.enabled = on
@@ -146,13 +160,33 @@ func current_language() -> String:
 func rebind(action: StringName, event: InputEvent) -> void:
 	if not InputMap.has_action(action):
 		return
-	var replace_pad: bool = _is_pad(event)
-	var events: Array[InputEvent] = []
+	# Only the same kind of input is replaced: a new pad button keeps the stick, a new key
+	# keeps the pad.
+	var kept: Array[InputEvent] = []
+	var before: Array[InputEvent] = []
 	for existing: InputEvent in InputMap.action_get_events(action):
-		if _is_pad(existing) != replace_pad:
-			events.append(existing)
-	events.append(event)
-	data.set_binding(action, events)
+		if existing.get_class() == event.get_class():
+			before.append(existing)
+		else:
+			kept.append(existing)
+	kept.append(event)
+	data.set_binding(action, kept)
+	# Another action that had this key gets the old one of this action, so none is left
+	# without a key.
+	for other: StringName in REMAPPABLE_ACTIONS:
+		if other == action or not InputMap.has_action(other):
+			continue
+		var events: Array[InputEvent] = InputMap.action_get_events(other)
+		var swapped: Array[InputEvent] = []
+		var changed: bool = false
+		for existing: InputEvent in events:
+			if existing.is_match(event, true):
+				changed = true
+				swapped.append_array(before)
+			else:
+				swapped.append(existing)
+		if changed:
+			data.set_binding(other, swapped)
 	_apply_bindings()
 	_changed(&"input_bindings")
 
@@ -231,7 +265,3 @@ func _apply_bindings() -> void:
 			if item is InputEvent:
 				var event: InputEvent = item
 				InputMap.action_add_event(action, event)
-
-
-static func _is_pad(event: InputEvent) -> bool:
-	return event is InputEventJoypadButton or event is InputEventJoypadMotion

@@ -38,7 +38,7 @@ SETTINGS_WINDOW_WINDOWED,Windowed,V okne
 SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
 SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
 SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
-SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
+SETTINGS_UI_SCALE,Text and interface size,Veľkosť textu a rozhrania
 SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk
 SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
@@ -303,9 +303,9 @@ UPGRADE_SURVEY_TEXT,Shows old rooms in a new mine before you dig.,Ukáže staré
 RELIC_SAW,Wire saw,Drôtená píla
 RELIC_SAW_TEXT,"Your cable saws through every ordinary rock it bends around, in every layer.","Lano v každej vrstve prepíli obyčajnú horninu, okolo ktorej sa ohýba."
 RELIC_KNIFE,Splicing knife,Zväzovací nôž
-RELIC_KNIFE_TEXT,"A cut cable can be tied again where it broke, and a cut does not cost you the bag.","Pretrhnuté lano môžeš zviazať tam, kde prasklo, a o vak pri tom neprídeš."
+RELIC_KNIFE_TEXT,"With no piton left, you knot one from 2 m of the cable until the next winch. A cut cable can be tied again and keeps the bag.","Keď ti dôjdu skoby, uviažeš skobu z 2 m lana až po ďalší navijak. Pretrhnuté lano sa dá zviazať a vak ostane."
 RELIC_HOOK,Drag hook,Ťažný hák
-RELIC_HOOK_TEXT,Ore lying within three tiles of you jumps into the bag.,"Ruda, ktorá leží do troch políčok od teba, skočí do vaku."
+RELIC_HOOK_TEXT,"Ore right and left of every tile you break, across the way you dig, is hooked into the bag. Ore lying near jumps in too.","Ruda vľavo a vpravo od každého rozbitého políčka, naprieč smerom kopania, sa zahákne do vaku. Aj ruda, ktorá leží blízko."
 RELIC_AIRPIN,Breathing pin,Vzduchová skoba
 RELIC_AIRPIN_TEXT,No air is used within three tiles of a set piton. Comes with one piton.,Do troch políčok od zatlčenej skoby ti vzduch neubúda. Jednu skobu dostaneš hneď.
 RELIC_BALLAST,Counterweight,Protizávažie
@@ -472,7 +472,7 @@ RELIC_PULLEY_TEXT,Every piton in the rock gives you 8 m more cable. Comes with o
 RELIC_WORM,Worm gear,Závitovkový prevod
 RELIC_WORM_TEXT,"From the fourth bend on the cable, the drill is one step stronger.","Od štvrtého ohybu lana je vrták o stupeň silnejší."
 RELIC_TROLLEY,Ore trolley,Vozík na lane
-RELIC_TROLLEY_TEXT,Ore your full bag has no room for hangs on the cable. A cut drops it.,"Ruda, ktorá sa do plného vaku nezmestí, sa zavesí na lano. Pretrhnutie ju zhodí."
+RELIC_TROLLEY_TEXT,"The winch feels less than half of your load. Ore your full bag has no room for hangs on the cable; a cut drops it.","Navijak cíti menej ako polovicu nákladu. Ruda, ktorá sa do plného vaku nezmestí, visí na lane; pretrhnutie ju zhodí."
 RELIC_SHEARPIN,Shear pin,Strižný kolík
 RELIC_SHEARPIN_TEXT,A set piton tears out instead of the cable. Comes with two pitons.,Namiesto lana sa vytrhne zatlčená skoba. Dve skoby dostaneš hneď.
 RELIC_AIRHOSE,Air hose,Vzduchová hadica
@@ -573,3 +573,96 @@ TIP_CRACK,Too many bends for this cable. Set a piton or reel in.,Na toto lano je
 TIP_GNAW,"Grubs eat a cable that lies still. Keep moving, or dig their nest out.","Larvy žerú lano, ktoré leží. Hýb sa alebo im vykop hniezdo."
 TIP_ROOT,This bend has taken root. It gives you cable for as long as it stands.,"Ohyb zapustil korene. Kým stojí, pridáva ti lano."
 TIP_ORDER,The order of this mine is in the corner. Fill it and chests hold a new relic.,"Zákazku tejto bane vidíš v rohu. Keď ju splníš, v truhliciach pribudne relikvia."
+MENU_LEDGER,Ledger,Záznamník
+MENU_CREDITS,Credits,Autori
+HINT_SCROLL,Scroll,Posúvať
+TOAST_ACHIEVEMENT,Achievement: %s,Úspech: %s
+LEDGER_TITLE,Ledger,Záznamník
+LEDGER_SUB,{done} of {all} achievements,{done} z {all} úspechov
+LEDGER_SEALS,Seals,Pečate
+LEDGER_SEALS_TEXT,The hardest shift each cable brought a heart up on.,"Najťažšia zmena, na ktorej každé lano vytiahlo srdce."
+LEDGER_NATURES,Natures a heart came out of,"Povahy, z ktorých vyšlo srdce"
+END_SEAL,The {cable} has its first seal in the ledger.,{cable} má prvú pečať v záznamníku.
+END_SEAL_SHIFT,The {cable} earns the seal of {shift}.,{cable} získava pečať zmeny {shift}.
+CREDITS_TITLE,Credits,Autori
+CREDITS_MADE,Made by,Vytvoril
+CREDITS_MADE_TEXT,Adruvo,Adruvo
+CREDITS_CODE,"Design, code, art and sound","Dizajn, kód, grafika a zvuk"
+CREDITS_CODE_TEXT,"Adruvo. Every picture and every sound is made in code, no image or audio files.","Adruvo. Každý obrázok a každý zvuk je vytvorený v kóde, bez obrázkových či zvukových súborov."
+CREDITS_ENGINE,Engine,Engine
+CREDITS_ENGINE_TEXT,"Godot Engine, MIT license. Copyright (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur.","Godot Engine, licencia MIT. Copyright (c) 2014-dnes prispievatelia Godot Engine, (c) 2007-2014 Juan Linietsky, Ariel Manzur."
+CREDITS_FONTS,Fonts,Písma
+CREDITS_FONTS_TEXT,"Big Shoulders, The Big Shoulders Project Authors. Outfit, The Outfit Project Authors. Both under the SIL Open Font License 1.1.","Big Shoulders, autori projektu Big Shoulders. Outfit, autori projektu Outfit. Obe pod licenciou SIL Open Font License 1.1."
+CREDITS_TOOLS,Libraries,Knižnice
+CREDITS_TOOLS_TEXT,"GodotSteam, MIT license, GP Garcia, Chris Ridenour and contributors. FreeType, HarfBuzz and the other libraries inside Godot under their own licenses.","GodotSteam, licencia MIT, GP Garcia, Chris Ridenour a prispievatelia. FreeType, HarfBuzz a ďalšie knižnice v Godote pod vlastnými licenciami."
+CREDITS_THANKS,Thank you,Ďakujeme
+CREDITS_THANKS_TEXT,To everybody who goes down on a cable and comes back up.,"Každému, kto zíde dolu na lane a vráti sa hore."
+SETTINGS_FLASHES,Fewer flashes,Menej zábleskov
+FIRST_TITLE,Before the first descent,Pred prvým zostupom
+FIRST_TEXT,Pick what suits you. Everything can be changed later in Settings.,"Vyber si, čo ti vyhovuje. Všetko sa dá neskôr zmeniť v nastaveniach."
+FIRST_START,Start,Začať
+ACH_FIRST_SALE,First coin,Prvá minca
+ACH_FIRST_SALE_TEXT,Sell ore at the winch.,Predaj rudu pri navijaku.
+ACH_LAYER_2,Under the topsoil,Pod ornicou
+ACH_LAYER_2_TEXT,Reach the Shale Deeps.,Dostaň sa do Bridlicových hlbín.
+ACH_EMBER_HALL,The old winch,Starý navijak
+ACH_EMBER_HALL_TEXT,Break the seal and reach the Ember Hall.,Prelom pečať a dostaň sa do Žeravej siene.
+ACH_IRON_HALL,Through the gate,Cez bránu
+ACH_IRON_HALL_TEXT,Cross the Kiln and reach the Iron Hall.,Prejdi Výheň a dostaň sa do Železnej siene.
+ACH_LIVING_HALL,Past the lock,Za zámkom
+ACH_LIVING_HALL_TEXT,Cross the Magnet Vault and reach the Living Hall.,Prejdi Magnetové podzemie a dostaň sa do Živej siene.
+ACH_HEART,The heart is up,Srdce je hore
+ACH_HEART_TEXT,Bring the heart of the mine up on your cable.,Vytiahni srdce bane na svojom lane.
+ACH_HEART_STRAIGHT,A quiet pull,Pokojný ťah
+ACH_HEART_STRAIGHT_TEXT,Bring the heart up without losing it and with the strain under two thirds.,Vytiahni srdce bez straty a s napätím pod dvoma tretinami.
+ACH_HEART_NO_CUT,Not a single cut,Ani jedno pretrhnutie
+ACH_HEART_NO_CUT_TEXT,Bring the heart up from a mine where your cable was never cut.,"Vytiahni srdce z bane, kde sa ti lano ani raz nepretrhlo."
+ACH_SHIFT_2,Night work,Nočná práca
+ACH_SHIFT_2_TEXT,Bring a heart up on shift 2 or harder.,Vytiahni srdce na zmene 2 alebo ťažšej.
+ACH_SHIFT_4,Through the quakes,Cez otrasy
+ACH_SHIFT_4_TEXT,Bring a heart up on shift 4 or harder.,Vytiahni srdce na zmene 4 alebo ťažšej.
+ACH_SHIFT_8,Closing time,Záverečná
+ACH_SHIFT_8_TEXT,Bring a heart up on shift 8.,Vytiahni srdce na zmene 8.
+ACH_CABLES_OWNED,A full drum rack,Plný stojan bubnov
+ACH_CABLES_OWNED_TEXT,Own all six cables.,Maj všetkých šesť lán.
+ACH_CABLE_HEARTS,Six ways up,Šesť ciest hore
+ACH_CABLE_HEARTS_TEXT,Bring a heart up with each of the six cables.,Vytiahni srdce každým zo šiestich lán.
+ACH_CABLE_VETERAN,Old hand,Starý harcovník
+ACH_CABLE_VETERAN_TEXT,Earn the seal of shift 4 with three different cables.,Získaj pečať zmeny 4 s tromi rôznymi lanami.
+ACH_NATURES,Every kind of rock,Každý druh horniny
+ACH_NATURES_TEXT,Bring a heart out of a mine of each of the seven natures.,Vytiahni srdce z bane každej zo siedmich povah.
+ACH_ORDER,On order,Na objednávku
+ACH_ORDER_TEXT,Fill the order of a chart.,Splň objednávku mapy.
+ACH_RELICS_OPEN,Nothing left closed,Nič nezostalo zamknuté
+ACH_RELICS_OPEN_TEXT,Open all ten closed relics.,Odomkni všetkých desať zamknutých relikvií.
+ACH_RELICS_SEEN,Collector,Zberateľ
+ACH_RELICS_SEEN_TEXT,Find all thirty relics.,Nájdi všetkých tridsať relikvií.
+ACH_CONTRACT,Hired,Najatý
+ACH_CONTRACT_TEXT,Finish a contract.,Splň zákazku.
+ACH_CONTRACTS_HALF,Trusted,Spoľahlivý
+ACH_CONTRACTS_HALF_TEXT,Finish half of the contracts.,Splň polovicu zákaziek.
+ACH_CONTRACTS_ALL,The whole board,Celá tabuľa
+ACH_CONTRACTS_ALL_TEXT,Finish every contract.,Splň všetky zákazky.
+ACH_ENDLESS,No bottom,Bez dna
+ACH_ENDLESS_TEXT,Go a whole round deeper than the heart in the endless depth.,Zíď v nekonečnej hĺbke o celé kolo hlbšie ako srdce.
+ACH_SEEDED,Regular,Pravidelný
+ACH_SEEDED_TEXT,Finish five daily or weekly digs.,Dokonči päť denných alebo týždenných výkopov.
+ACH_ROOTS,Planted,Zasadené
+ACH_ROOTS_TEXT,Let a root line take root nine times in one mine.,Nechaj koreňové lano zakoreniť deväťkrát v jednej bani.
+ACH_SPLICE,Tied again,Znova zviazané
+ACH_SPLICE_TEXT,Tie a cut cable together where it broke.,"Zviaž pretrhnuté lano tam, kde prasklo."
+ACH_SAW,Let the cable work,Nech pracuje lano
+ACH_SAW_TEXT,Let your cable saw through 40 tiles in one mine.,Nechaj lano prepíliť 40 políčok v jednej bani.
+ACH_PLUMB,Plumb line,Olovnica
+ACH_PLUMB_TEXT,Hang 40 m straight down from the winch.,Zvis 40 m kolmo dolu od navijaka.
+ACH_STRONGBOX,Lost and found,Stratené a nájdené
+ACH_STRONGBOX_TEXT,Bring a strongbox up to a winch.,Dones trezor k navijaku.
+ACH_KNOTS,Knotted,Zauzlené
+ACH_KNOTS_TEXT,Knot three pitons from the cable with the Splicing knife in one mine.,Uviaž tri skoby z lana zväzovacím nožom v jednej bani.
+ACH_RICH,Deep pockets,Hlboké vrecká
+ACH_RICH_TEXT,Earn 100000 in all.,Zarob dokopy 100000.
+ACH_MAXED,Nothing left to buy,Niet čo kúpiť
+ACH_MAXED_TEXT,Buy every upgrade to its last level.,Kúp každé vylepšenie na poslednú úroveň.
+CHART_TAKE_NEW,Dig here - no heart from here yet,Kopať tu - odtiaľto ešte srdce nevyšlo
+CABLE_SEAL,Seal of shift {shift},Pečať zmeny {shift}
+CABLE_NO_SEAL,No heart yet,Zatiaľ bez srdca

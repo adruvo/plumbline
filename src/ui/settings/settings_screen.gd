@@ -12,6 +12,9 @@ const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
 
+## The short version shown once at the first launch: language, size and the comfort options.
+var first_launch: bool = false
+
 var _first_control: Control
 var _listening_action: StringName = &""
 var _listening_button: Button
@@ -23,10 +26,16 @@ var _closing: bool = false
 @onready var _hints: HintBar = %Hints
 @onready var _reset: Button = %Reset
 @onready var _back: Button = %Back
+@onready var _header: Label = $Content/Panel/Column/Header
 
 
 func _ready() -> void:
 	SafeArea.keep(_content)
+	if first_launch:
+		_header.text = "FIRST_TITLE"
+		_reset.visible = false
+		_back.text = "FIRST_START"
+		_back.theme_type_variation = &"PrimaryButton"
 	_build_rows()
 	_back.pressed.connect(close)
 	_reset.pressed.connect(_on_reset)
@@ -68,6 +77,8 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	if first_launch:
+		Settings.finish_first_launch()
 	Settings.save()
 	UiOverlay.close(self)
 	closed.emit()
@@ -78,10 +89,13 @@ func is_listening() -> bool:
 
 
 func _build_rows() -> void:
+	if first_launch:
+		_build_first_rows()
+		return
 	var data: SettingsData = Settings.data
 	_section("SETTINGS_AUDIO")
 	_first_control = _slider("SETTINGS_MASTER", data.master_volume, Settings.set_master_volume)
-	_slider("SETTINGS_MUSIC", data.music_volume, Settings.set_music_volume)
+	# The game has no music yet, so there is nothing for a music slider to change.
 	_slider("SETTINGS_SFX", data.sfx_volume, Settings.set_sfx_volume)
 
 	# Phones have no window, no vsync choice and no keys to rebind.
@@ -100,6 +114,7 @@ func _build_rows() -> void:
 	_cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
+	_switch("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes)
 	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
 	if phone:
 		_switch("SETTINGS_HAPTICS", data.haptics, Settings.set_haptics)
@@ -114,6 +129,26 @@ func _build_rows() -> void:
 	reset_controls.pressed.connect(_on_reset_controls)
 	_row("", reset_controls)
 	_refresh_bindings()
+
+
+## Language first, so the rest is read in it, then what makes the game easier to see and hold.
+func _build_first_rows() -> void:
+	var data: SettingsData = Settings.data
+	var intro: Label = Label.new()
+	intro.theme_type_variation = &"DimLabel"
+	intro.text = "FIRST_TEXT"
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(intro)
+	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
+	_first_control = _cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
+	var scales: PackedStringArray = PackedStringArray()
+	for scale_option: float in UI_SCALES:
+		scales.append("%d%%" % roundi(scale_option * 100.0))
+	_cycle("SETTINGS_UI_SCALE", scales, _nearest_scale(data.ui_scale), _on_ui_scale)
+	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
+	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
+	_switch("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes)
+	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
 
 
 func _section(title: String) -> void:
@@ -185,11 +220,14 @@ func _switch(title: String, value: bool, setter: Callable) -> CheckButton:
 	return toggle
 
 
-func _cycle(title: String, options: PackedStringArray, current: int, handler: Callable) -> void:
+func _cycle(
+	title: String, options: PackedStringArray, current: int, handler: Callable
+) -> OptionCycle:
 	var cycle: OptionCycle = OptionCycle.new()
 	cycle.set_options(options, current)
 	cycle.selected.connect(handler)
 	_row(title, cycle)
+	return cycle
 
 
 func _binding(action: StringName) -> void:
@@ -211,7 +249,7 @@ func _refresh_bindings() -> void:
 		var device: int = InputHints.device
 		if device == InputGlyphs.Device.TOUCH:
 			device = InputGlyphs.Device.KEYBOARD
-		var glyph: String = InputGlyphs.action_text(action, device)
+		var glyph: String = InputGlyphs.action_text(action, device, InputHints.family)
 		button.text = glyph if not glyph.is_empty() else "-"
 
 

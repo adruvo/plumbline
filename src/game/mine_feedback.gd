@@ -466,7 +466,9 @@ func _say(at: Vector2, key: String, color: Color) -> void:
 
 
 func _flash(color: Color, amount: float) -> void:
-	if Juice.reduced_motion:
+	if Juice.fewer_flashes:
+		amount *= 0.15
+	elif Juice.reduced_motion:
 		amount *= 0.3
 	flash = maxf(flash, amount)
 	flash_color = color
