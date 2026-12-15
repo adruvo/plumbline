@@ -18,8 +18,10 @@ extends RefCounted
 ##     from MineSnapshot, the goal moves down to the heart.
 ## v8: mine gains orders_done, chart_seed and last_nature.
 ## v9: mine gains redraws, how often the charts on the table were paid for.
+## v10: mine gains feats (achievements earned), cable_shift and natures_won (the ledger) and
+##      seeded (daily and weekly digs finished, counted from the best lists that are there).
 
-const CURRENT_VERSION: int = 9
+const CURRENT_VERSION: int = 10
 
 
 static func defaults() -> Dictionary:
@@ -78,6 +80,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v7_to_v8(result)
 			8:
 				result = _v8_to_v9(result)
+			9:
+				result = _v9_to_v10(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -185,6 +189,27 @@ static func _v8_to_v9(data: Dictionary) -> Dictionary:
 		mine = result["mine"]
 	if not mine.is_empty():
 		mine["redraws"] = 0
+	result["mine"] = mine
+	return result
+
+
+static func _v9_to_v10(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	result["version"] = 10
+	var mine: Dictionary = {}
+	if result.get("mine") is Dictionary:
+		mine = result["mine"]
+	if not mine.is_empty():
+		mine["feats"] = []
+		mine["cable_shift"] = {}
+		# The first heart always comes out of a common mine.
+		mine["natures_won"] = ["plain"] if _int_of(mine.get("hearts", 0)) > 0 else []
+		var seeded: int = 0
+		for part: String in ["daily", "weekly"]:
+			if result.get(part) is Dictionary:
+				var best: Dictionary = result[part]
+				seeded += best.size()
+		mine["seeded"] = seeded
 	result["mine"] = mine
 	return result
 

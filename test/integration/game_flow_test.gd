@@ -47,10 +47,7 @@ func test_selling_ore_pays_the_profile_and_saves() -> void:
 	assert_int(_saved_profile().money).is_equal(Tiles.ORE_VALUE[0])
 	Save.finish_writing()
 	assert_bool(FileAccess.file_exists(_dir.path_join("save.json"))).is_true()
-	(
-		assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_FIRST_SALE))
-		. is_true()
-	)
+	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.FIRST_SALE)).is_true()
 
 
 func test_leaving_the_app_opens_a_visible_pause_menu_and_back_closes_it() -> void:
@@ -273,11 +270,8 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS)
 	assert_int(game.profile.deepest_layer).is_equal(3)
 	assert_str(game.hud.banner_text()).is_equal("Ember Hall")
-	(
-		assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_EMBER_HALL))
-		. is_true()
-	)
-	assert_bool(Platform.backend.is_achievement_unlocked(GameConfig.ACHIEVEMENT_LAYER_2)).is_true()
+	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.EMBER_HALL)).is_true()
+	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.LAYER_2)).is_true()
 	await _key(runner, KEY_E)
 	assert_object(game.overlay()).is_instanceof(ShopScreen)
 

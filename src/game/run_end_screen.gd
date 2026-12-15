@@ -23,6 +23,8 @@ var board_source: PlatformBackend
 var own_row: String = ""
 ## Number of the shift this win has opened, 0 for none.
 var opened_shift: int = 0
+## Cable and shift of a new seal in the ledger, x below 0 for none.
+var seal: Vector2i = Vector2i(-1, 0)
 ## Round of an endless mine it ended in.
 var round_number: int = 1
 ## Translation key of the contract this is about.
@@ -113,6 +115,11 @@ func _build_texts(column: VBoxContainer) -> void:
 			var more: String = tr("END_WIN_MORE")
 			if opened_shift > 0:
 				more = tr("END_SHIFT_OPEN").format({"name": tr(ShiftTable.name_key(opened_shift))})
+			if seal.x >= 0:
+				var cable: String = tr(CableTable.name_key(seal.x))
+				var shift: String = tr(ShiftTable.name_key(seal.y)) if seal.y > 0 else ""
+				var key: String = "END_SEAL_SHIFT" if seal.y > 0 else "END_SEAL"
+				more += " " + tr(key).format({"cable": cable, "shift": shift})
 			text.text = "%s %s" % [tr("END_WIN_TEXT").format({"bonus": bonus}), more]
 		Mode.LOSS:
 			text.text = tr("END_LOSS_TEXT")

@@ -6,6 +6,9 @@ extends Control
 
 const TICKS_PER_SECOND: int = 60
 const AUTOSAVE_SECONDS: float = 8.0
+## Every this many autosaves the file is written too, so a crash or a pulled plug mid-dive
+## costs half a minute at most.
+const AUTOSAVES_PER_WRITE: int = 4
 const LATCH_TICKS: int = 14
 ## Set by the menu before the scene loads: the next descent is the daily dig.
 static var daily_next: bool = false
@@ -41,6 +44,7 @@ var _ended: bool = false
 var _piton_latch: int = 0
 var _bomb_latch: int = 0
 var _autosave: float = 0.0
+var _autosaves: int = 0
 var _choose_cable: bool = false
 var _record_announced: bool = false
 var _world: Control
@@ -139,7 +143,9 @@ func _notification(what: int) -> void:
 		if is_node_ready() and not DevTools.is_automated() and _overlay == null:
 			# Deferred: the tree cannot take the menu while it passes the notification on.
 			open_pause.call_deferred()
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+	var leaving: bool = what == NOTIFICATION_WM_CLOSE_REQUEST
+	# A phone or a handheld that is put to sleep may never wake the game again.
+	if (leaving or what == NOTIFICATION_APPLICATION_PAUSED) and is_node_ready():
 		store_progress()
 		Save.save_game()
 
@@ -273,6 +279,7 @@ func open_shop() -> void:
 ## Copies the profile and the running descent into the save data (not to disk).
 func store_progress() -> void:
 	FrameWatch.note("store_progress")
+	FeatKeeper.check(profile, sim)
 	Save.data["mine"] = profile.to_dict()
 	if daily:
 		return
@@ -342,6 +349,9 @@ func _play(delta: float) -> void:
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0
 		store_progress()
+		_autosaves += 1
+		if _autosaves % AUTOSAVES_PER_WRITE == 0:
+			Save.save_soon()
 
 
 ## Through the bottom of an endless mine into the next one.
@@ -386,7 +396,7 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.SOLD:
 			if counts():
 				profile.earn(event.w)
-				_achieve(GameConfig.ACHIEVEMENT_FIRST_SALE)
+				FeatKeeper.check(profile, sim)
 		MineSim.Ev.SURFACE:
 			_on_surface()
 		MineSim.Ev.RELIC:
@@ -400,10 +410,7 @@ func _on_event(event: Vector4i) -> void:
 		MineSim.Ev.LAYER:
 			if counts():
 				profile.reach_layer(event.w)
-			if event.w >= 2:
-				_achieve(GameConfig.ACHIEVEMENT_LAYER_2)
-			if event.w >= 3:
-				_achieve(GameConfig.ACHIEVEMENT_EMBER_HALL)
+				FeatKeeper.check(profile, sim)
 		MineSim.Ev.STATION:
 			if counts():
 				profile.earn(event.w)
@@ -564,8 +571,3 @@ func add_stat(id: String) -> void:
 func store_stats() -> void:
 	if platform_writes():
 		Platform.backend.store_stats()
-
-
-func _achieve(id: String) -> void:
-	if platform_writes():
-		Platform.backend.unlock_achievement(id)

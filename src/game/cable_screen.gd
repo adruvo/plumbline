@@ -200,6 +200,8 @@ func _build_price(box: VBoxContainer, cable: int) -> void:
 		Parts.label(row, &"DimLabel", "CABLE_LOCKED")
 		return
 	if profile.owns_cable(cable):
+		if profile.hearts > 0:
+			_build_seal(row, cable)
 		Parts.label(row, &"AccentLabel", "CABLE_TAKE").uppercase = true
 		return
 	row.add_child(HudIcon.create(HudIcon.Kind.COIN, 35.0))
@@ -209,6 +211,19 @@ func _build_price(box: VBoxContainer, cable: int) -> void:
 	label.add_theme_font_size_override("font_size", 36)
 	if profile.money < price:
 		label.add_theme_color_override("font_color", Palette.TEXT_DIM)
+
+
+## The seal of the ledger this cable holds: the hardest shift it brought a heart up on.
+func _build_seal(row: HBoxContainer, cable: int) -> void:
+	var best: int = profile.cable_shift[cable]
+	var text: String = tr("CABLE_NO_SEAL")
+	if best >= 0:
+		text = tr("CABLE_SEAL").format({"shift": best})
+	var seal: Label = Parts.label(row, &"DimLabel", text)
+	seal.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	seal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if best >= 0:
+		seal.add_theme_color_override("font_color", MineActors.cable_color(cable))
 
 
 func _point(box: VBoxContainer, mark: String, key: String, color: Color) -> void:

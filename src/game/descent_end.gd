@@ -54,6 +54,9 @@ func _finish_mine(screen: RunEndScreen) -> void:
 		var opened: bool = game.profile.finish_shift(game.sim.shift, lift)
 		screen.opened_shift = game.profile.shifts_open if opened else 0
 		game.profile.hearts += 1
+		var sim: MineSim = game.sim
+		if game.profile.record_heart(sim.cable, sim.shift, sim.world.nature):
+			screen.seal = Vector2i(sim.cable, sim.shift)
 	screen.is_record = record(won)
 	if won and not full_game:
 		screen.mode = RunEndScreen.Mode.DEMO
@@ -107,6 +110,7 @@ func _finish_daily(screen: RunEndScreen) -> void:
 	screen.mode = RunEndScreen.Mode.DAILY
 	var today: String = Time.get_date_string_from_system(true)
 	screen.board_name = WeeklyRules.daily_board(today)
+	game.profile.seeded += 1
 	_submit(screen.board_name)
 	_keep_best("daily", today)
 
@@ -115,6 +119,7 @@ func _finish_daily(screen: RunEndScreen) -> void:
 func finish_weekly(screen: RunEndScreen) -> void:
 	game.stop()
 	screen.mode = RunEndScreen.Mode.WEEKLY
+	game.profile.seeded += 1
 	var depth: String = "%d m" % game.sim.max_depth
 	_list_attempt(screen, WeeklyRules.board(game.week), game.sim.score(), depth)
 	if Platform.backend != Platform.local_boards:

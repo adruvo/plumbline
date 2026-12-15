@@ -57,13 +57,44 @@ func test_fixture_v7_is_migrated() -> void:
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
 
 
-func test_fixture_v9_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v9.json")
+func test_fixture_v10_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v10.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
 	assert_int(profile.redraws).is_equal(2)
+	assert_array(profile.feats).contains_exactly(
+		[AchievementTable.FIRST_SALE, AchievementTable.LAYER_2]
+	)
+	assert_int(profile.cable_shift[CableTable.HEMP]).is_equal(5)
+	assert_int(profile.cable_shift[CableTable.GLASS]).is_equal(-1)
+	assert_int(profile.natures_won.size()).is_equal(2)
+	assert_int(profile.seeded).is_equal(1)
+
+
+## The ledger starts from what an old save shows: one common heart, the digs on its lists.
+func test_fixture_v9_gets_the_ledger() -> void:
+	var store: SaveStore = _store_with("v9.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(profile.redraws).is_equal(2)
 	assert_int(profile.redraw_price()).is_equal(4 * PaidHelp.REDRAW_PRICE)
+	assert_array(Array(profile.natures_won)).contains_exactly([NatureTable.PLAIN])
+	# One day and one week on the lists.
+	assert_int(profile.seeded).is_equal(2)
+	assert_array(profile.feats).is_empty()
+	# What it had done is earned at the first look.
+	var earned: PackedStringArray = AchievementRules.earned(profile)
+	assert_bool(earned.has(AchievementTable.HEART)).is_true()
+	assert_bool(earned.has(AchievementTable.LIVING_HALL)).is_true()
+
+
+## A running descent that cannot be read is dropped; the profile stays.
+func test_a_broken_descent_in_a_good_file_is_dropped() -> void:
+	assert_object(MineSnapshot.restore({"format": MineSnapshot.FORMAT, "tiles": "AAAA"})).is_null()
+	assert_object(MineSnapshot.restore({"format": 99})).is_null()
+	assert_object(MineSnapshot.restore({})).is_null()
 
 
 func test_fixture_v8_is_migrated() -> void:

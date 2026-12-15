@@ -36,6 +36,19 @@ var chart_seed: int = 0
 var last_nature: int = NatureTable.PLAIN
 ## How often other charts were drawn since the last mine: each time costs more.
 var redraws: int = 0
+## Achievements earned on this device (AchievementTable ids), in the order they came.
+var feats: Array[String] = []
+## The ledger of mastery: the highest shift a heart came up on with each cable, -1 for none,
+## and the natures a heart came out of.
+var cable_shift: PackedInt32Array = PackedInt32Array()
+var natures_won: PackedInt32Array = PackedInt32Array()
+## Daily and weekly digs finished.
+var seeded: int = 0
+
+
+func _init() -> void:
+	cable_shift.resize(CableTable.COUNT)
+	cable_shift.fill(-1)
 
 
 static func from_dict(data: Dictionary) -> Profile:
@@ -74,6 +87,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.last_nature = maxi(NatureTable.IDS.find(str(data.get("last_nature", "plain"))), 0)
 	profile.redraws = maxi(Loose.whole(data.get("redraws", 0)), 0)
 	profile._read_cables(data)
+	profile._read_ledger(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
 	if raw_contracts is Array:
 		var contracts: Array = raw_contracts
@@ -81,6 +95,31 @@ static func from_dict(data: Dictionary) -> Profile:
 			if contract is String and ContractTable.find(str(contract)) >= 0:
 				profile.finish_contract(ContractTable.find(str(contract)))
 	return profile
+
+
+## Feats, the ledger and the seeded digs. Ids, not numbers, so the tables may grow.
+func _read_ledger(data: Dictionary) -> void:
+	seeded = maxi(Loose.whole(data.get("seeded", 0)), 0)
+	var raw_feats: Variant = data.get("feats", [])
+	if raw_feats is Array:
+		var ids: Array = raw_feats
+		for id: Variant in ids:
+			if AchievementTable.IDS.has(str(id)) and not feats.has(str(id)):
+				feats.append(str(id))
+	var raw_shifts: Variant = data.get("cable_shift", {})
+	if raw_shifts is Dictionary:
+		var shifts: Dictionary = raw_shifts
+		for id: Variant in shifts:
+			var type: int = CableTable.IDS.find(str(id))
+			if type >= 0 and (shifts[id] is int or shifts[id] is float):
+				cable_shift[type] = clampi(Loose.whole(shifts[id]), -1, ShiftTable.LAST)
+	var raw_natures: Variant = data.get("natures_won", [])
+	if raw_natures is Array:
+		var natures: Array = raw_natures
+		for id: Variant in natures:
+			var nature: int = NatureTable.IDS.find(str(id))
+			if nature >= 0 and not natures_won.has(nature):
+				natures_won.append(nature)
 
 
 ## Cables are stored by id, so the order of the table may change.
@@ -113,6 +152,10 @@ func to_dict() -> Dictionary:
 		"chart_seed": chart_seed,
 		"last_nature": NatureTable.IDS[last_nature],
 		"redraws": redraws,
+		"feats": feats.duplicate(),
+		"cable_shift": _shift_dict(),
+		"natures_won": _nature_ids(),
+		"seeded": seeded,
 		"money": money,
 		"levels": levels.duplicate(),
 		"best_depth": best_depth,
@@ -123,6 +166,34 @@ func to_dict() -> Dictionary:
 		"hints_seen": hints_seen.duplicate(),
 		"relics_seen": Array(relics_seen),
 	}
+
+
+func _shift_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for type: int in CableTable.COUNT:
+		if cable_shift[type] >= 0:
+			result[CableTable.IDS[type]] = cable_shift[type]
+	return result
+
+
+func _nature_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for nature: int in natures_won:
+		ids.append(NatureTable.IDS[nature])
+	return ids
+
+
+## A heart came up: the ledger keeps the cable, the shift and the nature. Returns true when
+## the cable had not brought a heart up on this shift before.
+func record_heart(type: int, on_shift: int, nature: int) -> bool:
+	if not CableTable.is_valid(type):
+		return false
+	if not natures_won.has(nature) and nature >= 0 and nature < NatureTable.IDS.size():
+		natures_won.append(nature)
+	if on_shift <= cable_shift[type]:
+		return false
+	cable_shift[type] = clampi(on_shift, 0, ShiftTable.LAST)
+	return true
 
 
 func level(id: StringName) -> int:

@@ -1,0 +1,190 @@
+class_name LedgerScreen
+extends Control
+## The ledger, opened from the main menu: on the left the seals, the highest shift each cable
+## brought a heart up on and the natures a heart came out of; on the right every achievement,
+## earned or not. Mastery goals the player can read at a glance.
+
+const ROW: Vector2 = Vector2(760.0, 92.0)
+const SEAL: float = 40.0
+const NATURE_ICONS: Array[HudIcon.Kind] = [
+	HudIcon.Kind.CHECK,
+	HudIcon.Kind.CAVERN,
+	HudIcon.Kind.PLATE,
+	HudIcon.Kind.WATER,
+	HudIcon.Kind.MAGNET,
+	HudIcon.Kind.HEAT,
+	HudIcon.Kind.LIVING,
+]
+
+var profile: Profile
+
+var _rows: Array[Button] = []
+
+
+func _ready() -> void:
+	name = "LedgerScreen"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Parts.dim(self, 0.97)
+	var center: CenterContainer = CenterContainer.new()
+	SafeArea.keep(center)
+	add_child(center)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 18)
+	center.add_child(column)
+	var titles: VBoxContainer = VBoxContainer.new()
+	titles.add_theme_constant_override("separation", -6)
+	column.add_child(titles)
+	Parts.label(titles, &"HeaderLabel", "LEDGER_TITLE").uppercase = true
+	var progress: Vector2i = AchievementRules.progress(profile)
+	var sub: Label = Parts.label(titles, &"DimLabel", "")
+	sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	sub.text = tr("LEDGER_SUB").format({"done": progress.x, "all": progress.y})
+	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override("separation", 36)
+	column.add_child(body)
+	_build_seals(body)
+	_build_feats(body)
+	_build_footer(column)
+	UiOverlay.focus(_rows[0])
+	Juice.fade_in(self, 0.16)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func close() -> void:
+	if is_queued_for_deletion():
+		return
+	Audio.play_ui(&"ui_back")
+	UiOverlay.close(self)
+
+
+func feat_row(index: int) -> Button:
+	return _rows[index]
+
+
+## One line per cable: its name and a seal for every shift up to the best heart.
+func _build_seals(body: HBoxContainer) -> void:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.theme_type_variation = &"HudPanel"
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	body.add_child(panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	Parts.label(box, &"SectionLabel", "LEDGER_SEALS").uppercase = true
+	Parts.label(box, &"DimLabel", "LEDGER_SEALS_TEXT")
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = ShiftTable.LAST + 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	Parts.label(grid, &"DimLabel", "")
+	for shift: int in ShiftTable.LAST + 1:
+		var head: Label = Parts.label(grid, &"DimLabel", str(shift))
+		head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for cable: int in CableTable.COUNT:
+		var title: Label = Parts.label(grid, &"", CableTable.name_key(cable))
+		title.custom_minimum_size = Vector2(190.0, 0.0)
+		var owned: bool = profile.owns_cable(cable)
+		title.add_theme_color_override(
+			"font_color", MineActors.cable_color(cable) if owned else Palette.TEXT_DIM
+		)
+		for shift: int in ShiftTable.LAST + 1:
+			grid.add_child(
+				_seal(profile.cable_shift[cable] >= shift, MineActors.cable_color(cable))
+			)
+	Parts.label(box, &"SectionLabel", "LEDGER_NATURES").uppercase = true
+	var natures: HFlowContainer = HFlowContainer.new()
+	natures.custom_minimum_size = Vector2(560.0, 0.0)
+	natures.add_theme_constant_override("h_separation", 16)
+	box.add_child(natures)
+	for nature: int in NatureTable.IDS.size():
+		var won: bool = profile.natures_won.has(nature)
+		var item: HBoxContainer = HBoxContainer.new()
+		item.modulate = Color.WHITE if won else Color(1.0, 1.0, 1.0, 0.35)
+		natures.add_child(item)
+		item.add_child(HudIcon.create(NATURE_ICONS[nature], 30.0))
+		Parts.label(item, &"", NatureTable.name_key(nature))
+
+
+## A filled seal, or an empty ring with a dot, so the two differ by shape and not by color.
+func _seal(filled: bool, tint: Color) -> Control:
+	var seal: Panel = Panel.new()
+	seal.custom_minimum_size = Vector2(SEAL, SEAL)
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.set_corner_radius_all(int(SEAL * 0.5))
+	style.set_border_width_all(3)
+	style.border_color = tint if filled else Palette.TEXT_DIM
+	style.bg_color = tint if filled else Color(0.0, 0.0, 0.0, 0.0)
+	seal.add_theme_stylebox_override("panel", style)
+	if filled:
+		var check: HudIcon = HudIcon.create(HudIcon.Kind.CHECK, 24.0)
+		check.position = Vector2(8.0, 8.0)
+		check.modulate = Palette.BACKGROUND_DEEP
+		seal.add_child(check)
+	return seal
+
+
+func _build_feats(body: HBoxContainer) -> void:
+	var list: VBoxContainer = VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(ROW.x + 24.0, ROW.y * 6.4)
+	scroll.add_child(list)
+	body.add_child(scroll)
+	for id: String in AchievementTable.IDS:
+		var row: Button = _feat(id, profile.feats.has(id))
+		list.add_child(row)
+		_rows.append(row)
+
+
+func _feat(id: String, done: bool) -> Button:
+	var button: Button = Button.new()
+	button.name = id
+	button.theme_type_variation = &"CardButton"
+	button.custom_minimum_size = ROW
+	# Lets a finger drag the list.
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	var row: HBoxContainer = HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 16)
+	button.add_child(row)
+	var icon: HudIcon = HudIcon.create(HudIcon.Kind.CHECK if done else HudIcon.Kind.LOCK, 36.0)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(icon)
+	var texts: VBoxContainer = VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.add_theme_constant_override("separation", -2)
+	row.add_child(texts)
+	var title: Label = Parts.label(texts, &"AccentLabel", id)
+	title.add_theme_color_override("font_color", Palette.lamp() if done else Palette.TEXT_DIM)
+	var text: Label = Parts.label(texts, &"", AchievementTable.text_key(id))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_font_size_override("font_size", 24)
+	text.add_theme_color_override("font_color", Palette.TEXT if done else Palette.TEXT_DIM)
+	return button
+
+
+func _build_footer(column: VBoxContainer) -> void:
+	var footer: HBoxContainer = HBoxContainer.new()
+	column.add_child(footer)
+	var hints: HintBar = HintBar.new()
+	hints.set_hints([&"ui_up", &"ui_cancel"], ["HINT_SCROLL", "HINT_BACK"])
+	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(hints)
+	var back: Button = Button.new()
+	back.name = "Back"
+	back.text = "COMMON_BACK"
+	back.custom_minimum_size = Vector2(220.0, 72.0)
+	back.pressed.connect(close)
+	footer.add_child(back)

@@ -175,7 +175,13 @@ func _build_card(at: int) -> Button:
 	box.add_child(signature)
 	_signatures.append(signature)
 	_build_order(box, chart.order)
-	var take: Label = Parts.label(box, &"AccentLabel", "CHART_TAKE")
+	# A nature no heart came out of yet is a mark the ledger still misses.
+	var unbeaten: bool = not profile.natures_won.has(chart.nature)
+	var take: Label = Parts.label(
+		box, &"AccentLabel", "CHART_TAKE_NEW" if unbeaten else "CHART_TAKE"
+	)
+	if unbeaten:
+		take.add_theme_color_override("font_color", Palette.gold())
 	take.uppercase = true
 	take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return button
