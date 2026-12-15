@@ -171,6 +171,7 @@ func _build_footer(column: VBoxContainer) -> void:
 	detail_row.add_theme_constant_override("separation", 14)
 	detail.add_child(detail_row)
 	_detail_icon = HudIcon.create(HudIcon.Kind.CABLE, 36.0)
+	_detail_icon.visible = false
 	detail_row.add_child(_detail_icon)
 	_detail_name = Label.new()
 	_detail_name.theme_type_variation = &"AccentLabel"
@@ -221,15 +222,11 @@ func _build_card(id: StringName) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", 12)
 	box.add_child(top)
-	# The picture of the upgrade on a dark plate, so the card reads before its words.
-	var plate: PanelContainer = PanelContainer.new()
-	plate.theme_type_variation = &"KeycapPanel"
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(plate)
+	# The picture of the upgrade, so the card reads before its words.
 	var icon: HudIcon = HudIcon.create(HudIcon.UPGRADES[id], 42.0)
 	icon.name = "Icon"
-	plate.add_child(icon)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(icon)
 	var names: VBoxContainer = VBoxContainer.new()
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_theme_constant_override("separation", 2)
@@ -240,6 +237,7 @@ func _build_card(id: StringName) -> Button:
 	title.theme_type_variation = &"AccentLabel"
 	title.text = UpgradeTable.name_key(id)
 	title.uppercase = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(title)
 	var level_row: HBoxContainer = HBoxContainer.new()
@@ -339,6 +337,7 @@ func _stat_text(id: StringName, level: int) -> String:
 
 func _show_detail(id: StringName) -> void:
 	_detail_icon.kind = HudIcon.UPGRADES[id]
+	_detail_icon.visible = true
 	_detail_icon.queue_redraw()
 	_detail_name.text = UpgradeTable.name_key(id)
 	_detail_text.text = UpgradeTable.text_key(id)
