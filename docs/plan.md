@@ -2,6 +2,51 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.4, a fresh look at the first half hour and the deep layers
+
+The first minutes in Slovak, a late dive through the Vault and the Living Rock and the
+ultrawide shots, looked at like a new player. Before and after shots of the same tours at
+1920x1080, 1280x800, a phone (1600x720 with cut corners) and 2560x1080, all looked at. The ten
+worst things found, in order:
+
+1. **Rising words stood on each other.** Two words moved under the same banner were drawn in
+   one place ("Ruda +10" over "prepadla" read "Ruda+10adla"). Every rising word now finds a
+   free place under the ones drawn before it, or above them when the screen ends
+   (`MineFx.stacked`).
+2. **Cracks looked like spiders.** A hit tile showed a dark star of seven legs from its
+   middle; in the first minutes they sat at every tunnel like insects. A crack now runs in from
+   the edge of the tile and forks as the damage grows.
+3. **The bend rule had no picture.** Every bend slows the winch, but a bend was a dot of one
+   pixel and nothing tied it to the slow winch. The bends under the last piton, the ones that
+   count, are now warm knuckles that grind while the winch pulls; bends above a piton stay
+   small. The tip says "every marked bend".
+4. **The change of scene after a last screen** went to 35 to 43 ms. The first choice and the
+   reopened chest were deferred calls that ran in the same frame as the new scene, and both
+   mine shaders were parsed again for every scene. `Game` now opens them one per frame after
+   the HUD is shown (`Game._later`), and the shaders are made once a launch. Worst scene
+   change of each tour, before and after: first minutes in Slovak 38 to 20 ms at 1920x1080,
+   19 to 18 ms at 1280x800, 35 to 19 ms on the phone; deep 27 to 20 ms; Vault 43 to 23 ms;
+   2560x1080 deep 18 ms. A deferred call after a scene change is noted as "deferred".
+5. **Goal lines.** The Slovak last screen said "Ďalší cieľ: Ďalej šetri na ..." (next twice);
+   the goal panel said "Sell the bag for" / "Predaj vak a máš na", which reads as selling the
+   bag. Now "Šetri na ..." and "Sell the ore to buy" / "Predaj rudu a kúpiš".
+6. **The Living Rock was louder than the miner.** The stripes of sinew had hard grooves and
+   shine on every tile; they are softer, so tunnels and the miner stand out.
+7. **Ultrawide menu.** At 2560x1080 the side walls of the mine behind the menu stood at the
+   screen edges like bars; the menu mine now comes closer on wide screens. The game itself
+   already filled 2560x1080 well.
+8. Not fixed: the gauges have pictures, no words. "20 m" of cable beside "0 m" of depth can
+   read as a second depth to a newcomer.
+9. Not fixed: pulse rings of the Vault show through the HUD panels, and the hazard words of
+   the Living Rock ("The gland swells") are large over busy rock.
+10. Not judged: sound. A scripted tour cannot listen; the grinding bends have no sound of
+    their own yet, and there is still no music.
+
+- Bench at 1920x1080 (900 frames, two runs): average 3.02 and 3.14 ms (3.49 and 3.65 before),
+  p95 4.2 and 4.5 ms; one frame of 16.9 ms in one run while other Godot processes ran.
+- The first-minutes tour takes `--minutes=N` to play longer than ten minutes.
+- Version 0.9.4.
+
 ## Done: 0.9.3, toasts out of the way, scene changes in three frames, shop, pause and town
 
 Before and after shots of the same scenes at 1920x1080, 1280x800 and a phone (1600x720 with
@@ -334,9 +379,9 @@ No new content. The first ten minutes were looked at like a new player would, th
    do not exist yet; nothing was written to Steam.
 9. The human length estimate (first heart after 1 to 2 hours) is a factor on bot times, not a
    measurement with people.
-10. The change of scene after a last screen still went to 40 ms in one of two runs at 1280x800
-    (about 25 ms of it outside the scripts that are measured). Screenshots in the tours cost a
-    39 ms draw now and then.
+10. Screenshots in the tours cost a 35 to 40 ms draw now and then, and the numbers of a tour move
+    by several ms while other Godot processes share the machine. The gauges have no words, and
+    the bends grind without a sound.
 
 ## Next: what blocks 1.0
 

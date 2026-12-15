@@ -180,7 +180,10 @@ the mine are painted when the camera comes near, not all at once. A change of sc
 The swap itself is spread over frames behind the black screen (`SceneRouter._swap`): the new
 scene is built in one frame, the old one freed in the next, the new one started in the third,
 and the HUD is laid out a frame after the mine (`Game._hud_waits`), the touch controls after
-that.
+that. What opens over a new mine (the choice of cable, a chest that was open) waits for the
+frame after the HUD (`Game._later`, one a frame, play waits for them), and the shaders of the
+mine and the vignette are parsed once per launch, not with every new scene. What a new scene
+leaves for the end of its first frame is noted as "deferred" in the tour report.
 
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.
 
@@ -249,8 +252,8 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
 | `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
-| `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
-| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area |
+| `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
+| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area and never stand on each other (`MineFx.stacked`) |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
 | `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
