@@ -6,6 +6,10 @@ extends Control
 
 const ROW: Vector2 = Vector2(760.0, 92.0)
 const SEAL: float = 40.0
+## Rows built at once when the ledger opens, and per frame after that: laying out the words of
+## all of them in one frame would be a visible stop.
+const FIRST_ROWS: int = 7
+const ROWS_PER_FRAME: int = 3
 const NATURE_ICONS: Array[HudIcon.Kind] = [
 	HudIcon.Kind.CHECK,
 	HudIcon.Kind.CAVERN,
@@ -19,6 +23,8 @@ const NATURE_ICONS: Array[HudIcon.Kind] = [
 var profile: Profile
 
 var _rows: Array[Button] = []
+var _list: VBoxContainer
+var _sub: Label
 
 
 func _ready() -> void:
@@ -35,10 +41,9 @@ func _ready() -> void:
 	titles.add_theme_constant_override("separation", -6)
 	column.add_child(titles)
 	Parts.label(titles, &"HeaderLabel", "LEDGER_TITLE").uppercase = true
-	var progress: Vector2i = AchievementRules.progress(profile)
-	var sub: Label = Parts.label(titles, &"DimLabel", "")
-	sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	sub.text = tr("LEDGER_SUB").format({"done": progress.x, "all": progress.y})
+	_sub = Parts.label(titles, &"DimLabel", "")
+	_sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_count()
 	var body: HBoxContainer = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 36)
 	column.add_child(body)
@@ -47,6 +52,31 @@ func _ready() -> void:
 	_build_footer(column)
 	UiOverlay.focus(_rows[0])
 	Juice.fade_in(self, 0.16)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _sub != null:
+		_count()
+
+
+func _process(_delta: float) -> void:
+	_add_rows(ROWS_PER_FRAME)
+	if _rows.size() == AchievementTable.IDS.size():
+		set_process(false)
+
+
+func _count() -> void:
+	var progress: Vector2i = AchievementRules.progress(profile)
+	_sub.text = tr("LEDGER_SUB").format({"done": progress.x, "all": progress.y})
+
+
+func _add_rows(count: int) -> void:
+	var last: int = mini(_rows.size() + count, AchievementTable.IDS.size())
+	for at: int in range(_rows.size(), last):
+		var id: String = AchievementTable.IDS[at]
+		var row: Button = _feat(id, profile.feats.has(id))
+		_list.add_child(row)
+		_rows.append(row)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -63,6 +93,7 @@ func close() -> void:
 
 
 func feat_row(index: int) -> Button:
+	_add_rows(index + 1 - _rows.size())
 	return _rows[index]
 
 
@@ -132,18 +163,15 @@ func _seal(filled: bool, tint: Color) -> Control:
 
 
 func _build_feats(body: HBoxContainer) -> void:
-	var list: VBoxContainer = VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 8)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(ROW.x + 24.0, ROW.y * 6.4)
-	scroll.add_child(list)
+	scroll.add_child(_list)
 	body.add_child(scroll)
-	for id: String in AchievementTable.IDS:
-		var row: Button = _feat(id, profile.feats.has(id))
-		list.add_child(row)
-		_rows.append(row)
+	_add_rows(FIRST_ROWS)
 
 
 func _feat(id: String, done: bool) -> Button:

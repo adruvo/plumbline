@@ -8,8 +8,11 @@ enum Sign { WAVES, DOTS, ZIGZAG, RING, ARROWS, CROSS, BARS }
 
 const CELL: float = 16.0
 const REACH: Vector2i = Vector2i(18, 12)
-const INK: Color = Color(1.0, 0.97, 0.9, 0.9)
-const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.75)
+## A sign covers about two thirds of its tile and stays a little see-through, so a wall of
+## hot rock reads as a pattern and not as noise over the art.
+const SCALE: float = 0.65
+const INK: Color = Color(1.0, 0.97, 0.9, 0.7)
+const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.55)
 
 const SIGNS: Dictionary[int, Sign] = {
 	Tiles.HOTROCK: Sign.WAVES,
@@ -49,19 +52,19 @@ func _draw() -> void:
 				mark = Sign.DOTS
 			if mark >= 0:
 				_draw_sign(mark as Sign, Vector2(x, y) * CELL)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_sign(mark: Sign, corner: Vector2) -> void:
-	var c: Vector2 = corner + Vector2(CELL, CELL) * 0.5
+	draw_set_transform(corner + Vector2(CELL, CELL) * 0.5, 0.0, Vector2(SCALE, SCALE))
+	var c: Vector2 = Vector2.ZERO
 	match mark:
 		Sign.WAVES:
-			for row: int in 2:
-				var y: float = c.y - 2.5 + float(row) * 5.0
-				var points: PackedVector2Array = PackedVector2Array()
-				for step: int in 7:
-					var x: float = c.x - 5.0 + float(step) * (10.0 / 6.0)
-					points.append(Vector2(x, y + (1.2 if step % 2 == 0 else -1.2)))
-				_stroke(points)
+			var points: PackedVector2Array = PackedVector2Array()
+			for step: int in 7:
+				var x: float = c.x - 5.0 + float(step) * (10.0 / 6.0)
+				points.append(Vector2(x, c.y + (1.5 if step % 2 == 0 else -1.5)))
+			_stroke(points)
 		Sign.DOTS:
 			for offset: Vector2 in [Vector2(-3, -3), Vector2(3, -2), Vector2(-1, 3), Vector2(4, 4)]:
 				draw_circle(c + offset, 1.8, OUTLINE)

@@ -7,14 +7,14 @@ const WIDTH: float = 1000.0
 const ROLL_SPEED: float = 38.0
 ## Seconds without a hand on it until it rolls again.
 const ROLL_AGAIN: float = 4.0
-## Title and lines of every block, all translation keys or names that stay as they are.
-const BLOCKS: Array[PackedStringArray] = [
-	["CREDITS_MADE", "CREDITS_MADE_TEXT"],
-	["CREDITS_CODE", "CREDITS_CODE_TEXT"],
-	["CREDITS_ENGINE", "CREDITS_ENGINE_TEXT"],
-	["CREDITS_FONTS", "CREDITS_FONTS_TEXT"],
-	["CREDITS_TOOLS", "CREDITS_TOOLS_TEXT"],
-	["CREDITS_THANKS", "CREDITS_THANKS_TEXT"],
+## The title key of every block; its text is the same key with _TEXT.
+const BLOCKS: PackedStringArray = [
+	"CREDITS_MADE",
+	"CREDITS_CODE",
+	"CREDITS_ENGINE",
+	"CREDITS_FONTS",
+	"CREDITS_TOOLS",
+	"CREDITS_THANKS",
 ]
 
 var _scroll: ScrollContainer
@@ -42,16 +42,20 @@ func _ready() -> void:
 	list.custom_minimum_size = Vector2(WIDTH, 0.0)
 	list.add_theme_constant_override("separation", 34)
 	_scroll.add_child(list)
+	var top: Control = Control.new()
+	top.custom_minimum_size = Vector2(0.0, 24.0)
+	list.add_child(top)
 	var title: Label = Parts.label(list, &"TitleLabel", "GAME_TITLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for block: PackedStringArray in BLOCKS:
+	for block: String in BLOCKS:
 		var box: VBoxContainer = VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
 		list.add_child(box)
-		var head: Label = Parts.label(box, &"SectionLabel", block[0])
+		var head: Label = Parts.label(box, &"SectionLabel", block)
 		head.uppercase = true
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var text: Label = Parts.label(box, &"", block[1])
+		var text: Label = Parts.label(box, &"", block + "_TEXT")
+		text.name = block + "_TEXT"
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.custom_minimum_size = Vector2(WIDTH, 0.0)

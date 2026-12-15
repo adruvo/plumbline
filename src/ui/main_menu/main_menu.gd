@@ -3,8 +3,15 @@ extends Control
 ## dig, settings, quit. Works with keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+## The smallest share of its size the title shrinks to on a short screen.
+const TITLE_LOWEST: float = 0.55
+## The column is centred and the hint bar sits at the bottom, so the bar's room is kept above
+## and below the column.
+const FOOTER_ROOM: float = 112.0
 
 @onready var _content: MarginContainer = %Content
+@onready var _column: VBoxContainer = %Column
+@onready var _title: Label = %Title
 @onready var _play: Button = %Play
 @onready var _contracts: Button = %Contracts
 @onready var _daily: Button = %Daily
@@ -36,6 +43,8 @@ func _ready() -> void:
 	# Quit makes no sense on phones and consoles handle it themselves.
 	_quit.visible = not OS.has_feature("mobile")
 	_refresh_best_score()
+	_fit()
+	get_viewport().size_changed.connect(_fit)
 	UiOverlay.focus(_play)
 	Juice.slide_in(_content, Vector2(-60.0, 0.0), 0.4)
 	FeatKeeper.push(Profile.from_dict(Loose.dict(Save.data.get("mine"))))
@@ -46,6 +55,25 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_best_score()
+
+
+## Makes the title smaller when the column would run into the hint bar: with all eight
+## buttons a 16:9 screen has no room for the full size title.
+func _fit() -> void:
+	_title.remove_theme_font_size_override("font_size")
+	var room: float = (
+		get_viewport_rect().size.y
+		- float(_content.get_theme_constant("margin_top"))
+		- float(_content.get_theme_constant("margin_bottom"))
+		- FOOTER_ROOM
+	)
+	var over: float = _column.get_combined_minimum_size().y - room
+	if over <= 0.0:
+		return
+	var tall: float = _title.get_combined_minimum_size().y
+	var font: int = _title.get_theme_font_size("font_size")
+	var smaller: float = maxf((tall - over) / tall, TITLE_LOWEST)
+	_title.add_theme_font_size_override("font_size", int(float(font) * smaller))
 
 
 func _unhandled_input(event: InputEvent) -> void:

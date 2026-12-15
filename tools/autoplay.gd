@@ -14,7 +14,7 @@ extends "res://tools/autoplay_first.gd"
 ##   modes   the shift and start choice, every shift, the weekly dig
 ##   charts  the three charts, a played mine of every nature, two relics to choose from
 ##   rooms   every newer room, a nest at work and the two cables that live
-##   extras  contracts, the daily dig, the demo end screen
+##   extras  contracts, the daily dig, the demo end screen, the ledger, credits, first launch
 ##   walls   the miner at both walls: nothing of the HUD may cover him
 ##   poses   a contact sheet of everything the miner does
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
