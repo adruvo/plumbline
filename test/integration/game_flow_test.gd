@@ -516,6 +516,9 @@ func test_a_screen_over_the_game_takes_the_fingers_off_the_controls() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
 	var touch: TouchControls = runner.find_child("TouchControls")
+	# The big keys are painted one a frame after the HUD, behind the black screen.
+	await runner.simulate_frames(2)
+	assert_bool(touch.button(&"action_primary").visible).is_true()
 	assert_bool(touch.button(&"action_secondary").visible).is_false()
 	touch._input(_finger(0, touch.button(&"action_primary").center(), true))
 	assert_bool(Input.is_action_pressed(&"action_primary")).is_true()

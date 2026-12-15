@@ -57,19 +57,7 @@ func go_to(path: String) -> void:
 	var asked: Error = ResourceLoader.load_threaded_request(path)
 	await _fade_to(1.0)
 	get_tree().paused = false
-	var began: int = Time.get_ticks_usec()
-	var scene: PackedScene = null
-	if asked == OK:
-		scene = ResourceLoader.load_threaded_get(path)
-	FrameWatch.span("load", began)
-	var error: Error = ERR_CANT_OPEN
-	if scene != null:
-		error = get_tree().change_scene_to_packed(scene)
-	if error != OK:
-		push_error("Cannot open scene %s: %s" % [path, error_string(error)])
-	FrameWatch.note(FrameWatch.SCENE)
-	await get_tree().scene_changed
-	FrameWatch.note(FrameWatch.SCENE)
+	await _swap(path, asked)
 	# The first pictures of a scene take longest to draw. They stay behind the black screen.
 	for frame: int in HIDDEN_FRAMES:
 		await get_tree().process_frame
@@ -79,6 +67,37 @@ func go_to(path: String) -> void:
 	root.gui_disable_input = false
 	is_transitioning = false
 	scene_changed.emit(path)
+
+
+## The swap is spread over three frames behind the black screen, so that none of them is
+## long: the new scene is built, then the old one is freed, then the new one starts.
+func _swap(path: String, asked: Error) -> void:
+	var tree: SceneTree = get_tree()
+	var began: int = Time.get_ticks_usec()
+	var scene: PackedScene = null
+	if asked == OK:
+		scene = ResourceLoader.load_threaded_get(path)
+	FrameWatch.span("load", began)
+	var fresh: Node = null
+	if scene != null:
+		began = Time.get_ticks_usec()
+		fresh = scene.instantiate()
+		FrameWatch.span("instance", began)
+	FrameWatch.note(FrameWatch.SCENE)
+	if fresh == null:
+		push_error("Cannot open scene %s" % path)
+		return
+	await tree.process_frame
+	began = Time.get_ticks_usec()
+	tree.unload_current_scene()
+	FrameWatch.span("free old", began)
+	FrameWatch.note(FrameWatch.SCENE)
+	await tree.process_frame
+	began = Time.get_ticks_usec()
+	tree.root.add_child(fresh)
+	tree.current_scene = fresh
+	FrameWatch.span("start new", began)
+	FrameWatch.note(FrameWatch.SCENE)
 
 
 ## Text of the toast on screen, "" when none is shown.

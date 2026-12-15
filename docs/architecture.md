@@ -176,6 +176,10 @@ the mine are painted when the camera comes near, not all at once. A change of sc
 50 ms: `DescentStart.dig_early` digs the mine in the background while the screen fades,
 `SceneRouter` reads the scene file meanwhile, a new mine is lit row by row over a few frames
 (`MineView._light_rows`), and the big touch controls are painted one a frame.
+The swap itself is spread over frames behind the black screen (`SceneRouter._swap`): the new
+scene is built in one frame, the old one freed in the next, the new one started in the third,
+and the HUD is laid out a frame after the mine (`Game._hud_waits`), the touch controls after
+that.
 
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.
 

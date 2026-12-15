@@ -60,10 +60,12 @@ func _ready() -> void:
 
 
 ## The big ones are painted when they are seen first, which takes 30 ms: one a frame, while
-## the screen is still black.
+## the screen is still black, after the frame in which the HUD is laid out.
 func _appear() -> void:
 	_pad.hide()
 	_drum.hide()
+	for frame: int in 2:
+		await get_tree().process_frame
 	for key: TouchKey in [_pad, _drum]:
 		await get_tree().process_frame
 		key.show()

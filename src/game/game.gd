@@ -50,6 +50,9 @@ var _record_announced: bool = false
 var _world: Control
 var _mood: GameMood
 var _touch: TouchControls
+## Frames until the HUD is shown at the start. It is laid out in a frame of its own, after the
+## mine, so the first frames behind the black screen share the work.
+var _hud_waits: int = 2
 
 
 func _ready() -> void:
@@ -113,6 +116,9 @@ func _bind_sim() -> void:
 
 
 func _process(delta: float) -> void:
+	if _hud_waits > 0:
+		_hud_waits -= 1
+		hud.visible = _hud_waits == 0
 	var began: int = Time.get_ticks_usec()
 	if _overlay == null and not _ended:
 		_play(delta)
@@ -312,6 +318,7 @@ func _build_scene() -> void:
 	add_child(_mood)
 	hud = GameHud.new()
 	hud.pause_pressed.connect(open_pause)
+	hud.visible = false
 	add_child(hud)
 	_touch = TouchControls.new()
 	add_child(_touch)
