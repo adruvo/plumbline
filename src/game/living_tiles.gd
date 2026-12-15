@@ -25,16 +25,17 @@ static func level(kind: int, x: int, y: int, variant: int, big: float, small: fl
 	return 0.25 + big * 0.35 + small * 0.25
 
 
-## Long fibres that run downwards and wave once per tile.
+## Long fibres that run downwards and wave once per tile. The grooves and the shine are kept
+## soft: hard stripes on every tile made the deep rock louder than the miner and the tunnels.
 static func _fibre(x: int, y: int, variant: int, small: float) -> float:
 	var along: int = posmod(x + roundi(sin(float(y) / 28.0 * TAU) * 2.0), 28)
 	var strand: int = along / 4
 	var edge: int = along % 4
 	if edge == 3:
-		return 0.08
+		return 0.2
 	var tone: float = float((strand * 19 + variant * 5) % 7) / 6.0
-	var shine: float = 0.26 if edge == 1 else 0.0
-	return 0.2 + tone * 0.3 + shine + small * 0.16
+	var shine: float = 0.14 if edge == 1 else 0.0
+	return 0.26 + tone * 0.22 + shine + small * 0.12
 
 
 static func paint(atlas: TileAtlas, cell: int, kind: int, variant: int) -> void:

@@ -6,6 +6,8 @@ extends Control
 const SEED: int = 20261
 const WARM_UP_TICKS: int = 5200
 const ZOOM: float = 5.25
+## Columns at the sides of the mine that the menu keeps out of the picture.
+const WALL_TILES: int = 4
 
 ## The mine goes on where it was when the player comes back to the menu: digging a new one
 ## ahead takes a second.
@@ -65,8 +67,11 @@ func _process(delta: float) -> void:
 		if sim.state != MineSim.State.PLAYING or sim.empty_dives >= Career.GIVE_UP_DIVES:
 			_new_mine()
 	_view.alpha = _ticker.alpha()
+	# An ultrawide screen comes a little closer, so the side walls of the mine stay out of the
+	# picture instead of standing at its edges like bars.
+	_view.zoom = maxf(ZOOM, size.x / (float(MineWorld.WIDTH - WALL_TILES) * MineView.CELL))
 	# Keeps the miner in the free right part of the screen at every aspect ratio.
-	_view.focus_offset.x = -size.x / (MineView.CELL * ZOOM) * 0.2
+	_view.focus_offset.x = -size.x / (MineView.CELL * _view.zoom) * 0.2
 	_view.update_view(delta, size)
 
 
