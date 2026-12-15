@@ -28,6 +28,8 @@ var over_vsync: int = 0
 var slowest_scene_msec: float = 0.0
 ## What was going on in it.
 var slowest_scene: String = ""
+## Notes and place of the slowest frame that was not a change of scene.
+var slowest_frame: String = ""
 
 var _notes: PackedStringArray = PackedStringArray()
 var _last_usec: int = 0
@@ -117,7 +119,9 @@ func take(msec: float, notes: PackedStringArray) -> void:
 			return
 	frames += 1
 	total_msec += msec
-	slowest_msec = maxf(slowest_msec, msec)
+	if msec > slowest_msec:
+		slowest_msec = msec
+		slowest_frame = ", ".join(notes) + _parts()
 	if msec > 17.5:
 		over_vsync += 1
 	# On a machine that is slow all the time, like software rendering, a hitch is a frame

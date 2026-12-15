@@ -61,6 +61,7 @@ func _ready() -> void:
 	await _tour()
 	print("AUTOPLAY WATCH: %s" % _watch.report())
 	print("AUTOPLAY WATCH: slowest scene change: %s" % _watch.slowest_scene)
+	print("AUTOPLAY WATCH: slowest frame: %s" % _watch.slowest_frame)
 	for hitch: String in _watch.hitches:
 		_fail("hitch, %s" % hitch)
 	_release_all()
