@@ -3,6 +3,12 @@ extends RefCounted
 ## The parts of the tile atlas that lie over the rock: rims toward a tunnel, the shadow inside
 ## it, cracks of a tile that was hit and a pile of ore. Static functions on a TileAtlas.
 
+## Steps of each crack that show at each of the three steps of damage.
+const CRACK_MAIN: Array[int] = [11, 20, 30]
+const CRACK_FORK: Array[int] = [0, 5, 8]
+const CRACK_DOWN: Array[int] = [0, 4, 8]
+const CRACK_SECOND: Array[int] = [0, 0, 13]
+
 
 ## Rims where rock meets a tunnel, soft shadows where a tunnel meets rock, cracks, ore pile.
 static func paint(atlas: TileAtlas) -> void:
@@ -88,33 +94,56 @@ static func _paint_seam(atlas: TileAtlas, side: int, along: int) -> void:
 		atlas.put(cell, _side_pixel(side, along, 1), Color(1.0, 0.95, 0.85, 0.16))
 
 
-## Damage in three steps. Each step keeps the cracks of the one before and grows them.
+## Damage in three steps. Each step keeps the cracks of the one before and grows them. A crack
+## runs in from an edge of the tile and forks, so it reads as broken rock (a star of legs from
+## the middle read as a spider).
 static func _paint_crack_stage(atlas: TileAtlas, stage: int) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 4242
 	var cell: int = TileAtlas.CRACK_FIRST + stage
-	var dark: Color = Color(0.03, 0.015, 0.03, 0.95)
-	var light: Color = Color(1.0, 0.95, 0.85, 0.4)
-	for branch: int in 7:
-		var angle: float = float(branch) * TAU / 7.0 + rng.randf_range(-0.3, 0.3)
-		var reach: int = rng.randi_range(5, 7) + stage * 4
-		var at: Vector2 = Vector2(13.5, 13.5) + Vector2.RIGHT.rotated(angle) * 1.5
-		var active: bool = branch < 3 + stage * 2
-		for step: int in reach:
-			angle += rng.randf_range(-0.5, 0.5)
-			at += Vector2.RIGHT.rotated(angle)
-			if not active:
-				continue
-			var pixel: Vector2i = Vector2i(roundi(at.x), roundi(at.y))
-			atlas.put(cell, pixel + Vector2i(1, 1), light)
-			atlas.put(cell, pixel, dark)
-			atlas.put(cell, pixel + Vector2i(1, 0), dark)
+	var dark: Color = Color(0.03, 0.015, 0.03, 0.85)
+	var light: Color = Color(1.0, 0.95, 0.85, 0.3)
+	# From the left edge across the face, longer with every step.
+	var main: Array[Vector2] = _crack_path(rng, Vector2(0.5, 7.5), 0.5, 30)
+	_draw_crack(atlas, cell, main, CRACK_MAIN[stage], dark, light)
+	var forks: Array[Vector2] = _crack_path(rng, main[9], -0.5, 8)
+	_draw_crack(atlas, cell, forks, CRACK_FORK[stage], dark, light)
+	var down: Array[Vector2] = _crack_path(rng, main[17], 1.5, 8)
+	_draw_crack(atlas, cell, down, CRACK_DOWN[stage], dark, light)
+	var second: Array[Vector2] = _crack_path(rng, Vector2(26.5, 3.5), 2.3, 13)
+	_draw_crack(atlas, cell, second, CRACK_SECOND[stage], dark, light)
 	if stage == 2:
 		for chip: int in 6:
 			var at: Vector2i = Vector2i(rng.randi_range(4, 22), rng.randi_range(4, 22))
 			atlas.put(cell, at, dark)
 			atlas.put(cell, at + Vector2i(1, 0), dark)
 			atlas.put(cell, at + Vector2i(0, 1), dark)
+
+
+## The pixels of one crack: a walk of steps that bends a little at every step.
+static func _crack_path(
+	rng: RandomNumberGenerator, from: Vector2, angle: float, steps: int
+) -> Array[Vector2]:
+	var path: Array[Vector2] = [from]
+	var at: Vector2 = from
+	var heading: float = angle
+	for step: int in steps:
+		heading = clampf(heading + rng.randf_range(-0.45, 0.45), angle - 0.7, angle + 0.7)
+		at += Vector2.RIGHT.rotated(heading)
+		at = at.clamp(Vector2(1.0, 1.0), Vector2(TileAtlas.CELL - 2, TileAtlas.CELL - 2))
+		path.append(at)
+	return path
+
+
+## The first count steps of a crack: one dark pixel with a light lip under it.
+static func _draw_crack(
+	atlas: TileAtlas, cell: int, path: Array[Vector2], count: int, dark: Color, light: Color
+) -> void:
+	for index: int in mini(count, path.size()):
+		var pixel: Vector2i = Vector2i(roundi(path[index].x), roundi(path[index].y))
+		atlas.put(cell, pixel + Vector2i(0, 1), light)
+	for index: int in mini(count, path.size()):
+		atlas.put(cell, Vector2i(roundi(path[index].x), roundi(path[index].y)), dark)
 
 
 ## Pixel that is depth steps inside the cell from one side: 0 top, 1 right, 2 bottom, 3 left.
