@@ -257,6 +257,9 @@ func open_pause() -> void:
 	_pause_menu = PauseMenu.new()
 	_pause_menu.can_give_up = sim.state == MineSim.State.PLAYING and not sim.at_base()
 	_pause_menu.task = _choices.task()
+	_pause_menu.cable = sim.cable
+	_pause_menu.shift = sim.shift
+	_pause_menu.relics = sim.relics
 	_pause_menu.given_up.connect(func() -> void: sim.gives_up = true)
 	_pause_menu.resumed.connect(_on_resumed)
 	_pause_menu.menu_requested.connect(_on_menu_requested)

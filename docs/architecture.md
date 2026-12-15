@@ -261,6 +261,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet |
+| `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu |
 

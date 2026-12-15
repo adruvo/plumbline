@@ -75,6 +75,10 @@ func test_pause_stops_the_sim_and_escape_resumes() -> void:
 	assert_bool(get_tree().paused).is_true()
 	assert_bool(game.is_pause_open()).is_true()
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(menu.resume_button())
+	# Beside the buttons: the mine being dug and the controls of the device in hand.
+	assert_int(menu.cable).is_equal(game.sim.cable)
+	assert_object(menu.controls()).is_not_null()
+	assert_bool(menu.controls().visible).is_equal(InputHints.device != InputGlyphs.Device.TOUCH)
 	var ticks: int = game.sim.ticks
 	await runner.simulate_frames(10)
 	assert_int(game.sim.ticks).is_equal(ticks)

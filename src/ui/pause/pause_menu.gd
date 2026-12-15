@@ -7,15 +7,31 @@ signal menu_requested
 signal given_up
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+## Relics named on the card, the rest are counted.
+const MAX_RELICS: int = 4
+## Rows of the controls: actions and their words, a key without a word belongs to the next.
+const CONTROLS: Array[Array] = [
+	[[&"move_left", &"move_down", &"move_right"], ["", "", "HINT_DIG"]],
+	[[&"action_primary"], ["HINT_REEL"]],
+	[[&"action_secondary"], ["HINT_PITON"]],
+	[[&"use_dynamite"], ["HINT_DYNAMITE"]],
+	[[&"open_shop"], ["HINT_SHOP"]],
+	[[&"pause"], ["HINT_RESUME"]],
+]
 
 ## Shows the way out of a dive that cannot go on. Set it before adding the menu.
 var can_give_up: bool = false
 ## What the player is asked to do in this mine, ready to read. Empty for nothing.
 var task: String = ""
+## The mine being dug, for the card beside the buttons. cable below 0 leaves the card out.
+var cable: int = -1
+var shift: int = 0
+var relics: PackedInt32Array = PackedInt32Array()
 
 var _content: CenterContainer
 var _panel: PanelContainer
 var _resume: Button
+var _controls: Control
 var _accepts_input: bool = false
 
 
@@ -29,13 +45,19 @@ func _ready() -> void:
 	add_child(_content)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(620.0, 0.0)
+	_panel.add_to_group(Toast.AVOID)
 	_content.add_child(_panel)
+	var sides: HBoxContainer = HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 36)
+	_panel.add_child(sides)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
-	_panel.add_child(column)
+	column.custom_minimum_size = Vector2(540.0, 0.0)
+	sides.add_child(column)
 	var title: Label = Label.new()
 	title.theme_type_variation = &"HeaderLabel"
 	title.text = "PAUSE_TITLE"
+	title.uppercase = true
 	column.add_child(title)
 	if not task.is_empty():
 		var about: Label = Parts.label(column, &"DimLabel", task)
@@ -57,14 +79,84 @@ func _ready() -> void:
 		give_up.pressed.connect(_on_give_up)
 	var gap2: Control = Control.new()
 	gap2.custom_minimum_size = Vector2(0.0, 8.0)
+	gap2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap2)
 	column.add_child(hints)
+	if cable >= 0:
+		_build_side(sides)
 	UiOverlay.focus(_resume)
 	Juice.fade_in(self, 0.14)
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.2, 0.94)
 	_accepts_input = true
+
+
+## The list of controls, for tests. Hidden on touch, where the screen shows them.
+func controls() -> Control:
+	return _controls
+
+
+## The mine being dug and the controls, so a player back after a break knows where he is.
+func _build_side(sides: HBoxContainer) -> void:
+	var side: VBoxContainer = VBoxContainer.new()
+	side.add_theme_constant_override("separation", 12)
+	side.custom_minimum_size = Vector2(560.0, 0.0)
+	sides.add_child(side)
+	Parts.label(side, &"SectionLabel", "PAUSE_MINE").uppercase = true
+	var mine: PanelContainer = PanelContainer.new()
+	mine.theme_type_variation = &"RowPanel"
+	side.add_child(mine)
+	var rows: VBoxContainer = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 8)
+	mine.add_child(rows)
+	_fact(rows, HudIcon.Kind.CABLE, CableTable.name_key(cable), Palette.TEXT)
+	_fact(rows, HudIcon.Kind.SHIFT, ShiftTable.name_key(shift), Palette.TEXT)
+	if relics.is_empty():
+		_fact(rows, HudIcon.Kind.RELIC, "PAUSE_RELICS_NONE", Palette.TEXT_DIM)
+	for at: int in mini(relics.size(), MAX_RELICS):
+		var relic: int = relics[at]
+		_fact(rows, RelicPopup.icon_of(relic), RelicTable.name_key(relic), Palette.ACCENT)
+	if relics.size() > MAX_RELICS:
+		var more: String = tr("PAUSE_MORE").format({"count": relics.size() - MAX_RELICS})
+		var label: Label = Parts.label(rows, &"DimLabel", more)
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	side.add_child(box)
+	_controls = box
+	Parts.label(box, &"SectionLabel", "SETTINGS_CONTROLS").uppercase = true
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 28)
+	grid.add_theme_constant_override("v_separation", 10)
+	box.add_child(grid)
+	for line: Array in CONTROLS:
+		var bar: HintBar = HintBar.new()
+		var listed: Array = line[0]
+		var words: Array = line[1]
+		var actions: Array[StringName] = []
+		actions.assign(listed)
+		var labels: Array[String] = []
+		labels.assign(words)
+		bar.set_hints(actions, labels)
+		grid.add_child(bar)
+	box.visible = InputHints.device != InputGlyphs.Device.TOUCH
+	Events.input_device_changed.connect(_on_device_changed)
+
+
+func _on_device_changed(device: int) -> void:
+	if is_instance_valid(_controls):
+		_controls.visible = device != InputGlyphs.Device.TOUCH
+
+
+func _fact(parent: Control, icon: HudIcon.Kind, text: String, color: Color) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	row.add_child(HudIcon.create(icon, 32.0))
+	var label: Label = Parts.label(row, &"", text)
+	label.add_theme_color_override("font_color", color)
 
 
 func _unhandled_input(event: InputEvent) -> void:

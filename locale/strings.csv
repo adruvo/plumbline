@@ -71,6 +71,9 @@ PAUSE_TO_MENU,Main menu,Hlavné menu
 PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
 PAUSE_TO_MENU_TEXT,Your descent is saved. You can continue it later.,Zostup sa uloží. Môžeš v ňom pokračovať neskôr.
 PAUSE_TO_MENU_CONFIRM,Save and leave,Uložiť a odísť
+PAUSE_MINE,This mine,Táto baňa
+PAUSE_RELICS_NONE,No relics yet. Chests in the rooms hold them.,Zatiaľ žiadne relikvie. Nájdeš ich v truhliciach v miestnostiach.
+PAUSE_MORE,+{count} more,+{count} ďalšie
 GAME_DEPTH,Depth,Hĺbka
 GAME_RECORD,Record {depth} m,Rekord {depth} m
 GAME_CABLE,Cable,Lano
