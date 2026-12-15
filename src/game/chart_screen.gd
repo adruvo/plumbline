@@ -1,12 +1,16 @@
 class_name ChartScreen
 extends Control
 ## The choice of the next mine: three charts of three natures, each with an order. What is
-## drawn on a chart is the real mine, so a cable can be picked to fit it.
+## drawn on a chart is the real mine, so a cable can be picked to fit it. Every card has the
+## same things in the same places: the drawing, the name, six bars, the order.
 
 ## world is the mine that was dug for the drawing.
 signal chosen(chart: Chart, world: MineWorld)
 
-const CARD: Vector2 = Vector2(566.0, 744.0)
+const CARD: Vector2 = Vector2(566.0, 812.0)
+## Room for the longest words, so that bars and orders of three cards lie on one line.
+const ABOUT_ROOM: float = 126.0
+const ORDER_ROOM: float = 284.0
 
 var charts: Array[Chart] = []
 var profile: Profile
@@ -17,6 +21,10 @@ var _redraw: Button
 var _money: Label
 var _cards: Array[Button] = []
 var _maps: Array[ChartMap] = []
+var _signatures: Array[ChartSignature] = []
+var _shares: Array[PackedFloat32Array] = [
+	PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()
+]
 var _worlds: Array[MineWorld] = [null, null, null]
 var _tasks: Dictionary[int, int] = {}
 
@@ -44,7 +52,6 @@ func _ready() -> void:
 	_redraw.name = "Redraw"
 	_redraw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_redraw.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_redraw.visible = profile.money >= Chart.REDRAW_PRICE
 	_redraw.pressed.connect(redraw)
 	_money = Parts.purse(header)
 	_row = HBoxContainer.new()
@@ -60,11 +67,13 @@ func _ready() -> void:
 ## Puts the three charts on the table and starts to dig their mines.
 func _lay_out() -> void:
 	_money.text = str(profile.money)
-	_redraw.text = tr("CHART_REDRAW").format({"price": Chart.REDRAW_PRICE})
+	_redraw.text = tr("CHART_REDRAW").format({"price": profile.redraw_price()})
+	_redraw.visible = profile.money >= profile.redraw_price()
 	for old: Button in _cards:
 		old.queue_free()
 	_cards.clear()
 	_maps.clear()
+	_signatures.clear()
 	for at: int in charts.size():
 		var made: Button = _build_card(at)
 		_row.add_child(made)
@@ -81,7 +90,6 @@ func redraw() -> void:
 	Audio.play_sfx(&"buy")
 	charts = profile.charts()
 	_lay_out()
-	_redraw.visible = profile.money >= Chart.REDRAW_PRICE
 
 
 func _process(_delta: float) -> void:
@@ -127,12 +135,14 @@ func pick(at: int) -> void:
 
 func _dig(at: int) -> void:
 	_worlds[at] = MineWorld.generate_charted(charts[at].world_seed, charts[at].nature)
+	_shares[at] = ChartSignature.measure(_worlds[at])
 
 
 func _collect(at: int) -> void:
 	WorkerThreadPool.wait_for_task_completion(_tasks[at])
 	_tasks.erase(at)
 	_maps[at].show_world(_worlds[at])
+	_signatures[at].show_shares(_shares[at])
 
 
 func _build_card(at: int) -> Button:
@@ -158,11 +168,12 @@ func _build_card(at: int) -> Button:
 	var title: Label = _paragraph(box, NatureTable.name_key(chart.nature), Palette.lamp())
 	title.uppercase = true
 	title.add_theme_font_size_override("font_size", 40)
-	_paragraph(box, NatureTable.text_key(chart.nature), Palette.TEXT)
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(gap)
+	var about: Label = _paragraph(box, NatureTable.text_key(chart.nature), Palette.TEXT)
+	about.custom_minimum_size.y = ABOUT_ROOM
+	var signature: ChartSignature = ChartSignature.new()
+	signature.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	box.add_child(signature)
+	_signatures.append(signature)
 	_build_order(box, chart.order)
 	var take: Label = Parts.label(box, &"AccentLabel", "CHART_TAKE")
 	take.uppercase = true
@@ -180,6 +191,7 @@ func _build_order(box: VBoxContainer, order: int) -> void:
 	paper.border_width_left = 4
 	paper.set_content_margin_all(16)
 	slip.add_theme_stylebox_override("panel", paper)
+	slip.custom_minimum_size.y = ORDER_ROOM
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(slip)
 	var lines: VBoxContainer = VBoxContainer.new()
@@ -188,7 +200,8 @@ func _build_order(box: VBoxContainer, order: int) -> void:
 	slip.add_child(lines)
 	var title: String = tr("ORDER_TITLE").format({"name": tr(OrderTable.name_key(order))})
 	_paragraph(lines, title, Palette.ACCENT_BRIGHT, true)
-	_paragraph(lines, OrderTable.text_key(order), Palette.TEXT)
+	var goal: Label = _paragraph(lines, OrderTable.text_key(order), Palette.TEXT)
+	goal.size_flags_vertical = Control.SIZE_EXPAND
 	_paragraph(lines, reward_text(), Palette.gold(), true)
 
 

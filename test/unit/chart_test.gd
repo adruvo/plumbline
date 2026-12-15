@@ -51,7 +51,7 @@ func test_money_buys_three_other_charts() -> void:
 	var profile: Profile = Profile.new()
 	profile.chart_seed = 12
 	assert_bool(profile.redraw_charts()).is_false()
-	profile.money = Chart.REDRAW_PRICE + 5
+	profile.money = PaidHelp.REDRAW_PRICE + 5
 	var before: int = profile.charts()[1].world_seed
 	assert_bool(profile.redraw_charts()).is_true()
 	assert_int(profile.money).is_equal(5)

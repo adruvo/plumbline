@@ -3,7 +3,25 @@ extends Control
 ## Small pictograms for the HUD and the shop, drawn in code on an 8x8 grid of chunky
 ## pixels so they match the world.
 
-enum Kind { COIN, AIR, CABLE, BAG, PITON, DYNAMITE, RELIC, HEAT, CHECK, LOCK, FRAY, SHIFT }
+enum Kind {
+	COIN,
+	AIR,
+	CABLE,
+	BAG,
+	PITON,
+	DYNAMITE,
+	RELIC,
+	HEAT,
+	CHECK,
+	LOCK,
+	FRAY,
+	SHIFT,
+	CAVERN,
+	PLATE,
+	WATER,
+	MAGNET,
+	LIVING
+}
 
 const ROWS: Dictionary[int, Array] = {
 	Kind.COIN:
@@ -116,6 +134,61 @@ const ROWS: Dictionary[int, Array] = {
 		"........",
 		"........"
 	],
+	Kind.CAVERN:
+	[
+		"aaaaaaa.",
+		"aa...aa.",
+		"a..b..a.",
+		"a..b..a.",
+		"a.bbb.a.",
+		"aa.b.aa.",
+		"aaaaaaa.",
+		"........"
+	],
+	Kind.PLATE:
+	[
+		"aaaa..a.",
+		"bbbb..b.",
+		"........",
+		"a..aaaa.",
+		"b..bbbb.",
+		"........",
+		"aaa..aa.",
+		"........"
+	],
+	Kind.WATER:
+	[
+		"...a....",
+		"...a....",
+		"..aaa...",
+		".aabaa..",
+		".abaaa..",
+		".aaaaa..",
+		"..aaa...",
+		"........"
+	],
+	Kind.MAGNET:
+	[
+		".aa.aa..",
+		".bb.bb..",
+		".aa.aa..",
+		".aa.aa..",
+		".aaaaa..",
+		"..aaa...",
+		"........",
+		"........"
+	],
+	Kind.LIVING:
+	[
+		"........",
+		".aa.aa..",
+		"abaaaaa.",
+		"aaaaaaa.",
+		".aaaaa..",
+		"..aaa...",
+		"...a....",
+		"........"
+	],
 	Kind.CHECK:
 	[
 		"........",
@@ -150,6 +223,11 @@ const COLORS: Dictionary[int, Array] = {
 	Kind.HEAT: ["ff7a1e", "ffe08a"],
 	Kind.FRAY: ["dfb574", "fff0c8"],
 	Kind.SHIFT: ["ff8a3c", "ffd66b"],
+	Kind.CAVERN: ["7a6656", "f4e9d8"],
+	Kind.PLATE: ["b3a391", "7a6656"],
+	Kind.WATER: ["3f9fd0", "bfe6ff"],
+	Kind.MAGNET: ["a99aff", "f4e9d8"],
+	Kind.LIVING: ["e0688a", "ffd0d8"],
 	Kind.CHECK: ["5fd6b5", "e9fff8"],
 	Kind.LOCK: ["b3a391", "7a6656"],
 }
