@@ -251,7 +251,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
 | `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
-| `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD |
+| `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
 | `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game |
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
@@ -260,7 +260,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
-| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input |
+| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu |
 

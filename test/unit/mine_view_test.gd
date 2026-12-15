@@ -135,6 +135,9 @@ func test_gauge_bar_clamps() -> void:
 	assert_int(icon.kind).is_equal(HudIcon.Kind.PITON)
 	for kind: int in HudIcon.Kind.values():
 		assert_int((HudIcon.ROWS[kind] as Array).size()).is_equal(8)
+	# Every upgrade has its own picture in the shop.
+	for id: StringName in UpgradeTable.IDS:
+		assert_bool(HudIcon.UPGRADES.has(id)).is_true()
 
 
 func test_view_follows_the_miner_and_redraws_only_changed_chunks() -> void:

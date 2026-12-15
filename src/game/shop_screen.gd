@@ -38,6 +38,7 @@ var mend_price: int = 0
 var _content: CenterContainer
 var _panel: PanelContainer
 var _money: Label
+var _detail_icon: HudIcon
 var _detail_name: Label
 var _detail_text: Label
 var _cards: Dictionary[StringName, Button] = {}
@@ -167,7 +168,10 @@ func _build_footer(column: VBoxContainer) -> void:
 	detail.theme_type_variation = &"RowPanel"
 	column.add_child(detail)
 	var detail_row: HBoxContainer = HBoxContainer.new()
+	detail_row.add_theme_constant_override("separation", 14)
 	detail.add_child(detail_row)
+	_detail_icon = HudIcon.create(HudIcon.Kind.CABLE, 36.0)
+	detail_row.add_child(_detail_icon)
 	_detail_name = Label.new()
 	_detail_name.theme_type_variation = &"AccentLabel"
 	_detail_name.uppercase = true
@@ -204,35 +208,62 @@ func _build_card(id: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "Card_%s" % id
 	button.theme_type_variation = &"CardButton"
-	button.custom_minimum_size = Vector2(336.0, 150.0)
+	button.custom_minimum_size = Vector2(336.0, 164.0)
 	button.pressed.connect(buy_requested.emit.bind(id))
 	button.focus_entered.connect(_show_detail.bind(id))
 	button.mouse_entered.connect(_show_detail.bind(id))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 4)
 	button.add_child(box)
+	var top: HBoxContainer = HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 12)
+	box.add_child(top)
+	# The picture of the upgrade on a dark plate, so the card reads before its words.
+	var plate: PanelContainer = PanelContainer.new()
+	plate.theme_type_variation = &"KeycapPanel"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(plate)
+	var icon: HudIcon = HudIcon.create(HudIcon.UPGRADES[id], 42.0)
+	icon.name = "Icon"
+	plate.add_child(icon)
+	var names: VBoxContainer = VBoxContainer.new()
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_theme_constant_override("separation", 2)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(names)
 	var title: Label = Label.new()
 	title.name = "Title"
 	title.theme_type_variation = &"AccentLabel"
-	title.add_theme_color_override("font_color", Palette.TEXT)
 	title.text = UpgradeTable.name_key(id)
 	title.uppercase = true
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(title)
+	names.add_child(title)
+	var level_row: HBoxContainer = HBoxContainer.new()
+	level_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_row.add_theme_constant_override("separation", 10)
+	names.add_child(level_row)
 	var pips: GaugeBar = GaugeBar.create(Palette.ACCENT, UpgradeTable.max_level(id), 140.0)
 	pips.name = "Pips"
-	pips.custom_minimum_size = Vector2(36.0 * float(UpgradeTable.max_level(id)), 14.0)
+	pips.custom_minimum_size = Vector2(28.0 * float(UpgradeTable.max_level(id)), 14.0)
 	pips.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(pips)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	level_row.add_child(pips)
+	var level: Label = Label.new()
+	level.name = "Level"
+	level.theme_type_variation = &"DimLabel"
+	level.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	level.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_row.add_child(level)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	box.add_child(row)
 	var change: Label = Label.new()
 	change.name = "Change"
-	change.theme_type_variation = &"DimLabel"
 	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	change.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -252,25 +283,37 @@ func _build_card(id: StringName) -> Button:
 func _fill_card(id: StringName) -> void:
 	var button: Button = _cards[id]
 	var level: int = profile.level(id)
+	var top: int = UpgradeTable.max_level(id)
 	var pips: GaugeBar = button.find_child("Pips", true, false)
-	pips.value = float(level) / float(maxi(UpgradeTable.max_level(id), 1))
+	pips.value = float(level) / float(maxi(top, 1))
+	var level_text: Label = button.find_child("Level", true, false)
+	level_text.text = "%d / %d" % [level, top]
 	var change: Label = button.find_child("Change", true, false)
 	var cost: Label = button.find_child("Cost", true, false)
 	var coin: HudIcon = button.find_child("Coin", true, false)
+	var icon: HudIcon = button.find_child("Icon", true, false)
+	var title: Label = button.find_child("Title", true, false)
 	var maxed: bool = profile.is_maxed(id)
 	coin.visible = not maxed
 	if maxed:
 		change.text = _stat_text(id, level)
+		change.add_theme_color_override("font_color", Palette.TEXT)
 		cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		cost.text = "SHOP_MAX"
 		cost.add_theme_color_override("font_color", Palette.ACCENT)
+		title.add_theme_color_override("font_color", Palette.TEXT)
+		icon.modulate = Color.WHITE
 		return
 	change.text = "%s  >  %s" % [_stat_text(id, level), _stat_text(id, level + 1)]
 	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	cost.text = str(profile.next_cost(id))
+	# What can be bought now stands out; the rest waits, readable but quiet.
 	var affordable: bool = profile.can_buy(id)
 	cost.add_theme_color_override("font_color", Palette.gold() if affordable else Palette.TEXT_DIM)
+	change.add_theme_color_override("font_color", Palette.TEXT if affordable else Palette.TEXT_DIM)
+	title.add_theme_color_override("font_color", Palette.TEXT if affordable else Palette.TEXT_DIM)
 	coin.modulate.a = 1.0 if affordable else 0.4
+	icon.modulate = Color.WHITE if affordable else Color(1.0, 1.0, 1.0, 0.5)
 
 
 ## The number an upgrade level stands for, in words a player understands.
@@ -295,6 +338,8 @@ func _stat_text(id: StringName, level: int) -> String:
 
 
 func _show_detail(id: StringName) -> void:
+	_detail_icon.kind = HudIcon.UPGRADES[id]
+	_detail_icon.queue_redraw()
 	_detail_name.text = UpgradeTable.name_key(id)
 	_detail_text.text = UpgradeTable.text_key(id)
 	var price: int = profile.next_cost(id)
