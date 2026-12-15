@@ -10,6 +10,8 @@ const TEXT_ROOM: Vector2 = Vector2(56.0, 11.0)
 const GRAVITY: float = 150.0
 ## Screen units kept between a rising text and the edge of the safe area.
 const TEXT_MARGIN: float = 24.0
+## Screen units between two rising texts that would have stood on each other.
+const TEXT_GAP: float = 6.0
 ## Short shapes that mark a hit: a tile that breaks pops, the face the drill bites flashes.
 const MAX_POPS: int = 12
 const POP_SECONDS: float = 0.22
@@ -49,6 +51,8 @@ var _seek_velocity: PackedVector2Array = PackedVector2Array()
 var _seek_color: PackedColorArray = PackedColorArray()
 var _seek_life: PackedFloat32Array = PackedFloat32Array()
 var _next_seek: int = 0
+## Boxes of the texts drawn so far in this frame, in screen units.
+var _placed: Array[Rect2] = []
 var _font: Font
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -278,6 +282,40 @@ func on_screen(at: Vector2, text_size: Vector2) -> Vector2:
 	return to_screen.affine_inverse() * point
 
 
+## A text place (local, baseline in the middle) moved so its box does not lie on a text drawn
+## before it in this frame.
+func _apart(at: Vector2, text_size: Vector2, to_screen: Transform2D, bottom: float) -> Vector2:
+	var point: Vector2 = to_screen * at
+	var half: Vector2 = Vector2(text_size.x * 0.5, text_size.y) * to_screen.get_scale().abs()
+	var room: Rect2 = stacked(Rect2(point - half, Vector2(half.x * 2.0, half.y)), _placed, bottom)
+	_placed.append(room)
+	return to_screen.affine_inverse() * Vector2(point.x, room.end.y)
+
+
+## The place for a text box (screen units) that overlaps none of the boxes placed before it:
+## the same place when it is free, else just under the boxes it meets, else above them all
+## when there is no room under them before bottom.
+static func stacked(wanted: Rect2, placed: Array[Rect2], bottom: float) -> Rect2:
+	var room: Rect2 = wanted
+	for attempt: int in placed.size() + 1:
+		var hit: Rect2 = Rect2()
+		for other: Rect2 in placed:
+			if room.intersects(other) and (not hit.has_area() or other.end.y > hit.end.y):
+				hit = other
+		if not hit.has_area():
+			if room.end.y <= bottom or room == wanted:
+				return room
+			break
+		room.position.y = hit.end.y + TEXT_GAP
+	var top: float = wanted.position.y
+	for other: Rect2 in placed:
+		var apart: float = absf(other.get_center().x - wanted.get_center().x)
+		if apart < (other.size.x + wanted.size.x) * 0.5:
+			top = minf(top, other.position.y)
+	room.position.y = top - TEXT_GAP - wanted.size.y
+	return room
+
+
 func _process(delta: float) -> void:
 	_alive = 0
 	for slot: int in MAX_PARTICLES:
@@ -312,6 +350,9 @@ func _draw() -> void:
 		draw_rect(Rect2(_position[slot].floor(), Vector2(size, size)), color)
 	_draw_pops()
 	_draw_seekers()
+	_placed.clear()
+	var to_screen: Transform2D = get_global_transform_with_canvas()
+	var bottom: float = get_viewport_rect().size.y - SafeArea.insets(self).w - TEXT_MARGIN
 	for slot: int in MAX_TEXTS:
 		var life: float = _text_life[slot]
 		if life <= 0.0:
@@ -321,7 +362,9 @@ func _draw() -> void:
 		var pop: float = 1.0 + maxf(life - 0.85, 0.0) * 4.0
 		var width: float = _font.get_string_size(_text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 		# The node is scaled by the world zoom, so text is drawn small and crisp via transform.
-		var at: Vector2 = on_screen(_text_position[slot], Vector2(width, 34.0) * 0.25 * pop)
+		var text_size: Vector2 = Vector2(width, 34.0) * 0.25 * pop
+		var at: Vector2 = on_screen(_text_position[slot], text_size)
+		at = _apart(at, text_size, to_screen, bottom)
 		draw_set_transform(at, 0.0, Vector2(0.25, 0.25) * pop)
 		var origin: Vector2 = Vector2(-width * 0.5, 0.0)
 		draw_string_outline(
