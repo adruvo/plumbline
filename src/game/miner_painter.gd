@@ -102,6 +102,9 @@ func paint(on: CanvasItem, at: Vector2, zoom: float = 1.0) -> void:
 	_rects.clear()
 	_colors.clear()
 	var turn: float = swing if hangs(pose) else 0.0
+	if pose == Pose.HURT:
+		# Thrown back by the blow.
+		turn = -0.16 * flip
 	match pose:
 		Pose.IDLE:
 			_idle()
@@ -188,14 +191,18 @@ func _walk() -> void:
 ## Feet apart, the whole weight behind the drill.
 func _dig_side() -> void:
 	var frame: int = int(clock * 24.0) % 2
-	_bag(-6.0, 6.0 + float(frame))
+	var kick: float = float(frame)
+	_bag(-6.0 - kick, 6.0 + kick)
 	_leg(-4.0, 7.0, -4.0)
 	_leg(1.0, 7.0, 3.0)
-	_torso(2.0, 1.0)
-	_head(3.0, 1.0, true)
-	_px(2.0, 0.0, 6.0, 3.0, SUIT_LIGHT)
-	_px(7.0, 0.0, 2.0, 3.0, SKIN)
-	_drill(Vector2(8.0 - float(frame), 1.0), Vector2.RIGHT, frame)
+	# The drill kicks back on every bite and the body takes it.
+	_torso(2.0 - kick, 1.0)
+	_head(3.0 - kick, 1.0, true)
+	_px(2.0 - kick, 0.0, 6.0, 3.0, SUIT_LIGHT)
+	_px(7.0 - kick, 0.0, 2.0, 3.0, SKIN)
+	_drill(Vector2(8.0 - kick, 1.0), Vector2.RIGHT, frame)
+	if frame == 1:
+		_px(19.0, -1.0 + float(int(clock * 7.0) % 3), 1.0, 1.0, LAMP)
 
 
 ## Astride the hole with the drill between the boots.
@@ -282,6 +289,11 @@ func _hurt() -> void:
 	_px(-9.0, -6.0, 5.0, 3.0, SUIT)
 	_px(-11.0, -9.0, 3.0, 4.0, SKIN)
 	_drill(Vector2(9.0, 2.0), Vector2.DOWN, 0)
+	# Stars go round his helmet.
+	for star: int in 3:
+		var angle: float = clock * 7.0 + float(star) * TAU / 3.0
+		var spot: Vector2 = Vector2(cos(angle) * 7.0, sin(angle) * 2.0) + Vector2(-2.0, -17.0)
+		_px(spot.x, spot.y, 2.0, 2.0, RING if sin(angle) > 0.0 else HELMET_LIGHT)
 
 
 ## Out cold on the ground, the lamp has gone out.

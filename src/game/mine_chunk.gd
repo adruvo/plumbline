@@ -23,17 +23,9 @@ func _draw() -> void:
 			var rect: Rect2 = Rect2(float(x) * cell, float(y) * cell, cell, cell)
 			var variant: int = TileAtlas.variant_at(x, y)
 			var tint: Color = TileAtlas.strata_tint(x, y)
-			var see_through: bool = kind == Tiles.EMPTY or Tiles.falls(kind)
-			if see_through:
-				var back: int = back_of(y)
-				_tile(rect, TileAtlas.BACK_FIRST + back * TileAtlas.VARIANTS + variant, tint)
+			# The rock behind open cells is BackWall, a layer that moves slower than this one.
 			if kind == Tiles.EMPTY:
-				for side: int in 4:
-					var next: Vector2i = Vector2i(x, y) + SIDES[side]
-					var beside: int = _kind(next.x, next.y)
-					if beside != Tiles.EMPTY and not Tiles.falls(beside):
-						_tile(rect, TileAtlas.SHADE_FIRST + side)
-				_draw_drops(x, y, rect)
+				_draw_open(x, y, rect)
 				continue
 			_tile(
 				rect,
@@ -41,14 +33,55 @@ func _draw() -> void:
 				Color.WHITE if Tiles.falls(kind) else tint
 			)
 			if not Tiles.falls(kind):
-				for side: int in 4:
-					var next: Vector2i = Vector2i(x, y) + SIDES[side]
-					var beside: int = _kind(next.x, next.y)
-					if beside == Tiles.EMPTY or Tiles.falls(beside):
-						_tile(rect, TileAtlas.EDGE_FIRST + side)
+				_draw_rims(x, y, kind, rect)
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
 			if health < 1.0:
 				_tile(rect, TileAtlas.CRACK_FIRST + clampi(int((1.0 - health) * 3.0), 0, 2))
+
+
+## An open cell: a picture on the back wall now and then, the shadow of the rock around it
+## and ore lying on the floor.
+func _draw_open(x: int, y: int, rect: Rect2) -> void:
+	var open: Array[bool] = []
+	for side: int in 4:
+		var next: Vector2i = Vector2i(x, y) + SIDES[side]
+		open.append(_is_open(next.x, next.y))
+	if y > 0:
+		var decor: int = BackDecor.pick(back_of(y), x, y, not open[0], not open[2])
+		if decor >= 0:
+			_tile(rect, decor)
+	for side: int in 4:
+		if not open[side]:
+			_tile(rect, TileAtlas.SHADE_FIRST + side)
+	_draw_drops(x, y, rect)
+
+
+## The rims of a rock toward open cells, its worn corners and the joints to other rock.
+func _draw_rims(x: int, y: int, kind: int, rect: Rect2) -> void:
+	var open: Array[bool] = []
+	for side: int in 4:
+		var next: Vector2i = Vector2i(x, y) + SIDES[side]
+		var beside: int = _kind(next.x, next.y)
+		var is_open: bool = beside == Tiles.EMPTY or Tiles.falls(beside)
+		open.append(is_open)
+		if is_open:
+			_tile(rect, TileAtlas.EDGE_FIRST + side)
+		elif material(beside) != material(kind):
+			_tile(rect, TileAtlas.SEAM_FIRST + side)
+	for corner: int in 4:
+		if open[corner] and open[(corner + 3) % 4]:
+			_tile(rect, TileAtlas.CORNER_FIRST + corner)
+
+
+## The rock a tile is made of: ore lies in its host rock and has no joint to it.
+static func material(kind: int) -> int:
+	var ore: int = Tiles.ore_index(kind)
+	return TilePalette.ORE_HOSTS[ore] if ore >= 0 else kind
+
+
+func _is_open(x: int, y: int) -> bool:
+	var beside: int = _kind(x, y)
+	return beside == Tiles.EMPTY or Tiles.falls(beside)
 
 
 func _kind(x: int, y: int) -> int:

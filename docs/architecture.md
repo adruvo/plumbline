@@ -207,6 +207,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
 | `GoalRules` | What the goal panel asks for: buy now, save for, a cable, the next depth |
+| `NextGoal` | The line on every last screen that says what to go for next: the goal panel before the first heart, then a closed shift, the weakest seal, an open contract, the endless depth |
 | `AchievementTable`, `AchievementRules` | The 31 achievements (Steamworks api names) and who earned them, from the profile and the counters of one mine |
 | `MineBot`, `BotCraft`, `RelicTaste`, `Career` | Players made of code (`MineBot.Style`: careful, careless, greedy): plays descents and shops, for the balance test, the autoplay, the bench and the menu background |
 
@@ -235,7 +236,10 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
 | `MinerPainter` | The ten poses of the miner |
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
-| `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes |
+| `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`) |
+| `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
+| `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
+| `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges |
 | `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |

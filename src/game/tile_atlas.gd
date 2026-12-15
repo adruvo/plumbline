@@ -6,7 +6,7 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 14
+const ROWS: int = 16
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
 ## Rock behind the tunnels: dirt, shale, the Ember Hall, the Kiln, the Vault, living rock.
@@ -19,6 +19,11 @@ const EDGE_FIRST: int = BACK_FIRST + BACK_LAYERS * VARIANTS
 const SHADE_FIRST: int = EDGE_FIRST + 4
 const CRACK_FIRST: int = SHADE_FIRST + 4
 const DROP_CELL: int = CRACK_FIRST + 3
+## Things on the rock behind the tunnels, BackDecor.KINDS per layer.
+const DECOR_FIRST: int = DROP_CELL + 1
+## Rounded outer corners of rock toward a tunnel, then the joint between two kinds of rock.
+const CORNER_FIRST: int = DECOR_FIRST + BACK_LAYERS * BackDecor.KINDS
+const SEAM_FIRST: int = CORNER_FIRST + 4
 
 var color_image: Image
 var normal_image: Image
@@ -45,6 +50,7 @@ func _init() -> void:
 		_paint_back(BACK_FIRST + back, back / VARIANTS)
 		_finish(BACK_FIRST + back)
 	TileOverlays.paint(self)
+	BackDecor.paint(self)
 
 
 ## Region of a cell in the atlas, in pixels.
@@ -475,7 +481,7 @@ func _paint_back(cell: int, layer: int) -> void:
 ## and for back walls the darkened color with a few drill gouges.
 func _finish(cell: int) -> void:
 	var origin: Vector2i = Vector2i((cell % COLUMNS) * CELL, (cell / COLUMNS) * CELL)
-	var is_back: bool = cell >= BACK_FIRST
+	var is_back: bool = cell >= BACK_FIRST and cell < EDGE_FIRST
 	if is_back:
 		var kind: int = BACKS[(cell - BACK_FIRST) / VARIANTS]
 		for y: int in CELL:
@@ -484,7 +490,10 @@ func _finish(cell: int) -> void:
 				if (x * 3 + y * 5 + cell * 7) % 61 < 2 or (x * 3 + y * 5 + cell * 7) % 61 == 9:
 					level *= 0.3
 					_height[y * CELL + x] = level
-				var color: Color = ramp_color(kind, 0.05 + level * 0.5).darkened(0.34)
+				# Darker and greyer than any rock in front, so a tunnel never reads as solid.
+				var color: Color = ramp_color(kind, 0.05 + level * 0.45).darkened(0.48)
+				var grey: float = color.get_luminance()
+				color = color.lerp(Color(grey, grey, grey * 1.08), 0.3)
 				color_image.set_pixel(origin.x + x, origin.y + y, color)
 	for y: int in CELL:
 		for x: int in CELL:
@@ -509,4 +518,14 @@ func put(cell: int, at: Vector2i, color: Color) -> void:
 	color_image.set_pixel((cell % COLUMNS) * CELL + at.x, (cell / COLUMNS) * CELL + at.y, color)
 	normal_image.set_pixel(
 		(cell % COLUMNS) * CELL + at.x, (cell / COLUMNS) * CELL + at.y, Color(0.5, 0.5, 1.0, 0.0)
+	)
+
+
+## One pixel of a picture on the back wall: flat, with a glow of its own.
+func put_glow(cell: int, at: Vector2i, color: Color, glow: float) -> void:
+	if at.x < 0 or at.y < 0 or at.x >= CELL or at.y >= CELL:
+		return
+	color_image.set_pixel((cell % COLUMNS) * CELL + at.x, (cell / COLUMNS) * CELL + at.y, color)
+	normal_image.set_pixel(
+		(cell % COLUMNS) * CELL + at.x, (cell / COLUMNS) * CELL + at.y, Color(0.5, 0.5, 1.0, glow)
 	)

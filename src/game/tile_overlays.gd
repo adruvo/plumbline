@@ -13,6 +13,11 @@ static func paint(atlas: TileAtlas) -> void:
 				var fade: float = 1.0 - float(depth) / 10.0
 				var shade: Color = Color(0.0, 0.0, 0.0, 0.62 * fade * fade)
 				atlas.put(TileAtlas.SHADE_FIRST + side, _side_pixel(side, along, depth), shade)
+	for corner: int in 4:
+		_paint_corner(atlas, corner)
+	for side: int in 4:
+		for along: int in TileAtlas.CELL:
+			_paint_seam(atlas, side, along)
 	for stage: int in 3:
 		_paint_crack_stage(atlas, stage)
 	for lump: int in 6:
@@ -50,6 +55,37 @@ static func _paint_rim(atlas: TileAtlas, side: int, along: int) -> void:
 	atlas.put(cell, _side_pixel(side, along, start + 1), Color(1.0, 0.93, 0.8, lip * 0.55))
 	if rough == 1:
 		atlas.put(cell, _side_pixel(side, along, start + 2), Color(1.0, 0.93, 0.8, lip * 0.3))
+
+
+## An outer corner of rock with open cells on both sides is worn round: a dark wedge, then a
+## lit pixel on the top corners. corner: 0 top left, 1 top right, 2 bottom right, 3 bottom left.
+static func _paint_corner(atlas: TileAtlas, corner: int) -> void:
+	var cell: int = TileAtlas.CORNER_FIRST + corner
+	var last: int = TileAtlas.CELL - 1
+	for y: int in 6:
+		for x: int in 6:
+			var reach: int = x + y
+			if reach > 5:
+				continue
+			var at: Vector2i = Vector2i(x if corner == 0 or corner == 3 else last - x, y)
+			if corner >= 2:
+				at.y = last - y
+			if reach <= 3:
+				atlas.put(cell, at, Color(0.02, 0.015, 0.02, 0.95 if reach <= 2 else 0.85))
+			elif corner < 2:
+				atlas.put(cell, at, Color(1.0, 0.93, 0.8, 0.35 if reach == 4 else 0.15))
+
+
+## Where two kinds of rock meet: a thin rough joint, so a vein reads as a shape and not as a
+## grid of squares.
+static func _paint_seam(atlas: TileAtlas, side: int, along: int) -> void:
+	var cell: int = TileAtlas.SEAM_FIRST + side
+	var rough: int = (along * 5 + side * 7) % 6
+	atlas.put(cell, _side_pixel(side, along, 0), Color(0.03, 0.02, 0.03, 0.62))
+	if rough < 2:
+		atlas.put(cell, _side_pixel(side, along, 1), Color(0.03, 0.02, 0.03, 0.4))
+	elif rough == 4 and side != 2:
+		atlas.put(cell, _side_pixel(side, along, 1), Color(1.0, 0.95, 0.85, 0.16))
 
 
 ## Damage in three steps. Each step keeps the cracks of the one before and grows them.

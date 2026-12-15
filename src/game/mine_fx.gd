@@ -14,9 +14,14 @@ const TEXT_MARGIN: float = 24.0
 const MAX_POPS: int = 12
 const POP_SECONDS: float = 0.22
 const CELL: float = 16.0
+## Ore that flies from the broken tile into the bag.
+const MAX_SEEKERS: int = 32
+const SEEK_SECONDS: float = 1.2
 
 ## A part of the screen (a banner) that rising words move below, empty for none.
 var keep_out: Rect2 = Rect2()
+## Where ore flies to (the miner's bag), in world units.
+var seek_target: Vector2 = Vector2.ZERO
 
 var _position: PackedVector2Array = PackedVector2Array()
 var _velocity: PackedVector2Array = PackedVector2Array()
@@ -39,6 +44,11 @@ var _pop_life: PackedFloat32Array = PackedFloat32Array()
 ## 1 for a broken tile (a square that swells and a ring), 0 for a bite (a small spark).
 var _pop_size: PackedFloat32Array = PackedFloat32Array()
 var _next_pop: int = 0
+var _seek_at: PackedVector2Array = PackedVector2Array()
+var _seek_velocity: PackedVector2Array = PackedVector2Array()
+var _seek_color: PackedColorArray = PackedColorArray()
+var _seek_life: PackedFloat32Array = PackedFloat32Array()
+var _next_seek: int = 0
 var _font: Font
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -59,6 +69,10 @@ func _init() -> void:
 	_pop_color.resize(MAX_POPS)
 	_pop_life.resize(MAX_POPS)
 	_pop_size.resize(MAX_POPS)
+	_seek_at.resize(MAX_SEEKERS)
+	_seek_velocity.resize(MAX_SEEKERS)
+	_seek_color.resize(MAX_SEEKERS)
+	_seek_life.resize(MAX_SEEKERS)
 	_rng.seed = 99
 
 
@@ -96,6 +110,58 @@ func pop(at: Vector2, color: Color, big: bool) -> void:
 	_pop_color[slot] = color
 	_pop_life[slot] = POP_SECONDS if big else POP_SECONDS * 0.5
 	_pop_size[slot] = 1.0 if big else 0.0
+
+
+## Gems of ore that jump out of the rock and fly into the bag at seek_target.
+func seek(at: Vector2, color: Color, count: int) -> void:
+	for index: int in count:
+		var slot: int = _next_seek
+		_next_seek = (_next_seek + 1) % MAX_SEEKERS
+		var angle: float = -PI * 0.5 + _rng.randf_range(-1.1, 1.1)
+		_seek_at[slot] = at + Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-3.0, 3.0))
+		_seek_velocity[slot] = Vector2.RIGHT.rotated(angle) * _rng.randf_range(40.0, 75.0)
+		_seek_color[slot] = color
+		_seek_life[slot] = SEEK_SECONDS
+
+
+## Ore gems still on the way, for tests.
+func seeker_count() -> int:
+	var count: int = 0
+	for slot: int in MAX_SEEKERS:
+		count += 1 if _seek_life[slot] > 0.0 else 0
+	return count
+
+
+func _move_seekers(delta: float) -> void:
+	for slot: int in MAX_SEEKERS:
+		if _seek_life[slot] <= 0.0:
+			continue
+		_seek_life[slot] -= delta
+		var age: float = SEEK_SECONDS - _seek_life[slot]
+		var to_bag: Vector2 = seek_target - _seek_at[slot]
+		# A short hop out of the rock, then pulled home faster and faster.
+		var pull: float = clampf((age - 0.12) * 5.0, 0.0, 1.0)
+		var wanted: Vector2 = to_bag.normalized() * (90.0 + age * 260.0)
+		_seek_velocity[slot] = _seek_velocity[slot].lerp(wanted, pull * minf(delta * 9.0, 1.0))
+		_seek_velocity[slot] += Vector2(0.0, GRAVITY * 0.5 * (1.0 - pull) * delta)
+		_seek_at[slot] += _seek_velocity[slot] * delta
+		if age > 0.15 and to_bag.length() < 3.0:
+			_seek_life[slot] = 0.0
+			burst(seek_target, _seek_color[slot].lightened(0.4), 2, 25.0, -0.2, 0.25)
+		else:
+			_alive += 1
+
+
+func _draw_seekers() -> void:
+	for slot: int in MAX_SEEKERS:
+		if _seek_life[slot] <= 0.0:
+			continue
+		var at: Vector2 = _seek_at[slot].floor()
+		var color: Color = _seek_color[slot]
+		var trail: Vector2 = (at - _seek_velocity[slot].normalized() * 2.0).floor()
+		draw_rect(Rect2(trail, Vector2.ONE), Color(color, 0.45))
+		draw_rect(Rect2(at - Vector2.ONE, Vector2(2.0, 2.0)), color.darkened(0.2))
+		draw_rect(Rect2(at - Vector2.ONE, Vector2.ONE), color.lightened(0.6))
 
 
 ## Hit marks on screen, for tests.
@@ -227,6 +293,7 @@ func _process(delta: float) -> void:
 		if _pop_life[slot] > 0.0:
 			_pop_life[slot] -= delta
 			_alive += 1
+	_move_seekers(delta)
 	for slot: int in MAX_TEXTS:
 		if _text_life[slot] > 0.0:
 			_text_life[slot] -= delta * 0.9
@@ -244,6 +311,7 @@ func _draw() -> void:
 		var size: float = _size[slot]
 		draw_rect(Rect2(_position[slot].floor(), Vector2(size, size)), color)
 	_draw_pops()
+	_draw_seekers()
 	for slot: int in MAX_TEXTS:
 		var life: float = _text_life[slot]
 		if life <= 0.0:

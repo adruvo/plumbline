@@ -220,9 +220,70 @@ func test_only_the_chunks_near_the_screen_are_shown() -> void:
 	add_child(view)
 	view.bind(MineSim.new(3, {}))
 	view.update_view(0.016, Vector2(1920.0, 1080.0))
+	# A new mine is painted a few chunks per frame, nearest first.
+	var first: int = 0
+	for chunk: Node in view._chunk_root.get_children():
+		var early: MineChunk = chunk
+		first += 1 if early.visible else 0
+	assert_int(first).is_less_equal(MineView.CHUNKS_PER_FRAME)
+	for frame: int in 8:
+		view.update_view(0.016, Vector2(1920.0, 1080.0))
 	var shown: int = 0
 	for chunk: Node in view._chunk_root.get_children():
 		var node: MineChunk = chunk
 		shown += 1 if node.visible else 0
 	assert_int(shown).is_between(16, 60)
 	assert_int(view._chunk_root.get_child_count()).is_greater(150)
+
+
+func test_back_wall_pictures_hang_only_where_they_fit() -> void:
+	var placed: int = 0
+	for y: int in range(1, 200):
+		for x: int in 31:
+			var free: int = BackDecor.pick(4, x, y, false, false)
+			if free >= 0:
+				placed += 1
+				assert_int(free).is_between(
+					TileAtlas.DECOR_FIRST + 4 * BackDecor.KINDS,
+					TileAtlas.DECOR_FIRST + 5 * BackDecor.KINDS - 1
+				)
+			# A prop between floor and ceiling needs both.
+			var prop: int = BackDecor.pick(0, x, y, true, false)
+			assert_int(prop).is_not_equal(TileAtlas.DECOR_FIRST)
+	assert_int(placed).is_greater(100)
+	assert_int(TileAtlas.SEAM_FIRST + 3).is_less(TileAtlas.COLUMNS * TileAtlas.ROWS)
+
+
+func test_the_back_wall_moves_slower_than_the_rock() -> void:
+	var back: BackWall = auto_free(BackWall.new())
+	back.follow(Vector2(160.0, 800.0), Vector2(274.0, 154.0))
+	var first: Vector2 = back.shift
+	back.follow(Vector2(160.0, 1120.0), Vector2(274.0, 154.0))
+	var moved: float = back.shift.y - first.y
+	assert_float(moved).is_between(320.0 * BackWall.DEPTH - 1.0, 320.0 * BackWall.DEPTH + 1.0)
+	# Whole art pixels only, so the wall never shimmers.
+	var art: float = back.shift.y * BackWall.ART
+	assert_float(absf(art - roundf(art))).is_less(0.01)
+
+
+func test_ore_flies_into_the_bag() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	fx.seek_target = Vector2(40.0, 40.0)
+	fx.seek(Vector2(80.0, 60.0), Color.GOLD, 5)
+	assert_int(fx.seeker_count()).is_equal(5)
+	for frame: int in 90:
+		fx._process(1.0 / 60.0)
+	assert_int(fx.seeker_count()).is_equal(0)
+
+
+func test_motes_float_only_over_open_rock() -> void:
+	var motes: MineMotes = auto_free(MineMotes.new())
+	add_child(motes)
+	motes.sim = MineSim.new(3, {})
+	motes.advance(0.5, Vector2(240.0, 900.0), Vector2(274.0, 154.0), Vector2(240.0, 900.0), 64.0)
+	assert_bool(MineMotes.style_at(-40.0) == MineMotes.STYLES[0]).is_true()
+	assert_bool(MineMotes.style_at(130.0 * 16.0) == MineMotes.STYLES[4]).is_true()
+	for index: int in MineMotes.COUNT:
+		var spot: Vector2 = motes.spot_of(index)
+		assert_float(spot.x).is_between(240.0 - 137.0 - 0.01, 240.0 + 137.0 + 0.01)

@@ -511,6 +511,7 @@ func _on_ore(center: Vector2, ore: int) -> void:
 	var color: Color = TileAtlas.ore_color(ore)
 	Audio.play_sfx_pitched(&"ore", MineSounds.streak_pitch(sim.ore_streak))
 	view.fx.burst(center, color.lightened(0.3), 12, 85.0, -0.15, 0.8)
+	view.fx.seek(center, color.lightened(0.15), 3 + mini(sim.ore_streak, 4))
 	var value: int = roundi(float(Tiles.ORE_VALUE[ore]) * sim.gear.value_multiplier)
 	_float(center - Vector2(0.0, 8.0), "+%d" % value, color.lightened(0.35))
 	hud.punch_bag()

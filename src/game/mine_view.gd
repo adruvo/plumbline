@@ -19,6 +19,8 @@ const SKY_DEPTH: int = 40
 ## Rows above and below the miner that a new mine lights at once, and rows per frame after it.
 const FIRST_ROWS: int = 20
 const ROWS_PER_FRAME: int = 16
+## Chunks painted for the first time in one frame, at most.
+const CHUNKS_PER_FRAME: int = 10
 ## Tiles the glow of the heart reaches on its way up.
 const RIDE_LIGHT: float = 9.0
 ## Keeps the cable over the heart in the picture.
@@ -129,6 +131,8 @@ var hazards: HazardMarks
 var strand: StrandView
 var surface: SurfaceView
 var fx: MineFx
+var back: BackWall
+var motes: MineMotes
 
 var _material: ShaderMaterial
 var _chunks: Dictionary[Vector2i, MineChunk] = {}
@@ -143,6 +147,8 @@ var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _camera_ready: bool = false
 var _shown_rows: Vector2i = Vector2i(1, 0)
+## Chunks that should be on screen and wait for their turn to be painted, nearest first.
+var _to_show: Array[Vector2i] = []
 ## First row whose light a new mine still waits for: all of them at once would cost a frame.
 var _row_to_light: int = MineWorld.HEIGHT
 
@@ -168,6 +174,10 @@ func _ready() -> void:
 	_material.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
 	surface = SurfaceView.new()
 	add_child(surface)
+	back = BackWall.new()
+	back.atlas = _atlas_texture
+	back.material = _material
+	add_child(back)
 	_chunk_root = Node2D.new()
 	_chunk_root.material = _material
 	add_child(_chunk_root)
@@ -175,6 +185,8 @@ func _ready() -> void:
 	add_child(_front)
 	props = MineProps.new()
 	add_child(props)
+	motes = MineMotes.new()
+	add_child(motes)
 	actors = MineActors.new()
 	add_child(actors)
 	vault = VaultView.new()
@@ -224,6 +236,7 @@ func bind(mine: MineSim) -> void:
 	hazards.view = self
 	strand.sim = sim
 	strand.view = self
+	motes.sim = sim
 	surface.sim = sim
 	_front.sim = sim
 	sim.dirty_cells.clear()
@@ -319,6 +332,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	strand.queue_redraw()
 	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
+	fx.seek_target = (miner + Vector2(-0.25 * float(sim.facing.x), 0.05)) * CELL
+	motes.advance(delta, camera, visible_world(screen_size), miner * CELL, reach * CELL)
 	surface.look = camera
 	surface.beat = 0.0 if ride == NO_RIDE else living.beat
 	surface.queue_redraw()
@@ -327,6 +342,11 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_front.miner = miner
 	_front.heart_row = INF if ride == NO_RIDE else ride.y
 	_front.queue_redraw()
+
+
+## The part of the world on screen, in world units.
+func visible_world(screen_size: Vector2) -> Vector2:
+	return screen_size / zoom
 
 
 ## How far panels reach in from the left and the right at the height of the miner. notch:
@@ -374,21 +394,39 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 			camera.y = clampf(camera.y, low, low + (BAND.y - BAND.x) * visible_size.y)
 	scale = Vector2(zoom, zoom)
 	position = (screen_size * 0.5 - camera * zoom + shake_offset).round()
+	back.follow(camera, visible_size)
 	_show_chunks(visible_size.y)
 
 
 ## Only rows of chunks near the screen are shown, and so drawn: painting all of a deep mine
-## at once would stop the game for a moment. One row ahead, so nothing pops up.
+## at once would stop the game for a moment. One row ahead, so nothing pops up. A chunk is
+## painted when it is first shown, so a new mine shows a few per frame, nearest first.
 func _show_chunks(height: float) -> void:
 	var span: float = CELL * float(MineChunk.SIZE)
 	var rows: Vector2i = Vector2i(
 		floori((camera.y - height * 0.5) / span) - 1, floori((camera.y + height * 0.5) / span) + 1
 	)
-	if rows == _shown_rows:
-		return
-	_shown_rows = rows
-	for key: Vector2i in _chunks:
-		_chunks[key].visible = key.y >= rows.x and key.y <= rows.y
+	if rows != _shown_rows:
+		_shown_rows = rows
+		_to_show.clear()
+		for key: Vector2i in _chunks:
+			var wanted: bool = key.y >= rows.x and key.y <= rows.y
+			if not wanted:
+				_chunks[key].visible = false
+			elif not _chunks[key].visible:
+				_to_show.append(key)
+		var middle: Vector2 = camera / span
+		_to_show.sort_custom(
+			func(a: Vector2i, b: Vector2i) -> bool:
+				return (
+					Vector2(a).distance_squared_to(middle) < Vector2(b).distance_squared_to(middle)
+				)
+		)
+	var count: int = mini(CHUNKS_PER_FRAME, _to_show.size())
+	for index: int in count:
+		_chunks[_to_show[index]].visible = true
+	if count > 0:
+		_to_show = _to_show.slice(count)
 
 
 ## The camera nearest to x that keeps the miner out of the side margins.
