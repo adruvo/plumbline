@@ -106,9 +106,10 @@ func trolley_count() -> int:
 	return total
 
 
-## The winch pulled the miner over ore his bag has no room for: it goes onto the cable.
+## The miner comes upon ore his bag has no room for, dug or winched over: it goes onto the
+## cable.
 func hook(sim: MineSim, pile: PackedInt32Array) -> int:
-	if not sim.reeling or not sim.gear.has_relic(RelicTable.TROLLEY):
+	if sim.cable_cut or not sim.gear.has_relic(RelicTable.TROLLEY):
 		return 0
 	var hooked: int = 0
 	for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):

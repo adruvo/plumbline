@@ -9,9 +9,9 @@ const BIT: int = 3
 const CANARY: int = 4
 ## The cable saws through every ordinary rock, not only shale.
 const SAW: int = 5
-## Any cable can be spliced where it was cut.
+## Any cable can be spliced where it was cut, and a cut does not cost the bag.
 const KNIFE: int = 6
-## Ore that falls near the miner jumps into the bag.
+## Ore that lies near the miner jumps into the bag.
 const HOOK: int = 7
 ## Near a piton no air is used.
 const AIRPIN: int = 8
@@ -25,7 +25,7 @@ const BELL: int = 11
 const COIL: int = 12
 ## Dynamite blasts a shaft straight down.
 const CHARGE: int = 13
-## A cable without a single bend feeds the miner air.
+## A cable with hardly a bend feeds the miner air.
 const PLUMB: int = 14
 ## Buds that are broken open give air.
 const GREENLUNG: int = 15
@@ -95,45 +95,49 @@ const IDS: PackedStringArray = [
 ]
 
 ## Ore sells for this much more with the Lodestone.
-const LODESTONE_VALUE: float = 1.25
+const LODESTONE_VALUE: float = 1.2
 ## Corner friction is multiplied by this with the Silk spool.
 const SPOOL_FRICTION: float = 0.5
 ## Air capacity multiplier of the Iron lung.
-const LUNG_AIR: float = 1.3
+const LUNG_AIR: float = 1.4
 ## Hungry bit: extra drill power and the price in air.
 const BIT_POWER: int = 2
-const BIT_AIR_DRAIN: float = 1.2
+const BIT_AIR_DRAIN: float = 1.4
 ## Tiles around the miner the Drag hook reaches.
 const HOOK_REACH: int = 3
 ## Tiles around a piton where the Breathing pin stops the air from running down.
-const AIRPIN_REACH: int = 2
+const AIRPIN_REACH: int = 3
 const CHARGE_ROWS: int = 5
 const PLUMB_DRAIN: float = 0.5
+## Bends the Plumb bob puts up with.
+const PLUMB_BENDS: int = 2
+## Share of a full bag the winch of the Counterweight runs faster by.
+const BALLAST_LIFT: float = 0.5
 ## Share of the tank one bud is worth.
-const BUD_AIR: float = 0.01
+const BUD_AIR: float = 0.03
 ## Drill power per tile of cable the magnets hold, and the most it can give.
-const SHOE_POWER: float = 0.5
-const SHOE_MOST: int = 6
+const SHOE_POWER: float = 0.35
+const SHOE_MOST: int = 4
 ## Tiles of cable left from which the Last inch works.
-const INCH_FROM: float = 8.0
+const INCH_FROM: float = 12.0
 const EATER_AIR: float = 0.1
 ## Tiles of cable one piton gives with the Pulley.
-const PULLEY_LENGTH: float = 5.0
+const PULLEY_LENGTH: float = 8.0
 ## Bends that make one step of drill power with the Worm gear, and the most steps.
-const WORM_BENDS: int = 3
-const WORM_MOST: int = 4
+const WORM_BENDS: int = 4
+const WORM_MOST: int = 1
 ## Pieces of ore the Trolley can carry on the cable.
 const TROLLEY_MOST: int = 12
 ## Air drain with the Air hose: with no cable out, and with all of it.
 const AIRHOSE_DRAIN: Vector2 = Vector2(0.45, 1.5)
 ## Share of the price one bend adds with the Knotted string, and the most bends it counts.
-const BEADS_PAY: float = 0.06
-const BEADS_MOST: int = 10
+const BEADS_PAY: float = 0.015
+const BEADS_MOST: int = 8
 ## Heat from which the Hot wire cuts, and how hard.
 const HOTWIRE_FROM: float = 0.3
 const HOTWIRE_BITE: int = 3
 ## Tiles of cable every held tile gives with the Reversed pole, and the most of it.
-const POLE_LENGTH: float = 1.2
+const POLE_LENGTH: float = 1.5
 const POLE_MOST: float = 24.0
 
 
@@ -151,6 +155,8 @@ static func is_useful(relic: int, layer: int, cable: int, nature: int = NatureTa
 	var magnets: bool = layer >= 4 or nature == NatureTable.IRON
 	if relic == KNIFE:
 		return CableTable.SPLICE[cable] == 0
+	if relic == CANARY:
+		return layer <= 3
 	if relic == COIL:
 		return layer >= 2
 	if relic == GREENLUNG:

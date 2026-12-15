@@ -20,7 +20,7 @@ const VENT_HURT_EVERY: int = 20
 
 static func update(sim: MineSim) -> void:
 	if sim.ticks % STEP == 0:
-		if not sim.water.is_empty():
+		if not sim.water.is_empty() and not _is_calm(sim):
 			_flow_water(sim)
 		if not sim.lava.is_empty():
 			_cool_lava(sim)
@@ -63,11 +63,20 @@ static func _is_open(sim: MineSim, cell: Vector2i) -> bool:
 	)
 
 
+## Water that found no way on both sides stays until the rock or the water itself changes.
+static func _is_calm(sim: MineSim) -> bool:
+	var rest: Vector3i = sim.water_rest
+	if rest.x != sim.world.changes or rest.y != sim.water.size():
+		sim.water_rest = Vector3i(sim.world.changes, sim.water.size(), 0)
+	return sim.water_rest.z >= 2
+
+
 ## Each cell of water falls, or slides off a ledge or out from under more water.
 static func _flow_water(sim: MineSim) -> void:
 	var keys: Array = sim.water.keys()
 	keys.sort()
 	var side: int = 1 if (sim.ticks / STEP) % 2 == 0 else -1
+	sim.water_rest.z += 1
 	for at: int in range(keys.size() - 1, -1, -1):
 		var key: int = keys[at]
 		var cell: Vector2i = MineWorld.cell_of(key)
@@ -95,6 +104,7 @@ static func _pour(sim: MineSim, key: int, next: Vector2i) -> bool:
 	if sim.water.has(to):
 		return false
 	sim.water.erase(key)
+	sim.water_rest.z = 0
 	if sim.lava.has(to):
 		_harden(sim, to)
 	else:
@@ -176,7 +186,8 @@ static func _touch(sim: MineSim) -> void:
 	if sim.lava.has(here) and sim.ticks % LAVA_HURT_EVERY == 0:
 		sim.air = maxf(sim.air - capacity * LAVA_AIR_LOSS, 1.0)
 		sim.emit(MineSim.Ev.SCALD, sim.cell)
-	if sim.jets.has(here) and sim.ticks % VENT_HURT_EVERY == 0:
+	var steam: bool = sim.jets.has(here) and not sim.gear.gas_proof
+	if steam and sim.ticks % VENT_HURT_EVERY == 0:
 		sim.air = maxf(sim.air - capacity * VENT_AIR_LOSS, 1.0)
 		sim.emit(MineSim.Ev.SCALD, sim.cell)
 	if sim.lava.is_empty() or sim.cable_cut or sim.ticks % STEP != 0:

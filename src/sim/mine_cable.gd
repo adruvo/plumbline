@@ -74,7 +74,7 @@ static func reel_ticks(sim: MineSim) -> int:
 	if strain(sim, sim.cable_used()) > 0.0:
 		ticks /= SNAP_SPEED
 	if sim.gear.has_relic(RelicTable.BALLAST):
-		ticks /= 1.0 + load_share(sim)
+		ticks /= 1.0 + load_share(sim) * RelicTable.BALLAST_LIFT
 	else:
 		ticks *= 1.0 + load_share(sim) * LOAD_SLOW
 	if sim.gear.has_relic(RelicTable.COIL):

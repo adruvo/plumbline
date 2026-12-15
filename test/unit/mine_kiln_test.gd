@@ -363,7 +363,7 @@ func test_geode_turns_a_boulder_into_ore_and_crystals_shatter_together() -> void
 	var sim: MineSim = _sim(world)
 	sim.relics = PackedInt32Array([RelicTable.GEODE])
 	sim.set_levels({})
-	sim.loosen_above(Vector2i(5, 9))
+	MineDig.loosen_above(sim, Vector2i(5, 9))
 	_hold(sim, Vector2i.ZERO, 120)
 	assert_int(sim.drops.size()).is_equal(1)
 	assert_int(sim.world.count_of(Tiles.BOULDER)).is_equal(0)
@@ -394,3 +394,19 @@ func test_a_descent_in_the_kiln_survives_the_save() -> void:
 	assert_int(copy.drops.size()).is_equal(sim.drops.size())
 	assert_dict(copy.tally).is_equal(sim.tally)
 	assert_float(copy.rope.length()).is_equal_approx(sim.rope.length(), 0.0001)
+
+
+## Water that found no way on is left alone until the rock or the water changes.
+func test_still_water_flows_again_as_soon_as_the_rock_opens() -> void:
+	var world: MineWorld = _world()
+	_open(world, Vector2i(5, 10), Vector2i(8, 11))
+	var sim: MineSim = _sim(world)
+	for x: int in range(5, 9):
+		sim.water[MineWorld.index(x, 11)] = 1
+	_hold(sim, Vector2i.ZERO, 600)
+	assert_int(sim.water_rest.z).is_greater_equal(2)
+	assert_bool(sim.water.has(MineWorld.index(5, 11))).is_true()
+	world.set_tile(5, 12, Tiles.EMPTY)
+	_hold(sim, Vector2i.ZERO, 600)
+	assert_bool(sim.water.has(MineWorld.index(5, 12))).is_true()
+	assert_int(sim.water.size()).is_equal(4)

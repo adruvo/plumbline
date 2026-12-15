@@ -144,6 +144,31 @@ func test_the_shear_pin_lets_go_instead_of_the_cable() -> void:
 	assert_int(sim.rope.piton_count()).is_equal(0)
 	assert_bool(sim.cable_cut).is_false()
 	assert_bool(sim.cut_cable(Vector2i(X, 3))).is_true()
+	assert_int(sim.gear.pitons).is_equal(2)
+
+
+## With the knife a cut costs the cable, not the bag.
+func test_the_knife_keeps_the_bag_through_a_cut() -> void:
+	for knife: bool in [false, true]:
+		var sim: MineSim = _sim(CableTable.SPRING, [RelicTable.KNIFE] if knife else [])
+		_go(sim, Vector2i.DOWN, 5)
+		sim.cargo[1] = 3
+		assert_bool(sim.cut_cable(Vector2i(X, 2))).is_true()
+		assert_int(sim.cargo[1]).is_equal(3 if knife else 0)
+
+
+## The drag hook pulls in ore that lies near, also when the miner walks up to it.
+func test_the_hook_pulls_in_ore_lying_near() -> void:
+	var sim: MineSim = _sim(CableTable.LINE, [RelicTable.HOOK])
+	_go(sim, Vector2i.DOWN, 5)
+	MineItems.add_drop(sim, sim.cell + Vector2i(0, -2), 2, 2)
+	assert_int(sim.cargo[2]).is_equal(2)
+	assert_bool(sim.drops.is_empty()).is_true()
+	sim.cargo.fill(0)
+	sim.cargo[0] = sim.gear.bag_size - 1
+	MineItems.add_drop(sim, sim.cell + Vector2i(0, -2), 3, 3)
+	assert_int(sim.cargo[3]).is_equal(1)
+	assert_int(sim.drops.size()).is_equal(1)
 
 
 func test_the_trolley_hangs_ore_on_the_cable_and_sells_it() -> void:
@@ -213,3 +238,14 @@ func test_the_strand_survives_the_save() -> void:
 	assert_array(Array(again.offer)).is_equal(Array(sim.offer))
 	assert_int(again.world.nature).is_equal(NatureTable.IRON)
 	assert_float(MineCable.reach(again)).is_equal_approx(MineCable.reach(sim), 0.01)
+
+
+func test_the_trolley_takes_ore_dug_with_a_full_bag() -> void:
+	var sim: MineSim = _sim(CableTable.LINE, [RelicTable.TROLLEY])
+	_go(sim, Vector2i.DOWN, 4)
+	sim.cargo[0] = sim.gear.bag_size
+	sim.world.set_tile(X, sim.cell.y + 1, Tiles.COPPER)
+	_go(sim, Vector2i.DOWN, 1)
+	assert_int(sim.strand.trolley_count()).is_greater(0)
+	sim.cut_cable(sim.cell)
+	assert_int(sim.strand.trolley_count()).is_equal(0)

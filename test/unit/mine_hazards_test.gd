@@ -154,7 +154,7 @@ func test_gas_pocket_fills_the_tunnel_and_eats_air() -> void:
 	assert_int(sim.gas.size()).is_equal(0)
 
 
-func test_canary_relic_ignores_gas() -> void:
+func test_canary_relic_breathes_gas_and_ignores_steam() -> void:
 	var sim: MineSim = _sim()
 	sim.relics.append(RelicTable.CANARY)
 	sim.set_levels({})
@@ -162,7 +162,21 @@ func test_canary_relic_ignores_gas() -> void:
 	_go(sim, Vector2i.DOWN, 5)
 	var before: float = sim.air
 	_hold(sim, Vector2i.ZERO, 10)
-	assert_float(before - sim.air).is_equal_approx(10.0, 0.01)
+	assert_float(before - sim.air).is_equal_approx(0.0, 0.01)
+	# Steam takes nothing either, without the relic it does.
+	for proof: bool in [true, false]:
+		var steamy: MineSim = _sim()
+		steamy.air = 1000000.0
+		steamy.gear.gas_proof = proof
+		_go(steamy, Vector2i.DOWN, 3)
+		steamy.world.set_tile(X + 1, steamy.cell.y, Tiles.VENT)
+		steamy.vents.append(Vector2i(X + 1, steamy.cell.y))
+		var scalds: int = 0
+		for tick: int in MineFluids.VENT_PERIOD * 2:
+			steamy.step(Vector2i.ZERO, false, false, false)
+			for event: Vector4i in steamy.events:
+				scalds += 1 if event.x == MineSim.Ev.SCALD else 0
+		assert_bool(scalds > 0).is_equal(not proof)
 
 
 func test_dynamite_opens_rock_and_drops_ore() -> void:

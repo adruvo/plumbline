@@ -102,6 +102,8 @@ func _apply_relics() -> void:
 	# The relics about pitons and dynamite bring one along, so they are never a dud.
 	for relic: int in [RelicTable.AIRPIN, RelicTable.PULLEY, RelicTable.SHEARPIN]:
 		pitons += 1 if has_relic(relic) else 0
+	# A shear pin is used up by the cut it saves.
+	pitons += 1 if has_relic(RelicTable.SHEARPIN) else 0
 	for relic: int in [RelicTable.CHARGE, RelicTable.FUSE]:
 		dynamite += 1 if has_relic(relic) else 0
 

@@ -250,3 +250,16 @@ func test_random_walks_never_put_the_rope_inside_rock() -> void:
 		# The straight distance is the least any rope can be.
 		var direct: float = Vector2(at - Vector2i(10, -1)).length()
 		assert_float(rope.length()).is_greater_equal(direct - 0.001)
+
+
+## cells() keeps its last answer. It must never outlive the rope or the rock it was made for.
+func test_the_cells_of_the_rope_are_always_the_current_ones() -> void:
+	var world: MineWorld = _world([])
+	var rope: CableRope = CableRope.new(world, Vector2i(5, -1))
+	var at: Vector2i = Vector2i(5, -1)
+	for steps: String in ["DDD", "RRR", "DD", "LLLL", "DD", "R"]:
+		at = _dig_walk(world, rope, at, steps)
+		assert_array(rope.cells()).is_equal(rope.duplicate_rope().cells())
+		world.set_tile(at.x - 1, at.y - 1, Tiles.EMPTY)
+		rope.relax()
+		assert_array(rope.cells()).is_equal(rope.duplicate_rope().cells())

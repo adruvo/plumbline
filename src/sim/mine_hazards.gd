@@ -13,6 +13,8 @@ const BLAST_PROOF: PackedInt32Array = [
 	Tiles.LOCK,
 	Tiles.CAUL
 ]
+## Pieces of ore a boulder bursts into with the Geode heart.
+const BOULDER_ORE: int = 4
 
 
 static func update(sim: MineSim) -> void:
@@ -85,7 +87,7 @@ static func _start_fall(sim: MineSim, at: Vector2i) -> void:
 		# The cable was bent around this rock: it comes down on the cable.
 		if sim.rope.crosses_cell(at) and at != sim.cell and not sim.cut_cable(at):
 			sim.rocks.remove_at(sim.rocks.size() - 1)
-	sim.loosen_above(at)
+	MineDig.loosen_above(sim, at)
 
 
 static func _fall_step(sim: MineSim, at: int) -> void:
@@ -114,10 +116,13 @@ static func _fall_step(sim: MineSim, at: int) -> void:
 			sim.rocks.remove_at(at)
 
 
+static func _boulder_ore(row: int) -> int:
+	var layer: int = clampi(MineWorld.layer_of(row), 1, 5)
+	return Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1])
+
+
 static func _burst_into_ore(sim: MineSim, at: Vector2i) -> void:
-	var layer: int = clampi(MineWorld.layer_of(at.y), 1, 5)
-	var ore: int = Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1])
-	MineItems.add_drop(sim, at, ore, 2)
+	MineItems.add_drop(sim, at, _boulder_ore(at.y), BOULDER_ORE)
 	sim.emit(MineSim.Ev.SHATTER, at)
 
 

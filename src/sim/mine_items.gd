@@ -30,13 +30,6 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 
 
 static func add_drop(sim: MineSim, at: Vector2i, ore: int, amount: int) -> void:
-	if sim.gear.has_relic(RelicTable.HOOK) and not sim.cable_cut:
-		var gap: Vector2i = (at - sim.cell).abs()
-		if maxi(gap.x, gap.y) <= RelicTable.HOOK_REACH and sim.cargo_count() < sim.gear.bag_size:
-			var taken: int = mini(amount, sim.gear.bag_size - sim.cargo_count())
-			sim.cargo[ore] += taken
-			amount -= taken
-			sim.emit(MineSim.Ev.PICKUP, sim.cell, taken)
 	if amount <= 0:
 		return
 	var key: int = MineWorld.index(at.x, at.y)
@@ -46,6 +39,31 @@ static func add_drop(sim: MineSim, at: Vector2i, ore: int, amount: int) -> void:
 		sim.drops[key] = empty
 	sim.drops[key][ore] += amount
 	sim.dirty_cells.append(at)
+	_hook(sim)
+
+
+## The Drag hook pulls the ore lying around the miner into the bag, the best first.
+static func _hook(sim: MineSim) -> void:
+	if not sim.gear.has_relic(RelicTable.HOOK) or sim.cable_cut or sim.cell.y < 0:
+		return
+	var taken: int = 0
+	for key: int in sim.drops.keys():
+		var gap: Vector2i = (MineWorld.cell_of(key) - sim.cell).abs()
+		if maxi(gap.x, gap.y) > RelicTable.HOOK_REACH:
+			continue
+		var pile: PackedInt32Array = sim.drops[key]
+		for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):
+			var amount: int = mini(pile[ore], sim.gear.bag_size - sim.cargo_count())
+			pile[ore] -= amount
+			sim.cargo[ore] += amount
+			taken += amount
+		if pile.count(0) == pile.size():
+			sim.drops.erase(key)
+		else:
+			sim.drops[key] = pile
+		sim.dirty_cells.append(MineWorld.cell_of(key))
+	if taken > 0:
+		sim.emit(MineSim.Ev.PICKUP, sim.cell, taken)
 
 
 ## Everything the miner does by just being in a cell: ore, items, rooms.
@@ -53,6 +71,7 @@ static func arrive(sim: MineSim) -> void:
 	if sim.cell.y < 0:
 		return
 	_collect_drops(sim)
+	_hook(sim)
 	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	if sim.items.has(key):
 		var item: int = sim.items[key]
@@ -144,14 +163,18 @@ static func open_chest(sim: MineSim, at: Vector2i) -> void:
 	sim.emit(MineSim.Ev.OFFER, at, missing[0])
 
 
-## The miner takes one of the two relics of an open chest, see MineSim.offer_pick.
+## The miner takes one of the two relics of an open chest, or both when he paid for that, see
+## MineSim.offer_pick.
 static func take_offer(sim: MineSim, pick: int) -> void:
 	if sim.offer.is_empty():
 		return
-	var relic: int = sim.offer[clampi(pick, 0, sim.offer.size() - 1)]
+	var taken: PackedInt32Array = sim.offer.duplicate()
+	if pick != PaidHelp.BOTH:
+		taken = PackedInt32Array([sim.offer[clampi(pick, 0, sim.offer.size() - 1)]])
 	sim.offer.clear()
 	sim.offer_pick = 0
-	grant_relic(sim, relic)
+	for relic: int in taken:
+		grant_relic(sim, relic)
 
 
 static func grant_relic(sim: MineSim, relic: int) -> void:

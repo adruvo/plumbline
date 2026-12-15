@@ -1,0 +1,118 @@
+class_name BotCraft
+extends RefCounted
+## What MineBot knows about the tools in its bag: when a piton or a stick of dynamite helps,
+## what a relic about them asks for, and when a hall is close enough to go for it. Static
+## functions on the bot and a MineSim.
+
+## Bends since the last piton after which a piton makes the way home noticeably faster.
+const PIN_BENDS: int = 5
+## Cable left at which the Pulley has to let out more.
+const PULLEY_FROM: float = 12.0
+const AIRPIN_FROM: float = 0.8
+const FUSE_BENDS: int = 3
+## Ticks of drilling a blast must save: the fuse burns 150 and the way back costs some too.
+const BLAST_WORK: int = 260
+## Rows above a hall from which it is worth going for, whatever the bag and the heat say.
+const DOOR_ROWS: int = 6
+const DOOR_AIR: float = 0.25
+const DOOR_HEAT: float = 0.88
+
+
+## A brittle cable is pinned before it has too many bends, a long way home gets a fresh
+## start, and whoever found a relic about pitons does what it says.
+static func wants_a_piton(bot: MineBot, sim: MineSim) -> bool:
+	if sim.pitons_left <= 0 or bot.is_returning() or sim.cable_cut or sim.at_base():
+		return false
+	if sim.gear.has_relic(RelicTable.PULLEY) and sim.cable_left() < PULLEY_FROM:
+		return true
+	if sim.gear.has_relic(RelicTable.AIRPIN) and sim.air_fraction() < AIRPIN_FROM:
+		if not MineAir.near_piton(sim) and _ore_around(sim, RelicTable.AIRPIN_REACH) >= 2:
+			return true
+	if not bot.sees_the_winch:
+		# He does not count bends, but he hears the cable crack.
+		return sim.strand.stress >= MineStrand.CRACK_WARN
+	var bends: int = sim.rope.corner_count()
+	return bends >= PIN_BENDS or (sim.gear.brittle > 0 and bends >= sim.gear.brittle)
+
+
+static func _ore_around(sim: MineSim, reach: int) -> int:
+	var found: int = 0
+	for y: int in range(sim.cell.y - reach, sim.cell.y + reach + 1):
+		for x: int in range(sim.cell.x - reach, sim.cell.x + reach + 1):
+			found += 1 if Tiles.ore_index(sim.world.tile(x, y)) >= 0 else 0
+	return found
+
+
+## Dynamite goes where its relic makes it clever: into hard rock straight below, or to the
+## last bend. A plain stick next to the own cable is more trouble than it is worth.
+static func wants_a_blast(bot: MineBot, sim: MineSim) -> bool:
+	if sim.dynamite_left <= 0 or bot.is_returning() or sim.cable_cut or sim.at_base():
+		return false
+	if not sim.bombs.is_empty():
+		return false
+	if sim.gear.has_relic(RelicTable.FUSE):
+		var rock: Vector2i = MineDig.bomb_cell(sim)
+		var gap: Vector2i = (rock - sim.cell).abs()
+		var far: bool = maxi(gap.x, gap.y) > 2
+		return far and sim.rope.corner_count() >= FUSE_BENDS
+	if sim.gear.has_relic(RelicTable.CHARGE):
+		return sim.rope.length() > 3.0 and _work_below(sim) >= BLAST_WORK
+	return false
+
+
+## Ticks the drill needs for the rock a shaped charge would open under the miner, 0 when
+## something below should rather stay closed.
+static func _work_below(sim: MineSim) -> int:
+	if sim.world.is_solid(sim.cell.x, sim.cell.y - 1):
+		return 0
+	var ticks: int = 0
+	for step: int in range(1, RelicTable.CHARGE_ROWS + 1):
+		var kind: int = sim.world.tile(sim.cell.x, sim.cell.y + step)
+		if [Tiles.MAGMA, Tiles.GAS, Tiles.RELIC].has(kind) or MineHazards.BLAST_PROOF.has(kind):
+			return 0
+		if kind == Tiles.EMPTY:
+			continue
+		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power)
+		var hits: int = 20 if hit <= 0 else ceili(float(Tiles.hp(kind)) / float(hit))
+		ticks += hits * MineSim.HIT_TICKS
+	return ticks
+
+
+## True while a stick burns too close: the miner lets the winch take him and the cable out
+## of the way, then waits.
+static func takes_cover(sim: MineSim) -> bool:
+	return not sim.bombs.is_empty() and not sim.gear.has_relic(RelicTable.FUSE)
+
+
+static func is_in_the_blast(sim: MineSim) -> bool:
+	for bomb: Vector3i in sim.bombs:
+		for cell: Vector2i in MineHazards.blast_cells(sim, Vector2i(bomb.x, bomb.y)):
+			if cell == sim.cell or (not sim.cable_cut and sim.rope.crosses_cell(cell)):
+				return true
+	return false
+
+
+## Pieces of ore it carries before it turns around.
+static func room_for_ore(sim: MineSim) -> int:
+	# Ore on the cable slows the winch like ore in the bag: it is a bonus, not a bigger bag.
+	return sim.gear.bag_size
+
+
+## The next hall is a few rows below and the drill bites its floor: a new winch, a whole
+## cable and somebody who buys the bag. Nobody turns around there.
+static func is_at_the_door(sim: MineSim) -> bool:
+	if sim.anchor == MineWorld.HEART_STATION or sim.cable_cut or sim.carries_heart:
+		return false
+	var hall: int = MineWorld.range_below(sim.anchor).y
+	var rows: int = hall - sim.cell.y
+	if rows <= 0 or rows > DOOR_ROWS or sim.cable_left() < float(rows) + 3.0:
+		return false
+	var door: int = sim.world.tile(sim.cell.x, hall - 1)
+	if Tiles.hp(door) > 0 and Tiles.hit_damage(door, sim.gear.drill_power) <= 0:
+		return false
+	return (
+		sim.air_fraction() > DOOR_AIR
+		and maxf(sim.heat, sim.fray) < DOOR_HEAT
+		and sim.strand.stress < DOOR_HEAT
+		and not sim.in_gas()
+	)

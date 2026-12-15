@@ -7,6 +7,11 @@ extends RefCounted
 ## Empty dives in a row after which the bot gives the mine up and starts a new one.
 const GIVE_UP_DIVES: int = 3
 const LAYERS: int = 5
+## Share of the purse it gives away for a second relic or other charts, how often it has
+## charts redrawn, and the metres of lost cable it has mended.
+const SPARE_SHARE: float = 0.4
+const REDRAWS: int = 2
+const MEND_FROM: int = 3
 
 var profile: Profile = Profile.new()
 var total_ticks: int = 0
@@ -38,6 +43,9 @@ var orders: int = 0
 var natures: PackedInt32Array = PackedInt32Array()
 var offered: PackedInt32Array = PackedInt32Array()
 var taken: PackedInt32Array = PackedInt32Array()
+## Where it took one relic of two: the one it took and the one it left.
+var chosen: PackedInt32Array = PackedInt32Array()
+var left: PackedInt32Array = PackedInt32Array()
 ## Digs mines of this nature from the start, -1 for the charts a player gets.
 var nature: int = -1
 var style: MineBot.Style = MineBot.Style.CAREFUL
@@ -52,6 +60,11 @@ var layer_ticks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 var layer_cuts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 var layer_ore: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 var layer_losses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+## Money in the purse when layers 2 to 5 were reached first in this career, and at its end.
+## -1 for a layer it never came to.
+var purse: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1, -1])
+## Most ticks in a row without a step, a hit or the winch turning, away from a winch.
+var longest_still: int = 0
 
 
 ## Runs until a win or until max_ticks of play. Returns true when the bot won.
@@ -73,6 +86,9 @@ func open_mine(seeds: SimRng) -> MineSim:
 	var chart: Chart = Chart.of(seeds.next_int() & 0x3FFFFFFF, maxi(nature, 0), OrderTable.NONE)
 	if nature < 0 and profile.has_charts():
 		var charts: Array[Chart] = Chart.offer(chart.world_seed, profile.last_nature)
+		while profile.redraws < REDRAWS and _spares(profile.redraw_price()):
+			profile.redraw_charts()
+			charts = Chart.offer(seeds.next_int() & 0x3FFFFFFF, profile.last_nature)
 		chart = charts[seeds.pick_index(charts.size())]
 		profile.last_nature = chart.nature
 	natures.append(chart.nature)
@@ -89,14 +105,20 @@ func open_mine(seeds: SimRng) -> MineSim:
 func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	var used: int = 0
 	var last_cargo: int = 0
+	var still: int = 0
 	while sim.state == MineSim.State.PLAYING and used < budget:
 		if sim.empty_dives >= GIVE_UP_DIVES:
 			abandoned += 1
 			break
 		bot.decide(sim)
+		if not sim.offer.is_empty():
+			_open_chest(sim)
 		last_cargo = sim.cargo_value()
 		sim.step(bot.move, bot.reel, bot.piton, bot.dynamite)
 		used += 1
+		var busy: bool = sim.move_left > 0 or sim.dig_cooldown > 0 or sim.at_base()
+		still = 0 if busy else still + 1
+		longest_still = maxi(longest_still, still)
 		layer_ticks[_layer(sim.cell.y)] += 1
 		for event: Vector4i in sim.events:
 			_on_event(sim, event)
@@ -113,11 +135,26 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		lost_value += last_cargo
 		losses += 1
 		layer_losses[_layer(sim.cell.y)] += 1
+	purse[LAYERS - 1] = profile.money
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
+
+
+func _open_chest(sim: MineSim) -> void:
+	if _spares(PaidHelp.both_price(sim)) and PaidHelp.take_both(sim, profile):
+		return
+	if sim.offer.size() == 2:
+		chosen.append(sim.offer[sim.offer_pick])
+		left.append(sim.offer[1 - sim.offer_pick])
 
 
 func minutes() -> float:
 	return float(total_ticks) / float(Loadout.TICKS_PER_SECOND) / 60.0
+
+
+## A player spends on extras only what he will not miss: nothing while he still saves for an
+## upgrade, unless the purse is deep.
+func _spares(price: int) -> bool:
+	return price <= int(float(profile.money) * SPARE_SHARE)
 
 
 func _best_start() -> int:
@@ -147,9 +184,13 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 		MineSim.Ev.CUT:
 			layer_cuts[_layer(event.z)] += 1
 		MineSim.Ev.SURFACE:
+			if PaidHelp.metres_lost(sim) >= MEND_FROM:
+				PaidHelp.mend(sim, profile)
 			if not MineBot.shop(profile).is_empty():
 				sim.set_levels(profile.levels)
 		MineSim.Ev.LAYER:
+			if event.w >= 2 and event.w <= LAYERS and purse[event.w - 2] < 0:
+				purse[event.w - 2] = profile.money
 			profile.reach_layer(event.w)
 			if event.w == 2 and first_layer2_tick < 0:
 				first_layer2_tick = total_ticks + sim.ticks

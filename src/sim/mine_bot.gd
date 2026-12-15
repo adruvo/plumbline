@@ -17,6 +17,10 @@ const UNREACHED: int = 1 << 30
 ## Ticks without digging anything after which it goes home, longer than any walk takes: an air
 ## pin and magnets can hold a miner in a place where the air never runs out.
 const BORED: int = 1800
+## Steps the cable may refuse until it turns around, and how much bolder every dive makes it
+## that came home with nothing.
+const REFUSALS: int = 2
+const NERVE: float = 0.1
 ## Ticks it waits for a way that was open a moment ago.
 const PATIENCE: int = 12
 const SHOP_WEIGHTS: Dictionary[StringName, float] = {
@@ -37,38 +41,39 @@ const SHOP_WEIGHTS: Dictionary[StringName, float] = {
 	UpgradeTable.SURVEY: 7.0,
 }
 
-## How much the bot likes each relic, in the order of RelicTable.
+## What each relic is worth to the bot, in the order of RelicTable, from what
+## tools\balance.cmd relics measured. RelicTaste adds what the miner has with him.
 const RELIC_TASTE: PackedFloat32Array = [
-	5.0,
+	6.6,
+	4.9,
+	4.9,
+	6.4,
+	4.5,
+	5.5,
+	3.8,
+	3.8,
+	5.6,
 	6.0,
-	7.0,
-	6.0,
-	3.0,
-	4.0,
-	4.0,
-	3.0,
-	3.0,
-	6.0,
-	2.0,
-	5.0,
-	4.0,
-	2.0,
-	4.0,
-	5.0,
-	4.0,
-	5.0,
-	4.0,
-	5.0,
-	5.0,
+	3.8,
+	5.4,
 	6.0,
 	5.0,
+	4.4,
+	4.0,
+	5.9,
 	4.0,
 	6.0,
 	6.0,
-	2.0,
+	4.1,
+	6.5,
+	3.4,
+	3.2,
 	5.0,
-	4.0,
-	6.0
+	6.5,
+	6.2,
+	4.5,
+	5.1,
+	4.0
 ]
 
 var move: Vector2i = Vector2i.ZERO
@@ -82,7 +87,7 @@ var heat_limit: float = 0.62
 ## Spare share of the way home, and spare ticks on top.
 var reserve: Vector2 = Vector2(1.3, 150.0)
 ## Share of the danger it sees in loose rock, gas and lava.
-var fear: float = 1.0
+var fear: float = 0.5
 var sees_the_winch: bool = true
 ## Share of the stretch of a spring line it uses.
 var stretch_use: float = 0.5
@@ -99,9 +104,13 @@ var _resting: bool = false
 var _idle_ticks: int = 0
 ## When it last broke a tile or stood at a winch.
 var _busy_at: int = 0
+var _refused: int = 0
 var _cost: PackedInt32Array = PackedInt32Array()
 var _from: PackedInt32Array = PackedInt32Array()
 var _steps: PackedInt32Array = PackedInt32Array()
+## What it costs to get into a cell, asked once per plan, and the cells waiting in the flood.
+var _prices: PackedInt32Array = PackedInt32Array()
+var _waiting: PackedByteArray = PackedByteArray()
 
 
 func _init() -> void:
@@ -109,6 +118,8 @@ func _init() -> void:
 	_cost.resize(size)
 	_from.resize(size)
 	_steps.resize(size)
+	_prices.resize(size)
+	_waiting.resize(size)
 
 
 static func of(style: Style) -> MineBot:
@@ -168,11 +179,16 @@ func decide(sim: MineSim) -> void:
 	for event: Vector4i in sim.events:
 		if event.x == MineSim.Ev.BREAK:
 			_busy_at = sim.ticks
+			_refused = 0
+		elif event.x == MineSim.Ev.TAUT and not sim.pinched:
+			# A shut valve opens again, a cable that is too short does not get longer.
+			_refused += 1
 	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING:
 		return
 	if sim.at_base():
 		_busy_at = sim.ticks
 		_returning = false
+		_refused = 0
 		reel = false
 		_path.clear()
 		if sim.cell.x != MineWorld.SHAFT_X:
@@ -180,12 +196,18 @@ func decide(sim: MineSim) -> void:
 		else:
 			move = Vector2i.DOWN
 		return
-	piton = _wants_a_piton(sim)
+	if BotCraft.takes_cover(sim):
+		reel = BotCraft.is_in_the_blast(sim)
+		_path.clear()
+		return
+	piton = BotCraft.wants_a_piton(self, sim)
+	dynamite = BotCraft.wants_a_blast(self, sim)
 	if sim.cable_cut:
 		reel = false
 		_follow_or_plan(sim, true)
 		return
-	if not _returning and (sim.ticks - _busy_at > BORED or _should_return(sim)):
+	var tired: bool = sim.ticks - _busy_at > BORED or _refused >= REFUSALS
+	if not _returning and (tired or _should_return(sim)):
 		_returning = true
 		_path.clear()
 	if _returning:
@@ -214,15 +236,18 @@ func _rests(sim: MineSim) -> bool:
 func _should_return(sim: MineSim) -> bool:
 	if sim.carries_heart:
 		return true
-	if sim.strand.stress > heat_limit * 0.5 and sim.pitons_left <= 0:
+	if BotCraft.is_at_the_door(sim):
+		return false
+	var limit: float = minf(heat_limit + NERVE * float(mini(sim.empty_dives, 3)), 0.92)
+	if sim.strand.stress > limit * 0.5 and sim.pitons_left <= 0:
 		return true
-	if maxf(sim.heat, sim.fray) > heat_limit or sim.carries_strongbox:
+	if maxf(sim.heat, sim.fray) > limit or sim.carries_strongbox:
 		return true
 	# What is left of a hemp rope has to last for the way back too.
 	var wear: float = sim.gear.fray * sim.rope.length() * float(sim.rope.corner_count())
 	if sees_the_winch and sim.fray + wear * 0.5 * (1.0 + MineCable.load_share(sim)) > 0.9:
 		return true
-	if sim.cargo_count() >= sim.gear.bag_size:
+	if sim.cargo_count() + sim.strand.trolley_count() >= BotCraft.room_for_ore(sim):
 		return true
 	if sim.in_gas() and fear > 0.0:
 		return true
@@ -233,7 +258,9 @@ func _should_return(sim: MineSim) -> bool:
 	if sees_the_winch and not sim.valves.is_empty() and sim.cell.y >= MineWorld.LAYER5_ROW:
 		# Every valve above can hold the winch once.
 		way_back += float(MineLiving.VALVE_SHUT) * 2.0
-	var needed: float = (way_back * reserve.x + reserve.y) * MineAir.drain(sim) * caution
+	# The air of a Breathing pin stays behind with the pin.
+	var drain: float = maxf(MineAir.drain(sim), sim.gear.air_drain)
+	var needed: float = (way_back * reserve.x + reserve.y) * drain * caution
 	return sim.air < needed
 
 
@@ -277,12 +304,18 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		high = Vector2i(
 			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2), mini(sim.cell.y + WINDOW_DOWN, bottom)
 		)
+	var rush: bool = not to_surface and BotCraft.is_at_the_door(sim)
+	if rush:
+		low = Vector2i(1, top)
+		high = Vector2i(MineWorld.WIDTH - 2, bottom)
 	_flood(sim, low, high, to_surface)
 	var goal: int = -1
 	if to_surface:
 		goal = MineWorld.index(sim.anchor.x, maxi(sim.anchor.y, 0))
 		if _cost[goal] >= UNREACHED:
 			goal = -1
+	elif rush:
+		goal = _deepest(sim, low, high)
 	else:
 		goal = _best_goal(sim, low, high, true)
 		if goal < 0:
@@ -307,6 +340,8 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 ## Cheapest way to every cell of the window, in ticks of work, limited by the cable.
 func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> void:
 	_cost.fill(UNREACHED)
+	_prices.fill(UNREACHED)
+	_waiting.fill(0)
 	var start: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	_cost[start] = 0
 	_from[start] = -1
@@ -320,6 +355,7 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 	while head < queue.size():
 		var at: int = queue[head]
 		head += 1
+		_waiting[at] = 0
 		var x: int = at % MineWorld.WIDTH
 		var y: int = at / MineWorld.WIDTH
 		for dir: Vector2i in MineSim.DIRS:
@@ -332,15 +368,18 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			# Ore next to the lower winch: going there is a visit to the base, not a dive.
 			if not ignore_cable and hall and absi(nx - sim.anchor.x) <= 1 and ny < base_end:
 				continue
-			var price: int = _price(sim, nx, ny)
-			if price < 0:
-				continue
 			var next: int = ny * MineWorld.WIDTH + nx
-			if _cost[at] + price < _cost[next]:
+			var price: int = _prices[next]
+			if price == UNREACHED:
+				price = _price(sim, nx, ny)
+				_prices[next] = price
+			if price >= 0 and _cost[at] + price < _cost[next]:
 				_cost[next] = _cost[at] + price
 				_from[next] = at
 				_steps[next] = _steps[at] + 1
-				queue.append(next)
+				if _waiting[next] == 0:
+					_waiting[next] = 1
+					queue.append(next)
 
 
 ## Ticks to get into a cell, -1 when the bot cannot or will not go there.
@@ -374,49 +413,10 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 	return price
 
 
-## A brittle cable is pinned before it has too many bends, and whoever found a relic about
-## pitons uses them too.
-func _wants_a_piton(sim: MineSim) -> bool:
-	if sim.pitons_left <= 0 or _returning or sim.cable_cut:
-		return false
-	if not sees_the_winch:
-		# He does not count bends, but he hears the cable crack.
-		return sim.strand.stress >= MineStrand.CRACK_WARN
-	var bends: int = sim.rope.corner_count()
-	if sim.gear.brittle > 0 and bends >= sim.gear.brittle:
-		return true
-	if sim.gear.has_relic(RelicTable.PULLEY) and sim.cable_left() < 12.0:
-		return sim.rope.last_corner() >= 0 and bends > 0
-	return sim.gear.has_relic(RelicTable.SHEARPIN) and bends >= 3
-
-
-## Which of the two relics on offer it takes: 0 or 1. A plain list of what helps a miner
-## who digs for ore and winds his cable in, moved by his cable.
+## Which of the two relics on offer it takes: 0 or 1, see RelicTaste.
 static func pick(sim: MineSim) -> int:
-	var best: int = 0
-	var best_worth: float = -1.0
-	for at: int in sim.offer.size():
-		var worth: float = taste(sim.offer[at], sim.gear.cable)
-		if worth > best_worth:
-			best_worth = worth
-			best = at
-	return best
-
-
-static func taste(relic: int, cable: int) -> float:
-	var worth: float = RELIC_TASTE[relic]
-	match relic:
-		RelicTable.WORM, RelicTable.BEADS:
-			worth += 2.0 if cable == CableTable.ROOT else 0.0
-		RelicTable.PULLEY, RelicTable.SHEARPIN, RelicTable.AIRPIN:
-			worth += 2.0 if cable == CableTable.GLASS else 0.0
-		RelicTable.COIL, RelicTable.HOTWIRE:
-			worth += 2.0 if CableTable.HEAT[cable] > 1.1 else 0.0
-		RelicTable.SAW, RelicTable.HARVEST:
-			worth += 1.0 if CableTable.SAW[cable] > 1 else 0.0
-		RelicTable.PLUMB:
-			worth += 1.0 if CableTable.STRETCH[cable] > 0.0 else 0.0
-	return worth
+	var first: float = RelicTaste.of(sim.offer[0], sim)
+	return 1 if sim.offer.size() > 1 and RelicTaste.of(sim.offer[1], sim) > first else 0
 
 
 static func _is_magnetic(sim: MineSim, x: int, y: int) -> bool:
@@ -428,8 +428,6 @@ static func _is_magnetic(sim: MineSim, x: int, y: int) -> bool:
 func _best_goal(sim: MineSim, low: Vector2i, high: Vector2i, ore_only: bool) -> int:
 	var best: int = -1
 	var best_score: float = 0.0
-	var deepest: int = -1
-	var deepest_score: float = -1000000.0
 	for y: int in range(low.y, high.y + 1):
 		for x: int in range(low.x, high.x + 1):
 			var at: int = y * MineWorld.WIDTH + x
@@ -441,17 +439,28 @@ func _best_goal(sim: MineSim, low: Vector2i, high: Vector2i, ore_only: bool) -> 
 				if score > best_score:
 					best_score = score
 					best = at
-			if y > sim.cell.y:
-				var down: float = (
-					float(y - sim.cell.y) * 30.0
-					- float(_cost[at]) * 0.25
-					- float(absi(x - MineWorld.SHAFT_X)) * 6.0
-				)
-				if down > deepest_score:
-					deepest_score = down
-					deepest = at
 	if best >= 0 or ore_only:
 		return best
+	return _deepest(sim, low, high)
+
+
+## The cell furthest down that is not too far off the middle, -1 when there is none.
+func _deepest(sim: MineSim, low: Vector2i, high: Vector2i) -> int:
+	var deepest: int = -1
+	var deepest_score: float = -1000000.0
+	for y: int in range(maxi(low.y, sim.cell.y + 1), high.y + 1):
+		for x: int in range(low.x, high.x + 1):
+			var at: int = y * MineWorld.WIDTH + x
+			if _cost[at] >= UNREACHED or _cost[at] == 0:
+				continue
+			var down: float = (
+				float(y - sim.cell.y) * 30.0
+				- float(_cost[at]) * 0.25
+				- float(absi(x - MineWorld.SHAFT_X)) * 6.0
+			)
+			if down > deepest_score:
+				deepest_score = down
+				deepest = at
 	return deepest
 
 

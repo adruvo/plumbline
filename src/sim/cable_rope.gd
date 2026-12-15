@@ -22,6 +22,12 @@ var kinds: PackedInt32Array = PackedInt32Array()
 var winds: PackedInt32Array = PackedInt32Array()
 var end: Vector2i = Vector2i.ZERO
 
+## The last answer of cells(): several rules of a tick ask for the same rope.
+var _cells: Array[Vector2i] = []
+var _cells_of: Array[Vector2i] = []
+var _cells_end: Vector2i = Vector2i(-1, -1)
+var _cells_rock: int = -1
+
 
 func _init(mine: MineWorld, anchor_cell: Vector2i = Vector2i.ZERO) -> void:
 	world = mine
@@ -163,8 +169,18 @@ func corner_tile(at: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## The cells the rope runs through, winch first, sampled twice per tile.
+## The cells the rope runs through, winch first, sampled twice per tile. For reading only:
+## the next call gets the same list while neither the rope nor the rock has changed.
 func cells() -> Array[Vector2i]:
+	if _cells_rock != world.changes or _cells_end != end or _cells_of != points:
+		_cells = _sample_cells()
+		_cells_of = points.duplicate()
+		_cells_end = end
+		_cells_rock = world.changes
+	return _cells
+
+
+func _sample_cells() -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
 	for at: int in points.size():
 		var next: Vector2i = points[at + 1] if at + 1 < points.size() else end

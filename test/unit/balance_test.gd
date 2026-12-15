@@ -190,3 +190,33 @@ func test_a_career_is_deterministic() -> void:
 	assert_int(a.total_ticks).is_equal(b.total_ticks)
 	assert_int(a.profile.money).is_equal(b.profile.money)
 	assert_array(Array(a.income)).is_equal(Array(b.income))
+
+
+## Money has to stay a question: nobody owns the whole shop at the heart of the first mine, and
+## the second one is not paid from the pocket of the first for good.
+func test_the_purse_is_small_until_the_heart_and_does_not_balloon() -> void:
+	var career: Career = Career.new()
+	career.goal_layer = DemoRules.LAST_LAYER
+	career.lifts = true
+	assert_bool(career.run(3, MAX_TICKS)).is_true()
+	for layer: int in range(2, 6):
+		assert_int(career.purse[layer - 2]).is_between(0, 12000)
+	assert_int(career.purse[Career.LAYERS - 1]).is_less(40000)
+	assert_int(career.longest_still).is_less(60 * 12)
+
+
+## The same relic is worth more to one miner than to another.
+func test_the_taste_for_a_relic_follows_the_kit_the_cable_and_the_mine() -> void:
+	var poor: MineSim = MineSim.new(1, {})
+	var rich: MineSim = MineSim.new(1, {"tank": 5, "drill": 5, "bag": 5, "winch": 4})
+	for relic: int in [RelicTable.LUNG, RelicTable.BIT, RelicTable.HOOK]:
+		assert_float(RelicTaste.of(relic, poor)).is_greater(RelicTaste.of(relic, rich))
+	var root: MineSim = MineSim.new(1, {}, null, CableTable.ROOT)
+	assert_float(RelicTaste.of(RelicTable.PLUMB, root)).is_less(
+		RelicTaste.of(RelicTable.PLUMB, poor)
+	)
+	var iron: MineSim = MineSim.new(1, {}, MineWorld.generate_charted(1, NatureTable.IRON))
+	assert_float(RelicTaste.of(RelicTable.POLE, iron)).is_greater(
+		RelicTaste.of(RelicTable.POLE, poor)
+	)
+	assert_int(MineBot.RELIC_TASTE.size()).is_equal(RelicTable.COUNT)

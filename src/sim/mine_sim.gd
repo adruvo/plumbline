@@ -125,7 +125,7 @@ var order: int = OrderTable.NONE
 var relics_open: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
 ## The two relics of an open chest while the miner makes up his mind.
 var offer: PackedInt32Array = PackedInt32Array()
-## Which of them he takes when the mine goes on.
+## Which of them he takes when the mine goes on, PaidHelp.BOTH for both.
 var offer_pick: int = 0
 var strand: MineStrand = MineStrand.new()
 var has_nests: bool = false
@@ -183,8 +183,7 @@ var stump: CableRope
 var carries_strongbox: bool = false
 ## The heart hangs on the cable, and how close that is to parting: 0 slack .. 1 gone.
 var carries_heart: bool = false
-## Set by the player who ends a dive: the next tick goes as if the air had run out. The way
-## on from every place, also from one where the air never runs out.
+## Set by the player who ends a dive, from any place: the air runs out in the next tick.
 var gives_up: bool = false
 var tension: float = 0.0
 var heart_home: Vector2i = ANCHOR
@@ -203,6 +202,8 @@ var rocks: Array[Vector4i] = []
 var rooms: Array[Vector4i] = []
 var items: Dictionary[int, int] = {}
 var water: Dictionary[int, int] = {}
+## See MineFluids._is_calm: changes of the rock, cells of water, rounds without a move.
+var water_rest: Vector3i = Vector3i.ZERO
 var lava: Dictionary[int, int] = {}
 var lava_volume: int = 0
 var vents: Array[Vector2i] = []
@@ -568,10 +569,6 @@ func _reel_step() -> bool:
 	return true
 
 
-func loosen_above(opened: Vector2i) -> void:
-	MineDig.loosen_above(self, opened)
-
-
 ## Returns false when the sheath took the hit and the cable holds.
 func cut_cable(at: Vector2i) -> bool:
 	if sheath_left > 0:
@@ -591,7 +588,7 @@ func cut_cable(at: Vector2i) -> bool:
 	strand.drop_trolley(self)
 	rope.reset(anchor)
 	emit(Ev.CUT, at)
-	if cargo_count() > 0 and cell.y >= 0:
+	if cargo_count() > 0 and cell.y >= 0 and not gear.has_relic(RelicTable.KNIFE):
 		for ore: int in Tiles.ORE_COUNT:
 			if cargo[ore] > 0:
 				MineItems.add_drop(self, cell, ore, cargo[ore])

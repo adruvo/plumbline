@@ -33,8 +33,10 @@ static func update(sim: MineSim) -> void:
 static func drain(sim: MineSim) -> float:
 	if sim.gear.has_relic(RelicTable.AIRPIN) and near_piton(sim):
 		return 0.0
+	if sim.in_gas() and sim.gear.gas_proof:
+		return 0.0
 	var amount: float = sim.gear.air_drain * MineShift.drain(sim)
-	if sim.in_gas() and not sim.gear.gas_proof:
+	if sim.in_gas():
 		amount *= MineSim.GAS_DRAIN
 	if in_the_heat(sim):
 		amount *= HOT_DRAIN
@@ -45,11 +47,15 @@ static func drain(sim: MineSim) -> float:
 		amount *= lerpf(RelicTable.AIRHOSE_DRAIN.x, RelicTable.AIRHOSE_DRAIN.y, out)
 	if sim.cable_cut:
 		amount *= FREE_CLIMB_DRAIN
-	elif sim.gear.has_relic(RelicTable.PLUMB) and sim.rope.total_corners() == 0:
+	elif sim.gear.has_relic(RelicTable.PLUMB) and _hangs_plumb(sim):
 		amount *= RelicTable.PLUMB_DRAIN
 	if sim.in_water():
 		amount *= MineSim.WATER_DRAIN
 	return amount
+
+
+static func _hangs_plumb(sim: MineSim) -> bool:
+	return sim.rope.total_corners() <= RelicTable.PLUMB_BENDS
 
 
 ## Hot rock burns the air around it.

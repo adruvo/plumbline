@@ -33,6 +33,8 @@ const HEART_STATION: Vector2i = Vector2i(SHAFT_X, 172)
 const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION, HEART_STATION]
 
 var tiles: PackedByteArray = PackedByteArray()
+## Counts every changed tile, so that answers about the rock can be kept until it changes.
+var changes: int = 0
 var seed_value: int = 0
 ## See NatureTable.
 var nature: int = NatureTable.PLAIN
@@ -97,6 +99,7 @@ func is_solid(x: int, y: int) -> bool:
 func set_tile(x: int, y: int, kind: int) -> void:
 	if in_grid(x, y):
 		tiles[y * WIDTH + x] = kind
+		changes += 1
 
 
 ## Rows a miner digs through from the winch at anchor: (first, last).
