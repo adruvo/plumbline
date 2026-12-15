@@ -2,6 +2,32 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.3, toasts out of the way, scene changes in three frames, shop, pause and town
+
+Before and after shots of the same scenes at 1920x1080, 1280x800 and a phone (1600x720 with
+cut corners), all looked at.
+
+- **Toasts never cover a panel.** They come one after another (never the same twice) and
+  stand at the top, else at the bottom, else beside the open panel; with no room they wait
+  (`Toast.spot`). The achievement toast lay over the head of the phone's last screen.
+- **A change of scene is spread over three hidden frames** (`SceneRouter._swap`): build the new
+  scene, free the old one, start the new one; the HUD is laid out a frame later and the touch
+  controls after it. Slowest scene change per tour, before and after: first minutes Slovak 41
+  to 20 ms (1920x1080) and 29 ms (1280x800, 40 in one run), start 31 to 28, quick 20 to 19,
+  finale 26 to 28, the rest 21 to 29. The slowest frame outside a change is now named in the
+  tour report: a 39 ms draw while a screenshot was taken.
+- **Shop.** Every card has a picture of its upgrade (`HudIcon.UPGRADES`, 9 new pictures),
+  a level bar with "3 / 5", the change and the price on one line; what the purse cannot pay
+  is dimmed. The detail line shows the picture too.
+- **Pause menu.** Two columns: the buttons, and beside them this mine (cable, shift, relics)
+  and the controls of the device in hand.
+- **Surface.** A mining town behind the yard: rows of houses with lit windows, a chapel, water
+  towers and a stack, with parallax and a dawn tint; birds over the hills.
+- **Pad only.** A new tour part `pad` plays the menu, two whole dives, the shop (d-pad over the
+  cards, buying with A) and the pause menu with a pad alone and checks that every hint names a
+  pad button. The three moves show as one key, `LS`, instead of three d-pad keys.
+- Version 0.9.3.
+
 ## Done: 0.9.2, depth in the picture and a goal on every last screen
 
 Looked at like a Steam buyer and a new player, before and after shots of the same scenes at
@@ -308,8 +334,9 @@ No new content. The first ten minutes were looked at like a new player would, th
    do not exist yet; nothing was written to Steam.
 9. The human length estimate (first heart after 1 to 2 hours) is a factor on bot times, not a
    measurement with people.
-10. The first frame after a last screen can still take 35 to 45 ms ("to draw"), the 33 ms goal
-    is not held in every run. An achievement toast still covers the top of a last screen.
+10. The change of scene after a last screen still went to 40 ms in one of two runs at 1280x800
+    (about 25 ms of it outside the scripts that are measured). Screenshots in the tours cost a
+    39 ms draw now and then.
 
 ## Next: what blocks 1.0
 
