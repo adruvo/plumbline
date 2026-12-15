@@ -95,7 +95,7 @@ GAME_SHEATH,Sheath held,Oplet vydržal
 GAME_NEW_CABLE,New cable,Nové lano
 TIP_START,Hold {key} to dig down.,Drž {key} a kop nadol.
 TIP_ORE,Ore! Hold {key}: the winch pulls you up and you sell it there.,"Ruda! Drž {key}, navijak ťa vytiahne a hore ju predáš."
-TIP_CORNER,Every bend in the cable slows the winch. Dig straight when you can.,Každý ohyb lana spomaľuje navijak. Kop čo najrovnejšie.
+TIP_CORNER,"Every marked bend of the cable slows the winch. Dig straight when you can.","Každý označený ohyb lana spomaľuje navijak. Kop čo najrovnejšie."
 TIP_CABLE,The cable is almost out. A longer one waits in the shop.,Lano sa míňa. Dlhšie kúpiš v obchode.
 TIP_AIR,Air is running low. Head back up!,Dochádza ti vzduch. Vráť sa hore!
 TIP_BAG,The bag is full. Sell the ore at the surface.,Vak je plný. Predaj rudu na povrchu.
@@ -671,7 +671,7 @@ CABLE_SEAL,Seal of shift {shift},Pečať zmeny {shift}
 CABLE_NO_SEAL,No heart yet,Zatiaľ bez srdca
 NEXT_TITLE,Next goal,Ďalší cieľ
 NEXT_BUY,"You can pay for it now: {upgrade}, in the shop.","Už na to máš: {upgrade}, v obchode."
-NEXT_SAVE,Save up for the {upgrade}: {have} of {need}.,Ďalej šetri na: {upgrade} ({have} z {need}).
+NEXT_SAVE,Save up for the {upgrade}: {have} of {need}.,Šetri na: {upgrade} ({have} z {need}).
 NEXT_HEART,Bring the heart up from {need} m.,Vynes srdce z hĺbky {need} m.
 NEXT_CABLE,A new cable waits in the shop: {cable} for {need}.,V obchode čaká nové lano: {cable} za {need}.
 NEXT_DEPTH,"Reach {need} m, deeper than ever.","Dostaň sa do {need} m, hlbšie ako doteraz."
@@ -681,5 +681,5 @@ NEXT_CONTRACT,Next contract: {contract}.,Ďalšia zákazka: {contract}.
 NEXT_ENDLESS,Go deeper than {have} m under the heart.,Dostaň sa pod srdcom hlbšie ako {have} m.
 NEXT_DAILY,A new daily mine comes tomorrow. The weekly dig waits in the menu.,Zajtra príde nová denná baňa. Týždenná ťa čaká v menu.
 NEXT_WEEKLY,The same mine stays all week: beat your best score.,Tá istá baňa ostáva celý týždeň: prekonaj svoje skóre.
-GAME_GOAL_SELL,Sell the bag for: {name},Predaj vak a máš na: {name}
+GAME_GOAL_SELL,Sell the ore to buy: {name},Predaj rudu a kúpiš: {name}
 SHOP_MISSING,{count} more coins needed.,Ešte ti chýba: {count}.
