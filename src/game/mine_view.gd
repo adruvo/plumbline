@@ -107,6 +107,7 @@ void fragment() {
 
 static var _atlas_texture: ImageTexture
 static var _normal_texture: ImageTexture
+static var _shader: Shader
 
 var sim: MineSim
 var zoom: float = 7.0
@@ -156,10 +157,12 @@ var _row_to_light: int = MineWorld.HEIGHT
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ensure_atlas()
-	var shader: Shader = Shader.new()
-	shader.code = SHADER_CODE
+	# The shader is parsed once per launch, not with every new mine.
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER_CODE
 	_material = ShaderMaterial.new()
-	_material.shader = shader
+	_material.shader = _shader
 	_material.set_shader_parameter("normal_tex", _normal_texture)
 	var size: int = MineWorld.WIDTH * MineWorld.HEIGHT
 	_light_bytes.resize(size * 4)

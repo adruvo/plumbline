@@ -98,6 +98,12 @@ func _swap(path: String, asked: Error) -> void:
 	tree.current_scene = fresh
 	FrameWatch.span("start new", began)
 	FrameWatch.note(FrameWatch.SCENE)
+	# What the new scene left for the end of the frame (layout, deferred calls) is measured too.
+	_after_start.call_deferred(Time.get_ticks_usec())
+
+
+func _after_start(since_usec: int) -> void:
+	FrameWatch.span("deferred", since_usec)
 
 
 ## Text of the toast on screen, "" when none is shown.

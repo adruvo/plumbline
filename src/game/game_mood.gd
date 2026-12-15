@@ -36,6 +36,8 @@ const SILENT_DB: float = -60.0
 ## The blackout closes in a little faster than the end card comes (DescentEnd.WAIT).
 const LAMP_OUT_SECONDS: float = 0.9
 
+static var _shader: Shader
+
 var sim: MineSim
 var feedback: MineFeedback
 ## Shows a tip once, see Game.show_tip.
@@ -58,10 +60,12 @@ func _ready() -> void:
 	var vignette: ColorRect = ColorRect.new()
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader: Shader = Shader.new()
-	shader.code = VIGNETTE_CODE
+	# Parsed once per launch, not with every new mine.
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = VIGNETTE_CODE
 	_material = ShaderMaterial.new()
-	_material.shader = shader
+	_material.shader = _shader
 	vignette.material = _material
 	add_child(vignette)
 	_reel_player = _player(&"reel", Settings.BUS_SFX, -9.0)

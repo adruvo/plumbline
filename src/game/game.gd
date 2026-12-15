@@ -53,6 +53,9 @@ var _touch: TouchControls
 ## Frames until the HUD is shown at the start. It is laid out in a frame of its own, after the
 ## mine, so the first frames behind the black screen share the work.
 var _hud_waits: int = 2
+## What opens over the mine at the start (the choice of cable, a chest that was open), one a
+## frame once the HUD is laid out, all still behind the black screen. Play waits for them.
+var _later: Array[Callable] = []
 
 
 func _ready() -> void:
@@ -90,7 +93,7 @@ func _ready() -> void:
 	_bind_sim()
 	FrameWatch.span("bind", began)
 	if _choose_cable:
-		_choices.open_first.call_deferred()
+		_later.append(_choices.open_first)
 	if contract >= 0:
 		hud.show_banner.call_deferred(
 			tr(ContractTable.name_key(contract)), tr("CONTRACT_TITLE"), Palette.lamp()
@@ -98,7 +101,7 @@ func _ready() -> void:
 		hud.show_tip.call_deferred(tr(ContractTable.text_key(contract)))
 	else:
 		_first_tip.call_deferred()
-	_choices.reopen_chest.call_deferred()
+	_later.append(_choices.reopen_chest)
 	if weekly:
 		var rule: String = tr(ShiftTable.name_key(sim.shift))
 		var about: String = "%s, %s" % [tr(CableTable.name_key(sim.cable)), rule]
@@ -116,11 +119,19 @@ func _bind_sim() -> void:
 
 
 func _process(delta: float) -> void:
+	var began: int = Time.get_ticks_usec()
 	if _hud_waits > 0:
 		_hud_waits -= 1
 		hud.visible = _hud_waits == 0
-	var began: int = Time.get_ticks_usec()
-	if _overlay == null and not _ended:
+		if hud.visible:
+			FrameWatch.note("hud shown")
+	elif not _later.is_empty():
+		var call: Callable = _later[0]
+		_later.remove_at(0)
+		call.call()
+		FrameWatch.span("opening", began)
+	began = Time.get_ticks_usec()
+	if _overlay == null and not _ended and _later.is_empty():
 		_play(delta)
 	FrameWatch.span("play", began)
 	began = Time.get_ticks_usec()

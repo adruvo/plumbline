@@ -49,7 +49,8 @@ func after() -> void:
 
 func _start() -> GdUnitSceneRunner:
 	var runner: GdUnitSceneRunner = scene_runner(GAME)
-	await runner.simulate_frames(3)
+	# The HUD is laid out in the second frame, what opens over the mine in the frames after it.
+	await runner.simulate_frames(4)
 	return runner
 
 
