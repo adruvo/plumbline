@@ -167,9 +167,26 @@ func test_the_knife_knots_a_piton_from_the_cable() -> void:
 	var limit: float = MineCable.limit(sim)
 	_step(sim, Vector2i.ZERO, false, true)
 	assert_int(sim.rope.piton_count()).is_equal(1)
-	assert_float(MineCable.limit(sim)).is_equal_approx(limit - RelicTable.KNIFE_KNOT, 0.01)
+	var knotted: float = limit - RelicTable.KNIFE_KNOT + RelicTable.KNIFE_SPARE
+	assert_float(MineCable.limit(sim)).is_equal_approx(knotted, 0.01)
 	assert_int(sim.pitons_left).is_equal(0)
 	assert_int(sim.tally.get("knots", 0)).is_equal(1)
+
+
+## With the knife every piton in the cable holds a spare metre, and taking it back takes it.
+func test_the_knife_splices_spare_cable_at_every_piton() -> void:
+	for knife: bool in [false, true]:
+		var sim: MineSim = _sim(CableTable.LINE, [RelicTable.KNIFE] if knife else [])
+		_go(sim, Vector2i.DOWN, 4)
+		_go(sim, Vector2i.RIGHT, 3)
+		sim.pitons_left = 2
+		var limit: float = MineCable.limit(sim)
+		_step(sim, Vector2i.ZERO, false, true)
+		assert_int(sim.rope.piton_count()).is_equal(1)
+		var spare: float = RelicTable.KNIFE_SPARE if knife else 0.0
+		assert_float(MineCable.limit(sim)).is_equal_approx(limit + spare, 0.01)
+		assert_bool(MineDig.take_piton(sim)).is_true()
+		assert_float(MineCable.limit(sim)).is_equal_approx(limit, 0.01)
 
 
 func test_without_the_knife_no_piton_means_no_piton() -> void:

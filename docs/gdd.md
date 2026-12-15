@@ -255,7 +255,7 @@ Found in chests, one effect each for the rest of that mine. Twenty-six of them c
 | Relic | Effect |
 | --- | --- |
 | Wire saw | the cable saws ordinary rock in every layer |
-| Splicing knife | with no piton left, one is knotted from 2 m of the cable (until the next winch); any cable can be tied again after a cut, and a cut does not cost the bag |
+| Splicing knife | every piton in the cable holds 1 m of spliced-in spare cable, so pinning well also means more cable; with no piton left, one is knotted from 1.5 m of the cable (until the next winch); any cable can be tied again after a cut, and a cut does not cost the bag |
 | Drag hook | ore right and left of every tile the drill breaks, across the way it digs, is hooked out of the rock into the bag (the rock stays), and ore lying within three tiles jumps in: a plumb shaft reaps three columns |
 | Breathing pin | no air is used within three tiles of a set piton |
 | Counterweight | the fuller the bag, the faster the winch |

@@ -303,7 +303,7 @@ UPGRADE_SURVEY_TEXT,Shows old rooms in a new mine before you dig.,Ukáže staré
 RELIC_SAW,Wire saw,Drôtená píla
 RELIC_SAW_TEXT,"Your cable saws through every ordinary rock it bends around, in every layer.","Lano v každej vrstve prepíli obyčajnú horninu, okolo ktorej sa ohýba."
 RELIC_KNIFE,Splicing knife,Zväzovací nôž
-RELIC_KNIFE_TEXT,"With no piton left, you knot one from 2 m of the cable until the next winch. A cut cable can be tied again and keeps the bag.","Keď ti dôjdu skoby, uviažeš skobu z 2 m lana až po ďalší navijak. Pretrhnuté lano sa dá zviazať a vak ostane."
+RELIC_KNIFE_TEXT,"Every piton adds 1 m of spare cable. Out of pitons, you knot one from 1.5 m of cable. A cut cable can be tied again.","Každá skoba pridá 1 m náhradného lana. Bez skôb uviažeš skobu z 1,5 m lana. Pretrhnuté lano sa dá zviazať."
 RELIC_HOOK,Drag hook,Ťažný hák
 RELIC_HOOK_TEXT,"Ore right and left of every tile you break, across the way you dig, is hooked into the bag. Ore lying near jumps in too.","Ruda vľavo a vpravo od každého rozbitého políčka, naprieč smerom kopania, sa zahákne do vaku. Aj ruda, ktorá leží blízko."
 RELIC_AIRPIN,Breathing pin,Vzduchová skoba

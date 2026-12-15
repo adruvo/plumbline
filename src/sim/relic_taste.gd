@@ -66,7 +66,7 @@ static func _cable(relic: int, cable: int) -> float:
 			return 1.5 if CableTable.HEAT[cable] > 1.1 else 0.0
 		RelicTable.SAW, RelicTable.HARVEST:
 			return 1.5 if CableTable.SAW[cable] > 1 else 0.0
-		RelicTable.SHEARPIN, RelicTable.KNIFE:
+		RelicTable.SHEARPIN:
 			return 1.0 if cable == CableTable.HEMP else 0.0
 		RelicTable.SPOOL:
 			return 1.0 if cable == CableTable.ROOT else 0.0

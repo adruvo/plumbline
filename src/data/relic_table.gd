@@ -9,8 +9,8 @@ const BIT: int = 3
 const CANARY: int = 4
 ## The cable saws through every ordinary rock, not only shale.
 const SAW: int = 5
-## Any cable can be spliced where it was cut, a cut does not cost the bag, and with no piton
-## left one is knotted from the cable itself.
+## Every piton in the cable holds a spliced-in spare metre, with no piton left one is knotted
+## from the cable itself, any cable can be spliced where it was cut and a cut keeps the bag.
 const KNIFE: int = 6
 ## Ore that lies near the miner jumps into the bag, and ore beside a tile the drill breaks,
 ## across the way it digs, is hooked out of the rock.
@@ -109,7 +109,9 @@ const BIT_AIR_DRAIN: float = 1.4
 ## Tiles around the miner the Drag hook reaches.
 const HOOK_REACH: int = 3
 ## Tiles of cable one knotted piton of the Splicing knife costs until the next winch.
-const KNIFE_KNOT: float = 2.0
+const KNIFE_KNOT: float = 1.5
+## Tiles of spare cable the Splicing knife splices in at every piton that is in the cable.
+const KNIFE_SPARE: float = 1.0
 ## Tiles around a piton where the Breathing pin stops the air from running down.
 const AIRPIN_REACH: int = 3
 const CHARGE_ROWS: int = 5

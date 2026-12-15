@@ -16,6 +16,8 @@ const BLAST_WORK: int = 260
 const DOOR_ROWS: int = 6
 ## Tiles of cable the bot keeps before it knots a piton from it with the Splicing knife.
 const KNOT_FROM: float = 10.0
+## The share of the cable that has to be left before the bot knots a piton from it.
+const KNOT_SHARE: float = 0.3
 const DOOR_AIR: float = 0.25
 const DOOR_HEAT: float = 0.88
 
@@ -36,13 +38,16 @@ static func wants_a_piton(bot: MineBot, sim: MineSim) -> bool:
 		# He does not count bends, but he hears the cable crack.
 		return sim.strand.stress >= MineStrand.CRACK_WARN
 	var bends: int = sim.rope.corner_count()
+	if sim.gear.has_relic(RelicTable.KNIFE) and sim.pitons_left > 0:
+		# Every piton is spare cable with the knife: pin early.
+		return bends >= PIN_BENDS - 2 or (sim.gear.brittle > 0 and bends >= sim.gear.brittle)
 	return bends >= PIN_BENDS or (sim.gear.brittle > 0 and bends >= sim.gear.brittle)
 
 
-## With the Splicing knife a piton costs cable: worth it only where too many bends crack the
-## cable, and only with cable to spare.
+## With the Splicing knife a piton costs cable: worth it only with a good part of it to spare.
 static func _would_knot(sim: MineSim) -> bool:
-	return sim.gear.brittle > 0 and MineDig.can_knot(sim) and sim.cable_left() > KNOT_FROM
+	var spare: float = maxf(KNOT_FROM, MineCable.limit(sim) * KNOT_SHARE)
+	return MineDig.can_knot(sim) and sim.cable_left() > spare
 
 
 static func _ore_around(sim: MineSim, reach: int) -> int:

@@ -50,7 +50,7 @@ const RELIC_TASTE: PackedFloat32Array = [
 	6.4,
 	4.5,
 	5.5,
-	4.0,
+	5.5,
 	6.5,
 	5.6,
 	6.0,

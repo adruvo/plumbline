@@ -36,6 +36,9 @@ const FRAY_AFTER_SHEATH: float = 0.5
 static func limit(sim: MineSim) -> float:
 	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss
 	var more: float = sim.spare_cable + sim.strand.extra_length(sim)
+	if sim.gear.has_relic(RelicTable.KNIFE):
+		# Every piton in the cable holds a spliced-in spare length.
+		more += RelicTable.KNIFE_SPARE * float(sim.rope.piton_count())
 	return maxf(sim.gear.cable_length + more - lost, 8.0)
 
 
