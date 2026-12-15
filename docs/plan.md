@@ -9,8 +9,9 @@ The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
   fewer flashes).
 - **The blackout is a moment.** The lamp goes out: darkness closes in on the miner in 0.9 s,
   before the end card comes (`GameMood`, `lamp_out`).
-- **Banners read on any rock.** The band behind the big words is darker and the words have a
-  dark rim, so a cable or a bright seam behind "The heart" no longer cuts them.
+- **Banners read on any rock.** The band behind the big words is darker, the words have a
+  dark rim and the banner folds shut instead of fading, so it never looks as if it lay behind
+  the cable. A word that rises while a banner is up stands under it, never across it.
 - **Rising words stay on the screen.** A warning said at the top or side of the view comes down
   into the safe part of the screen (`MineFx.on_screen`), also on phones with cut corners.
 - **Splicing knife, a reason on every cable.** Every piton in the cable holds 1 m of

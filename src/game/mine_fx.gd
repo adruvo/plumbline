@@ -15,6 +15,9 @@ const MAX_POPS: int = 12
 const POP_SECONDS: float = 0.22
 const CELL: float = 16.0
 
+## A part of the screen (a banner) that rising words move below, empty for none.
+var keep_out: Rect2 = Rect2()
+
 var _position: PackedVector2Array = PackedVector2Array()
 var _velocity: PackedVector2Array = PackedVector2Array()
 var _color: PackedColorArray = PackedColorArray()
@@ -201,8 +204,12 @@ func on_screen(at: Vector2, text_size: Vector2) -> Vector2:
 	)
 	if high.x < low.x or high.y < low.y:
 		return at
-	var point: Vector2 = to_screen * at
-	return to_screen.affine_inverse() * point.clamp(low, high)
+	var point: Vector2 = (to_screen * at).clamp(low, high)
+	var room: Rect2 = Rect2(point - half, Vector2(half.x * 2.0, half.y))
+	if keep_out.has_area() and room.intersects(keep_out):
+		# A banner is up: the word stands under it instead of across it.
+		point.y = minf(keep_out.end.y + TEXT_MARGIN + half.y, high.y)
+	return to_screen.affine_inverse() * point
 
 
 func _process(delta: float) -> void:

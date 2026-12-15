@@ -125,6 +125,7 @@ func _process(delta: float) -> void:
 	view.actors.taut_flash = move_toward(view.actors.taut_flash, 0.0, delta * 2.5)
 	view.side_margins = MineView.margins_of(_blockers(), _world.size, SafeArea.insets(hud))
 	view.update_view(delta, _world.size)
+	view.fx.keep_out = hud.banner_area()
 	hud.refresh(delta)
 	_touch.refresh(sim, hud.prompt_label())
 	_update_prompt()

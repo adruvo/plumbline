@@ -110,6 +110,20 @@ func test_a_rising_word_stays_on_the_screen() -> void:
 	assert_vector(fx.on_screen(inside, text)).is_equal_approx(inside, Vector2(0.01, 0.01))
 
 
+## While a banner is up, a word that would stand across it moves below it.
+func test_a_rising_word_keeps_out_of_the_banner() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	var screen: Vector2 = fx.get_viewport_rect().size
+	var text: Vector2 = Vector2(60.0, 10.0)
+	var at: Vector2 = Vector2(screen.x * 0.5, 80.0)
+	fx.keep_out = Rect2(Vector2(screen.x * 0.25, 40.0), Vector2(screen.x * 0.5, 120.0))
+	var moved: Vector2 = fx.on_screen(at, text)
+	assert_float(moved.y - text.y).is_greater_equal(fx.keep_out.end.y)
+	fx.keep_out = Rect2()
+	assert_vector(fx.on_screen(at, text)).is_equal_approx(at, Vector2(0.01, 0.01))
+
+
 func test_gauge_bar_clamps() -> void:
 	var bar: GaugeBar = auto_free(GaugeBar.create(Color.RED, 5, 100.0))
 	bar.value = 3.0

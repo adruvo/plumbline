@@ -3,6 +3,10 @@ extends VBoxContainer
 ## Big words across the top of the HUD for a moment: a new layer, a cut cable, a room.
 
 const SECONDS: float = 2.8
+## How far the dark band reaches past the words.
+const BAND_SIDE: float = 260.0
+const BAND_TOP: float = 14.0
+const BAND_BOTTOM: float = 6.0
 
 var _title: Label
 var _sub: Label
@@ -23,14 +27,24 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 	_sub.text = sub
 	visible = true
 	modulate.a = 0.0
+	scale = Vector2.ONE
+	pivot_offset = size * 0.5
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 1.0, 0.25)
+	_tween.tween_property(self, "modulate:a", 1.0, 0.15)
 	_tween.tween_interval(SECONDS)
-	# A short fade: a half-seen ghost of the words over the rock reads as a mistake.
-	_tween.tween_property(self, "modulate:a", 0.0, 0.3)
+	# It folds shut instead of fading: a see-through ghost of the words would look as if it
+	# lay behind the cable and the rock.
+	_tween.tween_property(self, "scale:y", 0.0, 0.18).set_trans(Tween.TRANS_QUAD)
 	_tween.tween_callback(hide)
+
+
+## The part of the screen the banner and its band cover, empty while it is hidden.
+func covers() -> Rect2:
+	if not visible:
+		return Rect2()
+	return get_global_rect().grow_individual(BAND_SIDE, BAND_TOP, BAND_SIDE, BAND_BOTTOM)
 
 
 ## The words on the screen right now.
@@ -54,7 +68,9 @@ func _line(variation: StringName) -> Label:
 
 ## A soft dark band behind the big words, so they read on any rock.
 func _draw() -> void:
-	var area: Rect2 = Rect2(Vector2.ZERO, size).grow_individual(260.0, 14.0, 260.0, 6.0)
+	var area: Rect2 = Rect2(Vector2.ZERO, size).grow_individual(
+		BAND_SIDE, BAND_TOP, BAND_SIDE, BAND_BOTTOM
+	)
 	var clear: Color = Color(Palette.BACKGROUND_DEEP, 0.0)
 	var dark: Color = Color(Palette.BACKGROUND_DEEP, 0.86)
 	var left: float = area.position.x + 300.0

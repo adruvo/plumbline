@@ -122,6 +122,11 @@ func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> voi
 	_banner.announce(title, sub, color)
 
 
+## Where the banner stands, so rising words can keep out of it.
+func banner_area() -> Rect2:
+	return _banner.covers()
+
+
 func banner_text() -> String:
 	return _banner.title()
 
