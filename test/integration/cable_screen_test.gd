@@ -55,3 +55,35 @@ func test_the_words_fit_on_every_relic_card() -> void:
 				)
 			popup.queue_free()
 	TranslationServer.set_locale(before)
+
+
+## Every chart card keeps its words, bars and order inside the card, with and without the
+## line that no heart came up from such a mine yet.
+func test_the_words_fit_on_every_chart_card() -> void:
+	var before: String = TranslationServer.get_locale()
+	for locale: String in ["en", "sk"]:
+		TranslationServer.set_locale(locale)
+		for first: int in range(0, OrderTable.COUNT, Chart.OFFERED):
+			var screen: ChartScreen = auto_free(ChartScreen.new())
+			screen.profile = Profile.new()
+			if first % 2 == 1:
+				screen.profile.natures_won.append(NatureTable.IRON)
+			for at: int in Chart.OFFERED:
+				var nature: int = 1 + (first + at) % (NatureTable.COUNT - 1)
+				var order: int = (first + at) % OrderTable.COUNT
+				screen.charts.append(Chart.of(first + at, nature, order))
+			add_child(screen)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			for at: int in Chart.OFFERED:
+				var content: Control = screen.card(at).get_child(0)
+				var room: Vector2 = ChartScreen.CARD - Vector2(44.0, 44.0)
+				var need: Vector2 = content.get_combined_minimum_size()
+				var about: String = (
+					"%s order %d %s" % [locale, (first + at) % OrderTable.COUNT, need]
+				)
+				assert_float(need.x).override_failure_message(about).is_less_equal(room.x)
+				assert_float(need.y).override_failure_message(about).is_less_equal(room.y)
+			screen.queue_free()
+			await get_tree().process_frame
+	TranslationServer.set_locale(before)

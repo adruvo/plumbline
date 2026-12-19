@@ -7,7 +7,7 @@ extends Control
 ## world is the mine that was dug for the drawing.
 signal chosen(chart: Chart, world: MineWorld)
 
-const CARD: Vector2 = Vector2(566.0, 812.0)
+const CARD: Vector2 = Vector2(566.0, 824.0)
 ## Room for the longest words, so that bars and orders of three cards lie on one line.
 const ABOUT_ROOM: float = 126.0
 const ORDER_ROOM: float = 284.0
@@ -164,7 +164,7 @@ func _build_card(at: int) -> Button:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 10)
 	row.add_child(box)
 	var title: Label = _paragraph(box, NatureTable.name_key(chart.nature), Palette.lamp())
 	title.uppercase = true
@@ -177,13 +177,21 @@ func _build_card(at: int) -> Button:
 	_signatures.append(signature)
 	_build_order(box, chart.order)
 	# A nature no heart came out of yet is a mark the ledger still misses.
-	var unbeaten: bool = not profile.natures_won.has(chart.nature)
-	var take: Label = Parts.label(
-		box, &"AccentLabel", "CHART_TAKE_NEW" if unbeaten else "CHART_TAKE"
-	)
-	if unbeaten:
-		take.add_theme_color_override("font_color", Palette.gold())
+	# The mark wraps beside the take: as one long line it made the card wider than the card.
+	var foot: HBoxContainer = HBoxContainer.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_theme_constant_override("separation", 16)
+	box.add_child(foot)
+	var mark: Label = _paragraph(foot, "CHART_UNBEATEN", Palette.gold())
+	mark.name = "Unbeaten"
+	mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.add_theme_font_size_override("font_size", 24)
+	mark.visible = not profile.natures_won.has(chart.nature)
+	var take: Label = Parts.label(foot, &"AccentLabel", "CHART_TAKE")
 	take.uppercase = true
+	take.size_flags_horizontal = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return button
 
