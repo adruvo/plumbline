@@ -10,6 +10,11 @@ const PEAK: float = 0.92
 const AMBIENT: Array[StringName] = [
 	&"ambient", &"ambient_shale", &"ambient_kiln", &"ambient_vault", &"ambient_living"
 ]
+## The grinding of the bends: one loop of this length with this many catches in it.
+const GRIND_SECONDS: float = 0.5
+const GRIND_GRAINS: int = 9
+## Hz of the creak in every catch, falling by a fifth.
+const GRIND_CREAK: float = 310.0
 
 static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
 static var _task: int = -1
@@ -93,6 +98,7 @@ static func _build() -> void:
 	_add_cable_sounds()
 	_add_vault_sounds()
 	_cache[&"reel"] = _reel_loop()
+	_cache[&"grind"] = grind_loop()
 	_add_living_sounds()
 	var strand: Dictionary[StringName, Array] = StrandSounds.layers()
 	for sound: StringName in strand:
@@ -234,6 +240,33 @@ static func _reel_loop() -> AudioStreamWAV:
 		buffer[frame] = (
 			saw * 0.16 + sin(time * TAU * 176.0) * 0.08 + rng.randf_range(-1, 1) * click * 0.16
 		)
+	return _wav(buffer, RATE, true)
+
+
+## A cable dragged round a bend of rock: stick and slip. Grains of rough noise, GRIND_RATE a
+## second, each one a dull creak that falls a little, on a low groan. Every grain starts and
+## ends in silence and the loop holds a whole number of them, so it loops without a click.
+static func grind_loop() -> AudioStreamWAV:
+	var frames: int = int(GRIND_SECONDS * float(RATE))
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(frames)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 23
+	var grain_frames: int = frames / GRIND_GRAINS
+	var rough: float = 0.0
+	var dull: float = 0.0
+	var phase: float = 0.0
+	for frame: int in frames:
+		var grain: int = frame / grain_frames
+		var into: float = float(frame % grain_frames) / float(grain_frames)
+		# A short catch, then the slip dies away; every third grain catches harder.
+		var envelope: float = minf(into / 0.08, 1.0) * pow(1.0 - into, 1.6)
+		envelope *= 1.0 if grain % 3 == 0 else 0.62
+		# Noise through two one-pole low passes: rope on rock is dull, not a hiss.
+		rough = lerpf(rough, rng.randf_range(-1.0, 1.0), 0.15)
+		dull = lerpf(dull, rough, 0.15)
+		phase += TAU * lerpf(GRIND_CREAK, GRIND_CREAK * 0.8, into) / float(RATE)
+		buffer[frame] = (dull * 2.6 + sin(phase) * 0.25) * envelope
 	return _wav(buffer, RATE, true)
 
 

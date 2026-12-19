@@ -45,6 +45,7 @@ var tip: Callable
 
 var _material: ShaderMaterial
 var _reel_player: AudioStreamPlayer
+var _grind_player: AudioStreamPlayer
 var _loops: Array[AudioStreamPlayer] = []
 var _beep: float = 0.0
 var _danger: float = 0.0
@@ -69,6 +70,7 @@ func _ready() -> void:
 	vignette.material = _material
 	add_child(vignette)
 	_reel_player = _player(&"reel", Settings.BUS_SFX, -9.0)
+	_grind_player = _player(&"grind", Settings.BUS_SFX, SILENT_DB)
 	for loop: StringName in LOOPS:
 		var player: AudioStreamPlayer = _player(loop, Settings.BUS_MUSIC, SILENT_DB)
 		player.play()
@@ -78,6 +80,7 @@ func _ready() -> void:
 ## Stops the winch at once, for menus.
 func hush() -> void:
 	_reel_player.stop()
+	_grind_player.stop()
 
 
 func update(delta: float, playing: bool) -> void:
@@ -119,6 +122,26 @@ func _update_winch(playing: bool) -> void:
 	if winching:
 		var speed: float = 12.0 / float(maxi(sim.move_total, 2))
 		_reel_player.pitch_scale = clampf(0.7 + speed * 0.5, 0.6, 1.8)
+	_update_grind(winching)
+
+
+## The bends that slow the winch grind while it pulls, louder for every one of them.
+func _update_grind(winching: bool) -> void:
+	var bends: int = 0 if sim.cable_cut else sim.rope.corner_count()
+	var grinding: bool = winching and bends > 0
+	if grinding and not _grind_player.playing:
+		_grind_player.play()
+	elif not grinding and _grind_player.playing:
+		_grind_player.stop()
+	if grinding:
+		_grind_player.volume_db = grind_db(bends)
+		var speed: float = 12.0 / float(maxi(sim.move_total, 2))
+		_grind_player.pitch_scale = clampf(0.75 + speed * 0.35, 0.7, 1.4)
+
+
+## How loud the bends grind: one is heard under the motor, five or more as loud as it.
+static func grind_db(bends: int) -> float:
+	return -19.0 + 2.5 * float(clampi(bends, 1, 5) - 1)
 
 
 ## Fades from the sound of one layer to the next.

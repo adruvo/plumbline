@@ -12,7 +12,7 @@ func test_every_game_sound_is_built_once() -> void:
 
 func test_loops_loop_and_one_shots_do_not() -> void:
 	var sounds: Dictionary[StringName, AudioStreamWAV] = MineSounds.all()
-	for loop: StringName in [&"reel", &"ambient", &"ambient_shale", &"ambient_kiln"]:
+	for loop: StringName in [&"reel", &"grind", &"ambient", &"ambient_shale", &"ambient_kiln"]:
 		assert_int(sounds[loop].loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 		assert_int(sounds[loop].loop_end).is_equal(sounds[loop].data.size() / 2 - 1)
 	assert_int(sounds[&"boom"].loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
@@ -74,3 +74,49 @@ func test_ore_streak_climbs_in_pitch_and_stops_at_the_top() -> void:
 	assert_float(MineSounds.streak_pitch(1)).is_equal(1.0)
 	assert_float(MineSounds.streak_pitch(0)).is_equal(1.0)
 	assert_float(MineSounds.streak_pitch(40)).is_equal(MineSounds.streak_pitch(12))
+
+
+## The bends grind while the winch pulls. Nobody listens in a test, so the numbers of the
+## wave are checked: a dull scrape in catches, loud enough, never clipped, no click at the seam.
+func test_the_bends_grind_in_catches_and_loop_without_a_click() -> void:
+	var grind: AudioStreamWAV = MineSounds.all()[&"grind"]
+	assert_int(grind.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
+	var data: PackedByteArray = grind.data
+	var frames: int = data.size() / 2
+	assert_int(grind.loop_end).is_equal(frames - 1)
+	assert_int(frames % MineSounds.GRIND_GRAINS).is_equal(0)
+	var peak: float = 0.0
+	var power: float = 0.0
+	var crossings: int = 0
+	var last: float = 0.0
+	var head: float = 0.0
+	var tail: float = 0.0
+	var per: int = frames / MineSounds.GRIND_GRAINS
+	for frame: int in frames:
+		var value: float = float(data.decode_s16(frame * 2)) / 32767.0
+		peak = maxf(peak, absf(value))
+		power += value * value
+		if frame > 0 and value * last < 0.0:
+			crossings += 1
+		last = value
+		var into: int = frame % per
+		if into < per / 4:
+			head += value * value
+		elif into >= per * 3 / 4:
+			tail += value * value
+	var seconds: float = float(frames) / float(MineSounds.RATE)
+	# Not turned down by the limiter, and loud enough under the winch motor.
+	assert_float(peak).is_between(0.5, MineSounds.PEAK - 0.05)
+	assert_float(sqrt(power / float(frames))).is_between(0.08, 0.2)
+	# Dull: the wave crosses zero about a thousand times a second (a hiss is over 5000).
+	assert_float(float(crossings) / seconds).is_between(600.0, 1600.0)
+	# Each catch starts loud and dies away: that is what makes it grind, not hum.
+	assert_float(head).is_greater(tail * 8.0)
+	assert_float(absf(float(data.decode_s16(0)) / 32767.0)).is_less(0.02)
+	assert_float(absf(float(data.decode_s16((frames - 1) * 2)) / 32767.0)).is_less(0.02)
+
+
+func test_more_bends_grind_louder_up_to_the_motor() -> void:
+	assert_float(GameMood.grind_db(1)).is_less(GameMood.grind_db(3))
+	assert_float(GameMood.grind_db(5)).is_equal(GameMood.grind_db(9))
+	assert_float(GameMood.grind_db(5)).is_less_equal(-9.0)
