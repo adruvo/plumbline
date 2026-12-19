@@ -265,6 +265,9 @@ func _build_card(id: StringName) -> Button:
 	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	change.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A long change ("18 m/s > 23 m/s") must never push the price off the card.
+	change.clip_text = true
+	change.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(change)
 	var coin: HudIcon = HudIcon.create(HudIcon.Kind.COIN, 30.0)
 	coin.name = "Coin"
@@ -276,6 +279,14 @@ func _build_card(id: StringName) -> Button:
 	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(cost)
 	return button
+
+
+## "18 m/s > 23 m/s" says the unit once: "18 > 23 m/s", so it fits on the card.
+static func change_text(now: String, next: String) -> String:
+	var unit: int = now.rfind(" ")
+	if unit > 0 and next.ends_with(now.substr(unit)):
+		now = now.substr(0, unit)
+	return "%s > %s" % [now, next]
 
 
 func _fill_card(id: StringName) -> void:
@@ -302,7 +313,7 @@ func _fill_card(id: StringName) -> void:
 		title.add_theme_color_override("font_color", Palette.TEXT)
 		icon.modulate = Color.WHITE
 		return
-	change.text = "%s  >  %s" % [_stat_text(id, level), _stat_text(id, level + 1)]
+	change.text = ShopScreen.change_text(_stat_text(id, level), _stat_text(id, level + 1))
 	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	cost.text = str(profile.next_cost(id))
 	# What can be bought now stands out; the rest waits, readable but quiet.

@@ -57,6 +57,28 @@ func test_a_dive_can_be_given_up_from_the_pause_menu() -> void:
 
 
 ## A first mine that gave nothing is the one case in which a beginner needs the new mine.
+func test_every_price_stays_on_its_shop_card() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	# The longest changes are late: "18 m/s > 23 m/s" pushed the price off the card.
+	for id: StringName in UpgradeTable.IDS:
+		game.profile.levels[id] = maxi(UpgradeTable.max_level(id) - 1, 0)
+	game.profile.earn(100000)
+	game.open_shop()
+	await runner.simulate_frames(4)
+	var shop: ShopScreen = game.overlay()
+	for id: StringName in UpgradeTable.IDS:
+		var card: Button = shop.card(id)
+		if not card.is_visible_in_tree():
+			continue
+		var cost: Label = card.find_child("Cost", true, false)
+		var inside: Rect2 = card.get_global_rect().grow(1.0)
+		assert_bool(inside.encloses(cost.get_global_rect())).override_failure_message(id).is_true()
+	assert_str(ShopScreen.change_text("18 m/s", "23 m/s")).is_equal("18 > 23 m/s")
+	assert_str(ShopScreen.change_text("7x", "10x")).is_equal("7x > 10x")
+	assert_str(ShopScreen.change_text("0 m", "6 m")).is_equal("0 > 6 m")
+
+
 func test_the_shop_offers_a_new_mine_when_this_one_gives_nothing() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
