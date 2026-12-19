@@ -484,8 +484,10 @@ func test_demo_end_screen_thanks_instead_of_calling_a_store() -> void:
 	)
 	assert_int(thanks.size()).is_equal(1)
 	assert_bool((thanks[0] as Label).visible).is_false()
+	# On the test app id there is no store page: a toast, never Spacewar's page.
 	screen.again_button().pressed.emit()
-	assert_bool((thanks[0] as Label).visible).is_true()
+	assert_bool((thanks[0] as Label).visible).is_false()
+	assert_bool(SceneRouter.toasts_pending().has("DEMO_STORE_LATER")).is_true()
 	assert_int(screen.board_rows()).is_equal(0)
 
 

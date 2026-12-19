@@ -295,6 +295,20 @@ func test_store_page_uses_overlay_or_browser() -> void:
 	assert_int(opened.size()).is_equal(1)
 
 
+## The demo's store button: only an own app id opens a page, never Spacewar's.
+func test_the_demo_opens_the_store_only_with_an_own_app_id() -> void:
+	var opened: Array[String] = []
+	var backend: SteamBackend = _ready_backend()
+	backend.open_url = func(url: String) -> void: opened.append(url)
+	assert_bool(GameConfig.has_store_page(GameConfig.STEAM_TEST_APP_ID)).is_false()
+	assert_bool(RunEndScreen.open_store(backend, GameConfig.STEAM_TEST_APP_ID)).is_false()
+	assert_array(opened).is_empty()
+	assert_bool(RunEndScreen.open_store(NullBackend.new(""), 1234560)).is_false()
+	assert_bool(GameConfig.has_store_page(1234560)).is_true()
+	assert_bool(RunEndScreen.open_store(backend, 1234560)).is_true()
+	assert_array(opened).is_equal(["https://store.steampowered.com/app/1234560"])
+
+
 func test_rich_presence() -> void:
 	var backend: SteamBackend = _ready_backend()
 	assert_bool(backend.set_rich_presence("status", "In a run")).is_true()

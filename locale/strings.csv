@@ -175,7 +175,8 @@ END_MENU,Main menu,Hlavné menu
 DEMO_TITLE,You reached the end of the demo,Koniec dema
 DEMO_TEXT,"The Kiln waits in the full game: glowing seams that burn the cable, lava, steam, a third cable and more contracts.","V plnej hre čaká Výheň: žeravé pásy, ktoré pália lano, láva, para, ďalšie laná a zákazky."
 DEMO_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
-DEMO_THANKS,Thank you! Search for Plumbline in your store.,Ďakujeme! Plumbline nájdeš vo svojom obchode.
+DEMO_THANKS,Thank you! The store page of the full game is open.,Ďakujeme! Stránka plnej hry v obchode je otvorená.
+DEMO_STORE_LATER,The full game has no store page yet. Thank you for playing!,Plná hra ešte nemá stránku v obchode. Ďakujeme za hranie!
 DEMO_KEEP,Keep playing the demo,Hrať demo ďalej
 DAILY_BOARD,Today's board,Dnešný rebríček
 DAILY_EMPTY,No scores yet. Be the first.,Zatiaľ žiadne skóre. Buď prvý.

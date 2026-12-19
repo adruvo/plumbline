@@ -326,8 +326,17 @@ func _on_ownership_changed() -> void:
 	_again.visible = false
 
 
-## No store call is made: the page of the full game does not exist yet. The button only
-## tells the player where to look. Wire the store page here when there is one.
+## Opens the store page of the full game, but only once it has its own app id
+## (`GameConfig.has_store_page`). Before that, or without a platform that can open it, a
+## toast says the page is not there yet; nothing opens Spacewar's page.
 func _on_wishlist() -> void:
 	Audio.play_ui(&"ui_confirm")
-	_thanks.visible = true
+	if open_store(Platform.backend, GameConfig.STEAM_APP_ID):
+		_thanks.visible = true
+		return
+	Events.toast_requested.emit("DEMO_STORE_LATER")
+
+
+## True when the store page was opened.
+static func open_store(backend: PlatformBackend, app_id: int) -> bool:
+	return GameConfig.has_store_page(app_id) and backend.open_store_page(app_id)

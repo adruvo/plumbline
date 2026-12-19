@@ -40,3 +40,9 @@ const SUPPORTED_LOCALES: PackedStringArray = ["en", "sk"]
 ## False for a Steam backend that still runs on the shared test app.
 static func may_write_to_platform(backend_name: String, app_id: int = STEAM_APP_ID) -> bool:
 	return backend_name != "steam" or app_id != STEAM_TEST_APP_ID
+
+
+## True once the full game has its own app id: only then is there a store page to open.
+## On the test app the page would be Spacewar's.
+static func has_store_page(app_id: int = STEAM_APP_ID) -> bool:
+	return app_id > 0 and app_id != STEAM_TEST_APP_ID
