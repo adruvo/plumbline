@@ -52,6 +52,11 @@ func _first_minutes(language: String) -> void:
 		Engine.time_scale = 1.0
 		_release_all()
 		played += float(game.sim.ticks - began) / 60.0
+		if game.sim.state == MineSim.State.WON:
+			# A long tour can bring the heart up: the last screen is the end of the tour.
+			await _wait(2.5)
+			await _shot("heart_up")
+			return
 		if game.sim.state == MineSim.State.LOST:
 			await _wait(0.5)
 			await _shot("blackout")
