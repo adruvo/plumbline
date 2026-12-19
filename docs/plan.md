@@ -2,6 +2,59 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.6, the ending, the charts and the pages around the game
+
+A fresh look at the parts no round had looked at yet: the heart, the ride up and the last
+screens, the shifts and starts, the charts, contracts, the ledger and the achievements, settings
+and pause, the end of the demo, ultrawide (2560x1080) and the phone. Before and after shots of the
+same tours (`finale`, `modes`, `charts`, `extras`, `start`) at 1920x1080, 1280x800 and a phone
+(1600x720 with cut corners), `finale` and `extras` also at 2560x1080, all looked at; the before
+shots came from a separate checkout of 0.9.5. The ten worst things found, in order:
+
+1. **Chart cards ran into each other.** "Dig here - no heart from here yet" was one line wider
+   than the card, so every card grew past its frame: the bars and the text of one card lay on the
+   next, worst in Slovak. "No heart from such a mine yet" now wraps beside "Dig here", and a test
+   keeps the words of every card inside it for all natures and orders in both languages.
+2. **Achievements popped up over the ending.** "Achievement: First coin" stood over the ride up
+   with the heart. The ride is now a place no toast may lie on, so they wait for the last screen;
+   the big words of the HUD (their dark band) and the tip line are such places too.
+3. **The demo's wishlist button opened nothing** and said "Search for Plumbline in your store".
+   It now opens the store page of the full game, but only once `GameConfig.STEAM_APP_ID` is the
+   game's own id (`GameConfig.has_store_page`); on 480, or without a platform, a toast says the
+   page is not there yet. Spacewar's page is never opened.
+4. **The menu title showed through every page.** "LEDGER", "CREDITS", "CONTRACTS" and the
+   settings stood on a ghost of the big "PLUMBLINE" behind them. The menu steps out while a page
+   that fills the screen is open and comes back when it closes.
+5. **Rising words lay on the HUD.** "+3 m" of a root line, said at a bend off screen, was moved
+   onto the screen and landed on the depth or the order panel. A rising word now moves off every
+   HUD panel toward the middle (`MineFx.off_panels`).
+6. **The attempt just made was missing from the best lists.** The endless and weekly last screens
+   showed the top three and promised this attempt under them, but read only five rows: with a tie
+   the new row was far down and not shown, and ties were shuffled at every save. Ties now keep the
+   older row first, as on Steam, and the last screen reads the whole local list.
+7. **The shift and start buttons did not look like choices.** Two flat lines of text; nothing
+   said that a press steps on. Each now shows where it stands ("2 / 9") and "Change".
+8. Not fixed: on a phone the pages (cable cards, contracts, ledger, last screens) keep the desktop
+   layout and their text is small; the HUD and the settings rows were made for fingers, the pages
+   were not.
+9. Not fixed: a demo player back in the menu has no way to the store; only the wall offers it.
+10. Looked at and left: the heart chamber, the ride up and the surface at dawn read well at every
+    size; ultrawide fills the width with the mine and keeps every page centred; pause, settings,
+    credits and the first launch had nothing worse than the above.
+
+- Tours before and after (average frame, slowest frame, slowest scene change, in ms): finale at
+  1920x1080 4.38 / 24.7 / 22 and 4.38 / 29.2 / 19, at 1280x800 4.48 / 23.6 / 23 and 4.38 /
+  26.5 / 22, phone 4.61 / 34.9 / 24 and 4.33 / 23.2 / 16; extras at 1920x1080 4.44 / 21.9 / 18
+  and 4.39 / 19.9 / 17; charts at 1920x1080 5.11 / 39.1 / 23 with 449 frames over one refresh
+  and 4.85 / 30.8 / 23 with 116 (the charts tours at 1280x800 and on the phone were cut after the
+  chart and cable screens);
+  2560x1080 finale 4.36 / 20.8 / 26 and 4.22 / 34.5 / 19, extras 4.53 / 35.5 / 24 and 4.45 /
+  24.2 / 18. No hitch in any. Other Godot processes shared the machine during both runs.
+- Bench at 1920x1080 (900 frames), 0.9.5 / 0.9.6 on the same machine the same day: average
+  3.44 and 2.87 / 2.77 and 2.81 ms, p95 4.97 and 4.10 / 3.62 and 3.81 ms, one frame of 17.4 ms
+  in the first 0.9.5 run, none over 16.7 ms after.
+- Version 0.9.6.
+
 ## Done: 0.9.5, gauges that say what they count, quieter warnings, grinding bends
 
 The weak points left by the 0.9.4 look, then the whole first half hour in Slovak played again
@@ -423,6 +476,7 @@ No new content. The first ten minutes were looked at like a new player would, th
    possible, not that it is fun or fair for a person.
 5. The touch controls were tried on an emulator, never with real thumbs.
 6. The daily and weekly boards show only local scores until the game has its own app id.
+   The demo's wishlist button opens nothing until then either (a toast says so).
 7. The bot picks relics by measured worth. Which relic people like is not known. The Drag hook
    (+20) and the Ore trolley (+12) now rank with the strongest, the Splicing knife is close
    behind (+11).
@@ -443,7 +497,8 @@ No new content. The first ten minutes were looked at like a new player would, th
 3. A real Steam Deck: controls, text size at 1280x800 in handheld, suspend and resume.
 4. Music (a decision of the owner) or a clear choice to ship without it.
 5. Something to do with late money that is not a number.
-6. Real phones, Android frame times in layer 5.
+6. Real phones, Android frame times in layer 5; pages (cable cards, contracts, ledger, last
+   screens) laid out for a phone, their text is small there.
 
 ## Later
 

@@ -156,8 +156,13 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - Pieces that several screens share (dim, label, button, purse) are in `Parts`.
 - Toasts (`Toast`, hosted by `SceneRouter`) come one after another, never twice the same, and
   never lie over a panel in the group `Toast.AVOID` (the last screen, shop, pause menu, a
-  question, the relic, cable and chart screens): a toast stands at the top, else at the bottom,
-  else beside the panels, and waits when there is no room (`Toast.spot`).
+  question, the relic, cable and chart screens, the big words of the HUD with their dark band,
+  the tip line, and the whole ride up with the heart): a toast stands at the top, else at the
+  bottom, else beside the panels, and waits when there is no room (`Toast.spot`). An
+  achievement earned on the last dive therefore comes after the ending, not over it.
+- The main menu steps out (its parts go see-through) while a page that fills the screen is open
+  (contracts, ledger, settings, credits, the first launch): its big title showed through behind
+  the title of the page.
 - Hints (`HintBar`) follow the device in hand. On a pad the three moves are one key, `LS`.
 - Motion goes through `Juice` presets and respects the reduced motion setting.
 
@@ -253,11 +258,11 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
 | `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
-| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
+| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area, off the HUD panels (`MineFx.off_panels`, toward the middle) and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
 | `GameHud`, `HudGauges`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD; every gauge has a small word over its bar and a unit after its number (`HudGauges.row`), and once, a few metres into the first dive, a note under the gauges says what each counts (`GameHud.show_gauge_help`, a blocker like every panel); `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
-| `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
-| `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game |
+| `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each; the shift and start buttons step on when pressed and show where they stand ("2 / 9", "Change") |
+| `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game. "No heart from such a mine yet" wraps beside "Dig here", a test keeps every card's words inside the card in both languages |
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
 | `StrandView` | Roots, grubs and the ore of the trolley along the cable |
 | `ContractsScreen` | The contract board in the menu |
@@ -297,6 +302,10 @@ app 480. Achievements are still earned and kept in the profile (`feats`); `FeatK
 sends all of them once writing is allowed. `Game` skips stats, achievements and score uploads, so playing a development
 build never changes the player's Spacewar record. Reading (the daily board) still happens.
 `Platform.local_boards` is a `NullBackend` that keeps the weekly best list on this device,
-also when Steam runs; nothing in it leaves the computer.
+also when Steam runs; nothing in it leaves the computer. On a tie the older row keeps its
+place, as on Steam, and the last screen reads the whole local list, so the attempt just made
+is shown under the top three even when it only ties them.
+The demo's "Wishlist the full game" opens the store page only with an own app id
+(`GameConfig.has_store_page`); on 480 it says so in a toast.
 The daily board is named `daily_seed_<UTC date>`; with an own app id those boards have to
 exist or be created by the backend, see `docs/release.md`.
