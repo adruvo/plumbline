@@ -154,7 +154,7 @@ func _on_contracts() -> void:
 	screen.full_game = Platform.entitlements.is_full_game()
 	screen.running = str(Loose.dict(Save.data.get("trial")).get("contract", ""))
 	screen.picked.connect(_on_contract_picked)
-	UiOverlay.open(_content, screen, self)
+	_open_page(screen)
 
 
 func _on_contract_picked(contract: int) -> void:
@@ -168,24 +168,48 @@ func _on_contract_picked(contract: int) -> void:
 func _open_first_launch() -> void:
 	var screen: SettingsScreen = SETTINGS_SCENE.instantiate()
 	screen.first_launch = true
-	UiOverlay.open(_content, screen, self)
+	_open_page(screen)
 
 
 func _on_ledger() -> void:
 	Audio.play_ui(&"ui_confirm")
 	var screen: LedgerScreen = LedgerScreen.new()
 	screen.profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
-	UiOverlay.open(_content, screen, self)
+	_open_page(screen)
 
 
 func _on_credits() -> void:
 	Audio.play_ui(&"ui_confirm")
-	UiOverlay.open(_content, CreditsScreen.new(), self)
+	_open_page(CreditsScreen.new())
 
 
 func _on_settings() -> void:
 	var screen: Control = SETTINGS_SCENE.instantiate()
+	_open_page(screen)
+
+
+## A screen that fills the whole menu. The menu steps out while it is open: its big title
+## showed through the dark behind the title of the page ("LEDGER" over "PLUMBLINE").
+func _open_page(screen: Control) -> void:
 	UiOverlay.open(_content, screen, self)
+	# The parts, not the content: the content itself may still be sliding in.
+	for part: Node in _content.get_children():
+		if part is CanvasItem:
+			(part as CanvasItem).modulate.a = 0.0
+	screen.tree_exiting.connect(_on_page_closed)
+
+
+func _on_page_closed() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	for part: Node in _content.get_children():
+		if part is CanvasItem:
+			Juice.fade_in(part as CanvasItem, 0.2)
+
+
+## True while a page covers the menu, for tests.
+func is_covered() -> bool:
+	return _column.modulate.a < 0.5
 
 
 func _on_quit() -> void:

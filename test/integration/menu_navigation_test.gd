@@ -287,12 +287,17 @@ func test_ledger_and_credits_open_and_close_with_the_pad() -> void:
 	await _pad(runner, JOY_BUTTON_A)
 	var ledger: LedgerScreen = runner.find_child("LedgerScreen", true, false)
 	assert_object(ledger).is_not_null()
+	# The menu steps out, so its title does not show through behind the page.
+	var menu: Node = runner.scene()
+	assert_bool(menu.call("is_covered")).is_true()
 	assert_str(_focused()).is_equal(AchievementTable.IDS[0])
 	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
 	assert_str(_focused()).is_equal(AchievementTable.IDS[1])
 	await _pad(runner, JOY_BUTTON_B)
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Ledger")
+	await runner.simulate_frames(20, 20)
+	assert_bool(menu.call("is_covered")).is_false()
 	for step: int in 2:
 		await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Credits")
