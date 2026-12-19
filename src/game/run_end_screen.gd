@@ -235,7 +235,11 @@ func _build_board(column: VBoxContainer) -> void:
 	column.add_child(_board)
 	var source: PlatformBackend = board_source if board_source != null else Platform.backend
 	source.leaderboard_received.connect(_on_board)
-	source.fetch_top(board_name, WeeklyRules.ROWS)
+	var rows: int = WeeklyRules.ROWS
+	if source is NullBackend and own_row != "":
+		# The whole list on this device, so this attempt is found under the top even far down.
+		rows = NullBackend.MAX_ROWS_PER_BOARD
+	source.fetch_top(board_name, rows)
 
 
 func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -> void:

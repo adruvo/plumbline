@@ -176,6 +176,28 @@ func test_board_size_is_capped() -> void:
 	assert_int(_received.size()).is_equal(NullBackend.MAX_ROWS_PER_BOARD)
 
 
+## On a tie the older row keeps its place, also after a save and a load.
+func test_ties_keep_the_older_row_first() -> void:
+	var backend: NullBackend = _backend(_path)
+	for index: int in 12:
+		backend.add_local_score(BOARD, "try_%d" % index, "Try", 395)
+	backend.add_local_score(BOARD, "deeper", "Deeper", 400)
+	# A worse try that replaces its row goes below the tie it left.
+	backend.add_local_score(BOARD, "try_3", "Try", 300, PackedInt32Array(), false)
+	for board: NullBackend in [backend, null]:
+		var source: NullBackend = board
+		if source == null:
+			backend.shutdown()
+			source = _backend(_path)
+		source.fetch_top(BOARD, 20)
+		var ids: Array[String] = []
+		for entry: LeaderboardEntry in _received:
+			ids.append(entry.player_id)
+		assert_array(ids.slice(0, 4)).is_equal(["deeper", "try_0", "try_1", "try_2"])
+		assert_str(ids[11]).is_equal("try_11")
+		assert_str(ids[12]).is_equal("try_3")
+
+
 func test_store_lists_catalog() -> void:
 	var backend: NullBackend = _backend()
 	assert_bool(backend.has_store()).is_false()

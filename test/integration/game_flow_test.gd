@@ -489,6 +489,22 @@ func test_demo_end_screen_thanks_instead_of_calling_a_store() -> void:
 	assert_int(screen.board_rows()).is_equal(0)
 
 
+func test_the_last_screen_shows_this_attempt_under_tied_older_ones() -> void:
+	var boards: NullBackend = NullBackend.new("")
+	for index: int in 6:
+		boards.add_local_score(EndlessRules.BOARD, "try_%d" % index, "Older", 395)
+	boards.add_local_score(EndlessRules.BOARD, "now", "This one", 395)
+	var screen: RunEndScreen = auto_free(RunEndScreen.new())
+	screen.mode = RunEndScreen.Mode.ENDLESS
+	screen.board_name = EndlessRules.BOARD
+	screen.board_source = boards
+	screen.own_row = "now"
+	add_child(screen)
+	await get_tree().process_frame
+	# The top three and this attempt, which is seventh.
+	assert_int(screen.board_rows()).is_equal(RunEndScreen.SHOWN_ROWS + 1)
+
+
 func test_touch_buttons_hold_the_same_actions_as_keys() -> void:
 	TouchControls.force_visible = true
 	var runner: GdUnitSceneRunner = await _start()

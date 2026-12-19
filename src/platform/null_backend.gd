@@ -113,19 +113,16 @@ func add_local_score(
 ) -> void:
 	var rows: Array = _boards.get(board, [])
 	var row: Dictionary = {"id": id, "name": display_name, "score": score, "details": details}
-	var found: bool = false
 	for index: int in rows.size():
 		var existing: Dictionary = rows[index]
 		if str(existing.get("id", "")) != id:
 			continue
-		found = true
 		var old_score: int = existing.get("score", 0)
-		if not keep_best or score > old_score:
-			rows[index] = row
+		if keep_best and score <= old_score:
+			return
+		rows.remove_at(index)
 		break
-	if not found:
-		rows.append(row)
-	rows.sort_custom(_sort_rows)
+	_insert(rows, row)
 	if rows.size() > MAX_ROWS_PER_BOARD:
 		rows.resize(MAX_ROWS_PER_BOARD)
 	_boards[board] = rows
@@ -209,10 +206,18 @@ func refresh_inventory() -> void:
 	inventory_changed.emit()
 
 
-func _sort_rows(a: Dictionary, b: Dictionary) -> bool:
-	var score_a: int = a.get("score", 0)
-	var score_b: int = b.get("score", 0)
-	return score_a > score_b
+## Puts a row below every row with the same score or more: on a tie the older one keeps its
+## place, as on Steam.
+static func _insert(rows: Array, row: Dictionary) -> void:
+	var score: int = row.get("score", 0)
+	var place: int = rows.size()
+	for index: int in rows.size():
+		var other: Dictionary = rows[index]
+		var other_score: int = other.get("score", 0)
+		if other_score < score:
+			place = index
+			break
+	rows.insert(place, row)
 
 
 func _rank_of(board: String, id: String) -> int:
@@ -295,8 +300,7 @@ func _load() -> void:
 				if item is Dictionary:
 					var row: Dictionary = item
 					row["score"] = int(str(row.get("score", 0)).to_float())
-					rows.append(row)
-		rows.sort_custom(_sort_rows)
+					_insert(rows, row)
 		_boards[str(board)] = rows
 	_inventory = {}
 	var inventory: Dictionary = Loose.dict(data.get("inventory"))
