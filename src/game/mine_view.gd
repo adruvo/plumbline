@@ -121,6 +121,8 @@ var sky_tiles: float = 9.0
 var alpha: float = 0.0
 ## Canvas units at the left (x) and right (y) edge that panels cover.
 var side_margins: Vector2 = Vector2.ZERO
+## The HUD panels in canvas units. What glows behind them is not drawn: it shows through.
+var covered: Array[Rect2] = []
 var actors: MineActors
 var props: MineProps
 ## Where the heart is on its way to the surface, in tiles, or NO_RIDE. The camera and

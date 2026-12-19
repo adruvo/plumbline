@@ -19,6 +19,9 @@ const CELL: float = 16.0
 ## Ore that flies from the broken tile into the bag.
 const MAX_SEEKERS: int = 32
 const SEEK_SECONDS: float = 1.2
+## Font size of a rising number; a warning in words is smaller, it is read, not glanced at.
+const NUMBER_SIZE: int = 34
+const WORDS_SIZE: int = 20
 
 ## A part of the screen (a banner) that rising words move below, empty for none.
 var keep_out: Rect2 = Rect2()
@@ -39,6 +42,7 @@ var _text: PackedStringArray = PackedStringArray()
 var _text_position: PackedVector2Array = PackedVector2Array()
 var _text_color: PackedColorArray = PackedColorArray()
 var _text_life: PackedFloat32Array = PackedFloat32Array()
+var _text_size: PackedInt32Array = PackedInt32Array()
 var _next_text: int = 0
 var _pop_at: PackedVector2Array = PackedVector2Array()
 var _pop_color: PackedColorArray = PackedColorArray()
@@ -69,6 +73,7 @@ func _init() -> void:
 	_text_position.resize(MAX_TEXTS)
 	_text_color.resize(MAX_TEXTS)
 	_text_life.resize(MAX_TEXTS)
+	_text_size.resize(MAX_TEXTS)
 	_pop_at.resize(MAX_POPS)
 	_pop_color.resize(MAX_POPS)
 	_pop_life.resize(MAX_POPS)
@@ -179,12 +184,14 @@ func pop_count() -> int:
 ## A number or word that pops up and drifts away. at is in art pixels. A message (once) that
 ## is still on screen is not said twice: the first one moves here and starts again. Messages
 ## that come together stand above each other.
+## once: a warning in words, said one at a time and smaller than a number.
 func float_text(at: Vector2, text: String, color: Color, once: bool = false) -> void:
 	var slot: int = text_slot(text) if once else -1
 	if slot < 0:
 		slot = _next_text
 		_next_text = (_next_text + 1) % MAX_TEXTS
 	_text[slot] = text
+	_text_size[slot] = WORDS_SIZE if once else NUMBER_SIZE
 	_text_position[slot] = _free_line(at, slot) if once else at
 	_text_color[slot] = color
 	_text_life[slot] = 1.0
@@ -212,6 +219,12 @@ func text_slot(text: String) -> int:
 		if _text_life[slot] > 0.0 and _text[slot] == text:
 			return slot
 	return -1
+
+
+## Font size of a text on screen, 0 when it is not there. For tests.
+func text_size_of(text: String) -> int:
+	var slot: int = text_slot(text)
+	return _text_size[slot] if slot >= 0 else 0
 
 
 ## Texts on screen, for tests.
@@ -360,9 +373,12 @@ func _draw() -> void:
 		var color: Color = _text_color[slot]
 		color.a = clampf(life * 2.5, 0.0, 1.0)
 		var pop: float = 1.0 + maxf(life - 0.85, 0.0) * 4.0
-		var width: float = _font.get_string_size(_text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var font_size: int = _text_size[slot]
+		var width: float = (
+			_font.get_string_size(_text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		)
 		# The node is scaled by the world zoom, so text is drawn small and crisp via transform.
-		var text_size: Vector2 = Vector2(width, 34.0) * 0.25 * pop
+		var text_size: Vector2 = Vector2(width, float(font_size)) * 0.25 * pop
 		var at: Vector2 = on_screen(_text_position[slot], text_size)
 		at = _apart(at, text_size, to_screen, bottom)
 		draw_set_transform(at, 0.0, Vector2(0.25, 0.25) * pop)
@@ -373,9 +389,9 @@ func _draw() -> void:
 			_text[slot],
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
-			34,
+			font_size,
 			8,
 			Color(0, 0, 0, color.a)
 		)
-		draw_string(_font, origin, _text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, 34, color)
+		draw_string(_font, origin, _text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 	draw_set_transform(Vector2.ZERO)

@@ -8,6 +8,8 @@ const REACH: Vector2i = Vector2i(16, 12)
 const FIELD: Color = Color("9a86ff")
 const PULL: Color = Color("ffb35c")
 const ARC: Color = Color("7df9ff")
+## World units from a pulse stone to its outer ring.
+const RING_REACH: float = 26.0
 ## How strong a tile glows into its surroundings, 0..255.
 const GLOW: Dictionary[int, float] = {
 	Tiles.HOTROCK: 150.0,
@@ -105,6 +107,18 @@ func _draw_shock() -> void:
 		_jagged(line[at] * CELL, line[at + 1] * CELL, seed_value, 4.0 * shock)
 
 
+## True when the rings of this stone would lie under a HUD panel. They show through its
+## glass and read as part of the HUD, so the stone only glows there.
+func under_panel(stone: Vector2i) -> bool:
+	var reach: float = (RING_REACH + CELL) * view.zoom
+	var center: Vector2 = view.to_screen(Vector2(stone) + Vector2(0.5, 0.5))
+	var rings: Rect2 = Rect2(center - Vector2(reach, reach), Vector2(reach, reach) * 2.0)
+	for panel: Rect2 in view.covered:
+		if panel.intersects(rings):
+			return true
+	return false
+
+
 ## Humming: rings run inwards, faster and faster. Pulling: streaks race to the stone.
 func _draw_pulses(middle: Vector2i) -> void:
 	for stone: Vector2i in sim.pulses:
@@ -116,10 +130,15 @@ func _draw_pulses(middle: Vector2i) -> void:
 			LampGlow.draw(self, center, 14.0, Color(PULL, 0.18))
 			continue
 		var speed: float = 1.4 if phase == 1 else 3.2
-		LampGlow.draw(self, center, 30.0, Color(PULL, 0.35 if phase == 1 else 0.6))
-		for ring: int in 3:
-			var t: float = fposmod(clock * speed + float(ring) / 3.0, 1.0)
-			draw_arc(center, lerpf(26.0, 7.0, t), 0.0, TAU, 24, Color(PULL, 0.75 * t), 1.1, true)
+		if under_panel(stone):
+			# The pull toward the miner is still drawn: it is out in the open.
+			LampGlow.draw(self, center, 14.0, Color(PULL, 0.18))
+		else:
+			LampGlow.draw(self, center, 30.0, Color(PULL, 0.35 if phase == 1 else 0.6))
+			for ring: int in 3:
+				var t: float = fposmod(clock * speed + float(ring) / 3.0, 1.0)
+				var radius: float = lerpf(RING_REACH, 7.0, t)
+				draw_arc(center, radius, 0.0, TAU, 24, Color(PULL, 0.75 * t), 1.1, true)
 		for cell: Vector2i in MineMagnets.pull_cells(sim, stone):
 			var at: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
 			var toward: Vector2 = Vector2((stone - cell).sign())
