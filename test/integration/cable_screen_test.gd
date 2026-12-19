@@ -15,6 +15,29 @@ func test_the_demo_locks_the_third_cable() -> void:
 	assert_int(rich.money).is_equal(10000)
 
 
+## The shift and start buttons step on when pressed, and say how far: "2 / 9".
+func test_the_options_show_where_they_stand() -> void:
+	var screen: CableScreen = auto_free(CableScreen.new())
+	var old_hand: Profile = Profile.new()
+	old_hand.money = 100000
+	old_hand.shifts_open = 3
+	old_hand.deepest_layer = 4
+	screen.profile = old_hand
+	add_child(screen)
+	var shift: Button = screen.find_child("Shift", true, false)
+	var start: Button = screen.find_child("Start", true, false)
+	assert_str(CableScreen.step_text(shift)).is_equal("1 / 4")
+	screen.next_shift()
+	assert_str(CableScreen.step_text(shift)).is_equal("2 / 4")
+	var starts: int = 0
+	for index: int in ShiftTable.START_PRICE.size():
+		if old_hand.can_start_at(index):
+			starts += 1
+	assert_str(CableScreen.step_text(start)).is_equal("1 / %d" % starts)
+	screen.next_start()
+	assert_str(CableScreen.step_text(start)).is_equal("2 / %d" % starts)
+
+
 func test_the_words_fit_on_every_cable_card() -> void:
 	var before: String = TranslationServer.get_locale()
 	for locale: String in ["en", "sk"]:

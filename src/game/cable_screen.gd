@@ -7,6 +7,8 @@ extends Control
 signal chosen(cable: int)
 
 const CARD: Vector2 = Vector2(290.0, 684.0)
+## Room on the right of a shift or start button for its "2 / 9" and "Change".
+const STEP_WIDTH: float = 150.0
 
 var profile: Profile
 var full_game: bool = true
@@ -122,7 +124,29 @@ func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(action)
 	row.add_child(button)
+	# Says that a press steps on, and how far: "2 / 9" over "Change".
+	var step: VBoxContainer = VBoxContainer.new()
+	step.name = "Step"
+	step.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	step.alignment = BoxContainer.ALIGNMENT_CENTER
+	step.add_theme_constant_override("separation", -8)
+	button.add_child(step)
+	step.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	step.offset_left = -STEP_WIDTH
+	step.offset_right = -16.0
+	var count: Label = Parts.label(step, &"AccentLabel", "")
+	count.name = "Count"
+	count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var change: Label = Parts.label(step, &"DimLabel", "HINT_CHANGE")
+	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return button
+
+
+## The "2 / 9" of an option button, for tests.
+static func step_text(button: Button) -> String:
+	var count: Label = button.get_node("Step/Count")
+	return count.text
 
 
 func next_shift() -> void:
@@ -158,6 +182,20 @@ func _show_options() -> void:
 		price = tr("START_PRICE" if counts else "START_NOT_COUNTED")
 		price = price.format({"price": ShiftTable.START_PRICE[start]})
 	_start_button.text = "%s\n%s" % [place, price]
+	_set_step(_shift_button, shift + 1, profile.shifts_open + 1)
+	var starts: int = 0
+	var at: int = 1
+	for index: int in ShiftTable.START_PRICE.size():
+		if index == 0 or profile.can_start_at(index):
+			starts += 1
+			if index == start:
+				at = starts
+	_set_step(_start_button, at, starts)
+
+
+func _set_step(button: Button, at: int, all: int) -> void:
+	var count: Label = button.get_node("Step/Count")
+	count.text = "%d / %d" % [at, all]
 
 
 func _build_card(cable: int) -> Button:
