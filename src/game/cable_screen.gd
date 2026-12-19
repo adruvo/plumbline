@@ -8,7 +8,7 @@ signal chosen(cable: int)
 
 const CARD: Vector2 = Vector2(290.0, 684.0)
 ## Room on the right of a shift or start button for its "2 / 9" and "Change".
-const STEP_WIDTH: float = 150.0
+const STEP_WIDTH: float = 120.0
 
 var profile: Profile
 var full_game: bool = true
@@ -118,22 +118,33 @@ func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
 	var button: Button = Button.new()
 	button.name = id
 	button.theme_type_variation = &"SmallButton"
-	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	button.custom_minimum_size = Vector2(0.0, 96.0)
+	# Room for a name and a rule that wraps once.
+	button.custom_minimum_size = Vector2(0.0, 116.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(action)
 	row.add_child(button)
+	var inside: HBoxContainer = HBoxContainer.new()
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_theme_constant_override("separation", 16)
+	button.add_child(inside)
+	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	# What is chosen: the name and what it does, ready text.
+	var text: Label = Parts.label(inside, &"", "")
+	text.name = "Text"
+	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.add_theme_font_override("font", button.get_theme_font(&"font"))
+	text.add_theme_font_size_override("font_size", ThemeBuilder.FONT_SIZE_SMALL)
 	# Says that a press steps on, and how far: "2 / 9" over "Change".
 	var step: VBoxContainer = VBoxContainer.new()
 	step.name = "Step"
 	step.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	step.alignment = BoxContainer.ALIGNMENT_CENTER
+	step.custom_minimum_size = Vector2(STEP_WIDTH, 0.0)
 	step.add_theme_constant_override("separation", -8)
-	button.add_child(step)
-	step.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	step.offset_left = -STEP_WIDTH
-	step.offset_right = -16.0
+	inside.add_child(step)
 	var count: Label = Parts.label(step, &"AccentLabel", "")
 	count.name = "Count"
 	count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -145,8 +156,14 @@ func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
 
 ## The "2 / 9" of an option button, for tests.
 static func step_text(button: Button) -> String:
-	var count: Label = button.get_node("Step/Count")
+	var count: Label = button.find_child("Count", true, false)
 	return count.text
+
+
+## The words on an option button, for tests.
+static func option_text(button: Button) -> String:
+	var text: Label = button.find_child("Text", true, false)
+	return text.text
 
 
 func next_shift() -> void:
@@ -171,7 +188,7 @@ func _show_options() -> void:
 	var rule: String = tr(ShiftTable.text_key(shift))
 	if pay > 0:
 		rule = "%s  %s" % [rule, tr("SHIFT_PAY").format({"percent": pay})]
-	_shift_button.text = "%s\n%s" % [tr(ShiftTable.name_key(shift)), rule]
+	_set_text(_shift_button, "%s\n%s" % [tr(ShiftTable.name_key(shift)), rule])
 	var place: String = tr("START_AT").format({"place": tr(ShiftTable.start_key(start))})
 	var price: String = tr("START_FREE")
 	if start == ShiftTable.START_ENDLESS:
@@ -181,7 +198,7 @@ func _show_options() -> void:
 		counts = counts or profile.shifts_open >= ShiftTable.LAST
 		price = tr("START_PRICE" if counts else "START_NOT_COUNTED")
 		price = price.format({"price": ShiftTable.START_PRICE[start]})
-	_start_button.text = "%s\n%s" % [place, price]
+	_set_text(_start_button, "%s\n%s" % [place, price])
 	_set_step(_shift_button, shift + 1, profile.shifts_open + 1)
 	var starts: int = 0
 	var at: int = 1
@@ -194,8 +211,13 @@ func _show_options() -> void:
 
 
 func _set_step(button: Button, at: int, all: int) -> void:
-	var count: Label = button.get_node("Step/Count")
+	var count: Label = button.find_child("Count", true, false)
 	count.text = "%d / %d" % [at, all]
+
+
+func _set_text(button: Button, words: String) -> void:
+	var text: Label = button.find_child("Text", true, false)
+	text.text = words
 
 
 func _build_card(cable: int) -> Button:

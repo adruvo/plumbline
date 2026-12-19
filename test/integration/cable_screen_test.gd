@@ -27,6 +27,7 @@ func test_the_options_show_where_they_stand() -> void:
 	var shift: Button = screen.find_child("Shift", true, false)
 	var start: Button = screen.find_child("Start", true, false)
 	assert_str(CableScreen.step_text(shift)).is_equal("1 / 4")
+	assert_str(CableScreen.option_text(shift)).contains(tr(ShiftTable.name_key(0)))
 	screen.next_shift()
 	assert_str(CableScreen.step_text(shift)).is_equal("2 / 4")
 	var starts: int = 0
@@ -36,6 +37,35 @@ func test_the_options_show_where_they_stand() -> void:
 	assert_str(CableScreen.step_text(start)).is_equal("1 / %d" % starts)
 	screen.next_start()
 	assert_str(CableScreen.step_text(start)).is_equal("2 / %d" % starts)
+
+
+## The name and rule of every shift and start fit on their button, in both languages.
+func test_the_words_fit_on_the_shift_and_start_buttons() -> void:
+	var before: String = TranslationServer.get_locale()
+	for locale: String in ["en", "sk"]:
+		TranslationServer.set_locale(locale)
+		var old_hand: Profile = Profile.new()
+		old_hand.money = 100000
+		old_hand.hearts = 1
+		old_hand.shifts_open = ShiftTable.LAST
+		old_hand.deepest_layer = 5
+		var screen: CableScreen = auto_free(CableScreen.new())
+		screen.profile = old_hand
+		add_child(screen)
+		for step: int in ShiftTable.LAST + 1:
+			await get_tree().process_frame
+			for id: String in ["Shift", "Start"]:
+				var button: Button = screen.find_child(id, true, false)
+				var inside: Control = button.get_child(0)
+				(
+					assert_float(inside.get_combined_minimum_size().y)
+					. override_failure_message("%s %s %d" % [locale, id, step])
+					. is_less_equal(button.custom_minimum_size.y)
+				)
+			screen.next_shift()
+			screen.next_start()
+		screen.queue_free()
+	TranslationServer.set_locale(before)
 
 
 func test_the_words_fit_on_every_cable_card() -> void:
