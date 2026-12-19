@@ -683,3 +683,14 @@ NEXT_DAILY,A new daily mine comes tomorrow. The weekly dig waits in the menu.,Za
 NEXT_WEEKLY,The same mine stays all week: beat your best score.,Tá istá baňa ostáva celý týždeň: prekonaj svoje skóre.
 GAME_GOAL_SELL,Sell the ore to buy: {name},Predaj rudu a kúpiš: {name}
 SHOP_MISSING,{count} more coins needed.,Ešte ti chýba: {count}.
+GAUGE_AIR,Air,Vzduch
+GAUGE_CABLE,Cable left,Zostáva lana
+GAUGE_STRETCH,Stretched,Natiahnuté
+GAUGE_STRAIN,Strain,Napätie
+GAUGE_BAG,Bag,Vak
+GAUGE_HEAT,Cable heat,Teplo lana
+GAUGE_FRAY,Fraying,Strapkanie
+GAUGE_BENDS,Bends,Ohyby
+HELP_GAUGE_AIR,Seconds of air. The white mark is what the way up costs.,Sekundy vzduchu. Biela značka je cena cesty hore.
+HELP_GAUGE_CABLE,"Metres of cable still on the drum, not the depth.","Metre lana, ktoré ešte ostávajú na bubne, nie hĺbka."
+HELP_GAUGE_BAG,Ore in the bag and how much fits in it.,"Ruda vo vaku a koľko sa doň zmestí."

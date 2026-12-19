@@ -229,6 +229,59 @@ func test_a_warning_that_is_still_on_screen_is_not_said_twice() -> void:
 	assert_int(fx.texts().size()).is_equal(3)
 
 
+func test_a_warning_in_words_is_smaller_than_a_number() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	fx.float_text(Vector2.ZERO, "The gland swells", Color.WHITE, true)
+	fx.float_text(Vector2(40.0, 0.0), "+12", Color.WHITE)
+	assert_int(fx.text_size_of("The gland swells")).is_equal(MineFx.WORDS_SIZE)
+	assert_int(fx.text_size_of("+12")).is_equal(MineFx.NUMBER_SIZE)
+	assert_int(MineFx.WORDS_SIZE).is_less(MineFx.NUMBER_SIZE)
+	# Drawn at a quarter size under the world zoom of 7: still over the smallest theme font.
+	assert_float(float(MineFx.WORDS_SIZE) * 0.25 * 7.0).is_greater_equal(32.0)
+
+
+func test_every_gauge_says_what_it_counts_and_explains_itself_once() -> void:
+	var sim: MineSim = MineSim.new(5)
+	var hud: GameHud = auto_free(GameHud.new())
+	hud.sim = sim
+	hud.profile = Profile.new()
+	add_child(hud)
+	hud.refresh(0.016)
+	var words: Array[String] = []
+	for label: Label in hud.find_children("*", "Label", true, false):
+		words.append(label.text)
+	for word: String in ["GAUGE_AIR", "GAUGE_CABLE", "GAUGE_BAG", "GAUGE_HEAT"]:
+		assert_array(words).contains([word])
+	var before: int = hud.blockers().size()
+	assert_bool(hud.gauge_help_shown()).is_false()
+	assert_bool(hud.show_gauge_help()).is_true()
+	assert_bool(hud.show_gauge_help()).is_false()
+	# The help is a panel like the others: the camera keeps the miner out from under it.
+	await await_idle_frame()
+	assert_int(hud.blockers().size()).is_equal(before + 1)
+	hud.refresh(GameHud.HELP_SECONDS + 0.1)
+	assert_bool(hud.gauge_help_shown()).is_false()
+	var box: VBoxContainer = auto_free(VBoxContainer.new())
+	var row: Array = HudGauges.row(box, HudIcon.Kind.AIR, Color.WHITE, 4, "GAUGE_AIR")
+	assert_object(row[0]).is_instanceof(GaugeBar)
+	var word: Label = row[2]
+	assert_str(word.text).is_equal("GAUGE_AIR")
+
+
+func test_pulse_rings_are_not_drawn_under_a_panel() -> void:
+	var sim: MineSim = MineSim.new(5)
+	var view: MineView = auto_free(MineView.new())
+	add_child(view)
+	view.bind(sim)
+	var stone: Vector2i = Vector2i(10, MineWorld.VAULT_ROW + 4)
+	var at: Vector2 = view.to_screen(Vector2(stone) + Vector2(0.5, 0.5))
+	view.covered = [Rect2(at - Vector2(20.0, 20.0), Vector2(40.0, 40.0))]
+	assert_bool(view.vault.under_panel(stone)).is_true()
+	view.covered = [Rect2(at + Vector2(2000.0, 0.0), Vector2(40.0, 40.0))]
+	assert_bool(view.vault.under_panel(stone)).is_false()
+
+
 func test_messages_that_come_together_stand_above_each_other() -> void:
 	var fx: MineFx = auto_free(MineFx.new())
 	add_child(fx)

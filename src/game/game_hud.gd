@@ -6,6 +6,9 @@ extends MarginContainer
 signal pause_pressed
 
 const TIP_SECONDS: float = 7.0
+## How long the first look at the gauges explains them.
+const HELP_SECONDS: float = 9.0
+const HELP_HINT: String = "HELP_GAUGES"
 ## Trips after which the keys at the bottom are gone.
 const HINT_DIVES: int = 3
 const AIR_COLOR: Color = Color("6fd3ff")
@@ -39,6 +42,10 @@ var _heat_text: Label
 var _fray_row: Control
 var _fray_bar: GaugeBar
 var _fray_text: Label
+var _cable_word: Label
+var _fray_word: Label
+var _gauge_help: PanelContainer
+var _help_left: float = 0.0
 var _goal_panel: PanelContainer
 var _goal_name: Label
 var _goal_bar: GaugeBar
@@ -103,6 +110,34 @@ func refresh(delta: float) -> void:
 		_tip_left -= delta
 		if _tip_left <= 0.0:
 			Juice.fade_out(_tip_panel, 0.4)
+	_explain_gauges()
+	if _help_left > 0.0:
+		_help_left -= delta
+		if _help_left <= 0.0:
+			# Hidden at once: a panel that is fading still keeps the camera away.
+			_gauge_help.visible = false
+
+
+## A few metres into the very first dive the gauges are explained once, under them.
+func _explain_gauges() -> void:
+	if daily or contract >= 0 or sim.depth() < 3 or profile.hints_seen.has(HELP_HINT):
+		return
+	if show_gauge_help():
+		profile.claim_hint(HELP_HINT)
+
+
+## Says what each gauge counts, under the gauges. False when it is already up.
+func show_gauge_help() -> bool:
+	if _help_left > 0.0:
+		return false
+	_help_left = HELP_SECONDS
+	_gauge_help.visible = true
+	Juice.fade_in(_gauge_help, 0.25)
+	return true
+
+
+func gauge_help_shown() -> bool:
+	return _gauge_help.visible
 
 
 ## A one line tip at the bottom. text is already translated.
@@ -196,8 +231,10 @@ func _refresh_gauges() -> void:
 		_cable_bar.value = sim.tension
 		_cable_bar.alarm = sim.tension > MineHeart.STRAIN_WARN
 		_cable_bar.color = Palette.gold().lerp(Palette.negative(), sim.tension)
+		_cable_word.text = "GAUGE_STRAIN"
 		_show(_cable_text, &"cable", "%d%%" % roundi(sim.tension * 100.0))
 	elif sim.cable_cut:
+		_cable_word.text = "GAUGE_CABLE"
 		_cable_bar.value = 0.0
 		_cable_bar.alarm = false
 		_show(_cable_text, &"cable", tr("GAME_CABLE_CUT"))
@@ -213,8 +250,10 @@ func _refresh_gauges() -> void:
 			# A stretched spring line: the bar fills again, in the color of danger.
 			_cable_bar.value = strain
 			_cable_bar.color = Palette.negative()
+			_cable_word.text = "GAUGE_STRETCH"
 			_show(_cable_text, &"cable", "+%d m" % ceili(sim.cable_used() - MineCable.limit(sim)))
 		else:
+			_cable_word.text = "GAUGE_CABLE"
 			_show(_cable_text, &"cable", "%d m" % floori(sim.cable_left()))
 	var load_share: float = float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
 	_bag_bar.value = load_share
@@ -229,8 +268,10 @@ func _refresh_gauges() -> void:
 	_show(_heat_text, &"heat", "%d%%" % roundi(sim.heat * 100.0))
 	_fray_row.visible = sim.gear.fray > 0.0 or sim.gear.brittle > 0
 	if sim.gear.brittle > 0:
+		_fray_word.text = "GAUGE_BENDS"
 		_refresh_bends()
 		return
+	_fray_word.text = "GAUGE_FRAY"
 	_fray_bar.value = sim.fray
 	_fray_bar.alarm = sim.fray > MineCable.FRAY_WARN
 	_show(_fray_text, &"fray", "%d%%" % roundi(sim.fray * 100.0))
@@ -389,39 +430,28 @@ func _build_left() -> void:
 	gauge_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	gauge_panel.add_child(gauges)
 	_solid.append_array([depth_panel, gauge_panel])
-	var air: Array = _gauge_row(gauges, HudIcon.Kind.AIR, AIR_COLOR, 10)
+	var air: Array = HudGauges.row(gauges, HudIcon.Kind.AIR, AIR_COLOR, 10, "GAUGE_AIR")
 	_air_bar = air[0]
 	_air_text = air[1]
-	var cable: Array = _gauge_row(gauges, HudIcon.Kind.CABLE, CABLE_COLOR, 10)
+	var cable: Array = HudGauges.row(gauges, HudIcon.Kind.CABLE, CABLE_COLOR, 10, "GAUGE_CABLE")
 	_cable_bar = cable[0]
 	_cable_text = cable[1]
-	var bag: Array = _gauge_row(gauges, HudIcon.Kind.BAG, BAG_COLOR, 6)
+	_cable_word = cable[2]
+	var bag: Array = HudGauges.row(gauges, HudIcon.Kind.BAG, BAG_COLOR, 6, "GAUGE_BAG")
 	_bag_bar = bag[0]
 	_bag_text = bag[1]
-	var heat: Array = _gauge_row(gauges, HudIcon.Kind.HEAT, HEAT_COLOR, 10)
+	var heat: Array = HudGauges.row(gauges, HudIcon.Kind.HEAT, HEAT_COLOR, 10, "GAUGE_HEAT")
 	_heat_bar = heat[0]
 	_heat_text = heat[1]
-	_heat_row = _heat_bar.get_parent_control()
-	var fray: Array = _gauge_row(gauges, HudIcon.Kind.FRAY, MineActors.cable_color(3), 10)
+	_heat_row = heat[3]
+	var fray_color: Color = MineActors.cable_color(3)
+	var fray: Array = HudGauges.row(gauges, HudIcon.Kind.FRAY, fray_color, 10, "GAUGE_FRAY")
 	_fray_bar = fray[0]
 	_fray_text = fray[1]
-	_fray_row = _fray_bar.get_parent_control()
-
-
-## An icon, a bar and a number. No words: the panel has to stay narrow, see blockers().
-func _gauge_row(parent: Control, icon: HudIcon.Kind, color: Color, segments: int) -> Array:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(row)
-	row.add_child(HudIcon.create(icon, 35.0))
-	var bar: GaugeBar = GaugeBar.create(color, segments, 130.0)
-	row.add_child(bar)
-	var text: Label = _label(row, &"NumberLabel")
-	text.add_theme_font_size_override("font_size", 32)
-	text.custom_minimum_size = Vector2(92.0, 0.0)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return [bar, text]
+	_fray_word = fray[2]
+	_fray_row = fray[3]
+	_gauge_help = HudGauges.help_panel(column)
+	_solid.append(_gauge_help)
 
 
 func _build_right() -> void:
