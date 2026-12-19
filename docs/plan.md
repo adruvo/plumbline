@@ -2,6 +2,57 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.5, gauges that say what they count, quieter warnings, grinding bends
+
+The weak points left by the 0.9.4 look, then the whole first half hour in Slovak played again
+(`--minutes=30`): the tour bot opened a second mine, chose a cable, and in 32 dives of
+the second mine brought the heart up; the tour now ends on that screen instead of pressing
+keys at it forever. Before and after shots of the same
+tours at 1920x1080, 1280x800 and a phone (1600x720 with cut corners), all looked at; the
+before shots came from a separate checkout of 0.9.4.
+
+1. **Gauges with words.** Every gauge has a small word over its bar in the color of the bar
+   (Air, Cable left, Bag, Cable heat, Fraying or Bends; Stretched for a spring line past its
+   length, Strain while the heart hangs on it) and a unit after its number (`HudGauges.row`).
+   The word sits above the bar, so the panel is no wider; it is about 20 px taller per row.
+   "15 m" under "Zostáva lana" no longer reads as a second depth.
+2. **The first look explains them.** A few metres into the first dive a note under the
+   gauges says, once, what each one counts: seconds of air and the white mark as the price of
+   the way up, metres still on the drum "not the depth", ore in the bag and how much fits. It
+   stays 9 s, is a blocker like every panel (the camera keeps the miner out from under it) and
+   is kept in the profile as a seen hint, so older saves see it once too.
+3. **Pulse rings no longer show through the HUD.** A pulse stone whose rings would lie under a
+   panel only glows faintly; the streaks that pull the miner are still drawn
+   (`VaultView.under_panel`, `MineView.covered`).
+4. **Warnings in words are smaller than numbers.** "The gland swells" was 60 px tall over the
+   busiest rock of the game; a said word is now drawn at 20 instead of 34 (35 px at
+   1920x1080), numbers like "+240" keep their size (`MineFx.WORDS_SIZE`).
+5. **The bends grind.** A new loop in `MineSounds` (`grind`) plays while the winch pulls over
+   bends that count, 2.5 dB louder for each up to five, as loud as the motor at five, pitched
+   with the winch speed. Not listened to; its wave was measured instead (and is tested): 0.5 s
+   holding 9 catches (18 a second, every third one harder), each a short rise and a long fall
+   to silence, rough noise through two low passes plus a falling creak at 310 Hz. Peak 0.74,
+   RMS 0.12, about 1020 zero crossings a second (a dull scrape at about 500 Hz; the gas hiss
+   is above 5000), first and last sample 0, so it loops without a click.
+6. **Found in the 30 minute tour: a price off its card.** Late in the shop "18 m/s > 23 m/s
+   5000" pushed the price of the winch motor past the edge of its card ("500("). A change now
+   says its unit once ("18 > 23 m/s", `ShopScreen.change_text`) and is cut with an ellipsis
+   before the price would be; a test fills the shop one level below the top and checks every
+   price lies on its card.
+7. Read and left as they are: the blackout card's "next goal" (the map for 150) differs from
+   the goal panel a moment before (the sheath for 900) because the bag that paid for the sheath
+   fell with the miner; both follow `GoalRules`.
+
+- Tours before and after (average frame, slowest frame, slowest scene change, in ms): first
+  minutes in Slovak at 1920x1080 4.20 / 32.6 / 16 and 4.27 / 37.9 / 22, at 1280x800 4.19 /
+  26.2 / 14 and 4.23 / 28.3 / 17, phone 4.25 / 27.0 / 13 and 4.22 / 27.0 / 16; Vault 4.56 /
+  34.0 / 22 and 4.28 / 16.2 / 17; deep 4.96 / 30.6 / 26 and 4.42 / 21.4 / 19. No hitch in any.
+  The 30 minute tour: 4.79 / 36.4 / 19. The `walls` part (the miner never under a panel, the
+  new note included) passes at 1920x1080, 1280x800 and on the phone.
+- Bench at 1920x1080 (900 frames), 0.9.4 / 0.9.5 on the same machine the same day: average
+  2.99 / 2.98 and 2.91 ms, p95 4.23 / 4.22 and 4.25 ms, no frame over 16.7 ms.
+- Version 0.9.5.
+
 ## Done: 0.9.4, a fresh look at the first half hour and the deep layers
 
 The first minutes in Slovak, a late dive through the Vault and the Living Rock and the
@@ -35,12 +86,12 @@ worst things found, in order:
 7. **Ultrawide menu.** At 2560x1080 the side walls of the mine behind the menu stood at the
    screen edges like bars; the menu mine now comes closer on wide screens. The game itself
    already filled 2560x1080 well.
-8. Not fixed: the gauges have pictures, no words. "20 m" of cable beside "0 m" of depth can
-   read as a second depth to a newcomer.
-9. Not fixed: pulse rings of the Vault show through the HUD panels, and the hazard words of
-   the Living Rock ("The gland swells") are large over busy rock.
-10. Not judged: sound. A scripted tour cannot listen; the grinding bends have no sound of
-    their own yet, and there is still no music.
+8. Not fixed then (0.9.5 did): the gauges had pictures, no words. "20 m" of cable beside
+   "0 m" of depth could read as a second depth to a newcomer.
+9. Not fixed then (0.9.5 did): pulse rings of the Vault showed through the HUD panels, and
+   the hazard words of the Living Rock ("The gland swells") were large over busy rock.
+10. Not judged: sound. A scripted tour cannot listen; the grinding bends had no sound of
+    their own (0.9.5 added one), and there is still no music.
 
 - Bench at 1920x1080 (900 frames, two runs): average 3.02 and 3.14 ms (3.49 and 3.65 before),
   p95 4.2 and 4.5 ms; one frame of 16.9 ms in one run while other Godot processes ran.
@@ -380,8 +431,8 @@ No new content. The first ten minutes were looked at like a new player would, th
 9. The human length estimate (first heart after 1 to 2 hours) is a factor on bot times, not a
    measurement with people.
 10. Screenshots in the tours cost a 35 to 40 ms draw now and then, and the numbers of a tour move
-    by several ms while other Godot processes share the machine. The gauges have no words, and
-    the bends grind without a sound.
+    by several ms while other Godot processes share the machine. The grinding of the bends
+    was made by its numbers and never heard by a person.
 
 ## Next: what blocks 1.0
 

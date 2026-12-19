@@ -240,11 +240,11 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
-| `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout |
+| `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, the mining town with its lit windows, chapel, water towers and stack, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch and the waiting miner lie in front |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
-| `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock |
+| `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
 | `MinerPainter` | The ten poses of the miner |
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
@@ -253,9 +253,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
 | `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
-| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area and never stand on each other (`MineFx.stacked`) |
+| `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
-| `GameHud`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
+| `GameHud`, `HudGauges`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD; every gauge has a small word over its bar and a unit after its number (`HudGauges.row`), and once, a few metres into the first dive, a note under the gauges says what each counts (`GameHud.show_gauge_help`, a blocker like every panel); `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each |
 | `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game |
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
@@ -264,7 +264,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
-| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet |
+| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu |
