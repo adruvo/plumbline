@@ -27,6 +27,8 @@ func _ready() -> void:
 	name = "HeartEnding"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# The ride up is a scene of its own: toasts (an achievement, a record) wait for its end.
+	add_to_group(Toast.AVOID)
 	_from_row = float(sim.anchor.y) - 1.0
 	for side: int in 2:
 		var bar: ColorRect = ColorRect.new()

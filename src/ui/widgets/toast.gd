@@ -2,8 +2,9 @@ class_name Toast
 extends Control
 ## Short messages, one after another. Shown through Events.toast_requested.
 ## A toast never lies over a panel in the group AVOID (the last screen, the shop, the pause
-## menu, a question): it stands at the top, else at the bottom, else beside the panels, and
-## when there is no room anywhere it waits until the panel is gone.
+## menu, a question, the big words and the tip of the HUD, the ride up with the heart): it
+## stands at the top, else at the bottom, else beside the panels, and when there is no room
+## anywhere it waits until the panel is gone.
 
 const VISIBLE_SECONDS: float = 2.6
 const TOP_MARGIN: float = 56.0
@@ -132,7 +133,12 @@ func _place() -> Rect2:
 	var panels: Array[Rect2] = []
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(AVOID):
-			if node is Control:
+			if node is HudBanner:
+				# The big words of the HUD: their dark band reaches past the words.
+				var band: Rect2 = (node as HudBanner).covers()
+				if band.size.x > 0.0:
+					panels.append(band)
+			elif node is Control:
 				var panel: Control = node
 				if panel.is_visible_in_tree() and panel.size.x > 0.0:
 					panels.append(panel.get_global_rect())

@@ -109,7 +109,8 @@ func refresh(delta: float) -> void:
 	if _tip_left > 0.0:
 		_tip_left -= delta
 		if _tip_left <= 0.0:
-			Juice.fade_out(_tip_panel, 0.4)
+			# Hidden when gone, so a toast may stand where it was.
+			Juice.fade_out(_tip_panel, 0.4).tween_callback(_hide_old_tip)
 	_explain_gauges()
 	if _help_left > 0.0:
 		_help_left -= delta
@@ -146,6 +147,11 @@ func show_tip(text: String) -> void:
 	_tip_left = TIP_SECONDS
 	_tip_panel.visible = true
 	Juice.fade_in(_tip_panel, 0.25)
+
+
+func _hide_old_tip() -> void:
+	if _tip_left <= 0.0:
+		_tip_panel.visible = false
 
 
 func tip_text() -> String:
@@ -537,6 +543,7 @@ func _build_center() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(spacer)
 	_banner = HudBanner.new()
+	_banner.add_to_group(Toast.AVOID)
 	top.add_child(_banner)
 	var low: VBoxContainer = _column(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END)
 	low.alignment = BoxContainer.ALIGNMENT_END
@@ -548,6 +555,7 @@ func _build_center() -> void:
 	_tip_panel = _panel(low)
 	_tip_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_tip_panel.visible = false
+	_tip_panel.add_to_group(Toast.AVOID)
 	_tip = _label(_tip_panel, &"TipLabel")
 	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var foot: Control = Control.new()
