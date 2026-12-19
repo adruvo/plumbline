@@ -144,6 +144,7 @@ func _process(delta: float) -> void:
 	view.side_margins = MineView.margins_of(view.covered, _world.size, SafeArea.insets(hud))
 	view.update_view(delta, _world.size)
 	view.fx.keep_out = hud.banner_area()
+	view.fx.panels = view.covered
 	hud.refresh(delta)
 	_touch.refresh(sim, hud.prompt_label())
 	_update_prompt()

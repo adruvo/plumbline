@@ -25,6 +25,8 @@ const WORDS_SIZE: int = 20
 
 ## A part of the screen (a banner) that rising words move below, empty for none.
 var keep_out: Rect2 = Rect2()
+## The HUD panels (screen units): a rising word moves off them toward the middle.
+var panels: Array[Rect2] = []
 ## Where ore flies to (the miner's bag), in world units.
 var seek_target: Vector2 = Vector2.ZERO
 
@@ -292,7 +294,23 @@ func on_screen(at: Vector2, text_size: Vector2) -> Vector2:
 	if keep_out.has_area() and room.intersects(keep_out):
 		# A banner is up: the word stands under it instead of across it.
 		point.y = minf(keep_out.end.y + TEXT_MARGIN + half.y, high.y)
+	point.x = off_panels(Rect2(point - half, Vector2(half.x * 2.0, half.y)), panels, screen).x
+	point.x = clampf(point.x, low.x, high.x)
 	return to_screen.affine_inverse() * point
+
+
+## Where a text box (screen units) goes so it lies on no panel: past the side of the panel
+## that faces the middle of the screen. Returns the middle of the box, x only moved.
+static func off_panels(room: Rect2, covered: Array[Rect2], screen: Rect2) -> Vector2:
+	var box: Rect2 = room
+	for panel: Rect2 in covered:
+		if not box.intersects(panel.grow(TEXT_GAP)):
+			continue
+		if panel.get_center().x < screen.get_center().x:
+			box.position.x = panel.end.x + TEXT_MARGIN
+		else:
+			box.position.x = panel.position.x - TEXT_MARGIN - box.size.x
+	return box.get_center()
 
 
 ## A text place (local, baseline in the middle) moved so its box does not lie on a text drawn

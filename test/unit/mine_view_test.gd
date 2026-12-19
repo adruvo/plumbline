@@ -124,6 +124,23 @@ func test_a_rising_word_keeps_out_of_the_banner() -> void:
 	assert_vector(fx.on_screen(at, text)).is_equal_approx(at, Vector2(0.01, 0.01))
 
 
+## A word said under a HUD panel (the depth in the corner) moves off it toward the middle.
+func test_a_rising_word_keeps_off_the_hud_panels() -> void:
+	var fx: MineFx = auto_free(MineFx.new())
+	add_child(fx)
+	var screen: Vector2 = fx.get_viewport_rect().size
+	var text: Vector2 = Vector2(60.0, 10.0)
+	var left: Rect2 = Rect2(Vector2(20.0, 20.0), Vector2(300.0, 400.0))
+	var right: Rect2 = Rect2(Vector2(screen.x - 320.0, 20.0), Vector2(300.0, 200.0))
+	fx.panels = [left, right]
+	var moved: Vector2 = fx.on_screen(Vector2(120.0, 100.0), text)
+	assert_float(moved.x - text.x * 0.5).is_greater_equal(left.end.x)
+	moved = fx.on_screen(Vector2(screen.x - 100.0, 100.0), text)
+	assert_float(moved.x + text.x * 0.5).is_less_equal(right.position.x)
+	var free: Vector2 = Vector2(screen.x * 0.5, 100.0)
+	assert_vector(fx.on_screen(free, text)).is_equal_approx(free, Vector2(0.01, 0.01))
+
+
 ## Two words moved under the same banner, or a number rising into a warning, never stand on
 ## each other: the later one goes under, or above when there is no room under.
 func test_rising_words_never_stand_on_each_other() -> void:
