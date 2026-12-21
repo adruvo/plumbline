@@ -2,6 +2,59 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.9.7, pages for a phone and the demo's way to the store
+
+The two things 0.9.6 left open. Before and after shots of the same tours at a phone (1600x720,
+cut corners 90 / 90 / 40) and a longer phone (1680x720, the shape of 2520x1080, corners 100 /
+100 / 40), all looked at; the before shots of the longer phone came from a checkout of 0.9.6.
+1920x1080 and 1280x800 were compared pixel by pixel with the 0.9.6 shots: every page, overlay
+and last screen is the same (0.0 percent changed); only the live mine behind the menu, the
+ending's animation and the local best lists differ.
+
+1. **Pages on a phone are drawn larger** (`PhonePage`). A page fills the safe area and is laid
+   out at its size divided by a zoom of up to 1.4: the smallest text (24) becomes about 34 px
+   on a phone 1080 px high, about 13 sp; every button is at least 88 units before the zoom,
+   about 48 dp. The zoom only shrinks as far as the page needs to fit, so nothing runs off the
+   screen any more: the endless last screen at 1600x720 cut its "Main menu" button off before.
+2. **Lists take the height, back moves up.** Contracts, ledger and credits fill the phone; the
+   list takes the height that is left and shows a cut row, so it is plain that it scrolls, the
+   back button stands beside the title. Contract cards share the width two by two. The page
+   scrolls the focused row into sight itself: the follow of a `ScrollContainer` scrolls by the
+   wrong amount on a zoomed page (a probe at zoom 2 scrolled 623 instead of about 280). The
+   follow stays switched on all the same: without it keys and pads skip every row out of sight
+   and the lower half of the settings could not be reached (a test walks all rows).
+3. **Cable and chart cards on a phone** hold the picture, the name and the price (cable) or the
+   map, the six bars and "no heart yet" (chart). What the chosen card does, or its nature and
+   order, stands under the row with one big "Take it" / "Dig here". A tap chooses a card, a
+   second tap or the button takes it; keys and pads choose by moving the focus as before.
+4. **Last screens on a phone** put the best list and the buttons beside the texts, so the win,
+   endless, daily and weekly screens are drawn larger and never leave the screen.
+5. Settings, pause, the shop, the question, the relic choice and the first launch use the same
+   page, drawn at up to 1.4 where they were at 1.0. The shop has five cards a row; with all 15
+   on offer they are wider, so no change ("-27% > -50%") is cut, and a test reads every level.
+   The arrows of a settings row are twice as wide as before.
+6. **The main menu of a phone** has its buttons two by two under "Descend", 88 units high
+   before the zoom instead of 58, with the title over them; before it was the desktop column,
+   drawn small, and in the demo its badge was cut off by the top of the screen.
+7. **The demo's menu leads to the store.** "Wishlist the full game" stands under "Descend",
+   only in a demo build, with the rule of the demo's last screen: it opens the store page once
+   `GameConfig.STEAM_APP_ID` is the game's own id; on 480 a toast says the page is not there
+   yet. It takes the place of the weekly dig, which a demo cannot play: one more locked button
+   ran the column into the hints at 1920x1080. The demo's hints stand on the right.
+
+- The charts tours at 1280x800 and on the phone, cut last round, ran to the end: 26 and 27 shots,
+  no hitch; average frame, slowest frame, slowest scene change 4.95 / 36.6 / 20 ms (1280x800)
+  and 5.13 / 41.6 / 22 ms (phone).
+- Tours after (average, slowest, slowest scene change in ms): phone extras 4.16 / 32.5 / 16,
+  start 4.17 / 25.6 / 17, finale 4.21 / 19.7 / 22, modes 4.21 / 31.6 / 24, career 4.60 / 37.0 /
+  15; longer phone extras 4.19 / 24.5 / 15 (4.37 / 22.4 / 13 before), start 4.17 / 22.7 / 16
+  (4.17 / 22.1 / 16), finale 4.19 / 19.8 / 17 (4.19 / 20.9 / 20), modes 4.17 / 29.0 / 20 (4.20 /
+  27.7 / 23). No hitch in any.
+- Bench at 1920x1080 (900 frames, three runs each, in turns), 0.9.6 / 0.9.7: average 2.70, 2.73,
+  2.83 / 2.70, 2.43, 2.92 ms (mean 2.76 / 2.68), p95 3.49, 3.58, 3.89 / 3.53, 3.40, 4.16 ms; no
+  frame over 16.7 ms.
+- Version 0.9.7.
+
 ## Done: 0.9.6, the ending, the charts and the pages around the game
 
 A fresh look at the parts no round had looked at yet: the heart, the ride up and the last
@@ -476,7 +529,8 @@ No new content. The first ten minutes were looked at like a new player would, th
    possible, not that it is fun or fair for a person.
 5. The touch controls were tried on an emulator, never with real thumbs.
 6. The daily and weekly boards show only local scores until the game has its own app id.
-   The demo's wishlist button opens nothing until then either (a toast says so).
+   The demo's wishlist buttons (last screen and menu) open nothing until then either (a toast
+   says so).
 7. The bot picks relics by measured worth. Which relic people like is not known. The Drag hook
    (+20) and the Ore trolley (+12) now rank with the strongest, the Splicing knife is close
    behind (+11).
@@ -497,8 +551,9 @@ No new content. The first ten minutes were looked at like a new player would, th
 3. A real Steam Deck: controls, text size at 1280x800 in handheld, suspend and resume.
 4. Music (a decision of the owner) or a clear choice to ship without it.
 5. Something to do with late money that is not a number.
-6. Real phones, Android frame times in layer 5; pages (cable cards, contracts, ledger, last
-   screens) laid out for a phone, their text is small there.
+6. Real phones: Android frame times in layer 5, and the phone pages (0.9.7) read and tapped by
+   a real hand; the zoom of 1.4 was chosen by numbers (about 13 sp text, 48 dp buttons on a
+   2400x1080 phone), not by people.
 
 ## Later
 
