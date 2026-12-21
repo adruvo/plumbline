@@ -312,3 +312,37 @@ func test_ledger_and_credits_open_and_close_with_the_pad() -> void:
 	await _key(runner, KEY_ESCAPE)
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Credits")
+
+
+## A demo player has a way to the store from the menu. On app id 480 there is no page of the
+## full game yet: a toast says so and nothing opens.
+func test_the_demo_menu_leads_to_the_store_page() -> void:
+	var full: Entitlements = Platform.entitlements
+	Platform.entitlements = Entitlements.new(
+		Platform.backend,
+		Platform.iap,
+		Entitlements.Model.PREMIUM,
+		true,
+		GameConfig.DLC_APP_IDS,
+		GameConfig.FULL_UNLOCK_PRODUCT
+	)
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var store: Button = runner.find_child("Store", true, false)
+	assert_bool(store.visible).is_true()
+	# The store takes the place of the weekly dig, which a demo cannot play.
+	var weekly: Button = runner.find_child("Weekly", true, false)
+	assert_bool(weekly.visible).is_false()
+	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Store")
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(2)
+	assert_array(Array(SceneRouter.toasts_pending())).contains(["DEMO_STORE_LATER"])
+	Platform.entitlements = full
+
+
+func test_the_full_game_menu_has_no_store_button() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var store: Button = runner.find_child("Store", true, false)
+	assert_bool(store.visible).is_false()

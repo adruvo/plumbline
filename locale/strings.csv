@@ -10,6 +10,7 @@ MENU_BEST_SCORE,Depth record {score} m,Rekord hĺbky {score} m
 MENU_DESCENTS,Descents {count},Zostupy {count}
 MENU_DAILY_BEST,Today {score},Dnes {score}
 MENU_DEMO_BADGE,Demo,Demo
+MENU_WISHLIST,Wishlist the full game,Plná hra na zoznam želaní
 COMMON_BACK,Back,Späť
 COMMON_CANCEL,Cancel,Zrušiť
 QUIT_TITLE,Quit the game?,Ukončiť hru?

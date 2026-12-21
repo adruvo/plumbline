@@ -365,3 +365,30 @@ func _weekly_dig() -> void:
 		await _wait(1.5)
 		await _expect_scene("MainMenu")
 	await _shot("menu_with_weekly_score")
+
+
+## The menu of a demo build: the badge and the way to the store page, which on app id 480 is
+## a toast and opens nothing.
+func _demo_menu() -> void:
+	var full: Entitlements = Platform.entitlements
+	Platform.entitlements = Entitlements.new(
+		Platform.backend,
+		Platform.iap,
+		Entitlements.Model.PREMIUM,
+		true,
+		GameConfig.DLC_APP_IDS,
+		GameConfig.FULL_UNLOCK_PRODUCT
+	)
+	SceneRouter.go_to_menu()
+	await _wait(1.5)
+	await _focus_menu("Store")
+	await _shot("menu_demo")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	var said: String = SceneRouter.toast_text()
+	var later: bool = said == "DEMO_STORE_LATER" or said == tr("DEMO_STORE_LATER")
+	_check(later, "the demo menu says the store page comes later")
+	await _shot("menu_demo_store")
+	Platform.entitlements = full
+	SceneRouter.go_to_menu()
+	await _wait(1.5)

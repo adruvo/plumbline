@@ -305,7 +305,8 @@ build never changes the player's Spacewar record. Reading (the daily board) stil
 also when Steam runs; nothing in it leaves the computer. On a tie the older row keeps its
 place, as on Steam, and the last screen reads the whole local list, so the attempt just made
 is shown under the top three even when it only ties them.
-The demo's "Wishlist the full game" opens the store page only with an own app id
-(`GameConfig.has_store_page`); on 480 it says so in a toast.
+The demo's "Wishlist the full game", on its last screen and in its main menu (shown only in a
+demo build), opens the store page only with an own app id (`GameConfig.has_store_page`); on 480
+it says so in a toast.
 The daily board is named `daily_seed_<UTC date>`; with an own app id those boards have to
 exist or be created by the backend, see `docs/release.md`.

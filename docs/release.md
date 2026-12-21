@@ -94,7 +94,8 @@ Steamworks for lobbies. Usage and the local two window stand-in: `docs/steam-int
 - Upload the `demo` export with `ci/steam/app_build_demo.vdf`.
 - Saves: decide per game whether the demo save carries over. Same Auto-Cloud root and file
   name make it carry over.
-- The last screen of the demo has a "Wishlist the full game" button. It opens the store page
+- The last screen of the demo and the main menu of a demo build have a "Wishlist the full
+  game" button. It opens the store page
   of `GameConfig.STEAM_APP_ID` (overlay, else browser) only once that is the game's own app id
   (`GameConfig.has_store_page`). On 480, or with no platform that can open a page, it shows a
   toast that the page is not there yet and opens nothing. Nothing else is needed: setting the

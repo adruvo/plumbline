@@ -1,6 +1,7 @@
 extends Control
 ## Main menu over a live mine dug by the bot: descend, contracts, the daily and the weekly
-## dig, settings, quit. Works with keyboard, gamepad, mouse and touch.
+## dig, settings, quit. The demo adds the way to the store page of the full game. Works with
+## keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 ## The smallest share of its size the title shrinks to on a short screen.
@@ -13,6 +14,7 @@ const FOOTER_ROOM: float = 112.0
 @onready var _column: VBoxContainer = %Column
 @onready var _title: Label = %Title
 @onready var _play: Button = %Play
+@onready var _store: Button = %Store
 @onready var _contracts: Button = %Contracts
 @onready var _daily: Button = %Daily
 @onready var _weekly: Button = %Weekly
@@ -36,7 +38,9 @@ func _ready() -> void:
 	_settings.pressed.connect(_on_settings)
 	_credits.pressed.connect(_on_credits)
 	_quit.pressed.connect(_on_quit)
+	_store.pressed.connect(_on_store)
 	_demo_badge.visible = Platform.entitlements.is_demo()
+	_store.visible = Platform.entitlements.is_demo()
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_QUIT"])
@@ -102,8 +106,11 @@ func _refresh_best_score() -> void:
 	var best_week: int = Loose.whole(Loose.dict(Save.data.get("weekly")).get(str(week), 0))
 	if best_week > 0:
 		parts.append(tr("MENU_WEEKLY_BEST").format({"score": best_week}))
-	# A new player sees only what he can play. The demo shows what the full game adds.
-	_weekly.visible = _weekly_lock(profile) != "WEEKLY_LOCKED"
+	# A new player sees only what he can play. The demo has the way to the store instead: one
+	# more locked button made the column run into the hints.
+	_weekly.visible = (
+		_weekly_lock(profile) != "WEEKLY_LOCKED" and not Platform.entitlements.is_demo()
+	)
 	_weekly.modulate.a = 1.0 if _weekly_lock(profile).is_empty() else 0.55
 	_best_score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_best_score.text = "    ".join(parts)
@@ -119,6 +126,16 @@ func _on_play() -> void:
 	Game.daily_next = false
 	Game.contract_next = -1
 	SceneRouter.go_to_game()
+
+
+## The demo's way to the full game, the same rule as on the demo's last screen: the store page
+## opens only once the full game has its own app id; before that a toast says so.
+func _on_store() -> void:
+	Audio.play_ui(&"ui_confirm")
+	if RunEndScreen.open_store(Platform.backend, GameConfig.STEAM_APP_ID):
+		Events.toast_requested.emit("DEMO_THANKS")
+		return
+	Events.toast_requested.emit("DEMO_STORE_LATER")
 
 
 func _on_daily() -> void:

@@ -419,7 +419,7 @@ After the first heart the game asks for mastery, not for more of the same:
 ## Demo and money
 
 Premium game with a demo. The demo ends when layer 3 is reached (the Ember Hall), with a
-"wishlist the full game" screen. It has two of the six cables and the first four
+"wishlist the full game" screen; its main menu has the same button under "Descend". It has two of the six cables and the first four
 contracts, no charts, no shifts, no endless depth, no weekly dig and no starts below. All limits are in one place: `DemoRules`. No in-game purchases are planned for
 the PC version. On mobile the model is free to try with one unlock (`Entitlements`); the
 same wall offers the unlock there.
