@@ -27,9 +27,7 @@ func _ready() -> void:
 	name = "CreditsScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.97)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self, true)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	center.add_child(column)
@@ -37,9 +35,12 @@ func _ready() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.custom_minimum_size = Vector2(WIDTH + 24.0, 600.0)
+	PhonePage.fill(_scroll)
 	column.add_child(_scroll)
 	var list: VBoxContainer = VBoxContainer.new()
 	list.custom_minimum_size = Vector2(WIDTH, 0.0)
+	if PhonePage.active():
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 34)
 	_scroll.add_child(list)
 	var top: Control = Control.new()
@@ -63,8 +64,7 @@ func _ready() -> void:
 	version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var footer: HBoxContainer = HBoxContainer.new()
-	column.add_child(footer)
+	var footer: HBoxContainer = PhonePage.footer(column)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_up", &"ui_cancel"], ["HINT_SCROLL", "HINT_BACK"])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -73,6 +73,7 @@ func _ready() -> void:
 	_back.name = "Back"
 	_back.text = "COMMON_BACK"
 	_back.custom_minimum_size = Vector2(220.0, 72.0)
+	PhonePage.touch(_back)
 	_back.pressed.connect(close)
 	footer.add_child(_back)
 	UiOverlay.focus(_back)

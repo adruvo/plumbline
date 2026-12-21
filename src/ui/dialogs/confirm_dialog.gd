@@ -35,9 +35,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.72)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	var center: Container = PhonePage.frame(self)
 	_panel = PanelContainer.new()
 	_panel.add_to_group(Toast.AVOID)
 	_panel.custom_minimum_size = Vector2(760.0, 0.0)

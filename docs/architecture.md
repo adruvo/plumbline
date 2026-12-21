@@ -163,6 +163,14 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - The main menu steps out (its parts go see-through) while a page that fills the screen is open
   (contracts, ledger, settings, credits, the first launch): its big title showed through behind
   the title of the page.
+- On a phone the main menu and every page and overlay (contracts, ledger, credits, settings,
+  pause, shop, the question, the relic, cable and chart screens, the last screens) sit in a
+  `PhonePage`: they fill the safe area and are drawn up to 1.4 times larger, only as large as
+  the page fits. Lists take the height that is left (`PhonePage.fill`), the back button of a
+  list page moves up beside its title (`PhonePage.footer`), buttons are at least 88 units high
+  before the zoom (`PhonePage.touch`), the main menu has them two by two. The cable and chart
+  cards hold less on a phone; what the chosen card does stands under the row, a tap chooses a
+  card and a second tap or the button takes it. Desktop pages are not touched by any of it.
 - Hints (`HintBar`) follow the device in hand. On a pad the three moves are one key, `LS`.
 - Motion goes through `Juice` presets and respects the reduced motion setting.
 
@@ -266,6 +274,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
 | `StrandView` | Roots, grubs and the ore of the trolley along the cable |
 | `ContractsScreen` | The contract board in the menu |
+| `PhonePage` | The phone layout of a page: fills the safe area, drawn larger, lists take the height, the focused row is scrolled into sight (the follow of a `ScrollContainer` misses a zoomed page, but has to stay on: it lets keys and pads go to rows out of sight) |
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |

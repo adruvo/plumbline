@@ -82,7 +82,9 @@ tools\steam_check.cmd                check the Steam adapter against the running
 ## Mobile
 
 - Read `docs/mobile.md` first. Never make or commit a release key.
-- New full screen UI: `SafeArea.keep(content)`, not the background. Phone-only choices ask
+- New full screen UI: `SafeArea.keep(content)`, not the background. A page or overlay is built
+  on `PhonePage.frame(self)` instead (its phone layout: drawn larger, lists through
+  `PhonePage.fill`); look at it with `--phone` at 1600x720 and 1680x720. Phone-only choices ask
   `Mobile.is_phone()`. Nothing is opened directly inside an application notification.
 - `AudioStreamWAV.loop_end` is the last frame, not the length: `total` crashes on Android.
 - After a change to `src/store/play_billing_iap.gd` keep `FakePlayBilling` equal to the plugin.

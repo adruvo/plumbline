@@ -27,10 +27,21 @@ var _closing: bool = false
 @onready var _reset: Button = %Reset
 @onready var _back: Button = %Back
 @onready var _header: Label = $Content/Panel/Column/Header
+@onready var _panel: PanelContainer = %Panel
+@onready var _scroll: ScrollContainer = %Scroll
 
 
 func _ready() -> void:
-	SafeArea.keep(_content)
+	PhonePage.keep(_content)
+	if PhonePage.active():
+		# The whole width of the phone for the rows; the page is drawn larger instead.
+		for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+			_content.add_theme_constant_override(side, 8)
+		_panel.custom_minimum_size.x = 0.0
+		_panel.size_flags_horizontal = Control.SIZE_FILL
+		PhonePage.fill(_scroll)
+		PhonePage.touch(_reset)
+		PhonePage.touch(_back)
 	if first_launch:
 		_header.text = "FIRST_TITLE"
 		_reset.visible = false

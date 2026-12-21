@@ -14,9 +14,14 @@ without signing and was never started on a device.
 | A wooden wheel under the left thumb, a cable drum and tool lids under the right one, every finger followed on its own | `src/game/touch_controls.gd`, `touch_key.gd`, `touch_art.gd` |
 | Vibration with a switch in the settings | `src/core/haptics.gd` |
 | No keyboard hints, no focus frames, no window or key settings on touch; larger rows | `input_glyphs.gd`, `ui_overlay.gd`, `settings_screen.gd` |
+| Pages and overlays fill the screen and are drawn up to 1.4 times larger, lists take the height, back sits beside the title, buttons are at least 48 dp, the main menu has them two by two; cable and chart cards: tap to choose, tap again or the button to take | `src/ui/widgets/phone_page.gd` |
 | One purchase that unlocks the full game, restore, pending payments | `src/store/play_billing_iap.gd` |
 
-Rules for new screens: give the content (not the background) to `SafeArea.keep(control)`;
+Rules for new screens: build a page on `PhonePage.frame(self)` (or `PhonePage.keep` for a
+node of a scene), which keeps the safe area and on a phone draws the page larger; a list in it
+goes through `PhonePage.fill`, its buttons through `PhonePage.touch`. Check it with `--phone` at
+1600x720 and at a longer phone (1680x720, the shape of 2520x1080). Other full screen UI gives
+the content (not the background) to `SafeArea.keep(control)`;
 layouts computed by hand use `SafeArea.insets(self)` and follow
 `Events.safe_area_changed`. Never open a node directly from an application notification: the
 tree is locked then, use `call_deferred`.

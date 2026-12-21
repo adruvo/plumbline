@@ -25,9 +25,7 @@ func _ready() -> void:
 	name = "ContractsScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.97)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self, true)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	center.add_child(column)
@@ -46,6 +44,11 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var width: float = CARD.x * float(COLUMNS) + 14.0 * float(COLUMNS - 1) + 24.0
 	scroll.custom_minimum_size = Vector2(width, CARD.y * 5.35 + 60.0)
+	if PhonePage.active():
+		# Two cards as wide as the phone allows.
+		scroll.custom_minimum_size.x = 0.0
+		PhonePage.fill(scroll)
+		_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_grid)
 	column.add_child(scroll)
 	_add_cards(maxi(FIRST_CARDS, _first() + 1))
@@ -113,8 +116,7 @@ func _on_pressed(contract: int) -> void:
 
 
 func _build_footer(column: VBoxContainer) -> void:
-	var footer: HBoxContainer = HBoxContainer.new()
-	column.add_child(footer)
+	var footer: HBoxContainer = PhonePage.footer(column)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_TAKE", "HINT_BACK"])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -123,6 +125,7 @@ func _build_footer(column: VBoxContainer) -> void:
 	back.name = "Back"
 	back.text = "COMMON_BACK"
 	back.custom_minimum_size = Vector2(220.0, 72.0)
+	PhonePage.touch(back)
 	back.pressed.connect(close)
 	footer.add_child(back)
 
@@ -133,6 +136,9 @@ func _build_card(contract: int) -> Button:
 	button.name = "Contract_%s" % ContractTable.id_of(contract)
 	button.theme_type_variation = &"CardButton"
 	button.custom_minimum_size = CARD
+	if PhonePage.active():
+		button.custom_minimum_size = Vector2(0.0, CARD.y)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(_on_pressed.bind(contract))
 	# Lets a finger drag the list.
 	button.mouse_filter = Control.MOUSE_FILTER_PASS

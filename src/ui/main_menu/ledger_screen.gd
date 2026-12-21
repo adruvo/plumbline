@@ -6,6 +6,8 @@ extends Control
 
 const ROW: Vector2 = Vector2(760.0, 92.0)
 const SEAL: float = 40.0
+## A seal on a phone, where the page is drawn larger.
+const SEAL_PHONE: float = 34.0
 ## Rows built at once when the ledger opens, and per frame after that: laying out the words of
 ## all of them in one frame would be a visible stop.
 const FIRST_ROWS: int = 7
@@ -31,9 +33,7 @@ func _ready() -> void:
 	name = "LedgerScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.97)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self, true)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	center.add_child(column)
@@ -46,6 +46,8 @@ func _ready() -> void:
 	_count()
 	var body: HBoxContainer = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 36)
+	# On a phone the list takes the height the seals leave.
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	_build_seals(body)
 	_build_feats(body)
@@ -146,17 +148,18 @@ func _build_seals(body: HBoxContainer) -> void:
 ## A filled seal, or an empty ring with a dot, so the two differ by shape and not by color.
 func _seal(filled: bool, tint: Color) -> Control:
 	var seal: Panel = Panel.new()
-	seal.custom_minimum_size = Vector2(SEAL, SEAL)
+	var side: float = SEAL_PHONE if PhonePage.active() else SEAL
+	seal.custom_minimum_size = Vector2(side, side)
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.set_corner_radius_all(int(SEAL * 0.5))
+	style.set_corner_radius_all(int(side * 0.5))
 	style.set_border_width_all(3)
 	style.border_color = tint if filled else Palette.TEXT_DIM
 	style.bg_color = tint if filled else Color(0.0, 0.0, 0.0, 0.0)
 	seal.add_theme_stylebox_override("panel", style)
 	if filled:
 		var check: HudIcon = HudIcon.create(HudIcon.Kind.CHECK, 24.0)
-		check.position = Vector2(8.0, 8.0)
+		check.position = Vector2.ONE * (side - 24.0) * 0.5
 		check.modulate = Palette.BACKGROUND_DEEP
 		seal.add_child(check)
 	return seal
@@ -169,6 +172,10 @@ func _build_feats(body: HBoxContainer) -> void:
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(ROW.x + 24.0, ROW.y * 6.4)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	PhonePage.fill(scroll)
+	if PhonePage.active():
+		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	body.add_child(scroll)
 	_add_rows(FIRST_ROWS)
@@ -204,8 +211,7 @@ func _feat(id: String, done: bool) -> Button:
 
 
 func _build_footer(column: VBoxContainer) -> void:
-	var footer: HBoxContainer = HBoxContainer.new()
-	column.add_child(footer)
+	var footer: HBoxContainer = PhonePage.footer(column)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_up", &"ui_cancel"], ["HINT_SCROLL", "HINT_BACK"])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -214,5 +220,6 @@ func _build_footer(column: VBoxContainer) -> void:
 	back.name = "Back"
 	back.text = "COMMON_BACK"
 	back.custom_minimum_size = Vector2(220.0, 72.0)
+	PhonePage.touch(back)
 	back.pressed.connect(close)
 	footer.add_child(back)

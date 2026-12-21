@@ -55,9 +55,7 @@ func _ready() -> void:
 	name = "RelicPopup"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.7)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self)
 	if relics.size() > 1:
 		_build_choice(center)
 	else:
@@ -117,7 +115,7 @@ static func icon_of(relic: int) -> HudIcon.Kind:
 	return ICONS.get(relic, HudIcon.Kind.RELIC)
 
 
-func _build_single(center: CenterContainer) -> void:
+func _build_single(center: Container) -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760.0, 0.0)
 	center.add_child(panel)
@@ -132,7 +130,7 @@ func _build_single(center: CenterContainer) -> void:
 	_buttons.append(button)
 
 
-func _build_choice(center: CenterContainer) -> void:
+func _build_choice(center: Container) -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 20)
 	center.add_child(column)

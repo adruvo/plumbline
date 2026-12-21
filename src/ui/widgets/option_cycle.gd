@@ -6,6 +6,9 @@ extends HBoxContainer
 signal selected(index: int)
 
 const LABEL_WIDTH: float = 300.0
+const ARROW: Vector2 = Vector2(56.0, 52.0)
+## An arrow a finger hits.
+const ARROW_PHONE: Vector2 = Vector2(104.0, 88.0)
 
 var index: int = 0
 
@@ -69,7 +72,7 @@ func _arrow(text: String, direction: int) -> Button:
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(56.0, 52.0)
+	button.custom_minimum_size = ARROW_PHONE if PhonePage.active() else ARROW
 	button.pressed.connect(step.bind(direction))
 	add_child(button)
 	return button

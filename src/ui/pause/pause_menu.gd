@@ -28,7 +28,7 @@ var cable: int = -1
 var shift: int = 0
 var relics: PackedInt32Array = PackedInt32Array()
 
-var _content: CenterContainer
+var _content: Container
 var _panel: PanelContainer
 var _resume: Button
 var _controls: Control
@@ -40,9 +40,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.78)
-	_content = CenterContainer.new()
-	SafeArea.keep(_content)
-	add_child(_content)
+	_content = PhonePage.frame(self)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(620.0, 0.0)
 	_panel.add_to_group(Toast.AVOID)
