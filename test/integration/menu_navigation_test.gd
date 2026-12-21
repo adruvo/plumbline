@@ -22,6 +22,10 @@ func before_test() -> void:
 	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 
 
+func after_test() -> void:
+	Mobile.pretend_phone(false)
+
+
 func after() -> void:
 	Settings.set_reduced_motion(false)
 	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
@@ -346,3 +350,75 @@ func test_the_full_game_menu_has_no_store_button() -> void:
 	await runner.simulate_frames(3)
 	var store: Button = runner.find_child("Store", true, false)
 	assert_bool(store.visible).is_false()
+
+
+## On a phone every button of the menu is tall enough for a finger, on the screen, off the others,
+## also with the weekly dig open and in the demo; keys and pads still get to all of them.
+func test_the_menu_of_a_phone_is_made_for_fingers() -> void:
+	Mobile.pretend_phone(true)
+	var veteran: Profile = Profile.new()
+	veteran.deepest_layer = DemoRules.WALL_LAYER
+	Save.data["mine"] = veteran.to_dict()
+	var full: Entitlements = Platform.entitlements
+	for demo: bool in [false, true]:
+		Platform.entitlements = Entitlements.new(
+			Platform.backend,
+			Platform.iap,
+			Entitlements.Model.PREMIUM,
+			demo,
+			GameConfig.DLC_APP_IDS,
+			GameConfig.FULL_UNLOCK_PRODUCT
+		)
+		var runner: GdUnitSceneRunner = scene_runner(MENU)
+		await runner.simulate_frames(6)
+		var screen: Rect2 = get_viewport().get_visible_rect()
+		var page: PhonePage = runner.find_child("PhonePage", true, false)
+		var taken: Array[Rect2] = []
+		for id: String in _menu_buttons(demo):
+			var button: Button = runner.find_child(id, true, false)
+			var rect: Rect2 = button.get_global_rect()
+			assert_bool(button.is_visible_in_tree()).override_failure_message(id).is_true()
+			assert_bool(screen.encloses(rect)).override_failure_message(id).is_true()
+			assert_float(button.size.y).is_greater_equal(PhonePage.BUTTON_HEIGHT)
+			for other: Rect2 in taken:
+				assert_bool(rect.intersects(other)).override_failure_message(id).is_false()
+			taken.append(rect)
+		assert_float(page.zoom()).is_greater_equal(1.0)
+		assert_str(_focused()).is_equal("Play")
+		var seen: Array[String] = ["Play"]
+		for key: Key in [KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_DOWN]:
+			await _key(runner, key)
+			if not seen.has(_focused()):
+				seen.append(_focused())
+		assert_array(seen).contains(["Contracts"])
+		assert_int(seen.size()).is_greater(4)
+		runner.scene().queue_free()
+		await get_tree().process_frame
+	Platform.entitlements = full
+	Save.data["mine"] = {}
+
+
+func _menu_buttons(demo: bool) -> Array[String]:
+	var ids: Array[String] = ["Play", "Contracts", "Daily", "Ledger", "Settings", "Credits", "Quit"]
+	ids.append("Store" if demo else "Weekly")
+	return ids
+
+
+## Every row of the phone's settings can be reached with keys, and stands in sight then.
+func test_keys_reach_every_row_of_the_phone_settings() -> void:
+	Mobile.pretend_phone(true)
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(4)
+	(runner.find_child("Settings", true, false) as Button).pressed.emit()
+	await runner.simulate_frames(4)
+	var screen: SettingsScreen = runner.find_child("SettingsScreen", true, false)
+	var scroll: ScrollContainer = screen.find_child("Scroll", true, false)
+	var rows: int = 0
+	while scroll.is_ancestor_of(get_viewport().gui_get_focus_owner()) and rows < 20:
+		var row: Control = get_viewport().gui_get_focus_owner()
+		assert_bool(scroll.get_global_rect().grow(1.0).encloses(row.get_global_rect())).is_true()
+		rows += 1
+		await _key(runner, KEY_DOWN)
+		await runner.simulate_frames(2)
+	# Two volumes, size, language, motion, shake, flashes, colors, vibration.
+	assert_int(rows).is_equal(9)

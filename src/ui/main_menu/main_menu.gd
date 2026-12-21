@@ -9,6 +9,10 @@ const TITLE_LOWEST: float = 0.55
 ## The column is centred and the hint bar sits at the bottom, so the bar's room is kept above
 ## and below the column.
 const FOOTER_ROOM: float = 112.0
+## On a phone: the title, and the buttons under the first ones two by two.
+const TITLE_PHONE: int = 112
+const BUTTON_PHONE: Vector2 = Vector2(310.0, PhonePage.BUTTON_HEIGHT)
+const GAP_PHONE: int = 12
 
 @onready var _content: MarginContainer = %Content
 @onready var _column: VBoxContainer = %Column
@@ -29,7 +33,9 @@ const FOOTER_ROOM: float = 112.0
 
 
 func _ready() -> void:
-	SafeArea.keep(_content)
+	PhonePage.keep(_content)
+	if PhonePage.active():
+		_lay_out_phone()
 	_play.pressed.connect(_on_play)
 	_contracts.pressed.connect(_on_contracts)
 	_daily.pressed.connect(_on_daily)
@@ -41,6 +47,9 @@ func _ready() -> void:
 	_store.pressed.connect(_on_store)
 	_demo_badge.visible = Platform.entitlements.is_demo()
 	_store.visible = Platform.entitlements.is_demo()
+	if _store.visible:
+		# One more button and the badge: the column reaches down to where the hints stood.
+		_hints.alignment = BoxContainer.ALIGNMENT_END
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_QUIT"])
@@ -56,6 +65,32 @@ func _ready() -> void:
 		_open_first_launch.call_deferred()
 
 
+## A phone is wide and low: under "Descend" (and the demo's way to the store) the buttons stand
+## two by two, tall enough for a finger, and the page is drawn as large as it fits.
+func _lay_out_phone() -> void:
+	for side: String in ["margin_top", "margin_bottom"]:
+		_content.add_theme_constant_override(side, PhonePage.AIR)
+	for side: String in ["margin_left", "margin_right"]:
+		_content.add_theme_constant_override(side, 32)
+	_title.add_theme_font_size_override("font_size", TITLE_PHONE)
+	_column.add_theme_constant_override("separation", GAP_PHONE)
+	var wide: float = BUTTON_PHONE.x * 2.0 + float(GAP_PHONE)
+	for button: Button in [_play, _store]:
+		button.custom_minimum_size = Vector2(wide, BUTTON_PHONE.y)
+	var grid: GridContainer = GridContainer.new()
+	grid.name = "Grid"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", GAP_PHONE)
+	grid.add_theme_constant_override("v_separation", GAP_PHONE)
+	_column.add_child(grid)
+	_column.move_child(grid, _store.get_index() + 1)
+	for button: Button in [_contracts, _daily, _weekly, _ledger, _settings, _credits, _quit]:
+		button.reparent(grid, false)
+		button.custom_minimum_size = BUTTON_PHONE
+	# The column reaches the bottom: the hints of a pad stand on the right.
+	_hints.alignment = BoxContainer.ALIGNMENT_END
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_best_score()
@@ -64,6 +99,8 @@ func _notification(what: int) -> void:
 ## Makes the title smaller when the column would run into the hint bar: with all eight
 ## buttons a 16:9 screen has no room for the full size title.
 func _fit() -> void:
+	if PhonePage.active():
+		return
 	_title.remove_theme_font_size_override("font_size")
 	var room: float = (
 		get_viewport_rect().size.y

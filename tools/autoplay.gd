@@ -150,11 +150,15 @@ func _menu_and_settings() -> void:
 	await _shot("menu_gamepad_hints")
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
+	# On a phone the menu stands two by two, and the settings have no window and no vsync row.
+	var phone: bool = Mobile.is_phone()
+	if phone:
+		await _focus_menu("Settings")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
 	_expect_node("SettingsScreen")
 	await _shot("settings")
-	for step: int in 5:
+	for step: int in 3 if phone else 5:
 		await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
@@ -168,6 +172,8 @@ func _menu_and_settings() -> void:
 	await _wait(0.5)
 	for step: int in 4:
 		await _key(KEY_UP)
+	if phone:
+		await _focus_menu("Play")
 
 
 ## The first minutes as a new player: dig by hand, find ore, reel back, sell, shop.
