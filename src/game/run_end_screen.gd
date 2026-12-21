@@ -12,6 +12,9 @@ enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY, ENDL
 
 ## Rows of a best list shown above the attempt that was just made.
 const SHOWN_ROWS: int = 3
+## On a phone: the whole panel, and the column of the list and the buttons beside the texts.
+const PHONE_WIDTH: float = 1420.0
+const PHONE_SIDE: float = 520.0
 
 var mode: Mode = Mode.WIN
 var depth: int = 0
@@ -47,22 +50,36 @@ func _ready() -> void:
 	name = "RunEndScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.84)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(900.0, 0.0)
 	_panel.add_to_group(Toast.AVOID)
 	center.add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
-	_panel.add_child(column)
+	# A phone is wide and low: the list and the buttons stand beside the texts, so the screen
+	# can be drawn larger.
+	var side: VBoxContainer = column
+	if PhonePage.active():
+		_panel.custom_minimum_size.x = PHONE_WIDTH
+		var halves: HBoxContainer = HBoxContainer.new()
+		halves.add_theme_constant_override("separation", 28)
+		_panel.add_child(halves)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		halves.add_child(column)
+		side = VBoxContainer.new()
+		side.add_theme_constant_override("separation", 14)
+		side.custom_minimum_size.x = PHONE_SIDE
+		side.alignment = BoxContainer.ALIGNMENT_END
+		halves.add_child(side)
+	else:
+		_panel.add_child(column)
 	_build_texts(column)
 	_build_stats(column)
 	if mode == Mode.DAILY or mode == Mode.WEEKLY or mode == Mode.ENDLESS:
-		_build_board(column)
+		_build_board(side)
 	_build_next(column)
-	_build_buttons(column)
+	_build_buttons(side)
 	UiOverlay.focus(_again)
 	Juice.fade_in(self, 0.3)
 	await get_tree().process_frame

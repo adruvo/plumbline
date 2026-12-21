@@ -58,6 +58,47 @@ func test_a_dive_can_be_given_up_from_the_pause_menu() -> void:
 
 ## A first mine that gave nothing is the one case in which a beginner needs the new mine.
 func test_every_price_stays_on_its_shop_card() -> void:
+	await _check_shop_prices()
+
+
+func test_every_price_stays_on_its_shop_card_on_a_phone() -> void:
+	Mobile.pretend_phone(true)
+	await _check_shop_prices()
+	Mobile.pretend_phone(false)
+
+
+## What an upgrade changes is never cut on a phone, at no level.
+func test_every_change_is_readable_in_the_shop_of_a_phone() -> void:
+	Mobile.pretend_phone(true)
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.profile.earn(100000)
+	game.open_shop()
+	var shop: ShopScreen = game.overlay()
+	for level: int in 5:
+		for id: StringName in UpgradeTable.IDS:
+			game.profile.levels[id] = mini(level, UpgradeTable.max_level(id))
+		shop.refresh()
+		await runner.simulate_frames(4)
+		for id: StringName in UpgradeTable.IDS:
+			var card: Button = shop.card(id)
+			if not card.is_visible_in_tree():
+				continue
+			var change: Label = card.find_child("Change", true, false)
+			var font: Font = change.get_theme_font(&"font")
+			var font_size: int = change.get_theme_font_size(&"font_size")
+			var need: float = (
+				font.get_string_size(change.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+			)
+			(
+				assert_float(need)
+				. override_failure_message("%s %d %s" % [id, level, change.text])
+				. is_less_equal(change.size.x)
+			)
+	Mobile.pretend_phone(false)
+
+
+func _check_shop_prices() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
 	# The longest changes are late: "18 m/s > 23 m/s" pushed the price off the card.

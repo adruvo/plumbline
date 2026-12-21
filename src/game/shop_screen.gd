@@ -25,6 +25,11 @@ const UNITS: Dictionary[StringName, String] = {
 	&"beacon": "%d%%",
 	&"survey": "%d",
 }
+const CARD: Vector2 = Vector2(336.0, 164.0)
+## On a phone one row of cards is limited by the width and drawn larger with narrow cards; the
+## full shop is limited by the height and has room for wide ones ("-27% > -52%" beside a price).
+const CARD_PHONE: Vector2 = Vector2(296.0, 150.0)
+const CARD_PHONE_FULL: Vector2 = Vector2(360.0, 150.0)
 
 var profile: Profile
 ## True when the mine has nothing left in reach: the new mine button is highlighted.
@@ -35,7 +40,7 @@ var offer_new_mine: bool = true
 var metres_lost: int = 0
 var mend_price: int = 0
 
-var _content: CenterContainer
+var _content: Container
 var _panel: PanelContainer
 var _money: Label
 var _detail_icon: HudIcon
@@ -52,9 +57,7 @@ func _ready() -> void:
 	name = "ShopScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.8)
-	_content = CenterContainer.new()
-	SafeArea.keep(_content)
-	add_child(_content)
+	_content = PhonePage.frame(self)
 	_panel = PanelContainer.new()
 	_panel.add_to_group(Toast.AVOID)
 	_content.add_child(_panel)
@@ -64,8 +67,9 @@ func _ready() -> void:
 	_build_header(column)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = UpgradeTable.ROW
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
+	var gap: int = 10 if PhonePage.active() else 14
+	grid.add_theme_constant_override("h_separation", gap)
+	grid.add_theme_constant_override("v_separation", gap)
 	column.add_child(grid)
 	for id: StringName in UpgradeTable.IDS:
 		var card: Button = _build_card(id)
@@ -132,6 +136,11 @@ func refresh() -> void:
 	_mend.text = tr("SHOP_MEND").format({"count": metres_lost, "price": mend_price})
 	var rich: bool = profile.money >= mend_price
 	_mend.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
+	if PhonePage.active():
+		var offered: int = UpgradeTable.IDS.filter(profile.sells).size()
+		var size_now: Vector2 = CARD_PHONE if offered <= UpgradeTable.ROW else CARD_PHONE_FULL
+		for id: StringName in _cards:
+			_cards[id].custom_minimum_size = size_now
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
 		_fill_card(id)
@@ -203,13 +212,15 @@ func _build_footer(column: VBoxContainer) -> void:
 	_close.custom_minimum_size = Vector2(0.0, 76.0)
 	_close.pressed.connect(close)
 	buttons.add_child(_close)
+	for button: Button in [_mend, _new_mine, _close]:
+		PhonePage.touch(button)
 
 
 func _build_card(id: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "Card_%s" % id
 	button.theme_type_variation = &"CardButton"
-	button.custom_minimum_size = Vector2(336.0, 164.0)
+	button.custom_minimum_size = CARD
 	button.pressed.connect(buy_requested.emit.bind(id))
 	button.focus_entered.connect(_show_detail.bind(id))
 	button.mouse_entered.connect(_show_detail.bind(id))
