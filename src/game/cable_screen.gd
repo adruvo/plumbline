@@ -7,8 +7,15 @@ extends Control
 signal chosen(cable: int)
 
 const CARD: Vector2 = Vector2(290.0, 684.0)
+## On a phone a card holds the picture, the name and the price; what the chosen cable does well
+## and badly stands under the row, and a tap chooses a card before a second tap takes it.
+const CARD_PHONE: Vector2 = Vector2(0.0, 250.0)
+const PREVIEW_PHONE: float = 104.0
 ## Room on the right of a shift or start button for its "2 / 9" and "Change".
 const STEP_WIDTH: float = 120.0
+## Height of those buttons: room for a name and a rule that wraps once.
+const OPTION_HEIGHT: float = 116.0
+const OPTION_HEIGHT_PHONE: float = 136.0
 
 var profile: Profile
 var full_game: bool = true
@@ -20,15 +27,19 @@ var _cards: Array[Button] = []
 var _shift_button: Button
 var _start_button: Button
 var _money: Label
+## The card a phone shows under the row and takes with the button there.
+var _selected: int = 0
+var _good: Label
+var _bad: Label
+var _seal: Label
+var _take: Button
 
 
 func _ready() -> void:
 	name = "CableScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.95)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self, true)
 	_panel = VBoxContainer.new()
 	_panel.add_to_group(Toast.AVOID)
 	_panel.add_theme_constant_override("separation", 20)
@@ -42,6 +53,10 @@ func _ready() -> void:
 		var button: Button = _build_card(cable)
 		row.add_child(button)
 		_cards.append(button)
+	if PhonePage.active():
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_build_detail()
+		_select(_allowed_cable())
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept"], ["HINT_TAKE"])
 	_panel.add_child(hints)
@@ -118,8 +133,8 @@ func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
 	var button: Button = Button.new()
 	button.name = id
 	button.theme_type_variation = &"SmallButton"
-	# Room for a name and a rule that wraps once.
-	button.custom_minimum_size = Vector2(0.0, 116.0)
+	var height: float = OPTION_HEIGHT_PHONE if PhonePage.active() else OPTION_HEIGHT
+	button.custom_minimum_size = Vector2(0.0, height)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(action)
 	row.add_child(button)
@@ -225,7 +240,14 @@ func _build_card(cable: int) -> Button:
 	button.name = "Cable_%s" % CableTable.IDS[cable]
 	button.theme_type_variation = &"CardButton"
 	button.custom_minimum_size = CARD
-	button.pressed.connect(pick.bind(cable))
+	var phone: bool = PhonePage.active()
+	if phone:
+		button.custom_minimum_size = CARD_PHONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_phone_pressed.bind(cable))
+		button.focus_entered.connect(_on_focus.bind(cable))
+	else:
+		button.pressed.connect(pick.bind(cable))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -233,7 +255,7 @@ func _build_card(cable: int) -> Button:
 	button.add_child(box)
 	var preview: CablePreview = CablePreview.new()
 	preview.cable = cable
-	preview.custom_minimum_size = Vector2(0.0, 148.0)
+	preview.custom_minimum_size = Vector2(0.0, PREVIEW_PHONE if phone else 148.0)
 	preview.clip_contents = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(preview)
@@ -241,8 +263,9 @@ func _build_card(cable: int) -> Button:
 	title.uppercase = true
 	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", MineActors.cable_color(cable))
-	_point(box, "+", CableTable.good_key(cable), Palette.positive())
-	_point(box, "-", CableTable.bad_key(cable), Palette.negative())
+	if not phone:
+		_point(box, "+", CableTable.good_key(cable), Palette.positive())
+		_point(box, "-", CableTable.bad_key(cable), Palette.negative())
 	var gap: Control = Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -261,7 +284,8 @@ func _build_price(box: VBoxContainer, cable: int) -> void:
 		Parts.label(row, &"DimLabel", "CABLE_LOCKED")
 		return
 	if profile.owns_cable(cable):
-		if profile.hearts > 0:
+		# A phone card is too narrow for the seal beside the take; the detail says it there.
+		if profile.hearts > 0 and not PhonePage.active():
 			_build_seal(row, cable)
 		Parts.label(row, &"AccentLabel", "CABLE_TAKE").uppercase = true
 		return
@@ -287,7 +311,80 @@ func _build_seal(row: HBoxContainer, cable: int) -> void:
 		seal.add_theme_color_override("font_color", MineActors.cable_color(cable))
 
 
-func _point(box: VBoxContainer, mark: String, key: String, color: Color) -> void:
+## Phone: what the chosen cable does well and badly, under the cards, and the way to take it.
+func _build_detail() -> void:
+	var detail: PanelContainer = PanelContainer.new()
+	detail.theme_type_variation = &"RowPanel"
+	_panel.add_child(detail)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	detail.add_child(row)
+	var points: VBoxContainer = VBoxContainer.new()
+	points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	points.add_theme_constant_override("separation", 6)
+	row.add_child(points)
+	_good = _point(points, "+", "", Palette.positive())
+	_bad = _point(points, "-", "", Palette.negative())
+	_seal = Parts.label(points, &"DimLabel", "")
+	_seal.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_take = Parts.button(row, "", true)
+	_take.name = "Take"
+	_take.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_take.custom_minimum_size.x = 300.0
+	_take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	PhonePage.touch(_take)
+	_take.pressed.connect(func() -> void: pick(_selected))
+
+
+## Phone: a tap on another card chooses it, a tap on the chosen one takes it.
+func _on_phone_pressed(cable: int) -> void:
+	if cable != _selected:
+		Audio.play_ui(&"ui_hover")
+		_select(cable)
+		return
+	pick(cable)
+
+
+## Keys and pads choose by moving the focus; a finger chooses by tapping.
+func _on_focus(cable: int) -> void:
+	if InputHints.device != InputGlyphs.Device.TOUCH:
+		_select(cable)
+
+
+## The card under the detail, for tests.
+func selected() -> int:
+	return _selected
+
+
+func _select(cable: int) -> void:
+	_selected = cable
+	if _take == null:
+		return
+	for index: int in _cards.size():
+		if index == cable:
+			var chosen: StyleBox = _cards[index].get_theme_stylebox(&"pressed")
+			_cards[index].add_theme_stylebox_override(&"normal", chosen)
+		else:
+			_cards[index].remove_theme_stylebox_override(&"normal")
+	_good.text = tr(CableTable.good_key(cable))
+	_bad.text = tr(CableTable.bad_key(cable))
+	_seal.visible = profile.hearts > 0 and profile.owns_cable(cable)
+	var best: int = profile.cable_shift[cable]
+	_seal.text = tr("CABLE_SEAL").format({"shift": best}) if best >= 0 else tr("CABLE_NO_SEAL")
+	_seal.add_theme_color_override(
+		"font_color", MineActors.cable_color(cable) if best >= 0 else Palette.TEXT_DIM
+	)
+	var open: bool = DemoRules.cable_allowed(cable, full_game)
+	_take.disabled = not open
+	if not open:
+		_take.text = tr("CABLE_LOCKED")
+	elif profile.owns_cable(cable):
+		_take.text = tr("CABLE_TAKE")
+	else:
+		_take.text = tr("CABLE_BUY").format({"price": CableTable.PRICE[cable]})
+
+
+func _point(box: VBoxContainer, mark: String, key: String, color: Color) -> Label:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -300,6 +397,7 @@ func _point(box: VBoxContainer, mark: String, key: String, color: Color) -> void
 	var text: Label = _paragraph(row, key, Palette.TEXT)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_font_size_override("font_size", 27)
+	return text
 
 
 func _paragraph(parent: Control, key: String, color: Color) -> Label:

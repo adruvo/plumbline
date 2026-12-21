@@ -8,6 +8,10 @@ extends Control
 signal chosen(chart: Chart, world: MineWorld)
 
 const CARD: Vector2 = Vector2(566.0, 824.0)
+## On a phone a card is lower: what the mine is like and its order stand under the cards for the
+## chosen one, and a tap chooses a card before a second tap or "Dig here" takes it.
+const CARD_PHONE: Vector2 = Vector2(0.0, 400.0)
+const MAP_DOT_PHONE: float = 1.5
 ## Room for the longest words, so that bars and orders of three cards lie on one line.
 const ABOUT_ROOM: float = 126.0
 const ORDER_ROOM: float = 284.0
@@ -27,15 +31,19 @@ var _shares: Array[PackedFloat32Array] = [
 ]
 var _worlds: Array[MineWorld] = [null, null, null]
 var _tasks: Dictionary[int, int] = {}
+## The card a phone shows under the row and takes with "Dig here".
+var _selected: int = 0
+var _about: Label
+var _order: Label
+var _goal: Label
+var _reward: Label
 
 
 func _ready() -> void:
 	name = "ChartScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.dim(self, 0.96)
-	var center: CenterContainer = CenterContainer.new()
-	SafeArea.keep(center)
-	add_child(center)
+	var center: Container = PhonePage.frame(self, true)
 	_panel = VBoxContainer.new()
 	_panel.add_to_group(Toast.AVOID)
 	_panel.add_theme_constant_override("separation", 16)
@@ -58,6 +66,9 @@ func _ready() -> void:
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override("separation", 20)
 	_panel.add_child(_row)
+	if PhonePage.active():
+		_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_build_detail()
 	_lay_out()
 	Juice.fade_in(self, 0.18)
 	await get_tree().process_frame
@@ -80,6 +91,7 @@ func _lay_out() -> void:
 		_row.add_child(made)
 		_cards.append(made)
 		_tasks[at] = WorkerThreadPool.add_task(_dig.bind(at))
+	_select(0)
 	UiOverlay.focus(_cards[0])
 
 
@@ -153,12 +165,21 @@ func _build_card(at: int) -> Button:
 	button.theme_type_variation = &"CardButton"
 	button.custom_minimum_size = CARD
 	button.pressed.connect(pick.bind(at))
+	var phone: bool = PhonePage.active()
+	if phone:
+		button.custom_minimum_size = CARD_PHONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.disconnect(pick)
+		button.pressed.connect(_on_phone_pressed.bind(at))
+		button.focus_entered.connect(_on_focus.bind(at))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 24)
 	button.add_child(row)
 	var map: ChartMap = ChartMap.new()
+	if phone:
+		map.dot = MAP_DOT_PHONE
 	row.add_child(map)
 	_maps.append(map)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -169,13 +190,15 @@ func _build_card(at: int) -> Button:
 	var title: Label = _paragraph(box, NatureTable.name_key(chart.nature), Palette.lamp())
 	title.uppercase = true
 	title.add_theme_font_size_override("font_size", 40)
-	var about: Label = _paragraph(box, NatureTable.text_key(chart.nature), Palette.TEXT)
-	about.custom_minimum_size.y = ABOUT_ROOM
+	if not phone:
+		var about: Label = _paragraph(box, NatureTable.text_key(chart.nature), Palette.TEXT)
+		about.custom_minimum_size.y = ABOUT_ROOM
 	var signature: ChartSignature = ChartSignature.new()
 	signature.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	box.add_child(signature)
 	_signatures.append(signature)
-	_build_order(box, chart.order)
+	if not phone:
+		_build_order(box, chart.order)
 	# A nature no heart came out of yet is a mark the ledger still misses.
 	# The mark wraps beside the take: as one long line it made the card wider than the card.
 	var foot: HBoxContainer = HBoxContainer.new()
@@ -188,12 +211,83 @@ func _build_card(at: int) -> Button:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.add_theme_font_size_override("font_size", 24)
 	mark.visible = not profile.natures_won.has(chart.nature)
+	if phone:
+		return button
 	var take: Label = Parts.label(foot, &"AccentLabel", "CHART_TAKE")
 	take.uppercase = true
 	take.size_flags_horizontal = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
 	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return button
+
+
+## Phone: what the chosen mine is like and its order, under the cards, and the way to take it.
+func _build_detail() -> void:
+	var detail: PanelContainer = PanelContainer.new()
+	detail.theme_type_variation = &"RowPanel"
+	_panel.add_child(detail)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	detail.add_child(row)
+	_about = _paragraph(row, "", Palette.TEXT, true)
+	_about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_about.size_flags_stretch_ratio = 0.8
+	var order: VBoxContainer = VBoxContainer.new()
+	order.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	order.add_theme_constant_override("separation", 2)
+	row.add_child(order)
+	_order = _paragraph(order, "", Palette.ACCENT_BRIGHT, true)
+	_goal = _paragraph(order, "", Palette.TEXT, true)
+	_reward = _paragraph(order, "", Palette.gold(), true)
+	var take: Button = Parts.button(row, "CHART_TAKE", true)
+	take.name = "Take"
+	take.custom_minimum_size.x = 260.0
+	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	PhonePage.touch(take)
+	take.pressed.connect(func() -> void: pick(_selected))
+
+
+## Phone: a tap on another card chooses it, a tap on the chosen one takes it.
+func _on_phone_pressed(at: int) -> void:
+	if at != _selected:
+		Audio.play_ui(&"ui_hover")
+		_select(at)
+		return
+	pick(at)
+
+
+## Keys and pads choose by moving the focus; a finger chooses by tapping.
+func _on_focus(at: int) -> void:
+	if InputHints.device != InputGlyphs.Device.TOUCH:
+		_select(at)
+
+
+## The card under the detail, for tests.
+func selected() -> int:
+	return _selected
+
+
+func _select(at: int) -> void:
+	_selected = at
+	if _about == null:
+		return
+	for index: int in _cards.size():
+		if index == at:
+			var chosen: StyleBox = _cards[index].get_theme_stylebox(&"pressed")
+			_cards[index].add_theme_stylebox_override(&"normal", chosen)
+		else:
+			_cards[index].remove_theme_stylebox_override(&"normal")
+	var chart: Chart = charts[at]
+	_about.text = tr(NatureTable.text_key(chart.nature))
+	var known: bool = OrderTable.is_valid(chart.order)
+	_order.visible = known
+	_goal.visible = known
+	_reward.visible = known
+	if not known:
+		return
+	_order.text = tr("ORDER_TITLE").format({"name": tr(OrderTable.name_key(chart.order))})
+	_goal.text = tr(OrderTable.text_key(chart.order))
+	_reward.text = reward_text()
 
 
 func _build_order(box: VBoxContainer, order: int) -> void:

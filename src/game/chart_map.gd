@@ -28,13 +28,16 @@ const MARKS: Dictionary[int, Color] = {
 	Tiles.BUD: Color("ff9aa0"),
 }
 
+## Screen units per tile. A phone card is lower and draws the map smaller.
+var dot: float = DOT
+
 var _texture: ImageTexture
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	custom_minimum_size = Vector2(MineWorld.WIDTH, MineWorld.HEIGHT) * DOT
+	custom_minimum_size = Vector2(MineWorld.WIDTH, MineWorld.HEIGHT) * dot
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
@@ -65,13 +68,13 @@ static func draw_world(world: MineWorld) -> Image:
 
 
 func _draw() -> void:
-	var sheet: Rect2 = Rect2(Vector2.ZERO, Vector2(MineWorld.WIDTH, MineWorld.HEIGHT) * DOT)
+	var sheet: Rect2 = Rect2(Vector2.ZERO, Vector2(MineWorld.WIDTH, MineWorld.HEIGHT) * dot)
 	draw_rect(sheet.grow(5.0), FRAME.darkened(0.45))
 	draw_rect(sheet.grow(2.0), PAPER)
 	if _texture != null:
 		draw_texture_rect(_texture, sheet, false)
 	# The winches: a lamp in every hall.
 	for station: Vector2i in MineWorld.STATIONS:
-		var at: Vector2 = (Vector2(station) + Vector2(0.5, 0.0)) * DOT
+		var at: Vector2 = (Vector2(station) + Vector2(0.5, 0.0)) * dot
 		draw_rect(Rect2(at - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), PAPER)
 		draw_rect(Rect2(at - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), Color("ffd66b"))
