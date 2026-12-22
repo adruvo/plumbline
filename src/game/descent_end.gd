@@ -3,8 +3,10 @@ extends RefCounted
 ## What happens when a descent is over: records, scores, rewards and the right last screen.
 ## Belongs to a Game, which only tells it that the end has come.
 
-## A blackout closes in, a win burns out, before the card comes.
+## A blackout closes in before the card comes.
 const WAIT: float = 2.1
+## A win only takes a breath before the ride up.
+const WIN_WAIT: float = 1.1
 
 var game: Game
 
@@ -44,7 +46,8 @@ func finish(mode: RunEndScreen.Mode, bonus: int = 0) -> void:
 		game.profile, _what_ended(), game.contract, Platform.entitlements.is_full_game()
 	)
 	Save.save_soon()
-	game.show_end(screen, 0.0 if game.daily else WAIT)
+	var wait: float = WAIT if game.sim.state == MineSim.State.LOST else WIN_WAIT
+	game.show_end(screen, 0.0 if game.daily else wait)
 
 
 func _what_ended() -> NextGoal.After:
