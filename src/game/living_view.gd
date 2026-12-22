@@ -7,12 +7,6 @@ const CELL: float = 16.0
 const ART: float = MinerPainter.ART
 ## The ring of the sling over the middle of the heart, in art pixels.
 const RING: float = -31.0
-## The cable around the heart: down both sides to the tip, and a belt across.
-const SLING: Array[PackedVector2Array] = [
-	[Vector2(0, -31), Vector2(-13, -15), Vector2(-16, 0), Vector2(-9, 14), Vector2(3, 23)],
-	[Vector2(0, -31), Vector2(14, -15), Vector2(16, 0), Vector2(12, 13), Vector2(3, 23)],
-	[Vector2(-16, -2), Vector2(-7, 3), Vector2(6, 4), Vector2(16, -1)]
-]
 const REACH: Vector2i = Vector2i(16, 12)
 const FLESH_DARK: Color = Color("5a1a2c")
 const FLESH: Color = Color("b8465c")
@@ -31,6 +25,17 @@ const DRIP_ONE_IN: int = 6
 const DRIP_SECONDS: float = 3.4
 const BLOOD: Color = Color("c22338")
 const BLOOD_LIGHT: Color = Color("ff7a70")
+
+## The cable around the heart: down both sides to the tip, and a belt across.
+static var _sling: Array[PackedVector2Array] = [
+	PackedVector2Array(
+		[Vector2(0, -31), Vector2(-13, -15), Vector2(-16, 0), Vector2(-9, 14), Vector2(3, 23)]
+	),
+	PackedVector2Array(
+		[Vector2(0, -31), Vector2(14, -15), Vector2(16, 0), Vector2(12, 13), Vector2(3, 23)]
+	),
+	PackedVector2Array([Vector2(-16, -2), Vector2(-7, 3), Vector2(6, 4), Vector2(16, -1)])
+]
 
 var sim: MineSim
 var view: MineView
@@ -296,7 +301,7 @@ func _draw_heart(at: Vector2, size: HeartArt.Size, slung: bool) -> void:
 func _draw_sling(at: Vector2) -> void:
 	var color: Color = MineActors.cable_color(sim.cable)
 	var ring: Vector2 = Vector2(0.0, RING)
-	for loop: PackedVector2Array in SLING:
+	for loop: PackedVector2Array in _sling:
 		_strand(at, loop, color)
 	_block(at + ring * ART, 3.0, PixelCanvas.OUTLINE)
 	_block(at + ring * ART, 2.0, Color("ffd66b"))

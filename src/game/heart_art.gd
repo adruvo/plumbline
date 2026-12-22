@@ -30,18 +30,22 @@ const LUMPS: Array[Vector4] = [
 	Vector4(-8.5, -5.5, 5.6, 6.2),
 	Vector4(8.5, -5.0, 5.8, 5.4)
 ]
-const TUBES: Array[PackedVector2Array] = [
-	[Vector2(-8, -8), Vector2(-9, -13), Vector2(-9, -19)],
-	[Vector2(4, -6), Vector2(1, -12), Vector2(-4, -15), Vector2(-4, -20)],
-	[Vector2(-1, -6), Vector2(0, -13), Vector2(4, -17), Vector2(9, -16), Vector2(11, -11)]
-]
-const VESSELS: Array[PackedVector2Array] = [
-	[Vector2(1, -6), Vector2(-1, -1), Vector2(1, 4), Vector2(0, 9), Vector2(3, 14)],
-	[Vector2(0, 1), Vector2(-5, 4), Vector2(-7, 8)],
-	[Vector2(1, 4), Vector2(6, 6), Vector2(8, 10)],
-	[Vector2(3, -5), Vector2(8, -1), Vector2(10, 4)]
-]
 
+static var _tubes: Array[PackedVector2Array] = [
+	PackedVector2Array([Vector2(-8, -8), Vector2(-9, -13), Vector2(-9, -19)]),
+	PackedVector2Array([Vector2(4, -6), Vector2(1, -12), Vector2(-4, -15), Vector2(-4, -20)]),
+	PackedVector2Array(
+		[Vector2(-1, -6), Vector2(0, -13), Vector2(4, -17), Vector2(9, -16), Vector2(11, -11)]
+	)
+]
+static var _vessels: Array[PackedVector2Array] = [
+	PackedVector2Array(
+		[Vector2(1, -6), Vector2(-1, -1), Vector2(1, 4), Vector2(0, 9), Vector2(3, 14)]
+	),
+	PackedVector2Array([Vector2(0, 1), Vector2(-5, 4), Vector2(-7, 8)]),
+	PackedVector2Array([Vector2(1, 4), Vector2(6, 6), Vector2(8, 10)]),
+	PackedVector2Array([Vector2(3, -5), Vector2(8, -1), Vector2(10, 4)])
+]
 static var _kept: Array[ImageTexture] = []
 static var _painted: Array[Image] = []
 static var _task: int = -1
@@ -82,9 +86,9 @@ static func _paint(scale: float, beat: float) -> Image:
 	var side: int = int(float(REACH * 2) * scale) + 4
 	var canvas: PixelCanvas = PixelCanvas.new(side, side)
 	var middle: Vector2 = Vector2(side, side) * 0.5
-	for tube: int in TUBES.size():
+	for tube: int in _tubes.size():
 		var ramp: PackedColorArray = ARTERY if tube == 2 else VEIN
-		_tube(canvas, middle, TUBES[tube], (3.6 if tube == 2 else 2.9) * scale, scale, ramp)
+		_tube(canvas, middle, _tubes[tube], (3.6 if tube == 2 else 2.9) * scale, scale, ramp)
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	heights.resize(side * side)
 	for y: int in side:
@@ -106,7 +110,7 @@ static func _paint(scale: float, beat: float) -> Image:
 			# Light that bounces back from the rock on the dark side.
 			tone += 0.16 * maxf(normal.dot(Vector3(0.75, 0.55, 0.3)), 0.0)
 			canvas.dot(x, y, PixelCanvas.blend(FLESH, tone, x, y))
-	for vessel: PackedVector2Array in VESSELS:
+	for vessel: PackedVector2Array in _vessels:
 		_vessel(canvas, middle, vessel, scale)
 	# One wet glint, off the middle.
 	var glint: Vector2i = Vector2i((middle + Vector2(-6.5, -3.5) * scale).round())
