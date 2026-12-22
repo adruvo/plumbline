@@ -26,8 +26,8 @@ func test_a_dial_in_alarm_grows_even_without_motion() -> void:
 			dial._process(0.016)
 		assert_float(dial.shouting()).is_equal(1.0)
 		assert_float(dial.scale.x).is_greater_equal(1.0 + HudDial.SHOUT - 0.001)
-		if calm:
-			assert_float(dial.rotation).is_equal(0.0)
+		# It never rattles.
+		assert_float(dial.rotation).is_equal(0.0)
 
 
 func test_the_drums_of_the_depth_roll_and_carry() -> void:
@@ -111,15 +111,17 @@ func _view(sim: MineSim) -> MineView:
 	return view
 
 
-func test_a_moment_moves_the_camera_and_gives_it_back() -> void:
+func test_no_moment_of_play_changes_the_zoom() -> void:
 	var view: MineView = _view(MineSim.new(5))
 	var zoom: float = view.zoom
+	view.moments.dread = 1.0
 	view.moments.cut(Vector2(200.0, 40.0))
-	view.moments.advance(0.016)
-	assert_float(view.zoom).is_greater(zoom)
+	view.moments.arrive(Color.WHITE)
+	view.moments.chest(Vector2(80.0, 80.0), PackedInt32Array([0]))
+	view.moments.tear_heart(Vector2(80.0, 80.0))
 	for tick: int in 400:
 		view.moments.advance(0.016)
-	assert_float(view.zoom).is_equal_approx(zoom, 0.05)
+		assert_float(view.zoom).is_equal(zoom)
 	assert_bool(view.moments.is_quiet()).is_true()
 
 

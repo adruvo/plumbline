@@ -223,7 +223,9 @@ func test_feedback_counts_ore_and_survives_every_event() -> void:
 	Settings.set_reduced_motion(false)
 	assert_int(feedback.ore_dug).is_equal(1)
 	assert_array(tips).contains(["TIP_ORE", "TIP_BAG", "TIP_CABLE", "TIP_BOULDER", "TIP_CUT"])
-	assert_float(feedback.shake.trauma()).is_greater(0.5)
+	# With reduced motion nothing moves the picture, whatever happens.
+	assert_bool(feedback.shake.is_active()).is_false()
+	assert_bool(HitStop.is_active()).is_false()
 	assert_float(feedback.flash).is_greater(0.0)
 	assert_str(hud.banner_text()).is_not_empty()
 	hud.refresh(0.016)

@@ -402,7 +402,6 @@ func _feel_weight(at: Vector2, moved: Vector2, delta: float) -> void:
 			var weight: float = clampf(_fallen / (CELL * 3.0), 0.35, 1.0)
 			_squash_speed += 6.0 * weight * calm
 			pluck(0.55 * weight)
-			view.push(Vector2(0.0, 7.0 * weight))
 			view.debris.dust(
 				at + Vector2(0.0, 7.0), 2 + int(4.0 * weight), DUST, Vector2.UP * 9.0, 6.0
 			)

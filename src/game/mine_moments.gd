@@ -25,13 +25,10 @@ const TAKE_REACH: int = 3
 ## How long the light of a chest plays before its card comes up.
 const CHEST_SECONDS: float = 1.0
 const RAYS: int = 9
-## How near the camera comes, as a share of the zoom.
-const NEAR_CHEST: float = 0.22
-const NEAR_CUT: float = 0.12
-const NEAR_DREAD: float = 0.16
+## How near the camera is, as a share of the zoom: when the lamp is out for good, and in the
+## very first picture. While he plays it only follows him, see ScreenShake.
 const NEAR_LOST: float = 0.4
 const NEAR_START: float = 0.5
-const WIDE_LAYER: float = -0.1
 ## Name, first and last row, layer and tip of the layers that lie behind a hall.
 const HALLS: Array[Array] = [
 	["GAME_KILN", MineWorld.KILN_ROW, MineWorld.GATE_ROW, 3, "TIP_HEAT"],
@@ -49,9 +46,8 @@ var lost: bool = false
 var _clock: float = 0.0
 var _base_zoom: float = 0.0
 var _near: float = 0.0
-## A blow to the camera that dies down by itself, and how fast.
-var _jolt: float = 0.0
-var _jolt_fade: float = 1.0
+## What is left of the first look at the yard.
+var _opening: float = 0.0
 
 var _wave_at: Vector2 = Vector2.ZERO
 var _wave_color: Color = Color.WHITE
@@ -100,7 +96,7 @@ class Whip:
 
 ## The first look at the first mine: close on him over the hatch, then the yard opens up.
 func open_yard() -> void:
-	_push_camera(NEAR_START, 0.42)
+	_opening = 0.0 if Juice.reduced_motion else NEAR_START
 	_topsoil = true
 
 
@@ -110,7 +106,6 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 	match event.x:
 		MineSim.Ev.CUT:
 			cut(center)
-			feedback.shake.add_trauma(0.35)
 			Audio.play_sfx(&"whip")
 		MineSim.Ev.STEP:
 			if _topsoil and event.z == 1:
@@ -131,7 +126,6 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			wave(center, Palette.lamp(), 0.9)
 		MineSim.Ev.WIN:
 			wave(center, Color("ffb866"), 1.3)
-			_push_camera(NEAR_CHEST, 0.5)
 
 
 ## The layers behind a hall say their name when he leaves the hall.
@@ -160,10 +154,9 @@ func wave(at: Vector2, color: Color, power: float, seconds: float = WAVE_SECONDS
 	_wave_age = 0.0
 
 
-## A new layer: its light goes out from him and the camera takes in more of it.
+## A new layer: its light goes out from him.
 func arrive(color: Color) -> void:
 	wave(view.miner_position() * CELL, color, 1.25)
-	_push_camera(WIDE_LAYER, 0.5)
 	Audio.play_sfx(&"arrival")
 
 
@@ -172,7 +165,6 @@ func arrive(color: Color) -> void:
 func cut(at: Vector2) -> void:
 	_spark_at = at
 	_spark_age = 0.0
-	_push_camera(NEAR_CUT, 0.9)
 	var line: PackedVector2Array = view.actors.last_line()
 	if line.size() < 2:
 		return
@@ -244,7 +236,6 @@ func chest(at: Vector2, relics: PackedInt32Array) -> void:
 	_chest_holds = relics.duplicate()
 	view.actors.cheer(2.6)
 	wave(at, Palette.lamp(), 1.0)
-	_push_camera(NEAR_CHEST, 0.55)
 	Audio.play_sfx(&"chest")
 
 
@@ -264,14 +255,6 @@ func tear_heart(at: Vector2) -> void:
 		_whips.append(Whip.new(line, LivingView.HEART_BODY, 3.4))
 	view.actors.cheer(1.3)
 	wave(at, LivingView.HEART, 1.5, 1.6)
-	_push_camera(NEAR_CHEST, 0.5)
-
-
-func _push_camera(amount: float, seconds_share: float) -> void:
-	if Juice.reduced_motion:
-		return
-	_jolt = amount
-	_jolt_fade = seconds_share
 
 
 func is_quiet() -> bool:
@@ -283,12 +266,10 @@ func advance(delta: float) -> void:
 	_clock += delta
 	if _base_zoom <= 0.0:
 		_base_zoom = view.zoom
-	var wanted: float = NEAR_LOST if lost else NEAR_DREAD * dread
-	if Juice.reduced_motion:
-		wanted = 0.0
-	_near = lerpf(_near, wanted, clampf(delta * (1.6 if lost else 1.0), 0.0, 1.0))
-	_jolt = move_toward(_jolt, 0.0, delta * maxf(absf(_jolt), 0.02) * 2.6 * _jolt_fade)
-	view.zoom = _base_zoom * (1.0 + _near + _jolt)
+	var wanted: float = NEAR_LOST if lost and not Juice.reduced_motion else 0.0
+	_near = lerpf(_near, wanted, clampf(delta * 1.6, 0.0, 1.0))
+	_opening = move_toward(_opening, 0.0, delta * maxf(_opening, 0.02) * 1.1)
+	view.zoom = _base_zoom * (1.0 + _near + _opening)
 	_advance_wave(delta)
 	_spark_age += delta
 	_chest_age += delta

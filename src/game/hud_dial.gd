@@ -4,7 +4,7 @@ extends Control
 ## face, so it is told by its shape before anything is read: a pressure gauge with a needle
 ## for the air, a drum that winds off for the cable, ore that piles up behind glass for the
 ## bag, a fire for the heat, strands that part for a worn cable. An alarm is shape and motion:
-## the instrument grows, shakes on its mount and leaks steam or flames over its rim.
+## the instrument grows, beats and leaks steam or flames over its rim.
 
 enum Face { AIR, DRUM, BAG, FIRE, STRANDS, STRAIN, BLANK }
 
@@ -354,10 +354,9 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(_plate.self_modulate.g, 1.0 - 0.62 * _shown_alarm):
 		_plate.self_modulate = Color(1.0, 1.0 - 0.62 * _shown_alarm, 1.0 - 0.66 * _shown_alarm)
 		_dirty = true
-	# It grows for good, and beats and shakes on top of that where motion is welcome.
+	# It grows for good, and beats on top of that where motion is welcome.
 	var beat: float = maxf(sin(_clock * 8.5), 0.0) * 0.07 * _shown_alarm
 	scale = Vector2.ONE * (1.0 + SHOUT * _shown_alarm + beat + 0.12 * _nudge)
-	rotation = sin(_clock * 31.0) * 0.05 * _shown_alarm
 	z_index = 1 if _shown_alarm > 0.0 else 0
 	if _dirty:
 		_dirty = false
