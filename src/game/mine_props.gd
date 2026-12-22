@@ -284,22 +284,20 @@ func _draw_station(number: int) -> void:
 
 ## The end that is left hanging after a cut, when it can be tied again.
 func _draw_stump() -> void:
-	if sim.stump == null or view.moments.holds_stump():
+	if sim.stump == null:
 		return
-	var line: PackedVector2Array = sim.stump.polyline()
-	for at: int in line.size():
-		line[at] *= CELL
+	var line: PackedVector2Array = view.moments.stump_line()
 	if line.size() < 2:
 		return
-	var color: Color = MineActors.cable_color(sim.cable)
-	draw_polyline(line, Color(0.02, 0.02, 0.03, 0.8), 2.3, true)
-	draw_polyline(line, color, 1.15, true)
-	var tip: Vector2 = line[line.size() - 1]
+	MineMoments.draw_loose(self, line, sim.cable, 1.0)
+	# A ring with a knot where the ends can be tied together.
+	var tip: Vector2 = view.moments.stump_end()
 	var pulse: float = 0.5 + 0.5 * sin(clock * 5.0)
-	draw_circle(tip, 5.0 + 2.0 * pulse, Color(color, 0.14 + 0.12 * pulse))
-	for strand: int in 3:
-		var sway: float = sin(clock * 3.0 + float(strand)) * 1.2
-		draw_line(tip, tip + Vector2(float(strand - 1) * 2.0 + sway, 4.0), color, 0.7)
+	var color: Color = MineActors.cable_color(sim.cable)
+	draw_circle(tip, 5.0 + pulse, Color(color, 0.12 + 0.1 * pulse))
+	draw_arc(tip, 5.5 + pulse, 0.0, TAU, 20, Color(color, 0.4 + 0.35 * pulse), 0.8, true)
+	for side: float in [-1.0, 1.0]:
+		draw_arc(tip + Vector2(side * 1.3, 0.0), 1.7, 0.0, TAU, 12, Color(color, 0.8), 0.8, true)
 
 
 ## Dust under the meadow, drips in the shale, embers in the Kiln. Positions come from the

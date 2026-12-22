@@ -53,6 +53,17 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 	_tween.tween_callback(hide)
 
 
+## Shut before its time.
+func fold() -> void:
+	if not visible:
+		return
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(self, "scale:y", 0.0, 0.18).set_trans(Tween.TRANS_QUAD)
+	_tween.tween_callback(hide)
+
+
 ## The part of the screen the banner and its band cover, empty while it is hidden.
 func covers() -> Rect2:
 	if not visible:

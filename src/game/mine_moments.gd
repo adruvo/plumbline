@@ -11,11 +11,17 @@ const ART: float = MinerPainter.ART
 ## Seconds a wave of light travels, and how far it gets, in world units.
 const WAVE_SECONDS: float = 2.4
 const WAVE_REACH: float = 460.0
-## The cut cable: seconds until the upper end is gone and the lower one has faded.
+## Seconds until a line that is pulled away is gone.
 const WHIP_SECONDS: float = 1.1
-const LIMP_SECONDS: float = 2.4
-const LIMP_STEP: float = 4.0
-const LIMP_LINKS: int = 26
+## The cable that hangs from the miner after a cut: seconds until he takes it in, links he
+## takes in per second, and links that stay and dangle from his harness.
+const LIMP_SECONDS: float = 3.2
+const LIMP_PACE: float = 26.0
+const LIMP_KEEP: int = 7
+## How hard the ends jump apart, in world units a second.
+const LASH: float = 330.0
+## Tiles from which he takes the broken end to tie it.
+const TAKE_REACH: int = 3
 ## How long the light of a chest plays before its card comes up.
 const CHEST_SECONDS: float = 1.0
 const RAYS: int = 9
@@ -54,9 +60,14 @@ var _wave_age: float = INF
 var _wave_seconds: float = WAVE_SECONDS
 
 var _whips: Array[Whip] = []
-var _limp: PackedVector2Array = PackedVector2Array()
-var _limp_before: PackedVector2Array = PackedVector2Array()
+## What hangs from the miner after a cut, and what hangs from the winch when it can be spliced.
+var _limp: LooseCable
 var _limp_age: float = INF
+var _taken: float = 0.0
+var _hanging: LooseCable
+var _hanging_from: CableRope
+## Where he was when it broke: only when he comes back for it does he take the end.
+var _broke_at: Vector2i = Vector2i.ZERO
 var _spark_at: Vector2 = Vector2.ZERO
 var _spark_age: float = INF
 
@@ -78,8 +89,6 @@ class Whip:
 	var color: Color
 	var wide: float = 1.2
 	var age: float = 0.0
-	## Springs back and comes to rest where it was, instead of being pulled away.
-	var stays: bool = false
 
 	func _init(points: PackedVector2Array, tone: Color, width: float) -> void:
 		line = points
@@ -158,8 +167,8 @@ func arrive(color: Color) -> void:
 	Audio.play_sfx(&"arrival")
 
 
-## The cable of the last frame parts at a point: the upper end whips back to the winch, the
-## lower one falls down around him.
+## The cable of the last frame parts at a point. The upper end runs home into the winch, or it
+## stays and hangs down when it can be spliced; the lower one falls down around him.
 func cut(at: Vector2) -> void:
 	_spark_at = at
 	_spark_age = 0.0
@@ -167,31 +176,65 @@ func cut(at: Vector2) -> void:
 	var line: PackedVector2Array = view.actors.last_line()
 	if line.size() < 2:
 		return
+	if sim.stump != null:
+		# The sim knows where it broke: up to there it hangs from the winch.
+		at = stump_end()
 	var parted: int = 0
 	for point: int in line.size():
-		if line[point].distance_squared_to(at) < line[parted].distance_squared_to(at):
+		if line[point].distance_squared_to(at) <= line[parted].distance_squared_to(at):
 			parted = point
 	_spark_at = line[parted]
-	var color: Color = MineActors.cable_color(sim.cable)
-	if parted > 0:
-		var upper: Whip = Whip.new(line.slice(0, parted + 1), color, 1.3)
-		upper.stays = sim.stump != null
-		_whips.append(upper)
-	_limp.clear()
-	_lay_limp(line.slice(parted))
-	_limp_before = _limp.duplicate()
+	if sim.stump == null and parted > 0:
+		var color: Color = MineActors.cable_color(sim.cable)
+		_whips.append(Whip.new(line.slice(0, parted + 1), color, 1.3))
+	_hold_stump(LASH)
+	_limp = null
 	_limp_age = 0.0
+	if parted < line.size() - 1:
+		var lower: PackedVector2Array = line.slice(parted)
+		lower.reverse()
+		_limp = LooseCable.new(lower, sim.world)
+		_limp.lash(LASH)
 
 
-## The loose end in links of one length, from the cut down to him.
-func _lay_limp(line: PackedVector2Array) -> void:
-	var left: float = 0.0
-	for at: int in range(line.size() - 1, 0, -1):
-		var long: float = line[at].distance_to(line[at - 1])
-		while left < long and _limp.size() < LIMP_LINKS:
-			_limp.append(line[at].lerp(line[at - 1], left / maxf(long, 0.001)))
-			left += LIMP_STEP
-		left -= long
+## The end that hangs from the winch, as long as the sim keeps one.
+func _hold_stump(speed: float) -> void:
+	if sim.stump == _hanging_from:
+		return
+	_hanging_from = sim.stump
+	_hanging = null
+	if sim.stump == null or Juice.reduced_motion:
+		return
+	var line: PackedVector2Array = sim.stump.polyline()
+	for point: int in line.size():
+		line[point] *= CELL
+	_hanging = LooseCable.new(line, sim.world)
+	_broke_at = sim.cell
+	if speed > 0.0:
+		_hanging.lash(speed)
+
+
+## Where it can be tied: the rules want him there, wherever the loose end lies.
+func stump_end() -> Vector2:
+	return sim.stump.polyline()[-1] * CELL
+
+
+## The broken end that hangs from the winch: taut down to the last bends, loose from there.
+func stump_line() -> PackedVector2Array:
+	var line: PackedVector2Array = sim.stump.polyline()
+	for point: int in line.size():
+		line[point] *= CELL
+	if _hanging == null:
+		return line
+	var loose: PackedVector2Array = _hanging.line()
+	var left: float = float(LooseCable.MOST) * LooseCable.LINK
+	for point: int in range(line.size() - 1, 0, -1):
+		left -= line[point].distance_to(line[point - 1])
+		if left <= 0.0:
+			var above: PackedVector2Array = line.slice(0, point)
+			above.append_array(loose)
+			return above
+	return loose
 
 
 ## A chest opens: a shaft of light, and what was in it rises out of it.
@@ -231,11 +274,6 @@ func _push_camera(amount: float, seconds_share: float) -> void:
 	_jolt_fade = seconds_share
 
 
-## True while the broken end still lashes about: it is drawn here until it hangs still.
-func holds_stump() -> bool:
-	return not _whips.is_empty() and _whips[0].stays
-
-
 func is_quiet() -> bool:
 	return _whips.is_empty() and _limp_age > LIMP_SECONDS and _wave_age > _wave_seconds
 
@@ -258,9 +296,14 @@ func advance(delta: float) -> void:
 		_whips[at].age += delta
 		if _whips[at].age > WHIP_SECONDS:
 			_whips.remove_at(at)
-	_limp_age += delta
-	if _limp_age < LIMP_SECONDS and not Juice.reduced_motion:
-		_fall_limp(minf(delta, 0.03))
+	_hold_stump(0.0)
+	if _hanging != null:
+		if sim.cell != _broke_at:
+			_broke_at = Vector2i.MAX
+			if (sim.cell - sim.stump.end_cell()).length_squared() <= TAKE_REACH * TAKE_REACH:
+				_hanging.pull_to(stump_end())
+		_hanging.advance(delta, _hanging.links[0])
+	_advance_limp(delta)
 	_breathe(delta)
 	queue_redraw()
 
@@ -277,36 +320,20 @@ func _advance_wave(delta: float) -> void:
 	view.show_wave(_wave_at, out * WAVE_REACH, _wave_color, power)
 
 
-## A chain of links that falls, bends and comes to rest on the rock.
-func _fall_limp(delta: float) -> void:
-	for at: int in range(1, _limp.size()):
-		var now: Vector2 = _limp[at]
-		var next: Vector2 = (
-			now + (now - _limp_before[at]) * 0.97 + Vector2(0.0, 340.0 * delta * delta)
-		)
-		_limp_before[at] = now
-		_limp[at] = now if _in_rock(next) else next
-	if _limp.is_empty():
+## What hangs from him falls and settles, then he takes it in but for a short end.
+func _advance_limp(delta: float) -> void:
+	_limp_age += delta
+	if _limp == null:
 		return
-	_limp[0] = view.actors.hook_point(view.miner_position() * CELL)
-	for pass_number: int in 3:
-		for at: int in range(1, _limp.size()):
-			var way: Vector2 = _limp[at] - _limp[at - 1]
-			var long: float = maxf(way.length(), 0.001)
-			var pulled: Vector2 = _limp[at - 1] + way / long * minf(long, LIMP_STEP)
-			if not _in_rock(pulled):
-				_limp[at] = pulled
-	# A link that hangs on a corner comes loose and jumps to its neighbour: the line may
-	# neither stretch nor cross the rock.
-	for at: int in range(1, _limp.size()):
-		var link: Vector2 = _limp[at] - _limp[at - 1]
-		if link.length() > LIMP_STEP * 1.6 or _in_rock(_limp[at - 1] + link * 0.5):
-			_limp[at] = _limp[at - 1] + Vector2(0.4 if at % 2 == 0 else -0.4, 0.2)
-			_limp_before[at] = _limp[at]
-
-
-func _in_rock(at: Vector2) -> bool:
-	return sim.world.is_solid(floori(at.x / CELL), floori(at.y / CELL))
+	if not sim.cable_cut and _limp_age > LIMP_SECONDS or Juice.reduced_motion:
+		_limp = null
+		return
+	if _limp_age > LIMP_SECONDS:
+		_taken += delta * LIMP_PACE
+		while _taken >= 1.0:
+			_taken -= 1.0
+			_limp.take_in(LIMP_KEEP)
+	_limp.advance(delta, view.actors.hook_point(view.miner_position() * CELL))
 
 
 ## Short of air he pants: a white puff with every breath, faster the less there is.
@@ -348,13 +375,6 @@ func _draw_whip(whip: Whip) -> void:
 	var share: float = whip.age / WHIP_SECONDS
 	var left: float = whip.length * (1.0 - share * share * 0.96)
 	var fade: float = 1.0 - smoothstep(0.75, 1.0, share)
-	if whip.stays:
-		# It jumps back up its path and swings down again, less every time.
-		var spring: float = (
-			absf(cos(share * PI * 3.5)) * exp(-share * 3.2) * minf(share * 18.0, 1.0)
-		)
-		left = whip.length - minf(whip.length * 0.8, 95.0) * spring
-		fade = 1.0
 	if Juice.reduced_motion:
 		left = whip.length
 		fade = 1.0 - share
@@ -374,7 +394,6 @@ func _draw_whip(whip: Whip) -> void:
 			var loose: float = clampf(1.0 - (left - along) / 90.0, 0.0, 1.0)
 			var swing: float = sin(along * 0.12 + whip.age * 34.0) * loose * loose * 11.0
 			swing *= 0.0 if Juice.reduced_motion else minf(share * 6.0, 1.0)
-			swing *= 1.0 - share if whip.stays else 1.0
 			points.append(from.lerp(to, float(step) / float(steps)) + side * swing)
 		gone += long
 	if points.size() < 2:
@@ -386,17 +405,24 @@ func _draw_whip(whip: Whip) -> void:
 
 
 func _draw_limp() -> void:
-	if _limp_age > LIMP_SECONDS or _limp.size() < 2:
+	if _limp != null:
+		draw_loose(self, _limp.line(), sim.cable, 1.0)
+
+
+## A slack cable looks like the taut one, only without its pull. lit: 1 in full light.
+static func draw_loose(on: CanvasItem, line: PackedVector2Array, cable: int, lit: float) -> void:
+	if line.size() < 2:
 		return
-	var fade: float = 1.0 - smoothstep(LIMP_SECONDS * 0.6, LIMP_SECONDS, _limp_age)
-	var color: Color = MineActors.cable_color(sim.cable)
-	# The middles of the links: a rope has no spikes where two links fold.
-	var soft: PackedVector2Array = PackedVector2Array([_limp[0]])
-	for at: int in _limp.size() - 1:
-		soft.append(_limp[at].lerp(_limp[at + 1], 0.25))
-		soft.append(_limp[at].lerp(_limp[at + 1], 0.75))
-	draw_polyline(soft, Color(0.02, 0.02, 0.03, 0.85 * fade), 2.6)
-	draw_polyline(soft, Color(color, fade), 1.2)
+	var colors: PackedColorArray = PackedColorArray()
+	colors.resize(line.size())
+	colors.fill(MineActors.cable_color(cable).darkened(0.12 + 0.3 * (1.0 - lit)))
+	RopePainter.paint(on, cable, line, colors)
+	# Loose threads where it tore.
+	var tip: Vector2 = line[-1]
+	var way: Vector2 = (tip - line[-2]).normalized()
+	for thread: int in 3:
+		var lean: Vector2 = way.rotated((float(thread) - 1.0) * 0.6) * 3.0
+		on.draw_line(tip, tip + lean, colors[0].lightened(0.25), 0.6)
 
 
 ## Where the cable parted: a white star that is gone in a blink.

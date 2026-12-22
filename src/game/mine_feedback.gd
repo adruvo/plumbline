@@ -201,6 +201,8 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 			tip.call("TIP_SAW", &"")
 		MineSim.Ev.SPLICE:
 			Audio.play_sfx(&"splice")
+			hud.take_back()
+			view.actors.cheer(0.9)
 			_say(center, "GAME_SPLICED", MineActors.cable_color(sim.cable))
 			view.fx.burst(center, MineActors.cable_color(sim.cable), 20, 70.0, 0.1, 0.6)
 		MineSim.Ev.HEAT_WARN:
@@ -558,7 +560,7 @@ func _on_cut(center: Vector2) -> void:
 	_flash(Palette.negative(), 0.45)
 	view.fx.burst(center, MineActors.ROPE_SLACK, 24, 100.0, 0.6, 0.7)
 	hud.show_banner(tree.root.tr("GAME_CUT"), "", Palette.negative())
-	tip.call("TIP_CUT", &"")
+	tip.call("TIP_CUT" if sim.stump == null else "TIP_CUT_SPLICE", &"")
 
 
 func _on_sold(center: Vector2, value: int) -> void:

@@ -143,6 +143,13 @@ func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> voi
 	_banner.announce(title, sub, color)
 
 
+## What was just said is no longer true: the big words and the tip go at once.
+func take_back() -> void:
+	_banner.fold()
+	_tip_left = 0.0
+	_tip_panel.visible = false
+
+
 ## Where the banner stands, so rising words can keep out of it.
 func banner_area() -> Rect2:
 	return _banner.covers()
