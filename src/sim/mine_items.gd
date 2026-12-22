@@ -196,4 +196,4 @@ static func survey(sim: MineSim) -> void:
 		var size: Vector2i = RoomTable.size(room.x)
 		for y: int in range(room.z, room.z + size.y):
 			for x: int in range(room.y, room.y + size.x):
-				sim.light.explored[MineWorld.index(x, y)] = 1
+				sim.light.chart(x, y)

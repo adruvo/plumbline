@@ -40,10 +40,12 @@ uniform vec2 wave_at = vec2(0.0);
 uniform float wave_radius = 0.0;
 uniform vec3 wave_color = vec3(1.0);
 uniform float wave_power = 0.0;
+// How far the layer is moved against the mine, see BackWall.
+instance uniform vec2 moved_by = vec2(0.0);
 varying vec2 world_px;
 
 void vertex() {
-	world_px = VERTEX;
+	world_px = VERTEX + moved_by;
 }
 
 // The caves behind the wall: x is 1 where the wall is broken open, y its lit lower lip.

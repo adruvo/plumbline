@@ -33,6 +33,8 @@ const FEAR: float = 0.4
 ## How far the miner swings on the cable, in radians.
 const MAX_SWING: float = 0.28
 const PUFFS: int = 3
+## The arcs around him move in steps of this share, far less than a pixel of the picture.
+const GAUGE_STEP: float = 0.004
 const DUST: Color = Color(0.72, 0.62, 0.52, 0.6)
 ## From where the line of the sim begins to the drum of a lower winch.
 const DRUM: Vector2 = Vector2(0.0, -25.0)
@@ -66,6 +68,14 @@ var _trail: float = 0.0
 var _bite_age: float = INF
 var _bite_way: Vector2i = Vector2i.ZERO
 var _joy: float = 0.0
+var _gauges: Node2D = Node2D.new()
+var _gauges_show: Vector3 = Vector3.INF
+var _gauges_cut: bool = false
+
+
+func _init() -> void:
+	add_child(_gauges)
+	_gauges.draw.connect(_draw_gauges)
 
 
 func _draw() -> void:
@@ -79,8 +89,7 @@ func _draw() -> void:
 		_draw_rope(at)
 	_draw_rocks()
 	_draw_miner(at)
-	if show_gauges and not sim.at_base() and sim.state != MineSim.State.LOST:
-		_draw_gauges(at)
+	_show_gauges(at)
 
 
 ## Sets the cable humming, as a blow, a landing or the jerk of the winch does.
@@ -426,31 +435,50 @@ func hook_point(at: Vector2) -> Vector2:
 	return at + miner.hook()
 
 
+## The gauges go with the miner and are painted again only when they show something else.
+func _show_gauges(at: Vector2) -> void:
+	_gauges.visible = show_gauges and not sim.at_base() and sim.state != MineSim.State.LOST
+	if not _gauges.visible:
+		return
+	_gauges.position = at + Vector2(0.0, -0.5)
+	var shown: Vector3 = Vector3(
+		snappedf(sim.air_fraction(), GAUGE_STEP), snappedf(1.0 - tension(), GAUGE_STEP), sim.heat
+	)
+	var alarmed: bool = shown.x < 0.4 or shown.y < 0.3
+	var burns: bool = sim.heat > MineCable.WARM
+	if shown != _gauges_show or alarmed or burns or sim.cable_cut != _gauges_cut:
+		_gauges_show = shown
+		_gauges_cut = sim.cable_cut
+		_gauges.queue_redraw()
+
+
 ## Two small arcs around the miner: air on the left, cable left on the right.
-func _draw_gauges(at: Vector2) -> void:
+func _draw_gauges() -> void:
+	if sim == null:
+		return
 	var air: float = sim.air_fraction()
 	var cable: float = 1.0 - tension()
 	var air_alarm: float = clampf((0.4 - air) / 0.4, 0.0, 1.0)
 	var cable_alarm: float = clampf((0.3 - cable) / 0.3, 0.0, 1.0)
 	var pulse: float = 0.6 + 0.4 * sin(clock * 9.0)
 	var radius: float = 12.5
-	var center: Vector2 = at + Vector2(0.0, -0.5)
+	var center: Vector2 = Vector2.ZERO
 	var back: Color = Color(0.0, 0.0, 0.0, 0.55)
-	draw_arc(center, radius, PI * 0.72, PI * 1.28, 16, back, 2.0, true)
-	draw_arc(center, radius, -PI * 0.28, PI * 0.28, 16, back, 2.0, true)
+	_gauges.draw_arc(center, radius, PI * 0.72, PI * 1.28, 16, back, 2.0, true)
+	_gauges.draw_arc(center, radius, -PI * 0.28, PI * 0.28, 16, back, 2.0, true)
 	var air_color: Color = Color("6fd3ff").lerp(Color("ff5340"), air_alarm)
 	air_color.a = 0.65 + 0.35 * maxf(air_alarm * pulse, 0.3)
 	var air_end: float = PI * (1.28 - 0.56 * air)
-	draw_arc(center, radius, air_end, PI * 1.28, 16, air_color, 1.2 + 1.3 * air_alarm, true)
+	_gauges.draw_arc(center, radius, air_end, PI * 1.28, 16, air_color, 1.2 + 1.3 * air_alarm, true)
 	_draw_call(center, radius, PI, air_alarm, air_color)
-	draw_circle(center + Vector2.RIGHT.rotated(air_end) * radius, 1.0, air_color)
+	_gauges.draw_circle(center + Vector2.RIGHT.rotated(air_end) * radius, 1.0, air_color)
 	var cable_color: Color = rope_color()
 	cable_color.a = 0.65 + 0.35 * maxf(cable_alarm * pulse, 0.3)
 	if not sim.cable_cut:
 		var cable_end: float = PI * (0.28 - 0.56 * cable)
 		var thick: float = 1.2 + 0.8 * cable_alarm
-		draw_arc(center, radius, cable_end, PI * 0.28, 16, cable_color, thick, true)
-		draw_circle(center + Vector2.RIGHT.rotated(cable_end) * radius, 1.0, cable_color)
+		_gauges.draw_arc(center, radius, cable_end, PI * 0.28, 16, cable_color, thick, true)
+		_gauges.draw_circle(center + Vector2.RIGHT.rotated(cable_end) * radius, 1.0, cable_color)
 	if sim.heat > MineCable.WARM and not sim.cable_cut:
 		_draw_flames(center + Vector2(0.0, -radius - 1.0), sim.heat)
 
@@ -465,7 +493,7 @@ func _draw_call(
 		var age: float = fposmod(clock * 1.1 + float(ring) * 0.5, 1.0)
 		var tone: Color = Color(color, (1.0 - age) * strength)
 		var wide: float = PI * (0.24 - 0.08 * age)
-		draw_arc(
+		_gauges.draw_arc(
 			center, radius + 2.0 + age * 9.0, toward - wide, toward + wide, 12, tone, 1.4, true
 		)
 
@@ -489,4 +517,4 @@ func _draw_flames(foot: Vector2, heat: float) -> void:
 
 ## A block of art pixels on their grid, from its upper left corner.
 func _block(at: Vector2, block: Vector2, color: Color) -> void:
-	draw_rect(Rect2((at / ART).round() * ART, block.round() * ART), color)
+	_gauges.draw_rect(Rect2((at / ART).round() * ART, block.round() * ART), color)

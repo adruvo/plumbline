@@ -12,10 +12,6 @@ const BAND: Vector2 = Vector2(0.3, 0.7)
 ## the room he gets while the camera rests: enough for the words that rise from him.
 const CLEAR: float = 92.0
 const COMFORT: float = 170.0
-const LIGHT_SPEED: float = 7.0
-const LIGHT_WINDOW: int = 18
-## Rows the sky light is followed down.
-const SKY_DEPTH: int = 40
 ## Rows above and below the miner that a new mine lights at once, and rows per frame after it.
 const FIRST_ROWS: int = 20
 const ROWS_PER_FRAME: int = 16
@@ -70,19 +66,13 @@ var _material: ShaderMaterial
 var _chunks: Dictionary[Vector2i, MineChunk] = {}
 var _chunk_root: Node2D
 var _front: SurfaceFront
-var _light_image: Image
-var _light_texture: ImageTexture
+var _light: MineLight = MineLight.new()
 ## Which cells are open, for the edge of the rock in the shader.
 var _open_image: Image
 var _open_texture: ImageTexture
-var _light_bytes: PackedByteArray = PackedByteArray()
-var _shown_lit: PackedFloat32Array = PackedFloat32Array()
-var _shown_seen: PackedFloat32Array = PackedFloat32Array()
-var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _was_up: bool = true
 var _camera_ready: bool = false
-## A short push of the picture after a landing or a blow, on a spring.
 var _shown_rows: Vector2i = Vector2i(1, 0)
 ## Chunks that should be on screen and wait for their turn to be painted, nearest first.
 var _to_show: Array[Vector2i] = []
@@ -98,16 +88,7 @@ func _ready() -> void:
 	_material.set_shader_parameter("role_tex", _role_texture)
 	_material.set_shader_parameter("cave_tex", RockShader.caves())
 	_material.set_shader_parameter("normal_tex", _normal_texture)
-	var size: int = MineWorld.WIDTH * MineWorld.HEIGHT
-	_light_bytes.resize(size * 4)
-	_sky.resize(size)
-	_shown_lit.resize(size)
-	_shown_seen.resize(size)
-	_light_image = Image.create_from_data(
-		MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGBA8, _light_bytes
-	)
-	_light_texture = ImageTexture.create_from_image(_light_image)
-	_material.set_shader_parameter("light_tex", _light_texture)
+	_material.set_shader_parameter("light_tex", _light.texture)
 	_open_image = Image.create_empty(MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_L8)
 	_open_texture = ImageTexture.create_from_image(_open_image)
 	_material.set_shader_parameter("open_tex", _open_texture)
@@ -208,19 +189,19 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	strand.sim = sim
 	strand.view = self
 	motes.sim = sim
+	motes.show_mine(_light.texture, _open_texture)
 	debris.sim = sim
 	surface.sim = sim
 	_front.sim = sim
 	sim.dirty_cells.clear()
 	_read_open()
-	_shown_lit.fill(0.0)
-	_shown_seen.fill(0.0)
+	_light.bind(sim)
 	_camera_ready = false
 	_shown_rows = Vector2i(1, 0)
-	_update_sky()
-	_light_rows(sim.cell.y - FIRST_ROWS, sim.cell.y + FIRST_ROWS)
+	_light.update_sky()
+	_light.light_rows(sim.cell.y - FIRST_ROWS, sim.cell.y + FIRST_ROWS)
 	_row_to_light = 0
-	_update_light(1.0)
+	_light.update(1.0)
 
 
 ## The same chunks serve every mine: all mines have the same size.
@@ -274,15 +255,12 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 		_mark_open(cell.x, cell.y)
 	if not sim.dirty_cells.is_empty():
 		_open_texture.update(_open_image)
-		if sim.cell.y < SKY_DEPTH + 8:
-			_update_sky()
-		else:
-			_update_glow(sim.cell.y - LIGHT_WINDOW, sim.cell.y + LIGHT_WINDOW)
+		_light.rock_changed(sim.dirty_cells)
 	sim.dirty_cells.clear()
 	if _row_to_light < MineWorld.HEIGHT:
-		_light_rows(_row_to_light, _row_to_light + ROWS_PER_FRAME - 1)
+		_light.light_rows(_row_to_light, _row_to_light + ROWS_PER_FRAME - 1)
 		_row_to_light += ROWS_PER_FRAME
-	_update_light(delta)
+	_light.update(delta)
 	moments.advance(delta)
 	var miner: Vector2 = miner_position()
 	_follow(miner if ride == NO_RIDE else ride, delta, screen_size)
@@ -359,6 +337,10 @@ func show_wave(at: Vector2, radius: float, color: Color, power: float) -> void:
 		_material.set_shader_parameter("wave_at", at)
 		_material.set_shader_parameter("wave_radius", radius)
 		_material.set_shader_parameter("wave_color", Vector3(color.r, color.g, color.b))
+
+
+func light() -> MineLight:
+	return _light
 
 
 func clock() -> float:
@@ -487,103 +469,3 @@ func _redraw_around(cell: Vector2i) -> void:
 		)
 		if _chunks.has(key):
 			_chunks[key].queue_redraw()
-
-
-## What a mine that was just bound looks like in these rows: where the miner has been, and
-## what glows.
-func _light_rows(first: int, last: int) -> void:
-	var low: int = maxi(first, 0)
-	var high: int = mini(last, MineWorld.HEIGHT - 1)
-	for at: int in range(low * MineWorld.WIDTH, (high + 1) * MineWorld.WIDTH):
-		var seen: int = sim.light.explored[at]
-		_shown_seen[at] = float(seen)
-		_light_bytes[at * 4] = int(_shown_lit[at] * 255.0)
-		_light_bytes[at * 4 + 1] = seen * 255
-		_light_bytes[at * 4 + 2] = 0
-	_update_glow(low, high)
-
-
-## Eases the shown light toward the sim's light so it glides instead of jumping per tile.
-func _update_light(delta: float) -> void:
-	var light: LightField = sim.light
-	var step: float = clampf(delta * LIGHT_SPEED, 0.0, 1.0)
-	var low: Vector2i = Vector2i(
-		maxi(sim.cell.x - LIGHT_WINDOW, 0), maxi(sim.cell.y - LIGHT_WINDOW, 0)
-	)
-	var high: Vector2i = Vector2i(
-		mini(sim.cell.x + LIGHT_WINDOW, MineWorld.WIDTH - 1),
-		mini(sim.cell.y + LIGHT_WINDOW, MineWorld.HEIGHT - 1)
-	)
-	var scan: float = maxf(sim.gear.scanner_radius, sim.gear.lamp_radius + 1.0)
-	var scan_squared: float = scan * scan
-	for y: int in range(low.y, high.y + 1):
-		var dy: float = float(y - sim.cell.y)
-		for x: int in range(low.x, high.x + 1):
-			var at: int = y * MineWorld.WIDTH + x
-			var lit: float = lerpf(_shown_lit[at], float(light.lit[at]) / 255.0, step)
-			var seen: float = lerpf(_shown_seen[at], float(light.explored[at]), step)
-			_shown_lit[at] = lit
-			_shown_seen[at] = seen
-			var dx: float = float(x - sim.cell.x)
-			_light_bytes[at * 4] = int(lit * 255.0)
-			_light_bytes[at * 4 + 1] = int(seen * 255.0)
-			_light_bytes[at * 4 + 2] = 255 if dx * dx + dy * dy <= scan_squared else 0
-	_light_image.set_data(
-		MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_RGBA8, _light_bytes
-	)
-	_light_texture.update(_light_image)
-
-
-## Light that hot rock throws on what is around it, kept in the sky channel of the deep
-## rows.
-func _update_glow(first_row: int, last_row: int) -> void:
-	var width: int = MineWorld.WIDTH
-	var low: int = maxi(first_row, MineWorld.LAYER3_ROW)
-	var high: int = mini(last_row, MineWorld.HEIGHT - 1)
-	for y: int in range(low, high + 1):
-		for x: int in width:
-			_light_bytes[(y * width + x) * 4 + 3] = 0
-	for y: int in range(maxi(low - 2, 0), mini(high + 2, MineWorld.HEIGHT - 1) + 1):
-		for x: int in width:
-			var strength: float = VaultView.glow_of(sim.world.tiles[y * width + x])
-			if strength <= 0.0:
-				continue
-			for row: int in range(maxi(y - 2, low), mini(y + 2, high) + 1):
-				for column: int in range(maxi(x - 2, 0), mini(x + 2, width - 1) + 1):
-					var distance: float = Vector2(column - x, row - y).length()
-					var glow: int = int(clampf(1.0 - distance / 2.9, 0.0, 1.0) * strength)
-					var at: int = (row * width + column) * 4 + 3
-					if glow > _light_bytes[at]:
-						_light_bytes[at] = glow
-
-
-## Dusk light that falls down every shaft open to the sky and spills a little sideways.
-func _update_sky() -> void:
-	var world: MineWorld = sim.world
-	var width: int = MineWorld.WIDTH
-	_sky.fill(0.0)
-	for x: int in width:
-		for y: int in SKY_DEPTH:
-			if world.tile(x, y) != Tiles.EMPTY:
-				break
-			_sky[y * width + x] = exp(-float(y) / 11.0)
-	for spread: int in 2:
-		for y: int in SKY_DEPTH:
-			for x: int in range(1, width - 1):
-				var at: int = y * width + x
-				if world.tile(x, y) == Tiles.EMPTY:
-					_sky[at] = maxf(_sky[at], maxf(_sky[at - 1], _sky[at + 1]) * 0.6)
-	for y: int in SKY_DEPTH:
-		for x: int in range(1, width - 1):
-			var at: int = y * width + x
-			if world.tile(x, y) != Tiles.EMPTY:
-				# Rock beside or under an open, sky lit cell catches some of it.
-				var beside: float = 0.0
-				if world.tile(x - 1, y) == Tiles.EMPTY:
-					beside = _sky[at - 1]
-				if world.tile(x + 1, y) == Tiles.EMPTY:
-					beside = maxf(beside, _sky[at + 1])
-				if y > 0 and world.tile(x, y - 1) == Tiles.EMPTY:
-					beside = maxf(beside, _sky[at - width])
-				_sky[at] = beside * 0.75
-			_light_bytes[at * 4 + 3] = int(clampf(_sky[at], 0.0, 1.0) * 255.0)

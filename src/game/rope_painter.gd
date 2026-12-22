@@ -91,14 +91,22 @@ static func _twist(
 	on.draw_polyline(points, Color(0.02, 0.02, 0.03, 0.8), 2.3, true)
 	on.draw_polyline_colors(points, colors, 1.15, true)
 	var shift: float = fposmod(flow, 1.0)
+	var lay: PackedVector2Array = PackedVector2Array()
+	var tones: PackedColorArray = PackedColorArray()
 	for at: int in points.size() - 1:
 		# Slanted strands of the lay: a dark and a light one, square on the pixel grid.
 		var along: Vector2 = points[at + 1] - points[at]
 		var spot: Vector2 = points[at] + along * shift
 		var lean: Vector2 = (along.normalized() + along.orthogonal().normalized()) * 0.6
-		on.draw_line(spot - lean, spot + lean, colors[at].lightened(0.45), 0.6)
+		lay.append(spot - lean)
+		lay.append(spot + lean)
+		tones.append(colors[at].lightened(0.45))
 		var dark: Vector2 = points[at] + along * fposmod(shift + 0.5, 1.0)
-		on.draw_line(dark - lean, dark + lean, colors[at].darkened(0.45), 0.6)
+		lay.append(dark - lean)
+		lay.append(dark + lean)
+		tones.append(colors[at].darkened(0.45))
+	if not tones.is_empty():
+		on.draw_multiline_colors(lay, tones, 0.6)
 
 
 ## A wound spring: tight waves that flatten as it stretches.

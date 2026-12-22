@@ -355,6 +355,7 @@ static func stacked(wanted: Rect2, placed: Array[Rect2], bottom: float) -> Rect2
 
 
 func _process(delta: float) -> void:
+	var before: int = _alive
 	_alive = 0
 	for slot: int in MAX_PARTICLES:
 		if _life[slot] <= 0.0:
@@ -375,7 +376,8 @@ func _process(delta: float) -> void:
 			_text_life[slot] -= delta * 0.9
 			_text_position[slot] += Vector2(0.0, -14.0 * delta)
 			_alive += 1
-	queue_redraw()
+	if _alive + before > 0:
+		queue_redraw()
 
 
 func _draw() -> void:

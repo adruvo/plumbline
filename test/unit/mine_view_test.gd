@@ -371,16 +371,43 @@ func test_ore_flies_into_the_bag() -> void:
 	assert_int(fx.seeker_count()).is_equal(0)
 
 
-func test_motes_float_only_over_open_rock() -> void:
-	var motes: MineMotes = auto_free(MineMotes.new())
-	add_child(motes)
-	motes.sim = MineSim.new(3, {})
-	motes.advance(0.5, Vector2(240.0, 900.0), Vector2(274.0, 154.0), Vector2(240.0, 900.0), 64.0)
+func test_every_layer_has_its_own_air() -> void:
 	assert_bool(MineMotes.style_at(-40.0) == MineMotes.STYLES[0]).is_true()
 	assert_bool(MineMotes.style_at(130.0 * 16.0) == MineMotes.STYLES[4]).is_true()
-	for index: int in MineMotes.COUNT:
-		var spot: Vector2 = motes.spot_of(index)
-		assert_float(spot.x).is_between(240.0 - 137.0 - 0.01, 240.0 + 137.0 + 0.01)
+	assert_int(MineMotes.grain_at(-1)).is_equal(0)
+	for layer: int in range(1, 6):
+		var row: int = [0, 0, 30, 70, 130, 180][layer]
+		assert_int(MineMotes.grain_at(row)).is_equal(layer)
+
+
+func _settled(view: MineView) -> MineLight:
+	for frame: int in 180:
+		view.update_view(1.0 / 60.0, Vector2(1920.0, 1080.0))
+	return view.light()
+
+
+## The picture of the light is only worked out where something changes. It has to end up the same
+## as one that is read from the start.
+func test_the_light_glides_home_and_then_rests() -> void:
+	var view: MineView = auto_free(MineView.new())
+	add_child(view)
+	var sim: MineSim = MineSim.new(3, {})
+	view.bind(sim)
+	var bot: MineBot = MineBot.new()
+	for tick: int in 900:
+		bot.decide(sim)
+		sim.step(bot.move, bot.reel, false, false)
+		if tick % 2 == 0:
+			view.update_view(1.0 / 30.0, Vector2(1920.0, 1080.0))
+	var light: MineLight = _settled(view)
+	assert_int(light.gliding()).is_equal(0)
+	var fresh: MineView = auto_free(MineView.new())
+	add_child(fresh)
+	fresh.bind(sim)
+	var again: MineLight = _settled(fresh)
+	for y: int in range(0, sim.cell.y + MineLight.WINDOW):
+		for x: int in MineWorld.WIDTH:
+			assert_vector(light.shown(x, y)).is_equal(again.shown(x, y))
 
 
 ## Damage reads as broken rock: a crack runs in from the edge of the tile and grows with every

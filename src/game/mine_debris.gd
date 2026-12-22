@@ -16,6 +16,8 @@ const CLOUD_SHAPES: int = 3
 const CLOUD_SIDE: int = 21
 const SPARK_STEPS: int = 5
 const SHARD_CORNERS: int = 5
+## Entries of the triangles of one piece.
+const CORNER_STEP: int = (SHARD_CORNERS - 2) * 3
 const ATLAS_SIZE: Vector2 = Vector2(TileAtlas.COLUMNS, TileAtlas.ROWS) * TileAtlas.CELL
 
 static var _clouds: ImageTexture
@@ -23,7 +25,6 @@ static var _clouds: ImageTexture
 var sim: MineSim
 var _shard_at: PackedVector2Array = PackedVector2Array()
 var _shard_speed: PackedVector2Array = PackedVector2Array()
-var _shard_from: PackedVector2Array = PackedVector2Array()
 var _shard_side: PackedFloat32Array = PackedFloat32Array()
 var _shard_turn: PackedFloat32Array = PackedFloat32Array()
 var _shard_spin: PackedFloat32Array = PackedFloat32Array()
@@ -38,11 +39,10 @@ var _cloud_color: PackedColorArray = PackedColorArray()
 var _cloud_life: PackedFloat32Array = PackedFloat32Array()
 var _cloud_span: PackedFloat32Array = PackedFloat32Array()
 var _corners: PackedInt32Array = PackedInt32Array()
-var _edges: PackedVector2Array = PackedVector2Array()
-var _rims: PackedColorArray = PackedColorArray()
-var _faces: PackedVector2Array = PackedVector2Array()
-var _places: PackedVector2Array = PackedVector2Array()
-var _tones: PackedColorArray = PackedColorArray()
+## The shape of every piece, cut when it breaks off: five corners each.
+var _shapes: Array[PackedVector2Array] = []
+var _outlines: Array[PackedVector2Array] = []
+var _pictures: Array[PackedVector2Array] = []
 var _next_shard: int = 0
 var _next_spark: int = 0
 var _next_cloud: int = 0
@@ -55,14 +55,10 @@ func _init() -> void:
 		for corner: int in range(1, SHARD_CORNERS - 1):
 			var first: int = piece * SHARD_CORNERS
 			_corners.append_array([first, first + corner, first + corner + 1])
-	_edges.resize(MAX_SHARDS * SHARD_CORNERS)
-	_faces.resize(MAX_SHARDS * SHARD_CORNERS)
-	_places.resize(MAX_SHARDS * SHARD_CORNERS)
-	_tones.resize(MAX_SHARDS * SHARD_CORNERS)
-	_rims.resize(MAX_SHARDS * SHARD_CORNERS)
+	for table: Array[PackedVector2Array] in [_shapes, _outlines, _pictures]:
+		table.resize(MAX_SHARDS)
 	_shard_at.resize(MAX_SHARDS)
 	_shard_speed.resize(MAX_SHARDS)
-	_shard_from.resize(MAX_SHARDS)
 	_shard_side.resize(MAX_SHARDS)
 	_shard_turn.resize(MAX_SHARDS)
 	_shard_spin.resize(MAX_SHARDS)
@@ -96,9 +92,7 @@ func shatter(at: Vector2, kind: int, count: int, way: Vector2, spread: float, sp
 		_shard_at[slot] = at + off * spread
 		var out: Vector2 = off * 0.8 - way * 0.7 + Vector2(0.0, -0.7)
 		_shard_speed[slot] = out * speed * _rng.randf_range(0.6, 1.2)
-		_shard_from[slot] = (
-			source + Vector2(_rng.randi_range(2, 19), _rng.randi_range(2, 19)).round()
-		)
+		_cut_shard(slot, source + Vector2(_rng.randi_range(2, 19), _rng.randi_range(2, 19)), side)
 		_shard_side[slot] = side
 		_shard_turn[slot] = _rng.randf() * TAU
 		_shard_spin[slot] = _rng.randf_range(-14.0, 14.0)
@@ -195,7 +189,11 @@ func _move_shard(slot: int, delta: float) -> void:
 func _is_rock(at: Vector2) -> bool:
 	if sim == null or at.y < 0.0:
 		return false
-	return sim.world.is_solid(floori(at.x / CELL), floori(at.y / CELL))
+	var x: int = floori(at.x / CELL)
+	var y: int = floori(at.y / CELL)
+	if x < 0 or x >= MineWorld.WIDTH or y >= MineWorld.HEIGHT:
+		return true
+	return sim.world.tiles[y * MineWorld.WIDTH + x] != Tiles.EMPTY
 
 
 func _light(at: Vector2) -> float:
@@ -230,42 +228,59 @@ func _draw() -> void:
 
 ## Every piece has broken corners, no two alike: a dark one a little larger, then the rock.
 func _draw_shards() -> void:
-	var count: int = 0
+	var edges: PackedVector2Array = PackedVector2Array()
+	var faces: PackedVector2Array = PackedVector2Array()
+	var places: PackedVector2Array = PackedVector2Array()
+	var rims: PackedColorArray = PackedColorArray()
+	var tones: PackedColorArray = PackedColorArray()
+	var grid: Vector2 = Vector2(ART, ART)
 	for slot: int in MAX_SHARDS:
 		var life: float = _shard_life[slot]
 		if life <= 0.0:
 			continue
-		var light: float = _light(_shard_at[slot])
+		var at: Vector2 = _shard_at[slot]
+		var light: float = _light(at)
 		var fade: float = minf(life * 4.0, 1.0)
 		var rock: Color = Color(light, light * 0.94, light * 0.84, fade)
 		var rim: Color = Color(0.05, 0.035, 0.05, fade)
-		var side: float = _shard_side[slot]
-		var middle: Vector2 = _shard_from[slot] + Vector2(side, side) * 0.5
-		for corner: int in SHARD_CORNERS:
-			var turn: float = float(corner) * TAU / float(SHARD_CORNERS)
-			var far: float = side * (0.42 + 0.22 * float((slot * 7 + corner * 5) % 4) / 3.0)
-			var way: Vector2 = Vector2.from_angle(turn + _shard_turn[slot]) * ART
-			_faces[count] = _shard_at[slot] + way * far
-			_edges[count] = _shard_at[slot] + way * (far + 0.9)
-			_places[count] = (middle + Vector2.from_angle(turn) * far) / ATLAS_SIZE
-			_tones[count] = rock
-			_rims[count] = rim
-			count += 1
-	if count == 0:
+		var turned: Transform2D = Transform2D(_shard_turn[slot], grid, 0.0, at)
+		faces.append_array(turned * _shapes[slot])
+		edges.append_array(turned * _outlines[slot])
+		places.append_array(_pictures[slot])
+		tones.append_array(PackedColorArray([rock, rock, rock, rock, rock]))
+		rims.append_array(PackedColorArray([rim, rim, rim, rim, rim]))
+	if faces.is_empty():
 		return
 	var canvas: RID = get_canvas_item()
-	var used: PackedInt32Array = _corners.slice(0, count / SHARD_CORNERS * (SHARD_CORNERS - 2) * 3)
-	RenderingServer.canvas_item_add_triangle_array(canvas, used, _edges, _rims)
+	var used: PackedInt32Array = _corners.slice(0, faces.size() / SHARD_CORNERS * CORNER_STEP)
+	RenderingServer.canvas_item_add_triangle_array(canvas, used, edges, rims)
 	RenderingServer.canvas_item_add_triangle_array(
 		canvas,
 		used,
-		_faces,
-		_tones,
-		_places,
+		faces,
+		tones,
+		places,
 		PackedInt32Array(),
 		PackedFloat32Array(),
 		MineView.atlas_texture().get_rid()
 	)
+
+
+## Breaks the corners of a piece: its outline, the dark rim round it and what the atlas shows.
+func _cut_shard(slot: int, from: Vector2, side: float) -> void:
+	var shape: PackedVector2Array = PackedVector2Array()
+	var outline: PackedVector2Array = PackedVector2Array()
+	var picture: PackedVector2Array = PackedVector2Array()
+	var middle: Vector2 = from + Vector2(side, side) * 0.5
+	for corner: int in SHARD_CORNERS:
+		var way: Vector2 = Vector2.from_angle(float(corner) * TAU / float(SHARD_CORNERS))
+		var far: float = side * (0.42 + 0.22 * float((slot * 7 + corner * 5) % 4) / 3.0)
+		shape.append(way * far)
+		outline.append(way * (far + 0.9))
+		picture.append((middle + way * far) / ATLAS_SIZE)
+	_shapes[slot] = shape
+	_outlines[slot] = outline
+	_pictures[slot] = picture
 
 
 ## Lumpy clouds on the pixel grid side by side, white, thin at the rim.

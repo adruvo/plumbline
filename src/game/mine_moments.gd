@@ -59,6 +59,8 @@ var _whips: Array[Whip] = []
 ## What hangs from the miner after a cut, and what hangs from the winch when it can be spliced.
 var _limp: LooseCable
 var _limp_age: float = INF
+var _limp_line: LooseLine = LooseLine.new()
+var _was_drawing: bool = false
 var _taken: float = 0.0
 var _hanging: LooseCable
 var _hanging_from: CableRope
@@ -92,6 +94,10 @@ class Whip:
 		wide = width
 		for at: int in points.size() - 1:
 			length += points[at].distance_to(points[at + 1])
+
+
+func _init() -> void:
+	add_child(_limp_line)
 
 
 ## The first look at the first mine: close on him over the hatch, then the yard opens up.
@@ -257,6 +263,21 @@ func tear_heart(at: Vector2) -> void:
 	wave(at, LivingView.HEART, 1.5, 1.6)
 
 
+## True while anything of it is on screen.
+func _is_drawing() -> bool:
+	return (
+		not _whips.is_empty()
+		or not _puffs.is_empty()
+		or _spark_age <= 0.32
+		or _chest_age <= CHEST_SECONDS + 0.5
+	)
+
+
+## Counts how often the end on the winch moved, see LooseLine.
+func stump_moves() -> int:
+	return 0 if _hanging == null else _hanging.moves
+
+
 func is_quiet() -> bool:
 	return _whips.is_empty() and _limp_age > LIMP_SECONDS and _wave_age > _wave_seconds
 
@@ -286,7 +307,16 @@ func advance(delta: float) -> void:
 		_hanging.advance(delta, _hanging.links[0])
 	_advance_limp(delta)
 	_breathe(delta)
-	queue_redraw()
+	_limp_line.show_line(
+		_limp,
+		0 if _limp == null else _limp.moves,
+		sim.cable,
+		func() -> PackedVector2Array: return _limp.line()
+	)
+	var busy: bool = _is_drawing()
+	if busy or _was_drawing:
+		queue_redraw()
+	_was_drawing = busy
 
 
 func _advance_wave(delta: float) -> void:
@@ -339,7 +369,6 @@ func _draw() -> void:
 		return
 	for whip: Whip in _whips:
 		_draw_whip(whip)
-	_draw_limp()
 	_draw_spark()
 	_draw_chest()
 	var way: float = view.actors.miner.flip
@@ -383,11 +412,6 @@ func _draw_whip(whip: Whip) -> void:
 	draw_polyline(points, Color(whip.color, fade), whip.wide)
 	var hot: Color = Color(1.0, 0.95, 0.8, fade * (1.0 - share))
 	_block(points[points.size() - 1], 2.0, hot)
-
-
-func _draw_limp() -> void:
-	if _limp != null:
-		draw_loose(self, _limp.line(), sim.cable, 1.0)
 
 
 ## A slack cable looks like the taut one, only without its pull. lit: 1 in full light.

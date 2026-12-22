@@ -30,6 +30,11 @@ var clock: float = 0.0
 var shock: float = 0.0
 
 var _last_clock: float = 0.0
+## See _find_veins.
+var _veins: Array[Vector4i] = []
+var _veins_around: Vector2i = Vector2i.MAX
+var _veins_rock: int = -1
+var _veins_of: MineSim
 
 
 static func glow_of(kind: int) -> float:
@@ -73,18 +78,39 @@ func _draw_grip() -> void:
 
 ## Small arcs that jump between the vein and the open cells beside it.
 func _draw_sparks(middle: Vector2i) -> void:
-	for y: int in range(middle.y - REACH.y, middle.y + REACH.y + 1):
-		for x: int in range(middle.x - REACH.x, middle.x + REACH.x + 1):
-			if not MineWorld.in_grid(x, y) or sim.world.tile(x, y) != Tiles.SPARK:
-				continue
+	if middle != _veins_around or sim.world.changes != _veins_rock or sim != _veins_of:
+		_find_veins(middle)
+	var beat: int = int(clock * 14.0) * 31
+	for vein: Vector4i in _veins:
+		var seed_value: int = beat + vein.x * 7 + vein.y * 13
+		if seed_value % 5 < 2 or Juice.reduced_motion:
+			var dir: Vector2 = Vector2(vein.z, vein.w)
+			var face: Vector2 = (Vector2(vein.x, vein.y) + Vector2(0.5, 0.5)) * CELL + dir * 8.0
+			LampGlow.draw(self, face, 7.0, Color(ARC, 0.3))
+			_jagged(face, face + dir * 7.0, seed_value, 2.4)
+
+
+## Every open side of a spark vein on screen: the vein and the way out of it. Kept until the
+## camera or the rock moves, walking the whole screen every frame was the dearest thing in it.
+func _find_veins(middle: Vector2i) -> void:
+	_veins_around = middle
+	_veins_rock = sim.world.changes
+	_veins_of = sim
+	_veins.clear()
+	var tiles: PackedByteArray = sim.world.tiles
+	var low: Vector2i = (middle - REACH).max(Vector2i.ZERO)
+	var high: Vector2i = (middle + REACH).min(
+		Vector2i(MineWorld.WIDTH, MineWorld.HEIGHT) - Vector2i.ONE
+	)
+	for y: int in range(low.y, high.y + 1):
+		var row: int = y * MineWorld.WIDTH
+		var at: int = tiles.find(Tiles.SPARK, row + low.x)
+		while at >= 0 and at <= row + high.x:
+			var x: int = at - row
 			for dir: Vector2i in MineSim.DIRS:
-				if sim.world.is_solid(x + dir.x, y + dir.y):
-					continue
-				var face: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL + Vector2(dir) * 8.0
-				var seed_value: int = int(clock * 14.0) * 31 + x * 7 + y * 13
-				if seed_value % 5 < 2 or Juice.reduced_motion:
-					LampGlow.draw(self, face, 7.0, Color(ARC, 0.3))
-					_jagged(face, face + Vector2(dir) * 7.0, seed_value, 2.4)
+				if not sim.world.is_solid(x + dir.x, y + dir.y):
+					_veins.append(Vector4i(x, y, dir.x, dir.y))
+			at = tiles.find(Tiles.SPARK, at + 1)
 
 
 func _jagged(from: Vector2, to: Vector2, seed_value: int, swing: float) -> void:

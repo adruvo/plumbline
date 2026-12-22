@@ -1,14 +1,12 @@
 class_name MineProps
 extends Node2D
 ## What stands, lies and flows in the mine behind the miner: lava, steam, the items
-## of the set pieces, the lower winch, the broken cable end and the air of each layer
-## (dust, drips, embers).
+## of the set pieces, the lower winch and the broken cable end.
 
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
 ## Cells around the camera that are drawn.
 const REACH: Vector2i = Vector2i(16, 12)
-const MOTES: int = 46
 const LAVA: Color = Color("ff7a1e")
 const LAVA_HOT: Color = Color("ffe08a")
 const STEAM: Color = Color("e6eef2")
@@ -16,6 +14,12 @@ const STEAM: Color = Color("e6eef2")
 var sim: MineSim
 var view: MineView
 var clock: float = 0.0
+
+var _stump: LooseLine = LooseLine.new()
+
+
+func _init() -> void:
+	add_child(_stump)
 
 
 func _draw() -> void:
@@ -28,7 +32,6 @@ func _draw() -> void:
 	_draw_lava(middle)
 	_draw_vents(middle)
 	_draw_stump()
-	_draw_motes()
 	view.moments.paint_chest_light(self)
 
 
@@ -190,12 +193,9 @@ func _rope_colors() -> PackedColorArray:
 
 ## The end that is left hanging after a cut, when it can be tied again.
 func _draw_stump() -> void:
+	_stump.show_line(sim.stump, view.moments.stump_moves(), sim.cable, view.moments.stump_line)
 	if sim.stump == null:
 		return
-	var line: PackedVector2Array = view.moments.stump_line()
-	if line.size() < 2:
-		return
-	MineMoments.draw_loose(self, line, sim.cable, 1.0)
 	# A ring with a knot where the ends can be tied together.
 	var tip: Vector2 = view.moments.stump_end()
 	var pulse: float = 0.5 + 0.5 * sin(clock * 5.0)
@@ -204,60 +204,3 @@ func _draw_stump() -> void:
 	draw_arc(tip, 5.5 + pulse, 0.0, TAU, 20, Color(color, 0.4 + 0.35 * pulse), 0.8, true)
 	for side: float in [-1.0, 1.0]:
 		draw_arc(tip + Vector2(side * 1.3, 0.0), 1.7, 0.0, TAU, 12, Color(color, 0.8), 0.8, true)
-
-
-## Dust under the meadow, drips in the shale, embers in the Kiln. Positions come from the
-## clock alone, so nothing is stored.
-func _draw_motes() -> void:
-	var layer: int = MineWorld.layer_of(sim.cell.y) if sim.cell.y >= 0 else 0
-	if layer == 0 or Juice.reduced_motion:
-		return
-	var span: Vector2 = Vector2(300.0, 180.0)
-	for mote: int in MOTES:
-		var base: Vector2 = Vector2(
-			float((mote * 7919) % 997) / 997.0, float((mote * 6007) % 991) / 991.0
-		)
-		var speed: float = 0.6 + float(mote % 5) * 0.25
-		var drift: Vector2 = Vector2(sin(clock * 0.4 * speed + float(mote)) * 6.0, 0.0)
-		var length: float = 1.0
-		match layer:
-			1:
-				drift.y = clock * 2.0 * speed
-			2:
-				drift = Vector2(0.0, clock * 95.0 * speed)
-				length = 4.0
-			5:
-				# Spores that float up and sway.
-				drift.y = -clock * 5.0 * speed
-				drift.x *= 2.6
-			4:
-				# Iron dust on its way along the field.
-				drift = Vector2(clock * 9.0 * speed, sin(clock * 0.7 * speed + float(mote)) * 9.0)
-			_:
-				drift.y = -clock * 11.0 * speed
-				drift.x *= 2.0
-		var at: Vector2 = base * span + drift - view.camera
-		at = Vector2(fposmod(at.x, span.x), fposmod(at.y, span.y)) + view.camera - span * 0.5
-		var cell: Vector2i = Vector2i((at / CELL).floor())
-		if not MineWorld.in_grid(cell.x, cell.y) or sim.world.is_solid(cell.x, cell.y):
-			continue
-		var lit: float = _seen(MineWorld.index(cell.x, cell.y))
-		match layer:
-			1:
-				draw_rect(Rect2(at.floor(), Vector2.ONE), Color(1.0, 0.85, 0.6, 0.28 * lit))
-			2:
-				if mote % 3 == 0:
-					var drop: Rect2 = Rect2(at.floor(), Vector2(1.0, length))
-					draw_rect(drop, Color(0.6, 0.9, 1.0, 0.4 * lit))
-			5:
-				var pulse: float = 0.5 + 0.5 * sin(clock * 1.4 * speed + float(mote))
-				var spore: Color = Color(1.0, 0.66, 0.72, (0.12 + 0.3 * pulse) * lit)
-				draw_rect(Rect2(at.floor(), Vector2(1.5, 1.5)), spore)
-			4:
-				var spark: float = 0.5 + 0.5 * sin(clock * 3.0 * speed + float(mote) * 1.7)
-				var dust: Color = Color(0.62, 0.66, 1.0, 0.12 + 0.4 * spark * lit)
-				draw_rect(Rect2(at.floor(), Vector2(2.0, 1.0)), dust)
-			_:
-				var glow: float = 0.5 + 0.5 * sin(clock * 4.0 * speed + float(mote))
-				var color: Color = Color(1.0, 0.5 + 0.3 * glow, 0.2, 0.25 + 0.5 * glow)
-				draw_rect(Rect2(at.floor(), Vector2.ONE), color)

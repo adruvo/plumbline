@@ -10,6 +10,8 @@ const GLASS_LIGHT: int = 210
 
 var lit: PackedByteArray = PackedByteArray()
 var explored: PackedByteArray = PackedByteArray()
+## Counts every time the light was worked out again, so the view reads it only then.
+var version: int = 0
 
 
 func _init() -> void:
@@ -25,12 +27,19 @@ func light_at(x: int, y: int) -> int:
 	return lit[y * MineWorld.WIDTH + x] if MineWorld.in_grid(x, y) else 0
 
 
+## A cell that is known without a look at it, from a map.
+func chart(x: int, y: int) -> void:
+	explored[y * MineWorld.WIDTH + x] = 1
+	version += 1
+
+
 func explored_count() -> int:
 	return explored.size() - explored.count(0)
 
 
 ## Recomputes the light around the miner. Solid tiles stop the light but are lit themselves.
 func update(world: MineWorld, cell: Vector2i, radius: float) -> void:
+	version += 1
 	lit.fill(0)
 	var reach: int = ceili(radius)
 	var origin: Vector2 = Vector2(cell) + Vector2(0.5, 0.5)
@@ -50,6 +59,7 @@ func update(world: MineWorld, cell: Vector2i, radius: float) -> void:
 
 ## A cable of glass carries light: the cells it runs through and the rock beside them.
 func shine(cells: Array[Vector2i]) -> void:
+	version += 1
 	for cell: Vector2i in cells:
 		for dy: int in range(-GLASS_REACH, GLASS_REACH + 1):
 			for dx: int in range(-GLASS_REACH, GLASS_REACH + 1):

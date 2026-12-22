@@ -10,6 +10,7 @@ const CELL: float = 16.0
 ## World units between two links, and how much looser than taut the cable is.
 const LINK: float = 4.0
 const SLACK: float = 1.05
+const REACH_SQUARED: float = LINK * SLACK * LINK * SLACK
 const STEP: float = 1.0 / 60.0
 const GRAVITY: float = 430.0
 const DRAG: float = 0.982
@@ -24,6 +25,8 @@ var links: PackedVector2Array = PackedVector2Array()
 var world: MineWorld
 ## Where somebody pulls the free end to, INF as long as it may lie where it fell.
 var home: Vector2 = Vector2.INF
+## Counts every step it took: a picture of it is good until then.
+var moves: int = 0
 
 var _before: PackedVector2Array = PackedVector2Array()
 var _time: float = 0.0
@@ -114,6 +117,7 @@ func advance(delta: float, root: Vector2) -> void:
 ## The free end is taken in, down to this many links.
 func take_in(keep: int) -> void:
 	if links.size() > maxi(keep, 2):
+		moves += 1
 		links.resize(links.size() - 1)
 		_before.resize(links.size())
 
@@ -130,6 +134,7 @@ func line() -> PackedVector2Array:
 
 
 func _step(root: Vector2) -> void:
+	moves += 1
 	var last: int = links.size() - 1
 	var moved: float = 0.0
 	for at: int in range(1, last + 1):
@@ -148,10 +153,15 @@ func _step(root: Vector2) -> void:
 		links[at] = next
 	links[0] = root
 	for number: int in PASSES:
-		for index: int in last:
-			# To and fro, so neither end is stiffer than the other.
-			var at: int = index + 1 if number % 2 == 0 else last - index
-			_tie(at)
+		# To and fro, so neither end is stiffer than the other.
+		if number % 2 == 0:
+			for at: int in range(1, last + 1):
+				if links[at].distance_squared_to(links[at - 1]) > REACH_SQUARED:
+					_tie(at)
+		else:
+			for at: int in range(last, 0, -1):
+				if links[at].distance_squared_to(links[at - 1]) > REACH_SQUARED:
+					_tie(at)
 	if home != Vector2.INF:
 		_pulled += 1
 		links[last] = links[last].lerp(home, minf(float(_pulled) / PULL_STEPS, 1.0) * 0.2)
@@ -175,8 +185,6 @@ func _bed() -> int:
 func _tie(at: int) -> void:
 	var way: Vector2 = links[at] - links[at - 1]
 	var long: float = way.length()
-	if long <= LINK * SLACK:
-		return
 	var pull: Vector2 = way / long * (long - LINK * SLACK)
 	# Caught on both sides of a rock: it comes loose rather than stretch.
 	var torn: bool = long > LINK * 3.0
@@ -212,5 +220,10 @@ func _beside_rock(at: Vector2) -> Vector2:
 	return at
 
 
+## Asked hundreds of times a frame while a cable falls, so it reads the tiles itself.
 func _in_rock(at: Vector2) -> bool:
-	return world.is_solid(floori(at.x / CELL), floori(at.y / CELL))
+	var x: int = floori(at.x / CELL)
+	var y: int = floori(at.y / CELL)
+	if x < 0 or x >= MineWorld.WIDTH or y >= MineWorld.HEIGHT:
+		return true
+	return y >= 0 and world.tiles[y * MineWorld.WIDTH + x] != Tiles.EMPTY
