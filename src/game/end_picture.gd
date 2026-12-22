@@ -14,6 +14,8 @@ const TALL: float = 50.0
 const TALL_FALLEN: float = 34.0
 ## Rows and columns of rock around the shaft.
 const FLOOR: float = 28.0
+## Steps of a worn edge along one tile.
+const EDGE_DOTS: int = 14
 
 var scene: Scene = Scene.HOME
 var cable: int = CableTable.LINE
@@ -83,15 +85,11 @@ func _draw_rock(area: Vector2, middle: float) -> void:
 		warm = Color(1.0, 0.7, 0.62)
 	var reach: float = 62.0 if scene == Scene.FALLEN else 105.0
 	var from: float = fposmod(middle - CELL * 1.5, CELL) - CELL
+	var holes: PackedVector2Array = PackedVector2Array()
 	for y: int in ceili(area.y / CELL) + 1:
 		for x: int in ceili(area.x / CELL) + 2:
 			var at: Vector2 = Vector2(from + float(x) * CELL, float(y) * CELL - 4.0)
-			var open: bool = absf(at.x + CELL * 0.5 - middle) < CELL * 1.6
-			if scene != Scene.FALLEN:
-				open = open or at.y < 0.0
-			else:
-				open = at.y < FLOOR - 1.0 and absf(at.x + CELL * 0.5 - middle) < CELL * 3.6
-				open = open and (at.y > 8.0 or absf(at.x + CELL * 0.5 - middle) < CELL * 0.6)
+			var open: bool = _is_open(at, middle)
 			var variant: int = TileAtlas.variant_at(x, y)
 			var cell: int = kind * TileAtlas.VARIANTS + variant
 			var share: float = 1.0
@@ -110,6 +108,46 @@ func _draw_rock(area: Vector2, middle: float) -> void:
 				tones.append(Color(warm.r * near, warm.g * near, warm.b * near))
 				places.append((source.position + corner * source.size) / atlas.get_size())
 			draw_polygon(corners, tones, places, atlas)
+			if open:
+				holes.append(at)
+	for hole: Vector2 in holes:
+		_draw_edges(hole, middle, light, reach, warm)
+
+
+## Whether the tile with this corner is dug out.
+func _is_open(at: Vector2, middle: float) -> bool:
+	var off: float = absf(at.x + CELL * 0.5 - middle)
+	if scene != Scene.FALLEN:
+		return off < CELL * 1.6 or at.y < 0.0
+	return at.y < FLOOR - 1.0 and off < CELL * 3.6 and (at.y > 8.0 or off < CELL * 0.6)
+
+
+## The edge of the rock round an open tile, worn like in the mine: a dark line in steps and a
+## lit one behind it.
+func _draw_edges(at: Vector2, middle: float, light: Vector2, reach: float, warm: Color) -> void:
+	var dot: float = CELL / float(EDGE_DOTS)
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		if _is_open(at + way * CELL, middle):
+			continue
+		var along: Vector2 = way.orthogonal().abs()
+		var start: Vector2 = at + Vector2(maxf(way.x, 0.0), maxf(way.y, 0.0)) * CELL
+		for step: int in EDGE_DOTS:
+			var spot: Vector2 = start + along * dot * float(step)
+			var seed_at: int = absi(roundi(spot.x * 7.0) * 73 + roundi(spot.y * 7.0) * 151)
+			var bite: float = dot * float(1 + (seed_at / 3) % 3)
+			var near: float = clampf(1.25 - spot.distance_to(light) / reach, 0.05, 1.0)
+			# The rock is bitten one to three dots deep, so no edge reads as a ruler.
+			_draw_dot(spot, way, -dot, dot + bite, dot, Color("0d0a10"))
+			_draw_dot(spot, way, bite, dot, dot, Color(warm * near * 0.5, 1.0))
+
+
+## A strip one dot wide that begins from away from the edge and is long that far into the rock.
+func _draw_dot(
+	at: Vector2, way: Vector2, from: float, long: float, dot: float, tone: Color
+) -> void:
+	var begin: Vector2 = at + way * from
+	var across: Vector2 = way.orthogonal().abs() * dot
+	draw_rect(Rect2(begin, way * long + across).abs(), tone)
 
 
 func _paint_miner(at: Vector2, zoom: float) -> void:

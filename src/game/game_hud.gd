@@ -48,6 +48,7 @@ var _banner: HudBanner
 var _tip_panel: PanelContainer
 var _tip: Label
 var _tip_left: float = 0.0
+var _is_dark: bool = false
 var _prompt: PanelContainer
 var _prompt_hints: HintBar
 var _prompt_action: StringName = &""
@@ -169,6 +170,13 @@ func take_back() -> void:
 	_banner.fold()
 	_tip_left = 0.0
 	_tip_panel.visible = false
+
+
+## The air is gone: nothing more to be told or bought down here.
+func go_dark() -> void:
+	take_back()
+	_is_dark = true
+	_goal_panel.visible = false
 
 
 ## Where the banner stands, so rising words can keep out of it.
@@ -305,6 +313,8 @@ func _warn_limit(close: bool) -> void:
 
 
 func _refresh_goal() -> void:
+	if _is_dark:
+		return
 	if contract >= 0:
 		_refresh_contract()
 		return

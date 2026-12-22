@@ -7,6 +7,8 @@ extends Control
 signal chosen(cable: int)
 
 const CARD: Vector2 = Vector2(290.0, 684.0)
+## How much of a card is left that the purse cannot pay.
+const QUIET: float = 0.5
 ## On a phone a card holds the picture, the name and the price; what the chosen cable does well
 ## and badly stands under the row, and a tap chooses a card before a second tap takes it.
 const CARD_PHONE: Vector2 = Vector2(0.0, 250.0)
@@ -296,6 +298,9 @@ func _build_card(cable: int) -> Button:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(gap)
 	_build_price(box, cable)
+	if not profile.owns_cable(cable) and profile.money < CableTable.PRICE[cable]:
+		# What he cannot have today is quiet, so the few he can choose from stand out.
+		box.modulate.a = QUIET
 	return button
 
 

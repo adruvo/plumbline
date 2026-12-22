@@ -169,6 +169,7 @@ func handle(event: Vector4i) -> void:
 			hud.punch_bag()
 		MineSim.Ev.BLACKOUT:
 			Audio.play_sfx(&"blackout")
+			hud.go_dark()
 		MineSim.Ev.WIN:
 			Audio.play_sfx(&"win")
 			_flash(Color("ffb866"), 0.7)

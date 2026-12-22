@@ -161,6 +161,7 @@ static func _paint_clouds() -> void:
 	MineDebris.shapes()
 	MineActors.puffs()
 	LavaArt.frame(0.0, 0)
+	FindArt.shared()
 
 
 static func atlas_texture() -> ImageTexture:

@@ -12,10 +12,6 @@ const MOTES: int = 46
 const LAVA: Color = Color("ff7a1e")
 const LAVA_HOT: Color = Color("ffe08a")
 const STEAM: Color = Color("e6eef2")
-const METAL: Color = Color("c3ccd6")
-const METAL_DARK: Color = Color("57616c")
-const WOOD: Color = Color("6b4426")
-const BRASS: Color = Color("e0b43c")
 
 var sim: MineSim
 var view: MineView
@@ -130,46 +126,29 @@ func _draw_items(middle: Vector2i) -> void:
 
 ## at is the middle of the floor under the item.
 func _draw_item(item: int, at: Vector2, dark: float) -> void:
+	var art: FindArt = FindArt.shared()
 	match item:
 		RoomTable.Item.AIR:
-			_box(at, -3.0, -9.0, 6.0, 9.0, Color("3f9fd0").darkened(dark))
-			_box(at, -3.0, -9.0, 2.0, 9.0, Color("8fdcff").darkened(dark))
-			_box(at, -3.0, -5.0, 6.0, 1.0, Color("e9f7ff").darkened(dark))
-			_box(at, -1.0, -11.0, 2.0, 2.0, METAL.darkened(dark))
+			_stand(art.tank, at, dark)
 		RoomTable.Item.SPARE_CABLE:
-			_box(at, -6.0, -8.0, 2.0, 8.0, WOOD.darkened(dark))
-			_box(at, 4.0, -8.0, 2.0, 8.0, WOOD.darkened(dark))
-			_box(at, -4.0, -7.0, 8.0, 6.0, MineActors.ROPE_SLACK.darkened(dark + 0.15))
-			for turn: int in 4:
-				_box(at, -4.0 + float(turn) * 2.0, -7.0, 1.0, 6.0, Color("4f9a8b").darkened(dark))
+			_stand(art.spool, at, dark, MineActors.cable_color(sim.cable))
 		RoomTable.Item.DYNAMITE:
-			for stick: int in 3:
-				var red: Color = Color("d8383c") if stick != 1 else Color("a8262b")
-				_box(at, -4.0 + float(stick) * 3.0, -7.0, 2.0, 7.0, red.darkened(dark))
-			_box(at, -4.0, -4.0, 8.0, 1.0, Color("d9c9a3").darkened(dark))
-			_box(at, 0.0, -10.0, 1.0, 3.0, Color("d9c9a3").darkened(dark))
+			_stand(art.powder, at, dark)
 		RoomTable.Item.PITONS:
-			for pin: int in 2:
-				var x: float = -5.0 + float(pin) * 6.0
-				_box(at, x, -9.0, 5.0, 2.0, BRASS.darkened(dark))
-				_box(at, x + 2.0, -7.0, 1.0, 7.0, METAL.darkened(dark))
+			_stand(art.spikes, at, dark)
 		RoomTable.Item.PATCH:
-			# A drum of new cable on a splicing bench.
-			_box(at, -8.0, -4.0, 16.0, 2.0, WOOD.darkened(dark))
-			_box(at, -7.0, -2.0, 2.0, 2.0, WOOD.darkened(dark + 0.2))
-			_box(at, 5.0, -2.0, 2.0, 2.0, WOOD.darkened(dark + 0.2))
-			_box(at, -4.0, -11.0, 8.0, 7.0, MineActors.cable_color(sim.cable).darkened(dark))
-			for turn: int in 3:
-				_box(at, -3.0 + float(turn) * 3.0, -11.0, 1.0, 7.0, METAL_DARK.darkened(dark))
+			_stand(art.bench, at, dark)
+			var top: Vector2 = at - Vector2(ART * 2.0, float(art.bench.get_height() - 2) * ART)
+			_stand(art.spool, top, dark, MineActors.cable_color(sim.cable))
 		RoomTable.Item.STRONGBOX:
-			_box(at, -6.0, -8.0, 12.0, 8.0, METAL_DARK.darkened(dark))
-			_box(at, -6.0, -8.0, 12.0, 2.0, METAL.darkened(dark))
-			_box(at, -5.0, -5.0, 10.0, 1.0, BRASS.darkened(dark))
-			_box(at, -1.0, -6.0, 3.0, 3.0, BRASS.darkened(dark))
+			_stand(art.strongbox, at, dark)
 
 
-func _box(at: Vector2, x: float, y: float, width: float, height: float, color: Color) -> void:
-	draw_rect(Rect2(at + Vector2(x, y), Vector2(width, height)), color)
+## Draws a picture on the floor, on the grid of the tiles. at is the middle of its lower edge.
+func _stand(picture: Texture2D, at: Vector2, dark: float, tint: Color = Color.WHITE) -> void:
+	var wide: Vector2 = picture.get_size() * ART
+	var corner: Vector2 = ((at - Vector2(wide.x * 0.5, wide.y)) / ART).round() * ART
+	draw_texture_rect(picture, Rect2(corner, wide), false, tint.darkened(dark))
 
 
 ## The old winch of a lower hall: dark until the first miner gets there.
@@ -182,32 +161,31 @@ func _draw_station(number: int) -> void:
 	var dark: float = 0.0 if runs else 0.55
 	if runs:
 		LampGlow.draw(self, at + Vector2(0.0, -22.0), 62.0, Color(1.0, 0.75, 0.4, 0.3))
-	for side: float in [-1.0, 1.0]:
-		_box(at, side * 20.0 - 2.0, -38.0, 4.0, 38.0, WOOD.darkened(dark))
-		_box(at, side * 20.0 - 2.0, -38.0, 1.0, 38.0, WOOD.lightened(0.2).darkened(dark))
-		_box(at, side * 20.0 - 4.0, -2.0, 8.0, 2.0, METAL_DARK.darkened(dark))
-	_box(at, -25.0, -42.0, 50.0, 4.0, WOOD.lightened(0.08).darkened(dark))
-	_box(at, -25.0, -42.0, 50.0, 1.0, WOOD.lightened(0.3).darkened(dark))
-	var hub: Vector2 = at + Vector2(0.0, -33.0)
-	draw_circle(hub, 7.0, METAL_DARK.darkened(dark))
-	draw_circle(hub, 5.0, MineActors.cable_color(sim.cable).darkened(dark + 0.2))
-	draw_circle(hub, 2.0, METAL.darkened(dark))
-	var turn: float = clock * 5.0 if sim.reeling and sim.anchor == place else 0.4
-	for spoke: int in 4:
-		var arm: Vector2 = Vector2.RIGHT.rotated(turn + float(spoke) * TAU / 4.0)
-		draw_line(hub, hub + arm * 7.0, METAL.darkened(dark), 1.0)
+	var art: FindArt = FindArt.shared()
+	var size: Vector2 = Vector2(FindArt.STATION) * ART
+	var corner: Vector2 = ((at - Vector2(size.x * 0.5, size.y - ART)) / ART).round() * ART
+	draw_texture_rect(art.station, Rect2(corner, size), false, Color.WHITE.darkened(dark))
+	var wheels: Array[ImageTexture] = SurfaceArt.shared().wheels
+	var out: float = sim.cable_used() if sim.anchor == place else 0.0
+	var wheel: ImageTexture = wheels[posmod(floori(out * 5.0), wheels.size())]
+	var hub: Vector2 = corner + (Vector2(FindArt.HUB) + Vector2(0.5, 0.5)) * ART
+	var wide: Vector2 = wheel.get_size() * ART
+	draw_texture_rect(wheel, Rect2(hub - wide * 0.5, wide), false, Color.WHITE.darkened(dark))
 	if sim.anchor == place and not sim.cable_cut and not MineActors.runs_off_the_drum(sim):
-		# From the drum down to where the line of the sim begins.
+		# From the wheel down to where the line of the sim begins.
 		var start: Vector2 = (Vector2(place) + Vector2(0.5, 0.5)) * CELL
-		draw_line(hub, start, Color(0.02, 0.02, 0.03, 0.8), 2.2, true)
-		draw_line(hub, start, MineActors.cable_color(sim.cable), 1.1, true)
-	for side: float in [-1.0, 1.0]:
-		var lamp: Vector2 = at + Vector2(side * 14.0, -36.0)
-		_box(lamp, -1.0, -2.0, 3.0, 2.0, METAL_DARK.darkened(dark))
-		var glow: Color = MineActors.LAMP if runs else Color("3a302a")
-		_box(lamp, -1.0, 0.0, 3.0, 3.0, glow)
-		if runs:
-			LampGlow.draw(self, lamp + Vector2(0.5, 1.5), 12.0, Color(1.0, 0.85, 0.5, 0.5))
+		RopePainter.paint(self, sim.cable, PackedVector2Array([hub, start]), _rope_colors())
+	if not runs:
+		return
+	for lamp: Vector2i in FindArt.LAMPS:
+		var glass: Rect2 = Rect2(corner + Vector2(lamp) * ART, Vector2(4.0, 5.0) * ART)
+		draw_rect(glass, MineActors.LAMP)
+		LampGlow.draw(self, glass.get_center(), 14.0, Color(1.0, 0.85, 0.5, 0.5))
+
+
+func _rope_colors() -> PackedColorArray:
+	var color: Color = MineActors.cable_color(sim.cable)
+	return PackedColorArray([color, color])
 
 
 ## The end that is left hanging after a cut, when it can be tied again.
