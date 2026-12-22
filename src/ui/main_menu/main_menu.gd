@@ -129,6 +129,8 @@ func _hang_up() -> void:
 	post.board = [_demo_badge, _title, _title.get_parent().get_node("Tagline") as Control]
 	post.planks = [_play, _store, _contracts, _daily, _weekly, _ledger, _settings, _credits, _quit]
 	_content.add_child(post)
+	# A toast stands beside the name of the game and the planks.
+	_column.add_to_group(Toast.PARTS)
 	_content.move_child(post, 0)
 	var pictures: Dictionary[Button, ImageTexture] = {
 		_contracts: Emblem.part(UpgradeTable.SURVEY),

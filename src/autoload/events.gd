@@ -6,6 +6,8 @@ extends Node
 signal setting_changed(key: StringName)
 ## Show a short message. text is a translation key or plain text.
 signal toast_requested(text: String)
+## An achievement was earned: it comes as a message on a plate of its own. id is its key.
+signal feat_earned(id: String)
 ## The last used input device changed. device is InputGlyphs.Device.
 signal input_device_changed(device: int)
 ## The game was paused or resumed.

@@ -1,22 +1,37 @@
 class_name Toast
 extends Control
-## Short messages, one after another. Shown through Events.toast_requested.
+## Short messages, one after another. Shown through Events.toast_requested; an achievement
+## (Events.feat_earned) comes on a plate with a medal.
 ## A toast never lies over a panel in the group AVOID (the last screen, the shop, the pause
-## menu, a question, the big words and the tip of the HUD, the ride up with the heart): it
-## stands at the top, else at the bottom, else beside the panels, and when there is no room
-## anywhere it waits until the panel is gone.
+## menu, a question, the nameplate and the tip of the HUD, the ride up with the heart) nor over
+## anything in a page of the group PARTS: it stands at the top, else in the nearest gap of the
+## top row, else at the bottom, else in any gap, and when there is no room anywhere it waits
+## until the panel is gone.
 
 const VISIBLE_SECONDS: float = 2.6
-const TOP_MARGIN: float = 56.0
+const TOP_MARGIN: float = 26.0
 ## Room kept free between a toast and a panel.
 const GAP: float = 16.0
 const PHONE_FONT: int = 38
 const AVOID: StringName = &"toast_avoid"
+## Pages whose single parts are to be kept clear, so a gap in their head may be used.
+const PARTS: StringName = &"toast_parts"
+## How far from the middle the top row is looked through before the bottom is tried.
+const NEAR: float = 420.0
+## A new place nearer than this is slid to, any other is gone to at once.
+const HOP: float = 160.0
+const MEDAL: String = "l7,1,11,10,4r l17,1,13,10,4u o12,15,7b o12,15,6g o12,15,4y r11,12,2,6b"
+const MEDAL_SIDE: float = 78.0
 ## More waiting messages than this are dropped: nobody reads a pile of toasts.
 const MAX_QUEUED: int = 8
 
 var _panel: PanelContainer
 var _label: Label
+## The row of an achievement: medal, a small line and the name.
+var _plate: HBoxContainer
+var _name: Label
+## Achievements among the messages: message to key.
+var _feats: Dictionary[String, String] = {}
 var _tween: Tween
 var _move: Tween
 var _queue: PackedStringArray = PackedStringArray()
@@ -26,34 +41,44 @@ var _rest: Vector2 = Vector2.ZERO
 
 
 ## Where a toast of this size may stand inside area without touching any of the panels.
-## Tries the top middle, the bottom middle, then the free strips left and right of the
-## panels. Returns a rect of zero size when there is no room.
+## Returns a rect of zero size when there is no room.
 static func spot(toast: Vector2, area: Rect2, panels: Array[Rect2]) -> Rect2:
-	var middle: float = area.get_center().x - toast.x * 0.5
 	var top: float = area.position.y + TOP_MARGIN
-	var tries: Array[Vector2] = [
-		Vector2(middle, top), Vector2(middle, area.end.y - TOP_MARGIN - toast.y)
-	]
-	if not panels.is_empty():
-		var left: float = panels[0].position.x
-		var right: float = panels[0].end.x
-		for panel: Rect2 in panels:
-			left = minf(left, panel.position.x)
-			right = maxf(right, panel.end.x)
-		tries.append(Vector2((area.position.x + left - toast.x) * 0.5, top))
-		tries.append(Vector2((right + area.end.x - toast.x) * 0.5, top))
-	for place: Vector2 in tries:
-		var rect: Rect2 = Rect2(place.floor(), toast)
-		if not area.encloses(rect):
-			continue
-		var free: bool = true
-		for panel: Rect2 in panels:
-			if panel.grow(GAP).intersects(rect):
-				free = false
-				break
-		if free:
-			return rect
+	var bottom: float = area.end.y - TOP_MARGIN - toast.y
+	if bottom < area.position.y:
+		return Rect2()
+	for attempt: Vector2 in [
+		Vector2(top, NEAR), Vector2(bottom, 0.0), Vector2(top, INF), Vector2(bottom, INF)
+	]:
+		var x: float = _gap(toast, attempt.x, area, panels)
+		var middle: float = area.get_center().x - toast.x * 0.5
+		if is_finite(x) and absf(x - middle) <= attempt.y + 0.5:
+			return Rect2(Vector2(x, attempt.x).floor(), toast)
 	return Rect2()
+
+
+## The left end nearest to the middle at which a toast has room at this height, else INF.
+static func _gap(toast: Vector2, y: float, area: Rect2, panels: Array[Rect2]) -> float:
+	var middle: float = area.get_center().x - toast.x * 0.5
+	var ends: Vector2 = Vector2(area.position.x, area.end.x - toast.x)
+	if ends.y < ends.x:
+		return INF
+	var tries: PackedFloat32Array = [middle]
+	var blocked: Array[Rect2] = []
+	for panel: Rect2 in panels:
+		var wide: Rect2 = panel.grow(GAP)
+		if wide.position.y < y + toast.y and wide.end.y > y:
+			blocked.append(wide)
+			tries.append(wide.position.x - toast.x)
+			tries.append(wide.end.x)
+	var best: float = INF
+	for x: float in tries:
+		if x < ends.x or x > ends.y or absf(x - middle) >= absf(best - middle):
+			continue
+		var rect: Rect2 = Rect2(x, y, toast.x, toast.y).grow(-0.5)
+		if not blocked.any(func(wide: Rect2) -> bool: return wide.intersects(rect)):
+			best = x
+	return best
 
 
 func _ready() -> void:
@@ -69,6 +94,28 @@ func _ready() -> void:
 	if Mobile.is_phone():
 		_label.add_theme_font_size_override("font_size", PHONE_FONT)
 	_panel.add_child(_label)
+	_build_plate()
+
+
+func _build_plate() -> void:
+	_plate = HBoxContainer.new()
+	_plate.add_theme_constant_override("separation", 20)
+	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_plate)
+	_plate.add_child(Emblem.create(Emblem.painted(MEDAL), MEDAL_SIDE))
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.add_theme_constant_override("separation", -6)
+	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_plate.add_child(lines)
+	var head: Label = Label.new()
+	head.theme_type_variation = &"DialWord"
+	head.text = "TOAST_FEAT"
+	head.uppercase = true
+	lines.add_child(head)
+	_name = Label.new()
+	_name.theme_type_variation = &"GoldLabel"
+	lines.add_child(_name)
+	_plate.visible = false
 
 
 func current_text() -> String:
@@ -95,6 +142,13 @@ func show_message(text: String) -> void:
 		_next()
 
 
+## An achievement: the same queue, on a plate of its own.
+func show_feat(id: String) -> void:
+	var text: String = TranslationServer.translate("TOAST_ACHIEVEMENT") % tr(id)
+	_feats[text] = id
+	show_message(text)
+
+
 func _process(delta: float) -> void:
 	if _left <= 0.0:
 		# The next one comes when the last one is gone.
@@ -110,7 +164,10 @@ func _process(delta: float) -> void:
 	if not _panel.visible or _is_leaving():
 		_enter(place.position)
 		return
-	if not place.position.is_equal_approx(_rest):
+	if place.position.distance_to(_rest) > HOP:
+		# Too far to slide: on the way it would cross the miner.
+		_enter(place.position)
+	elif not place.position.is_equal_approx(_rest):
 		_slide(place.position)
 	_left -= delta
 	if _left <= 0.0:
@@ -120,6 +177,11 @@ func _process(delta: float) -> void:
 func _next() -> void:
 	_label.text = _queue[0]
 	_queue.remove_at(0)
+	var feat: String = _feats.get(_label.text, "")
+	_feats.erase(_label.text)
+	_plate.visible = not feat.is_empty()
+	_label.visible = feat.is_empty()
+	_name.text = feat
 	_left = VISIBLE_SECONDS
 	_panel.reset_size()
 	var place: Rect2 = _place()
@@ -137,19 +199,45 @@ func _place() -> Rect2:
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(AVOID):
 			if node is HudBanner:
-				# The big words of the HUD: their dark band reaches past the words.
-				var band: Rect2 = (node as HudBanner).covers()
-				if band.size.x > 0.0:
-					panels.append(band)
+				var plate: Rect2 = (node as HudBanner).covers()
+				if plate.size.x > 0.0:
+					panels.append(plate)
 			elif node is Control:
 				var panel: Control = node
 				if panel.is_visible_in_tree() and panel.size.x > 0.0:
 					panels.append(panel.get_global_rect())
+		for node: Node in get_tree().get_nodes_in_group(PARTS):
+			_add_parts(node as Control, panels)
 	return spot(_panel.get_combined_minimum_size(), area, panels)
+
+
+## Everything that is to be read or pressed in a page. Rows and columns themselves are air.
+static func _add_parts(control: Control, panels: Array[Rect2]) -> void:
+	if control == null or not control.is_visible_in_tree():
+		return
+	var is_air: bool = (
+		control is BoxContainer or control is MarginContainer or control is CenterContainer
+	)
+	if is_air:
+		for child: Node in control.get_children():
+			_add_parts(child as Control, panels)
+		return
+	var rect: Rect2 = control.get_global_rect()
+	if control is Label and (control as Label).autowrap_mode == TextServer.AUTOWRAP_OFF:
+		# The words, not the empty rest of the line.
+		var label: Label = control
+		if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+			rect.size.x = minf(
+				rect.size.x, label.get_minimum_size().x * label.get_global_transform().get_scale().x
+			)
+	if rect.size.x > 1.0 and rect.size.y > 1.0:
+		panels.append(rect)
 
 
 func _enter(rest: Vector2) -> void:
 	_rest = rest
+	if _plate.visible and not _panel.visible:
+		Audio.play_ui(&"ui_confirm")
 	_panel.visible = true
 	_panel.modulate.a = 0.0
 	var slide: float = 0.0 if Juice.reduced_motion else 40.0

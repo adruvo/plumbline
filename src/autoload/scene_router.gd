@@ -28,6 +28,7 @@ func _ready() -> void:
 	_doors.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(_doors)
 	Events.toast_requested.connect(_toast.show_message)
+	Events.feat_earned.connect(_toast.show_feat)
 	DevTools.attach_if_requested(self)
 
 

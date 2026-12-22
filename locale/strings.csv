@@ -582,6 +582,7 @@ TIP_ORDER,The order of this mine is in the corner. Fill it and chests hold a new
 MENU_LEDGER,Ledger,Záznamník
 MENU_CREDITS,Credits,Autori
 HINT_SCROLL,Scroll,Posúvať
+TOAST_FEAT,Achievement,Úspech
 TOAST_ACHIEVEMENT,Achievement: %s,Úspech: %s
 LEDGER_TITLE,Ledger,Záznamník
 LEDGER_SUB,{done} of {all} achievements,{done} z {all} úspechov

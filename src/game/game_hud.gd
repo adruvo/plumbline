@@ -33,6 +33,8 @@ var _shown_money: float = -1.0
 ## Seconds until the coins of a sale reach the purse.
 var _money_waits: float = 0.0
 var _goal_panel: PanelContainer
+## The purse, the pause button and the goal.
+var _right: Control
 var _goal_name: Label
 var _goal_bar: GaugeBar
 var _goal_cost: Label
@@ -66,6 +68,9 @@ func _ready() -> void:
 	_build_right()
 	_build_bottom()
 	_build_center()
+	var title: int = HudBanner.sizes_of(HudBanner.TITLE).x
+	var sub: int = HudBanner.sizes_of(HudBanner.SUB).x
+	add_child(LettersAhead.create({&"BannerLabel": title, &"AccentLabel": sub, &"TipLabel": 30}))
 
 
 ## Call every frame.
@@ -371,6 +376,7 @@ func _build_left() -> void:
 	HandScale.add(self, _gauges, PHONE_DIALS)
 	_solid.append_array([_gauges, _gauges.legend])
 	_gauges.add_to_group(Toast.AVOID)
+	_gauges.legend.add_to_group(Toast.AVOID)
 
 
 func _build_right() -> void:
@@ -383,6 +389,7 @@ func _build_right() -> void:
 	column.add_child(top)
 	_money_panel = _panel(top)
 	column.add_to_group(Toast.AVOID)
+	_right = column
 	var money_row: HBoxContainer = HBoxContainer.new()
 	money_row.add_theme_constant_override("separation", 10)
 	_money_panel.add_child(money_row)
@@ -456,15 +463,11 @@ func _tool(icon: HudIcon.Kind, action: StringName) -> HudDial:
 
 
 func _build_center() -> void:
-	var top: VBoxContainer = _column(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
-	var spacer: Control = Control.new()
-	# Under the instruments, which are taller on a phone.
-	spacer.custom_minimum_size = Vector2(0.0, 210.0 if Mobile.is_phone() else 136.0)
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(spacer)
 	_banner = HudBanner.new()
+	_banner.left = _gauges
+	_banner.right = _right
 	_banner.add_to_group(Toast.AVOID)
-	top.add_child(_banner)
+	add_child(_banner)
 	var low: VBoxContainer = _column(
 		Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, PHONE_TIPS
 	)
@@ -472,6 +475,7 @@ func _build_center() -> void:
 	_prompt = _panel(low)
 	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_prompt.visible = false
+	_prompt.add_to_group(Toast.AVOID)
 	_prompt_hints = HintBar.new()
 	_prompt.add_child(_prompt_hints)
 	_tip_panel = _panel(low)

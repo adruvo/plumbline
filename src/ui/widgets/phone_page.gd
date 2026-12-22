@@ -100,14 +100,14 @@ static func fill(scroll: ScrollContainer) -> void:
 static func footer(column: VBoxContainer) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
+	# A toast may stand in a gap of the head, and over nothing else of the page.
+	column.add_to_group(Toast.PARTS)
 	if not active():
 		return row
 	var title: Control = column.get_child(0)
 	column.move_child(row, 0)
 	title.reparent(row, false)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Where a toast would stand: over the title, the hints and the way back.
-	row.add_to_group(Toast.AVOID)
 	return row
 
 

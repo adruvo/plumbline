@@ -9,8 +9,7 @@ extends RefCounted
 static func check(profile: Profile, sim: MineSim = null) -> int:
 	var fresh: PackedStringArray = AchievementRules.grant(profile, sim)
 	for id: String in fresh:
-		var name: String = TranslationServer.translate(id)
-		Events.toast_requested.emit(TranslationServer.translate("TOAST_ACHIEVEMENT") % name)
+		Events.feat_earned.emit(id)
 	if not fresh.is_empty():
 		push(profile)
 	return fresh.size()

@@ -174,6 +174,11 @@ static func book() -> ImageTexture:
 	return _picture(BOOK)
 
 
+## A recipe of somebody else, painted once like the others.
+static func painted(recipe: String) -> ImageTexture:
+	return _picture(recipe)
+
+
 ## The same picture drawn larger, for the icon of a button.
 static func enlarged(picture: ImageTexture, times: int) -> ImageTexture:
 	var image: Image = picture.get_image().duplicate()
@@ -190,6 +195,12 @@ static func _picture(recipe: String) -> ImageTexture:
 
 
 static func paint(recipe: String) -> ImageTexture:
+	return draft(recipe).texture()
+
+
+## The picture before it goes to the graphics card: a thread that paints ahead may read this
+## one, but never a texture, which would wait for the main thread.
+static func draft(recipe: String) -> PixelCanvas:
 	# One pixel more on every side holds the outline.
 	var canvas: PixelCanvas = PixelCanvas.new(GRID + 2, GRID + 2)
 	for shape: String in recipe.split(" ", false):
@@ -201,7 +212,7 @@ static func paint(recipe: String) -> ImageTexture:
 		_shape(canvas, shape.left(1), at, color)
 	_shade(canvas)
 	canvas.outline()
-	return canvas.texture()
+	return canvas
 
 
 static func _shape(canvas: PixelCanvas, form: String, at: PackedInt32Array, color: Color) -> void:
