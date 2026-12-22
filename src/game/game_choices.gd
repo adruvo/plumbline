@@ -143,17 +143,32 @@ func _on_relic_closed(popup: RelicPopup) -> void:
 
 
 func _on_chart(chart: Chart, world: MineWorld) -> void:
+	# Each step in a frame of its own: together they stopped the game for 55 ms, in the very
+	# frame the next screen should have slid in.
+	var began: int = Time.get_ticks_usec()
 	_start.take_chart(chart, world)
-	game.change_sim(_start.begin(chart.world_seed, 0))
-	_open_cables()
+	FrameWatch.span("take chart", began)
+	game.do_later(_begin_chart.bind(chart))
+	game.do_later(_open_cables)
+
+
+func _begin_chart(chart: Chart) -> void:
+	var began: int = Time.get_ticks_usec()
+	var fresh: MineSim = _start.begin(chart.world_seed, 0)
+	FrameWatch.span("chart mine", began)
+	began = Time.get_ticks_usec()
+	game.change_sim(fresh)
+	FrameWatch.span("chart bind", began)
 
 
 func _open_cables() -> void:
+	var began: int = Time.get_ticks_usec()
 	var screen: CableScreen = CableScreen.new()
 	screen.profile = game.profile
 	screen.full_game = Platform.entitlements.is_full_game()
 	screen.chosen.connect(_on_cable.bind(screen))
 	game.open_overlay(screen)
+	FrameWatch.span("cable screen", began)
 
 
 func _on_cable(_cable: int, screen: CableScreen) -> void:
