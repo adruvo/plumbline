@@ -57,6 +57,7 @@ var hazards: HazardMarks
 var strand: StrandView
 var surface: SurfaceView
 var fx: MineFx
+var moments: MineMoments
 var debris: MineDebris
 var back: BackWall
 var motes: MineMotes
@@ -137,6 +138,9 @@ func _ready() -> void:
 	add_child(strand)
 	fx = MineFx.new()
 	add_child(fx)
+	moments = MineMoments.new()
+	moments.view = self
+	add_child(moments)
 
 
 static func atlas_texture() -> ImageTexture:
@@ -164,6 +168,7 @@ func bind(mine: MineSim) -> void:
 		chunk.visible = false
 		chunk.queue_redraw()
 	actors.sim = sim
+	moments.sim = sim
 	actors.view = self
 	props.sim = sim
 	props.view = self
@@ -251,6 +256,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 		_light_rows(_row_to_light, _row_to_light + ROWS_PER_FRAME - 1)
 		_row_to_light += ROWS_PER_FRAME
 	_update_light(delta)
+	moments.advance(delta)
 	var miner: Vector2 = miner_position()
 	_follow(miner if ride == NO_RIDE else ride, delta, screen_size)
 	var lamp: Vector2 = (miner + Vector2(sim.facing) * 0.2) * CELL
@@ -289,6 +295,20 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_front.miner = miner
 	_front.heart_row = INF if ride == NO_RIDE else ride.y
 	_front.queue_redraw()
+
+
+## How far the yard has come into flower, 0 to 1.
+func show_bloom(share: float) -> void:
+	_front.bloom = share
+
+
+## Light that runs through the rock, see MineMoments.
+func show_wave(at: Vector2, radius: float, color: Color, power: float) -> void:
+	_material.set_shader_parameter("wave_power", power)
+	if power > 0.0:
+		_material.set_shader_parameter("wave_at", at)
+		_material.set_shader_parameter("wave_radius", radius)
+		_material.set_shader_parameter("wave_color", Vector3(color.r, color.g, color.b))
 
 
 func clock() -> float:
@@ -412,7 +432,7 @@ func _mark_open(x: int, y: int) -> void:
 	if not MineWorld.in_grid(x, y):
 		return
 	var kind: int = sim.world.tile(x, y)
-	var open: bool = kind == Tiles.EMPTY or Tiles.falls(kind)
+	var open: bool = MineChunk.is_gap(kind)
 	_open_image.set_pixel(x, y, Color.WHITE if open else Color.BLACK)
 
 

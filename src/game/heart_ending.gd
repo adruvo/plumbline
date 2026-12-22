@@ -8,6 +8,8 @@ signal finished
 
 const STAGE_SECONDS: float = 3.6
 const STAGES: int = 4
+## The last words stay while the ground around the shaft comes into flower.
+const BLOOM_SECONDS: float = 3.4
 const GUARD_SECONDS: float = 0.6
 const BEAT_SECONDS: float = 1.05
 const BAR: float = 120.0
@@ -21,6 +23,7 @@ var _beat_left: float = 0.0
 var _stage: int = -1
 var _caption: Label
 var _from_row: float = 0.0
+var _is_up: bool = false
 
 
 func _ready() -> void:
@@ -70,7 +73,7 @@ func _process(delta: float) -> void:
 		view.living.beat = 1.0
 		Audio.play_sfx_pitched(&"heartbeat", 1.0, -3.0)
 	var length: float = STAGE_SECONDS * float(STAGES)
-	if _clock >= length:
+	if _clock >= length + BLOOM_SECONDS:
 		finish()
 		return
 	if int(_clock / STAGE_SECONDS) > _stage:
@@ -80,6 +83,13 @@ func _process(delta: float) -> void:
 		# No ride: one still picture per stage.
 		share = float(_stage) / float(STAGES - 1)
 	_place(smoothstep(0.0, 1.0, share))
+	if share < 1.0:
+		return
+	if not _is_up:
+		_is_up = true
+		Audio.play_sfx(&"morning")
+	var since: float = _clock - (length - STAGE_SECONDS * 0.8)
+	view.show_bloom(1.0 if Juice.reduced_motion else clampf(since / 5.0, 0.0, 1.0))
 
 
 func _input(event: InputEvent) -> void:
@@ -98,6 +108,7 @@ func finish() -> void:
 		return
 	view.ride = MineView.NO_RIDE
 	view.surface.dawn = 0.0
+	view.show_bloom(0.0)
 	view.open_lift(false)
 	queue_free()
 	finished.emit()

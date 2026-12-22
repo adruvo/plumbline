@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_look.gd"
+extends "res://tools/autoplay_moments.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -21,6 +21,8 @@ extends "res://tools/autoplay_look.gd"
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
 ##   look    the same moments on every run (mines, motion, menus), to compare two versions;
 ##           look_mines and look_menus are its halves
+##   moments the first descent, a relic, a new layer, a cut, the blackout, the heart and the
+##           ending as sheets of whole screens; moments_cut and the like are one of them
 ##   surface only the first picture of the mine, to work on its looks
 ##   pad     a pad alone: menu, two dives, the shop and the pause menu, pad names in every hint
 ##   smoke   all of it except the three above
@@ -53,7 +55,11 @@ func _ready() -> void:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 	Settings.use_path(settings_path)
-	Settings.set_language("en")
+	# "--language=sk" plays a part in Slovak.
+	var language: String = DevTools.argument(DevTools.user_arguments(), "--language")
+	Settings.set_language(language if not language.is_empty() else "en")
+	if not DevTools.argument(DevTools.user_arguments(), "--simple-effects").is_empty():
+		Settings.set_simple_effects(true)
 	# "--color-safe" shows the signs over the hazards in every shot.
 	if not DevTools.argument(DevTools.user_arguments(), "--color-safe").is_empty():
 		Settings.set_color_safe_palette(true)
@@ -117,6 +123,8 @@ func _tour() -> void:
 		await _surface_only()
 	if argument.begins_with("look"):
 		await _look(argument.trim_prefix("look_"))
+	if argument.begins_with("moments"):
+		await _moments(argument.trim_prefix("moments").trim_prefix("_"))
 	if argument == "pad":
 		await _pad_tour()
 	if all or argument == "modes":

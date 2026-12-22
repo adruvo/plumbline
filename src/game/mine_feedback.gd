@@ -3,9 +3,9 @@ extends RefCounted
 ## Turns sim events into what the player feels: particles, sounds, shake, hit-stop,
 ## floating numbers, banners and one-time tips. Changes nothing in the sim.
 
-## Tiles from the right wall that warnings keep free.
 ## Beside the headframe, where nothing stands behind the number.
 const SOLD_SIDE: float = 35.0
+## Tiles from the right wall that warnings keep free.
 const SAY_EDGE: float = 4.6
 const CELL: float = 16.0
 ## How every rock sounds under the drill. What is missing sounds like soil.
@@ -78,9 +78,6 @@ var flash_color: Color = Color.WHITE
 var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
-var _kiln_shown: bool = false
-var _living_shown: bool = false
-var _vault_shown: bool = false
 
 
 func handle(event: Vector4i) -> void:
@@ -104,18 +101,6 @@ func handle(event: Vector4i) -> void:
 			view.fx.burst(
 				center + Vector2(0.0, 7.0), Color(0.5, 0.42, 0.36, 0.5), 2, 14.0, -0.1, 0.4
 			)
-			if not _kiln_shown and at.y > MineWorld.KILN_ROW and at.y < MineWorld.GATE_ROW:
-				_kiln_shown = true
-				_banner("GAME_KILN", "GAME_LAYER_REACHED", 3)
-				tip.call("TIP_HEAT", &"")
-			elif not _vault_shown and at.y > MineWorld.VAULT_ROW and at.y < MineWorld.LOCK_ROW:
-				_vault_shown = true
-				_banner("GAME_VAULT", "GAME_LAYER_REACHED", 4)
-				tip.call("TIP_MAGNET", &"")
-			elif not _living_shown and at.y > MineWorld.LIVING_ROW:
-				_living_shown = true
-				_banner("GAME_LIVING", "GAME_LAYER_REACHED", 5)
-				tip.call("TIP_LIVING", &"")
 		MineSim.Ev.TAUT:
 			Audio.play_sfx(&"taut")
 			view.actors.taut_flash = 1.0
@@ -584,14 +569,20 @@ func _on_sold(center: Vector2, value: int) -> void:
 func _on_layer(layer: int) -> void:
 	if layer < 2:
 		return
-	Audio.play_sfx(&"layer")
-	_banner("GAME_LAYER_%d" % layer, "GAME_LAYER_REACHED", layer)
+	arrive(layer)
 	if layer == 2:
 		tip.call("TIP_SHALE", &"action_primary")
 	shake.add_trauma(0.25)
 
 
+## Says the name of a layer, or of what lies behind its hall.
+func arrive(layer: int, title: String = "") -> void:
+	Audio.play_sfx(&"layer")
+	_banner("GAME_LAYER_%d" % layer if title.is_empty() else title, "GAME_LAYER_REACHED", layer)
+
+
 func _banner(title: String, sub: String, layer: int) -> void:
 	var color: Color = LAYER_COLORS[clampi(layer - 1, 0, LAYER_COLORS.size() - 1)]
 	hud.show_banner(tree.root.tr(title), tree.root.tr(sub).format({"layer": layer}), color)
-	_flash(color, 0.25)
+	view.moments.arrive(color)
+	_flash(color, 0.15)

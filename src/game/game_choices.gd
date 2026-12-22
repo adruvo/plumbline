@@ -23,6 +23,37 @@ func has_a_choice() -> bool:
 	return _start.is_fresh and game.profile.has_a_choice()
 
 
+## What is said over the first seconds of a descent.
+func introduce() -> void:
+	var hud: GameHud = game.hud
+	if game.contract >= 0:
+		hud.show_banner.call_deferred(
+			game.tr(ContractTable.name_key(game.contract)),
+			game.tr("CONTRACT_TITLE"),
+			Palette.lamp()
+		)
+		hud.show_tip.call_deferred(game.tr(ContractTable.text_key(game.contract)))
+	else:
+		_first_tip.call_deferred()
+	if game.weekly:
+		var rule: String = game.tr(ShiftTable.name_key(game.sim.shift))
+		var about: String = "%s, %s" % [game.tr(CableTable.name_key(game.sim.cable)), rule]
+		hud.show_banner.call_deferred(game.tr("MENU_WEEKLY"), about, Palette.lamp())
+		hud.show_tip.call_deferred(game.tr("TIP_WEEKLY"))
+	elif game.counts() and game.profile.descents == 0 and game.sim.max_depth == 0:
+		game.view.moments.open_yard()
+		hud.arrive()
+
+
+func _first_tip() -> void:
+	if game.daily:
+		game.show_tip("TIP_DAILY", &"")
+	elif InputHints.glyph(&"move_down").is_empty():
+		game.show_tip("TIP_START_TOUCH", &"")
+	else:
+		game.show_tip("TIP_START", &"move_down")
+
+
 ## The screens before a fresh mine: the chart first, then the cable that fits it.
 func open_first() -> void:
 	if not _start.offers_charts():
@@ -92,7 +123,8 @@ func _show_relics(relics: PackedInt32Array) -> void:
 	if relics.size() > 1 and game.counts():
 		popup.both_price = PaidHelp.both_price(game.sim)
 		popup.purse = game.profile.money
-	popup.deaf = 0.0 if DevTools.force_automated else DEAF
+	popup.wait = MineMoments.chest_wait()
+	popup.deaf = 0.0 if DevTools.force_automated else DEAF + popup.wait
 	popup.closed.connect(_on_relic_closed.bind(popup))
 	game.open_overlay(popup)
 

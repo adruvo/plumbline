@@ -19,6 +19,8 @@ var both_price: int = 0
 var purse: int = 0
 ## Seconds in which the cards do not listen yet.
 var deaf: float = 0.0
+## Seconds the card waits for the light of its chest.
+var wait: float = 0.0
 
 var _buttons: Array[Button] = []
 var _panel: Control
@@ -35,7 +37,11 @@ func _ready() -> void:
 		_build_single(center)
 	_panel.add_to_group(Toast.AVOID)
 	UiOverlay.focus(_buttons[0])
-	Juice.fade_in(self, 0.15)
+	if wait > 0.0:
+		# The mine stays in sight until the chest has had its moment.
+		modulate.a = 0.0
+		await get_tree().create_timer(wait).timeout
+	Juice.fade_in(self, 0.2)
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.3, 0.8)

@@ -284,7 +284,7 @@ func _draw_station(number: int) -> void:
 
 ## The end that is left hanging after a cut, when it can be tied again.
 func _draw_stump() -> void:
-	if sim.stump == null:
+	if sim.stump == null or view.moments.holds_stump():
 		return
 	var line: PackedVector2Array = sim.stump.polyline()
 	for at: int in line.size():

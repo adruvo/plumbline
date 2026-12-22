@@ -3,7 +3,8 @@ extends RefCounted
 ## What happens when a descent is over: records, scores, rewards and the right last screen.
 ## Belongs to a Game, which only tells it that the end has come.
 
-const WAIT: float = 1.1
+## A blackout closes in, a win burns out, before the card comes.
+const WAIT: float = 2.1
 
 var game: Game
 

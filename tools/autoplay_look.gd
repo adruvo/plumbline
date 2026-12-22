@@ -26,13 +26,14 @@ func _look(part: String) -> void:
 	await _wait(1.0)
 	await _shot("menu")
 	if part != "menus":
-		await _look_mines()
-	if part != "mines":
+		await _look_mines("" if part == "mines" or part == "look" else part)
+	if part == "menus" or part == "look":
 		await _look_menus()
 
 
 ## station: which winch the mine starts from, 0 for the surface. depth: the row to stop at.
-func _look_mines() -> void:
+## only: names of places with commas between them, all of them when empty.
+func _look_mines(only: String) -> void:
 	for place: Array in [
 		["soil", 4, 0, 16],
 		["shale", 7, 0, 40],
@@ -43,6 +44,8 @@ func _look_mines() -> void:
 	]:
 		var label: String = place[0]
 		var seed_value: int = place[1]
+		if not only.is_empty() and not only.split(",").has(label):
+			continue
 		var station: int = place[2]
 		var depth: int = place[3]
 		var game: Game = await _continue_with(
@@ -237,7 +240,7 @@ func _look_ends() -> void:
 		await _shot("end_%s" % ("loss" if mode == RunEndScreen.Mode.LOSS else "win"))
 		screen.queue_free()
 		await _wait(0.3)
-	for page: String in ["Contracts", "Ledger", "Settings"]:
+	for page: String in ["Contracts", "Ledger", "Settings", "Credits"]:
 		await _focus_menu(page)
 		await _key(KEY_ENTER)
 		await _wait(0.8)

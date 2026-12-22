@@ -38,7 +38,7 @@ void fragment() {
 const LOOPS: Array[StringName] = MineSounds.AMBIENT
 const SILENT_DB: float = -60.0
 ## The blackout closes in a little faster than the end card comes (DescentEnd.WAIT).
-const LAMP_OUT_SECONDS: float = 0.9
+const LAMP_OUT_SECONDS: float = 1.9
 
 static var _shader: Shader
 
@@ -102,11 +102,20 @@ func update(delta: float, playing: bool) -> void:
 		if _beep <= 0.0:
 			_beep = lerpf(1.1, 0.35, danger)
 			Audio.play_sfx_pitched(&"low_air", 1.0 + danger * 0.3, -6.0)
+			if danger > 0.4:
+				# His own heart, louder than the beeper at the end.
+				Audio.play_sfx_pitched(&"heartbeat", 1.15, lerpf(-14.0, 0.0, danger))
 	var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
 	_heat = move_toward(_heat, clampf((sim.heat - 0.35) / 0.65, 0.0, 1.0), delta)
 	var lost: bool = sim.state == MineSim.State.LOST
 	_lamp_out = move_toward(_lamp_out, 1.0 if lost else 0.0, delta / LAMP_OUT_SECONDS)
-	_material.set_shader_parameter("lamp_out", _lamp_out)
+	_material.set_shader_parameter("lamp_out", _dark(_lamp_out, Juice.fewer_flashes))
+	var moments: MineMoments = feedback.view.moments
+	moments.dread = _danger if playing else 0.0
+	moments.lost = lost
+	# The instruments go dark before he does.
+	feedback.hud.hush(lost and _lamp_out < 1.0)
+	feedback.hud.modulate.a = 1.0 - smoothstep(0.1, 0.5, _lamp_out)
 	_material.set_shader_parameter("danger", _danger * pulse)
 	_material.set_shader_parameter("gloom", _danger * (0.85 + 0.15 * pulse))
 	feedback.view.lamp_power = lamp_power(_danger, feedback.view.clock(), Juice.fewer_flashes)
@@ -117,6 +126,16 @@ func update(delta: float, playing: bool) -> void:
 	_material.set_shader_parameter("flash", feedback.flash)
 	var tint: Color = feedback.flash_color
 	_material.set_shader_parameter("flash_color", Vector3(tint.r, tint.g, tint.b))
+
+
+## How far the dark has closed in: the lamp flares up twice more before it is out.
+static func _dark(share: float, steady: bool) -> float:
+	var dark: float = smoothstep(0.0, 0.85, share)
+	if steady or Juice.reduced_motion or share <= 0.0 or share > 0.8:
+		return dark
+	var flare: float = maxf(0.0, 1.0 - absf(share - 0.42) / 0.05)
+	flare = maxf(flare, 0.7 * maxf(0.0, 1.0 - absf(share - 0.66) / 0.04))
+	return dark * (1.0 - 0.45 * flare)
 
 
 ## How strong the headlamp burns with this much danger from the air: it dims, and it

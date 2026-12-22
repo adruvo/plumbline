@@ -6,6 +6,14 @@ extends Node2D
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
 const OPEN_SPEED: float = 5.0
+## Flowers that grow around the shaft when the heart has come up, and how far, in art pixels.
+const FLOWERS: int = 150
+const MEADOW: float = 330.0
+const PETALS: int = 44
+const HEADS: Array[Color] = [
+	Color("ff5a5f"), Color("ff9a8a"), Color("ffd76a"), Color("fff3e0"), Color("e07ad0")
+]
+const STEM: Color = Color("4f8a3c")
 
 var sim: MineSim
 var clock: float = 0.0
@@ -14,6 +22,8 @@ var look: Vector2 = Vector2.ZERO
 var miner: Vector2 = Vector2.ZERO
 ## True while the heart comes up: the hatch waits for it, and closes under it.
 var heart_row: float = INF
+## 0 before the heart is up .. 1 with the whole yard in flower.
+var bloom: float = 0.0
 
 ## He stands by while the heart comes up.
 var _watcher: MinerPainter = MinerPainter.new()
@@ -40,6 +50,8 @@ func _draw() -> void:
 		var at: Rect2 = Rect2(Vector2(float(x) * CELL, -6.0 * ART), part.size * ART)
 		draw_texture_rect_region(art.turf, at, part)
 	_draw_hatch(art)
+	if bloom > 0.0:
+		_draw_flowers()
 	if heart_row != INF:
 		_watcher.clock = clock
 		_watcher.paint(self, SurfaceView.MOUTH + Vector2(-50.0, -13.0) * ART)
@@ -52,4 +64,46 @@ func _draw_hatch(art: SurfaceArt) -> void:
 		var hinge: Vector2 = SurfaceView.MOUTH + Vector2(side * CELL * 0.5, 0.0)
 		draw_set_transform(hinge, angle * -side, Vector2(ART * -side, ART))
 		draw_texture(art.hatch, Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The nearer to the shaft, the earlier a flower opens. Petals rise from the open ones.
+func _draw_flowers() -> void:
+	draw_set_transform(SurfaceView.MOUTH, 0.0, Vector2(ART, ART))
+	for number: int in FLOWERS:
+		var spin: int = absi(number * 7919 + 13) % 1000
+		var side: float = 1.0 if number % 2 == 0 else -1.0
+		var away: float = 16.0 + MEADOW * float(number) / float(FLOWERS) + float(spin % 5) - 2.0
+		var grown: float = clampf((bloom * 1.25 - away / MEADOW) * 5.0, 0.0, 1.0)
+		if grown <= 0.0:
+			continue
+		var tall: float = roundf((5.0 + float(spin % 11)) * grown)
+		var sway: float = 0.0 if Juice.reduced_motion else roundf(sin(clock * 1.6 + away * 0.05))
+		var foot: Vector2 = Vector2(roundf(side * away), -3.0)
+		draw_rect(Rect2(foot - Vector2(0.0, tall), Vector2(1.0, tall)), STEM)
+		if grown > 0.35:
+			var leaf: float = -2.0 if spin % 2 == 0 else 1.0
+			draw_rect(Rect2(foot + Vector2(leaf, -3.0), Vector2(2.0, 1.0)), STEM.lightened(0.2))
+		var head: Vector2 = foot + Vector2(sway if grown > 0.9 else 0.0, -tall)
+		var tone: Color = HEADS[spin % HEADS.size()]
+		if grown < 0.6:
+			draw_rect(Rect2(head + Vector2(-1.0, -2.0), Vector2(2.0, 2.0)), tone.darkened(0.2))
+			continue
+		# Four petals with a dark rim round a yellow eye.
+		var rim: Color = tone.darkened(0.55)
+		draw_rect(Rect2(head + Vector2(-3.0, -4.0), Vector2(7.0, 3.0)), rim)
+		draw_rect(Rect2(head + Vector2(-1.0, -6.0), Vector2(3.0, 7.0)), rim)
+		draw_rect(Rect2(head + Vector2(-2.0, -3.0), Vector2(5.0, 1.0)), tone)
+		draw_rect(Rect2(head + Vector2(0.0, -5.0), Vector2(1.0, 5.0)), tone)
+		draw_rect(Rect2(head + Vector2(-1.0, -4.0), Vector2(3.0, 3.0)), tone)
+		draw_rect(Rect2(head + Vector2(0.0, -3.0), Vector2(1.0, 1.0)), Color("fff0a0"))
+	if not Juice.reduced_motion and not Juice.simple_effects:
+		for petal: int in PETALS:
+			var age: float = fposmod(clock * 0.11 + float(petal) * 0.618, 1.0)
+			var from: float = (float(petal) / float(PETALS) - 0.5) * 2.0 * MEADOW * bloom
+			var spot: Vector2 = Vector2(
+				from + sin(age * 9.0 + float(petal)) * 8.0, -8.0 - age * 90.0
+			)
+			var pale: Color = Color(HEADS[petal % 2], sin(age * PI) * bloom)
+			draw_rect(Rect2(spot.round(), Vector2(3.0, 2.0)), pale)
 	draw_set_transform(Vector2.ZERO)

@@ -94,19 +94,8 @@ func _ready() -> void:
 	FrameWatch.span("bind", began)
 	if _choose_cable:
 		_later.append(_choices.open_first)
-	if contract >= 0:
-		hud.show_banner.call_deferred(
-			tr(ContractTable.name_key(contract)), tr("CONTRACT_TITLE"), Palette.lamp()
-		)
-		hud.show_tip.call_deferred(tr(ContractTable.text_key(contract)))
-	else:
-		_first_tip.call_deferred()
+	_choices.introduce()
 	_later.append(_choices.reopen_chest)
-	if weekly:
-		var rule: String = tr(ShiftTable.name_key(sim.shift))
-		var about: String = "%s, %s" % [tr(CableTable.name_key(sim.cable)), rule]
-		hud.show_banner.call_deferred(tr("MENU_WEEKLY"), about, Palette.lamp())
-		hud.show_tip.call_deferred(tr("TIP_WEEKLY"))
 
 
 ## Hands the sim to everything that shows it.
@@ -234,15 +223,6 @@ func _blockers() -> Array[Rect2]:
 	return covered
 
 
-func _first_tip() -> void:
-	if daily:
-		show_tip("TIP_DAILY", &"")
-	elif InputHints.glyph(&"move_down").is_empty():
-		show_tip("TIP_START_TOUCH", &"")
-	else:
-		show_tip("TIP_START", &"move_down")
-
-
 ## Shows a tip once per profile. action names the key the text mentions.
 func show_tip(id: String, action: StringName) -> void:
 	if not profile.claim_hint(id):
@@ -262,7 +242,7 @@ func show_tip(id: String, action: StringName) -> void:
 func open_pause() -> void:
 	if _pause_menu != null or _leaving or _ended or SceneRouter.is_transitioning:
 		return
-	if _overlay != null:
+	if _overlay != null or not _later.is_empty():
 		return
 	get_tree().paused = true
 	Events.pause_changed.emit(true)
@@ -313,6 +293,11 @@ func store_progress() -> void:
 		Save.data["trial"] = {} if _ended else trial
 		return
 	Save.data["run"] = {} if _ended else MineSnapshot.save(sim)
+
+
+## Runs in one of the next frames, in order, before play goes on.
+func do_later(step: Callable) -> void:
+	_later.append(step)
 
 
 ## Another mine, or the same one with another cable, before the first step into it.
@@ -410,6 +395,7 @@ func _read_move() -> Vector2i:
 
 func _on_event(event: Vector4i) -> void:
 	feedback.handle(event)
+	view.moments.handle(event, feedback)
 	match event.x:
 		MineSim.Ev.PITON_SET:
 			_piton_latch = 0
