@@ -40,3 +40,17 @@ func test_the_first_trips_and_the_keeper_can_be_built() -> void:
 	var keeper: KeeperSays = auto_free(KeeperSays.new())
 	add_child(keeper)
 	assert_bool(keeper.is_talking()).is_false()
+
+
+## The more there is in the yard, the more its light belongs to the winch.
+func test_a_full_yard_steps_back_behind_the_headframe() -> void:
+	var profile: Profile = Profile.new()
+	assert_float(YardPlan.of(profile).fullness()).is_equal(0.0)
+	for id: StringName in UpgradeTable.IDS:
+		profile.levels[String(id)] = UpgradeTable.max_level(id)
+	profile.relics_seen = PackedInt32Array(range(RelicTable.COUNT))
+	profile.cables_owned = PackedInt32Array(range(CableTable.COUNT))
+	profile.hearts = 1
+	assert_float(YardPlan.of(profile).fullness()).is_equal_approx(1.0, 0.001)
+	assert_float(HeadFrame.POWER.y).is_greater(HeadFrame.POWER.x)
+	assert_float(YardView.BACKED.get_luminance()).is_less(1.0)

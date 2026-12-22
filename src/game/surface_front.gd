@@ -8,6 +8,8 @@ const ART: float = MinerPainter.ART
 const OPEN_SPEED: float = 5.0
 ## Flowers that grow around the shaft when the heart has come up, and how far, in art pixels.
 const FLOWERS: int = 150
+## The flowers that stay leave this much ground free around the miner and the winch.
+const CLEARING: float = 44.0
 const MEADOW: float = 330.0
 const PETALS: int = 44
 const HEADS: Array[Color] = [
@@ -85,6 +87,8 @@ func _draw_flowers() -> void:
 		var grows: float = maxf(bloom, meadow * (1.0 - snow)) if stays else bloom
 		var side: float = 1.0 if number % 2 == 0 else -1.0
 		var away: float = 16.0 + MEADOW * float(number) / float(FLOWERS) + float(spin % 5) - 2.0
+		if bloom <= 0.0 and away < CLEARING:
+			continue
 		var grown: float = clampf((grows * 1.25 - away / MEADOW) * 5.0, 0.0, 1.0)
 		if grown <= 0.0:
 			continue
@@ -103,6 +107,7 @@ func _draw_flowers() -> void:
 			)
 		var head: Vector2 = foot + Vector2(sway if grown > 0.9 else 0.0, -tall)
 		var tone: Color = Color(HEADS[spin % HEADS.size()] * light.yard, 1.0)
+		tone = tone.darkened(0.3 * (1.0 - bloom))
 		if grown < 0.6:
 			draw_rect(Rect2(head + Vector2(-1.0, -2.0), Vector2(2.0, 2.0)), tone.darkened(0.2))
 			continue

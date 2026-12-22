@@ -116,6 +116,16 @@ func grown_since(before: YardPlan) -> Array[StringName]:
 	return grown
 
 
+## How full the yard is: 0 bare .. 1 with everything there is to buy and to find.
+func fullness() -> float:
+	var most: int = spools.size() - 1 + mini(relics.size(), 12) + mini(hearts, 1) * 3
+	var all: int = CableTable.COUNT - 1 + 12 + 3
+	for id: StringName in UpgradeTable.IDS:
+		most += level(id)
+		all += UpgradeTable.max_level(id)
+	return clampf(float(most) / float(all), 0.0, 1.0)
+
+
 ## Who is about in the yard, by the things that brought them here.
 func has_smith() -> bool:
 	return level(UpgradeTable.DRILL) >= 2

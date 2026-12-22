@@ -160,6 +160,12 @@ func _smith() -> void:
 		draw_rect(Rect2(at.round(), Vector2.ONE), Color(1.0, 0.86, 0.5, 1.0 - age))
 
 
+## People and animals of a full yard stand a little behind the light of the winch.
+func _tone() -> Color:
+	var shade: float = lerpf(1.0, 0.76, plan.fullness() if plan != null else 0.0)
+	return Color(light.yard * shade, 1.0)
+
+
 func _person(who: FolkArt.Who, pose: FolkArt.Pose, x: float, side: float, pace: float) -> void:
 	var step: int = 0 if Juice.reduced_motion else int(clock * pace + float(who) * 0.7)
 	_figure(FolkArt.person(who, pose, step), x, side)
@@ -170,9 +176,7 @@ func _figure(picture: Texture2D, x: float, side: float) -> void:
 	draw_set_transform(
 		SurfaceView.MOUTH + Vector2(roundf(x), 0.0) * ART, 0.0, Vector2(ART * way, ART)
 	)
-	draw_texture(
-		picture, Vector2(-float(FolkArt.MIDDLE), 1.0 - float(FolkArt.FEET) - 1.0), light.yard
-	)
+	draw_texture(picture, Vector2(-float(FolkArt.MIDDLE), 1.0 - float(FolkArt.FEET) - 1.0), _tone())
 
 
 ## An animal with its feet on a height over the ground, x is its middle.
@@ -182,7 +186,7 @@ func _pet(which: FolkArt.Pet, step: int, at: Vector2, side: float) -> void:
 	draw_set_transform(
 		SurfaceView.MOUTH + at.round() * ART, 0.0, Vector2(ART * (-1.0 if side < 0.0 else 1.0), ART)
 	)
-	draw_texture(picture, Vector2(-roundf(size.x * 0.5), 1.0 - size.y), light.yard)
+	draw_texture(picture, Vector2(-roundf(size.x * 0.5), 1.0 - size.y), _tone())
 
 
 func _draw_animals() -> void:

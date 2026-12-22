@@ -19,6 +19,8 @@ const GAP: float = 0.14
 const DUST: int = 9
 const SMOKE: int = 6
 const BULBS: Array[Color] = [Color("ffd27a"), Color("ff9a5c"), Color("ffe9b0")]
+## The color of a full yard against the winch in front of it.
+const BACKED: Color = Color(0.54, 0.54, 0.70)
 const HEART_COLOR: Color = Color(1.0, 0.36, 0.30)
 
 ## Where the lines of bulbs hang, one more line per level of the lamp.
@@ -67,7 +69,9 @@ func is_growing() -> bool:
 
 func _draw() -> void:
 	draw_set_transform(SurfaceView.MOUTH, 0.0, Vector2(ART, ART))
-	tint = light.yard
+	# Things step back into the dusk behind the winch the more of them there are.
+	tint = light.yard * Color.WHITE.lerp(BACKED, plan.fullness())
+	tint.a = 1.0
 	_draw_left()
 	_draw_house_things()
 	_draw_right()
@@ -93,7 +97,7 @@ func _draw_left() -> void:
 		var tone: Color = Color("c9a57a")
 		if turn < plan.level(UpgradeTable.SHEATH) * 2:
 			tone = Color("9fb4c8")
-		var at: Vector2 = Vector2(-39.0 + float(turn % 2), float(turn) * 4.0)
+		var at: Vector2 = Vector2(-50.0 + float(turn % 2), float(turn) * 4.0)
 		_stand(UpgradeTable.CABLE, _art.coil, at.x, at.y, tone)
 	if plan.level(UpgradeTable.SURVEY) > 0:
 		_stand(UpgradeTable.SURVEY, _art.tripod, -181.0)
@@ -200,17 +204,17 @@ func _draw_right() -> void:
 		_stand(UpgradeTable.DYNAMITE, _art.powder, 222.0)
 	# The drums of all cables in a pile, the hemp of the first day at the bottom.
 	var places: PackedVector2Array = [
-		Vector2(24, 0),
-		Vector2(41, 0),
-		Vector2(58, 0),
-		Vector2(32, 14),
-		Vector2(49, 14),
-		Vector2(41, 28)
+		Vector2(30, 0),
+		Vector2(46, 0),
+		Vector2(62, 0),
+		Vector2(38, 14),
+		Vector2(54, 14),
+		Vector2(46, 28)
 	]
 	if plan.spools.size() > 1:
 		for number: int in plan.spools.size():
 			var at: Vector2 = places[number]
-			var tone: Color = MineActors.cable_color(plan.spools[number])
+			var tone: Color = MineActors.cable_color(plan.spools[number]).darkened(0.18)
 			_stand(YardPlan.SPOOLS, _art.spool, at.x, at.y, tone)
 	if plan.level(UpgradeTable.BEACON) > 0:
 		_hang(UpgradeTable.BEACON, _art.beacon, Vector2(-15.0, -95.0))

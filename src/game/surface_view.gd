@@ -39,6 +39,7 @@ var drift: float = 0.0
 var light: SkyHour = SkyHour.at(0.0)
 var yard: YardView = YardView.new()
 var folk: YardFolk = YardFolk.new()
+var frame: HeadFrame = HeadFrame.new()
 var weather: YardWeather = YardWeather.new()
 
 var _sound: YardSound = YardSound.new()
@@ -60,6 +61,7 @@ func _init() -> void:
 func _ready() -> void:
 	_art = SurfaceArt.shared()
 	add_child(yard)
+	add_child(frame)
 	add_child(folk)
 	add_child(_sound)
 
@@ -116,7 +118,10 @@ func advance(delta: float, miner: Vector2) -> void:
 	folk.advance()
 	_sound.listen(delta, light, _wetness(), look.y)
 	var is_seen: bool = look.y <= 260.0
-	for part: Node2D in [yard, folk, weather]:
+	frame.sim = sim
+	frame.light = light
+	frame.crowd = yard.plan.fullness()
+	for part: Node2D in [yard, frame, folk, weather]:
 		part.visible = is_seen
 		if is_seen:
 			part.queue_redraw()
@@ -138,7 +143,6 @@ func _draw() -> void:
 	_draw_town()
 	_draw_yard()
 	_draw_house()
-	_draw_headframe()
 
 
 func _draw_sky() -> void:
@@ -265,31 +269,3 @@ func _draw_house() -> void:
 	draw_rect(Rect2(HUT + Vector2(27.0, 67.0), Vector2(22.0, 17.0)), Color(1.0, 0.76, 0.36, panes))
 	_glow(HUT + Vector2(38.0, 76.0), 60.0, 0.36, 0.0)
 	_glow(HUT + Vector2(76.0, 61.0), 34.0, 0.34, 4.0)
-
-
-## The wheel turns with the cable that runs over it, from the drum in the house down the
-## shaft.
-func _draw_headframe() -> void:
-	var out: float = sim.cable_used() if sim != null else 0.0
-	var color: Color = MineActors.cable_color(sim.cable) if sim != null else Color.WHITE
-	var rim: float = 14.0
-	var from: Vector2 = HUB + Vector2(rim * 0.75, -rim * 0.65)
-	var to: Vector2 = HUT + Vector2(24.0, 62.0)
-	_line(from, to, Color(color.darkened(0.35) * light.yard, 1.0))
-	draw_texture(
-		_art.frame, Vector2(-float(SurfaceArt.FRAME_X), 1.0 - _art.frame.get_size().y), light.yard
-	)
-	var side: float = float(SurfaceArt.WHEEL)
-	var step: int = posmod(floori(out * 5.0), SurfaceArt.WHEEL_FRAMES)
-	draw_texture(_art.wheels[step], HUB - Vector2(side, side) * 0.5 + Vector2(0.5, 0.5), light.yard)
-
-
-## A line one art pixel thick, in steps like everything else here.
-func _line(from: Vector2, to: Vector2, color: Color) -> void:
-	var long: int = int(maxf(absf(to.x - from.x), absf(to.y - from.y)))
-	for step: int in long + 1:
-		var share: float = float(step) / float(maxi(long, 1))
-		var at: Vector2 = from.lerp(to, share).round()
-		at.y += roundf(sin(share * PI) * 3.0)
-		draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(2.0, 1.0)), PixelCanvas.OUTLINE)
-		draw_rect(Rect2(at, Vector2.ONE), color)
