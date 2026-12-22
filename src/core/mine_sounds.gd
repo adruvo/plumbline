@@ -329,6 +329,18 @@ static func _add_vault_sounds() -> void:
 
 ## The big moments: a cable that whips away, a chest, a new layer, vessels that tear.
 static func _add_moment_sounds() -> void:
+	_cache[&"step_grass"] = _make(
+		0.08, [[0.0, 0.07, 900.0, 500.0, 0.2, 0.92, 1.4], [0.0, 0.06, 115.0, 70.0, 0.35, 0.3, 2.0]]
+	)
+	_cache[&"step_rock"] = _make(
+		0.07, [[0.0, 0.06, 215.0, 120.0, 0.4, 0.4, 2.2], [0.0, 0.02, 1500.0, 900.0, 0.16, 0.7, 1.4]]
+	)
+	_cache[&"step_flesh"] = _make(
+		0.1, [[0.0, 0.09, 125.0, 60.0, 0.4, 0.25, 1.6], [0.02, 0.06, 420.0, 720.0, 0.1, 0.2, 1.2]]
+	)
+	_cache[&"land"] = _make(
+		0.2, [[0.0, 0.18, 112.0, 42.0, 0.7, 0.35, 2.0], [0.0, 0.07, 500.0, 200.0, 0.22, 0.9, 1.6]]
+	)
 	# Two knocks of a hammer on a board, and it stands.
 	_cache[&"built"] = _make(
 		0.7,

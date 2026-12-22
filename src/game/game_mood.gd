@@ -51,6 +51,7 @@ var _material: ShaderMaterial
 var _reel_player: AudioStreamPlayer
 var _grind_player: AudioStreamPlayer
 var _loops: Array[AudioStreamPlayer] = []
+var _feet: MinerFeet = MinerFeet.new()
 ## Something new is rising in the yard.
 var _is_building: bool = false
 var _beep: float = 0.0
@@ -93,6 +94,9 @@ func hush() -> void:
 func update(delta: float, playing: bool) -> void:
 	_update_winch(playing)
 	_update_loops(delta)
+	if playing:
+		_feet.sim = sim
+		_feet.listen()
 	_update_yard()
 	var air: float = sim.air_fraction()
 	var below: bool = not sim.at_base()
