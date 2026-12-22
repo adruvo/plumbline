@@ -33,9 +33,9 @@ Views only again: no rule, number or save changed. Before and after at the same 
 6. **The icon** is the new miner, on the exe and the window too (`application/modify_resources`,
    guarded by `app_icon_test.gd`).
 
-- Bench (900 frames, four runs each in turns, on a PC with many other games running), 0.11.0 /
-  0.12.0: average 5.22 / 5.80 ms, p95 6.92 / 7.67 ms, worst frame 21.3 / 23.0 ms. 0.11.0 took
-  3.25 ms on the quiet PC, so 0.12.0 should take about 3.6 ms there; to be measured again.
+- Bench (1600x900, 900 frames, four runs each in turns), 0.11.0 / 0.12.0: average 3.51 / 3.74 ms,
+  p95 4.49 / 4.72 ms, worst frame 23.0 / 24.1 ms. With many other games running on the same PC:
+  5.22 / 5.80 ms.
 - Open: the four last points of the list; no sound was judged by ear; no real phone.
 - Version 0.12.0.
 
