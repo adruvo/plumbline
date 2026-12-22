@@ -137,7 +137,8 @@ func _finale() -> void:
 	for stage: int in HeartEnding.STAGES:
 		_expect_node("HeartEnding")
 		await _shot("ending_%d" % (stage + 1))
-		await _wait(HeartEnding.STAGE_SECONDS if stage < HeartEnding.STAGES - 1 else 3.0)
+		var is_last: bool = stage == HeartEnding.STAGES - 1
+		await _wait(HeartEnding.BLOOM_SECONDS + 3.0 if is_last else HeartEnding.STAGE_SECONDS)
 	_expect_node("RunEndScreen")
 	await _shot("end_win")
 	await _key(KEY_ENTER)

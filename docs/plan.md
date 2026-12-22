@@ -27,7 +27,8 @@ Slovak and with simple effects, beside Dome Keeper, SteamWorld Dig 2 and Spelunk
 5. **The frame of 55 ms before the cable screen** was three jobs in the one frame that handled the
    press on a chart: the new mine and its view (7 ms), the cable screen with twelve wrapped
    texts (10 ms) and its first layout. Now one job a frame (`Game.do_later`). The slowest frame of
-   whole tours fell from 57 to 80 ms to 25 to 36 ms.
+   the `look` and `moments` tours fell from 57 to 85 ms to 25 to 36 ms; the longer tours still
+   show single frames of 40 to 48 ms where they save a picture.
 
 - Bench (900 frames, three runs each in turns), 0.10.0 / 0.11.0: average 2.93 / 3.25 ms, p95
   3.57 / 3.97 ms, worst frame 19.0 / 21.5 ms.
