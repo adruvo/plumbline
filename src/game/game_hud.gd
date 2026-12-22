@@ -48,6 +48,8 @@ var _banner: HudBanner
 var _tip_panel: PanelContainer
 var _tip: Label
 var _tip_left: float = 0.0
+## The tip on screen was given below: up at the winch it is old news.
+var _tip_is_from_below: bool = false
 var _is_dark: bool = false
 var _prompt: PanelContainer
 var _prompt_hints: HintBar
@@ -96,6 +98,8 @@ func refresh(delta: float) -> void:
 	_refresh_tool(_bombs, &"bombs", sim.dynamite_left)
 	if _tip_left > 0.0:
 		_tip_left -= delta
+		if _tip_is_from_below and sim.at_base():
+			_tip_left = 0.0
 		if _tip_left <= 0.0:
 			# Hidden when gone, so a toast may stand where it was.
 			Juice.fade_out(_tip_panel, 0.4).tween_callback(_hide_old_tip)
@@ -147,6 +151,7 @@ func show_tip(text: String) -> void:
 		_tip.custom_minimum_size.x = PHONE_TIP_WIDTH if folds else 0.0
 		_tip_panel.reset_size()
 	_tip_left = TIP_SECONDS
+	_tip_is_from_below = sim != null and not sim.at_base()
 	_tip_panel.visible = true
 	Juice.fade_in(_tip_panel, 0.25)
 

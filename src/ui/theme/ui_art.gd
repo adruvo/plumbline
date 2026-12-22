@@ -11,6 +11,7 @@ const LETTERS: String = (
 ## Where they are written: the kind of label and the size, 0 for its own.
 const WORDS: Array[Array] = [
 	["HeaderLabel", 0],
+	["HeaderLabel", 50],
 	["AccentLabel", 0],
 	["SectionLabel", 0],
 	["DimLabel", 0],
