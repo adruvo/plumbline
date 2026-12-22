@@ -48,7 +48,11 @@ func test_atlas_helpers() -> void:
 	assert_object(TileAtlas.ore_color(99)).is_equal(TileAtlas.ore_color(Tiles.ORE_COUNT - 1))
 	# Plain rock is calm, what is worth or dangerous is not.
 	assert_float(RockShader.role_of(Tiles.BASALT)).is_equal(RockShader.CALM)
-	assert_float(RockShader.role_of(Tiles.HOTROCK)).is_equal(RockShader.FEATURE)
+	assert_float(RockShader.role_of(Tiles.RELIC)).is_equal(RockShader.FEATURE)
+	# What glows by itself is held back, so the ore is what shines down there.
+	assert_float(RockShader.role_of(Tiles.HOTROCK)).is_equal(RockShader.LOUD)
+	var deep: float = OreGlow.power(MineWorld.KILN_ROW)
+	assert_float(deep).is_greater(OreGlow.power(1) * 2.0)
 
 
 func test_cable_tension_drives_its_color() -> void:

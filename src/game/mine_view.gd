@@ -53,6 +53,7 @@ var vault: VaultView
 var living: LivingView
 var heart_room: HeartRoom
 var first: FirstView
+var ore_glow: OreGlow
 var hazards: HazardMarks
 var strand: StrandView
 var surface: SurfaceView
@@ -109,6 +110,8 @@ func _ready() -> void:
 	_front = SurfaceFront.new()
 	add_child(_front)
 	add_child(surface.weather)
+	ore_glow = OreGlow.new()
+	add_child(ore_glow)
 	props = MineProps.new()
 	add_child(props)
 	water = MineWater.new()
@@ -193,6 +196,8 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	heart_room.sim = sim
 	heart_room.view = self
 	heart_room.reset()
+	ore_glow.sim = sim
+	ore_glow.refresh()
 	first.sim = sim
 	first.view = self
 	hazards.sim = sim
@@ -267,6 +272,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	if not sim.dirty_cells.is_empty():
 		_open_texture.update(_open_image)
 		_light.rock_changed(sim.dirty_cells)
+		ore_glow.refresh()
 	sim.dirty_cells.clear()
 	if _row_to_light < MineWorld.HEIGHT:
 		_light.light_rows(_row_to_light, _row_to_light + ROWS_PER_FRAME - 1)
@@ -298,6 +304,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	living.queue_redraw()
 	heart_room.advance(_clock, living.beat)
 	first.advance(_clock)
+	ore_glow.advance(camera)
 	hazards.queue_redraw()
 	strand.clock = _clock
 	strand.queue_redraw()

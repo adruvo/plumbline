@@ -9,6 +9,8 @@ extends RefCounted
 const OVERLAY: float = 0.0
 const CALM: float = 0.35
 const BACK: float = 0.65
+## Danger that shines by itself: it must not outshine the ore.
+const LOUD: float = 0.88
 const FEATURE: float = 1.0
 ## Side of the picture of caves behind the wall, in art pixels.
 const CAVE_SIDE: int = 192
@@ -65,6 +67,9 @@ void fragment() {
 	vec4 role = texture(role_tex, UV);
 	float is_calm = step(0.2, role.a) * step(role.a, 0.5);
 	float is_back = step(0.5, role.a) * step(role.a, 0.8);
+	// Danger under the second layer glows by itself: held back, so the ore is what shines.
+	float is_loud = step(0.8, role.a) * step(role.a, 0.95) * step(56.0, tile.y);
+	float is_ore = is_calm * step(0.05, shape.a);
 	// 1 in the middle of an open cell, half at its border, 0 a tile inside the rock.
 	float open = texture(open_tex, tile / grid_size).r;
 	float edge = smoothstep(0.02, 0.46, open);
@@ -156,7 +161,13 @@ void fragment() {
 	float shine = reveal * glow_boost * (0.30 + 0.5 * twinkle * (0.35 + lamp));
 	// The lure: ore far outside the light still winks now and then.
 	shine += (1.0 - reveal) * (0.16 + 0.55 * step(0.8, spark) + 0.12 * twinkle);
+	shine *= mix(1.0, 0.45, is_loud);
+	color = mix(color, vec3(dot(color, vec3(0.4, 0.4, 0.2))), 0.3 * is_loud);
+	color *= mix(1.0, mix(0.50, 0.84, light.r), is_loud);
 	color += albedo.rgb * shape.a * shine;
+	// Ore keeps its color in the dark, more of it the deeper it lies.
+	float lure = is_ore * mix(0.30, 0.62, smoothstep(26.0, 66.0, tile.y));
+	color = max(color, albedo.rgb * lure * (1.0 + 0.45 * twinkle * shape.a));
 	// Blood runs through the deepest rock: thin vessels that light up as the beat passes. They
 	// stay inside the rock, so the way through it is never red.
 	if (living > 0.0 && is_calm > 0.5) {
@@ -213,12 +224,12 @@ static func role_of(kind: int) -> float:
 	match kind:
 		Tiles.BOULDER, Tiles.GRAVEL, Tiles.GAS, Tiles.RELIC, Tiles.EMBER, Tiles.SEAL:
 			return FEATURE
-		Tiles.HOTROCK, Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.CRYSTAL, Tiles.MAGMA:
+		Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.PULSE, Tiles.LOCK, Tiles.BUD:
 			return FEATURE
-		Tiles.MAGNET, Tiles.SPARK, Tiles.PULSE, Tiles.LOCK:
+		Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK:
 			return FEATURE
-		Tiles.BUD, Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK:
-			return FEATURE
+		Tiles.HOTROCK, Tiles.MAGMA, Tiles.CRYSTAL, Tiles.MAGNET, Tiles.SPARK:
+			return LOUD
 	return CALM
 
 
