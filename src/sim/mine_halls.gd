@@ -83,4 +83,6 @@ static func arrive(sim: MineSim) -> void:
 		sim.away = 0
 		sim.empty_dives = 0 if sim.banked > sold_before else sim.empty_dives + 1
 		sim.ore_streak = 0
+		if is_dive and near < 0:
+			FirstDives.next(sim)
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)

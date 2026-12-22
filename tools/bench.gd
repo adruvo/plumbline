@@ -55,6 +55,7 @@ func _ready() -> void:
 		profile.levels[String(id)] = UpgradeTable.max_level(id)
 	for hint: String in ["TIP_START", "TIP_HEAT"]:
 		profile.claim_hint(hint)
+	profile.first_dives = FirstDives.COUNT
 	Save.data["mine"] = profile.to_dict()
 	Game.forced_seed = 4
 	get_tree().change_scene_to_file.call_deferred(SceneRouter.GAME)

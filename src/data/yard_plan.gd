@@ -49,6 +49,8 @@ var layer: int = 1
 var town: int = 0
 ## Mines finished: with the trips of this one they turn the day.
 var descents: int = 0
+## Somebody was brought up alive, see FirstDives.
+var rescued: bool = false
 
 
 static func of(profile: Profile) -> YardPlan:
@@ -67,6 +69,7 @@ static func of(profile: Profile) -> YardPlan:
 	plan.layer = profile.deepest_layer
 	plan.town = town_of(profile.total_sold)
 	plan.descents = profile.descents
+	plan.rescued = profile.rescued
 	return plan
 
 
@@ -118,8 +121,10 @@ func has_smith() -> bool:
 	return level(UpgradeTable.DRILL) >= 2
 
 
+## The man who was behind the rock carries for the yard. Whoever let him sit there gets another
+## one when the town has grown.
 func has_porter() -> bool:
-	return town >= 1
+	return rescued or town >= 3
 
 
 func has_scholar() -> bool:

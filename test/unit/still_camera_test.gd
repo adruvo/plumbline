@@ -114,6 +114,16 @@ func test_only_the_rare_blows_move_the_picture() -> void:
 		assert_vector(feedback.shake.update(0.1)).is_equal(Vector2.ZERO)
 
 
+## The tremor of the third trip is for the ears, the rock and the dust.
+func test_the_first_tremor_leaves_the_picture_alone() -> void:
+	var sim: MineSim = MineSim.new(5)
+	var feedback: MineFeedback = _feedback(sim, _view(sim))
+	var at: Vector2i = sim.cell
+	feedback.handle(Vector4i(MineSim.Ev.QUAKE_WARN, at.x, at.y, FirstDives.TREMOR))
+	feedback.handle(Vector4i(MineSim.Ev.QUAKE, at.x, at.y, FirstDives.TREMOR))
+	assert_bool(feedback.shake.is_active()).is_false()
+
+
 func test_a_blast_far_away_leaves_the_picture_alone() -> void:
 	var sim: MineSim = MineSim.new(5)
 	var feedback: MineFeedback = _feedback(sim, _view(sim))

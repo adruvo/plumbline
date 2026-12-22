@@ -50,7 +50,7 @@ static func _beat_of_the_rock(sim: MineSim) -> void:
 		return
 	if deep:
 		sim.emit(MineSim.Ev.BEAT, sim.cell)
-	_heal(sim)
+	heal(sim)
 	MineHeart.kick(sim)
 
 
@@ -74,6 +74,8 @@ static func beats_open(sim: MineSim, row: int) -> int:
 		return 0
 	if sim.shift >= ShiftTable.CLOSING:
 		return SLOW_BEATS
+	if sim.first.roused > 0 and row <= FirstDives.ROWS.y + FirstDives.ROUSED_REACH.y:
+		return HEAL_BEATS
 	var living: bool = sim.world.nature == NatureTable.LIVING
 	return SLOW_BEATS if living and row >= MineWorld.LAYER2_ROW else 0
 
@@ -112,7 +114,8 @@ static func _hold(held: Dictionary[int, bool], cell: Vector2i, reach: int) -> vo
 			held[MineWorld.index(cell.x + dx, cell.y + dy)] = true
 
 
-static func _heal(sim: MineSim) -> void:
+## One beat for every hole: it closes a little, and in the end the rock is whole again.
+static func heal(sim: MineSim) -> void:
 	if sim.scars.is_empty():
 		return
 	var held: Dictionary[int, bool] = held_open(sim)
@@ -131,7 +134,8 @@ static func _heal(sim: MineSim) -> void:
 		if sim.scars[key] < beats_open(sim, cell.y):
 			continue
 		sim.scars.erase(key)
-		sim.world.set_tile(cell.x, cell.y, Tiles.BUD)
+		# A drill of the first trips does not bite a bud.
+		sim.world.set_tile(cell.x, cell.y, Tiles.DIRT if sim.first.roused > 0 else Tiles.BUD)
 		sim.light_dirty = true
 		sim.count("healed")
 		sim.emit(MineSim.Ev.HEAL, cell)

@@ -15,7 +15,7 @@ static func value_of(sim: MineSim, ores: PackedInt32Array) -> int:
 static func sell(sim: MineSim, share: float = 1.0) -> void:
 	var value: int = roundi(float(sim.cargo_value()) * share)
 	if share >= 1.0:
-		value += value_of(sim, sim.strand.trolley)
+		value += value_of(sim, sim.strand.trolley) + FirstDives.deliver(sim)
 	if value > 0:
 		sim.banked += value
 		sim.count("sold", value)
@@ -75,7 +75,10 @@ static func arrive(sim: MineSim) -> void:
 	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	if sim.items.has(key):
 		var item: int = sim.items[key]
-		if item != RoomTable.Item.HEART:
+		if FirstDives.is_heavy(item):
+			if FirstDives.hook(sim, item):
+				sim.items.erase(key)
+		elif item != RoomTable.Item.HEART:
 			sim.items.erase(key)
 			_use(sim, item)
 		elif MineHeart.take(sim):
@@ -135,6 +138,10 @@ static func _use(sim: MineSim, item: int) -> void:
 			sim.sheath_left += 1
 		RoomTable.Item.STRONGBOX:
 			sim.carries_strongbox = true
+		RoomTable.Item.MAP:
+			FirstDives.read_map(sim)
+		RoomTable.Item.VEIN:
+			FirstDives.cut_vein(sim)
 	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
 
 

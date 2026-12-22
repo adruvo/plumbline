@@ -44,6 +44,9 @@ var cable_shift: PackedInt32Array = PackedInt32Array()
 var natures_won: PackedInt32Array = PackedInt32Array()
 ## Daily and weekly digs finished.
 var seeded: int = 0
+## First trips made, see FirstDives, and whether the man behind the rock was brought up.
+var first_dives: int = 0
+var rescued: bool = false
 
 
 func _init() -> void:
@@ -86,6 +89,8 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.chart_seed = Loose.whole(data.get("chart_seed", 0))
 	profile.last_nature = maxi(NatureTable.IDS.find(str(data.get("last_nature", "plain"))), 0)
 	profile.redraws = maxi(Loose.whole(data.get("redraws", 0)), 0)
+	profile.first_dives = clampi(Loose.whole(data.get("first_dives", 0)), 0, FirstDives.COUNT)
+	profile.rescued = data.get("rescued", false) == true
 	profile._read_cables(data)
 	profile._read_ledger(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
@@ -156,6 +161,8 @@ func to_dict() -> Dictionary:
 		"cable_shift": _shift_dict(),
 		"natures_won": _nature_ids(),
 		"seeded": seeded,
+		"first_dives": first_dives,
+		"rescued": rescued,
 		"money": money,
 		"levels": levels.duplicate(),
 		"best_depth": best_depth,

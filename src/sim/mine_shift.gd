@@ -18,7 +18,7 @@ static func update(sim: MineSim) -> void:
 	var beat: int = sim.ticks % ShiftTable.QUAKE_TICKS
 	if beat == ShiftTable.QUAKE_TICKS - ShiftTable.QUAKE_WARN:
 		sim.emit(MineSim.Ev.QUAKE_WARN, sim.cell)
-		_crack_ceilings(sim)
+		crack_ceilings(sim, QUAKE_FALLS, ShiftTable.QUAKE_WARN)
 	elif beat == 0:
 		_quake(sim)
 
@@ -36,7 +36,7 @@ static func drain(sim: MineSim) -> float:
 
 ## Rock over the cable cracks at the warning and comes down with the quake. Only a tunnel
 ## has a ceiling: a cable that hangs plumb has nothing over it.
-static func _crack_ceilings(sim: MineSim) -> void:
+static func crack_ceilings(sim: MineSim, most: int, warning: int) -> void:
 	if sim.cable_cut:
 		return
 	var loose: Array[Vector2i] = []
@@ -48,11 +48,11 @@ static func _crack_ceilings(sim: MineSim) -> void:
 		if (cell - sim.anchor).abs().x > 1 and not loose.has(above):
 			loose.append(above)
 	sim.rng.shuffle(loose)
-	for at: Vector2i in loose.slice(0, QUAKE_FALLS):
+	for at: Vector2i in loose.slice(0, most):
 		sim.world.set_tile(at.x, at.y, Tiles.GRAVEL)
 		sim.damage.erase(MineWorld.index(at.x, at.y))
 		sim.dirty_cells.append(at)
-		sim.wobbles.append(Vector3i(at.x, at.y, ShiftTable.QUAKE_WARN))
+		sim.wobbles.append(Vector3i(at.x, at.y, warning))
 		sim.emit(MineSim.Ev.WOBBLE, at)
 
 

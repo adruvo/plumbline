@@ -98,6 +98,7 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.relics_open = profile.relics_open()
 	sim.goal_layer = goal_layer
 	sim.blind = true
+	FirstDives.begin(sim, profile.first_dives)
 	return sim
 
 
@@ -136,6 +137,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		losses += 1
 		layer_losses[_layer(sim.cell.y)] += 1
 	purse[LAYERS - 1] = profile.money
+	FirstDives.note(profile, sim)
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
 
 

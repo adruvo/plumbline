@@ -80,6 +80,10 @@ enum Ev {
 	PIN_TORN,
 	ORDER_DONE,
 	ORDER_LOST,
+	KNOCK,
+	HAUL,
+	HAUL_HOME,
+	RIFT,
 }
 
 const HIT_TICKS: int = 9
@@ -181,6 +185,8 @@ var round_number: int = 0
 ## The broken end that still hangs from the winch after a cut, null when there is none.
 var stump: CableRope
 var carries_strongbox: bool = false
+## What the first trips of a new player bring, nothing in any other mine.
+var first: FirstDives = FirstDives.new()
 ## The heart hangs on the cable, and how close that is to parting: 0 slack .. 1 gone.
 var carries_heart: bool = false
 ## Set by the player who ends a dive, from any place: the air runs out in the next tick.
@@ -255,9 +261,9 @@ func _init(
 	drops = world.loot.duplicate(true)
 	for key: int in world.water:
 		water[key] = 1
-	vents = _all_of(Tiles.VENT)
-	pulses = _all_of(Tiles.PULSE)
-	glands = _all_of(Tiles.GLAND)
+	vents = world.cells_of(Tiles.VENT)
+	pulses = world.cells_of(Tiles.PULSE)
+	glands = world.cells_of(Tiles.GLAND)
 	valves = world.valves.duplicate()
 	has_nests = world.tiles.has(Tiles.NEST)
 	heart_home = world.heart
@@ -280,6 +286,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	MineLiving.update(self)
 	MineHeart.update(self)
 	MineShift.update(self)
+	FirstDives.update(self)
 	MineCable.update_heat(self)
 	strand.update(self)
 	OrderRules.update(self)
@@ -414,15 +421,6 @@ func restock() -> void:
 
 func in_water() -> bool:
 	return cell.y >= 0 and water.has(MineWorld.index(cell.x, cell.y))
-
-
-func _all_of(kind: int) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	var at: int = world.tiles.find(kind)
-	while at >= 0:
-		cells.append(MineWorld.cell_of(at))
-		at = world.tiles.find(kind, at + 1)
-	return cells
 
 
 func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> void:
@@ -582,6 +580,7 @@ func cut_cable(at: Vector2i) -> bool:
 	if shift >= ShiftTable.SHORT_CABLE:
 		cut_loss = minf(cut_loss + ShiftTable.CUT_LOSS, ShiftTable.CUT_LOSS_MOST)
 	MineHeart.drop(self)
+	FirstDives.drop(self)
 	MineCable.keep_stump(self, at)
 	cable_cut = true
 	reeling = false

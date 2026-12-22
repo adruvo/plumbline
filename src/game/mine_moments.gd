@@ -108,6 +108,7 @@ func open_yard() -> void:
 
 ## Call for every event of the sim, after the feedback has had it.
 func handle(event: Vector4i, feedback: MineFeedback) -> void:
+	view.first.handle(event, feedback)
 	var center: Vector2 = (Vector2(event.y, event.z) + Vector2(0.5, 0.5)) * CELL
 	match event.x:
 		MineSim.Ev.CUT:

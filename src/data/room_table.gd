@@ -10,7 +10,8 @@ extends RefCounted
 ## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
 
 ## Things lying in rooms that the miner picks up by walking over them.
-enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX, HEART, PITONS, PATCH }
+## The last four belong to the first trips, see FirstDives.
+enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX, HEART, PITONS, PATCH, MAP, CHEST, MAN, VEIN }
 
 const CAMP: int = 0
 const LOST: int = 1
@@ -38,7 +39,12 @@ const SLALOM: int = 21
 const LIFT: int = 22
 const GARDEN: int = 23
 const THROAT: int = 24
-const COUNT: int = 25
+## The rooms of the first trips. No generator picks them, FirstDives lays them out.
+const KEEPSAKE: int = 25
+const HEAVY: int = 26
+const TRAPPED: int = 27
+const VEIN: int = 28
+const COUNT: int = 29
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -65,7 +71,11 @@ const IDS: PackedStringArray = [
 	"slalom",
 	"lift",
 	"garden",
-	"throat"
+	"throat",
+	"keepsake",
+	"heavy",
+	"trapped",
+	"vein"
 ]
 
 const SHAPES: Array[Array] = [
@@ -103,6 +113,10 @@ const SHAPES: Array[Array] = [
 	["##P##", "B...B", "B...B", "B...B", "Bx..B", "B..bB", "B.b.B", "BB.BB"],
 	["N.....N", "..G.G..", ".a...a.", "..b.b..", ".a...a.", "..G.G..", "N.....N"],
 	["NNvNN", "Na.aN", "NN.NN", "Nb.bN", "NNvNN", "Na.aN", "NNxNN", "N...N"],
+	["WWWWW", "W...a", "..x..", "WWWWW"],
+	["#BBB#", "..x..", "#BBB#"],
+	["WWWWW", "W...W", "W.x.W", "WWWWW"],
+	["#N#N#", "#...#", "..x..", "#...#", "#N#N#"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -147,6 +161,10 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.AIR, -1),
 	Vector2i(-1, -1),
 	Vector2i(Item.AIR, -1),
+	Vector2i(Item.MAP, -1),
+	Vector2i(Item.CHEST, -1),
+	Vector2i(Item.MAN, -1),
+	Vector2i(Item.VEIN, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.
@@ -203,6 +221,10 @@ static func item_key(item: int) -> String:
 		"ITEM_STRONGBOX",
 		"ITEM_HEART",
 		"ITEM_PITONS",
-		"ITEM_PATCH"
+		"ITEM_PATCH",
+		"ITEM_MAP",
+		"ITEM_CHEST",
+		"ITEM_MAN",
+		"ITEM_VEIN"
 	]
 	return keys[item]

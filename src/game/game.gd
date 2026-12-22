@@ -472,6 +472,7 @@ func _on_surface() -> void:
 	_store_due = true
 	if contract >= 0:
 		return
+	FirstDives.note(profile, sim)
 	store_stats()
 	if sim.empty_dives >= 2:
 		show_tip("TIP_EMPTY", &"")

@@ -60,6 +60,7 @@ var _heat: float = 0.0
 var _wet: float = 0.0
 ## 0 while the lamp burns, 1 when a blackout has closed in.
 var _lamp_out: float = 0.0
+var _keeper: KeeperSays
 
 
 func _ready() -> void:
@@ -77,6 +78,8 @@ func _ready() -> void:
 	_material.shader = _shader
 	vignette.material = _material
 	add_child(vignette)
+	_keeper = KeeperSays.new()
+	add_child(_keeper)
 	_reel_player = _player(&"reel", Settings.BUS_SFX, -9.0)
 	_grind_player = _player(&"grind", Settings.BUS_SFX, SILENT_DB)
 	for loop: StringName in LOOPS:
@@ -98,6 +101,7 @@ func update(delta: float, playing: bool) -> void:
 		_feet.sim = sim
 		_feet.listen()
 	_update_yard()
+	_keeper.refresh(delta, feedback.view, feedback.hud, not playing)
 	var air: float = sim.air_fraction()
 	var below: bool = not sim.at_base()
 	var danger: float = clampf((0.3 - air) / 0.3, 0.0, 1.0) if below else 0.0

@@ -17,6 +17,8 @@ func record(won: bool) -> bool:
 	var sim: MineSim = game.sim
 	if not EndlessRules.runs(sim):
 		game.profile.last_nature = sim.world.nature
+	if game.counts():
+		FirstDives.note(game.profile, sim)
 	var is_record: bool = game.profile.record_descent(sim.max_depth, sim.banked, won)
 	SaveProfile.record_run(Save.data, sim.score(), game.feedback.ore_dug)
 	game.add_stat(GameConfig.STAT_RUNS)

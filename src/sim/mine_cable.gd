@@ -89,6 +89,7 @@ static func reel_ticks(sim: MineSim) -> int:
 		ticks *= 1.0 + sim.heat * HEAT_SLOW
 	if sim.carries_heart:
 		ticks *= MineHeart.SLOW
+	ticks *= FirstDives.slow(sim)
 	return maxi(ceili(ticks), 2)
 
 

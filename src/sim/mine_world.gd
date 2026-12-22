@@ -137,6 +137,15 @@ func count_of(kind: int) -> int:
 	return tiles.count(kind)
 
 
+func cells_of(kind: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var at: int = tiles.find(kind)
+	while at >= 0:
+		cells.append(cell_of(at))
+		at = tiles.find(kind, at + 1)
+	return cells
+
+
 func duplicate_world() -> MineWorld:
 	var copy: MineWorld = MineWorld.new()
 	copy.tiles = tiles.duplicate()

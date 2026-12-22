@@ -111,3 +111,107 @@ func _surface_only() -> void:
 	game.view.surface.dawn = 1.0
 	await _wait(0.5)
 	await _shot("dawn")
+
+
+## The first five trips one after the other: what the keeper says, the thing itself, and what
+## comes of it. "trips_3" is only the third.
+func _trips(only: String) -> void:
+	for trip: int in FirstDives.COUNT:
+		if not only.is_empty() and only != str(trip + 1):
+			continue
+		print("AUTOPLAY: first trip %d" % (trip + 1))
+		var game: Game = await _continue_with(_trip_mine(trip, false), _trip_profile(trip))
+		if game == null:
+			return
+		await _wait(1.4)
+		await _shot("trip_%d_keeper" % (trip + 1))
+		await _leave_to_menu()
+		game = await _continue_with(_trip_mine(trip, true), _trip_profile(trip))
+		if game == null:
+			return
+		await _wait(0.4)
+		await _shot("trip_%d_before" % (trip + 1))
+		await _play_trip(game, trip)
+		await _leave_to_menu()
+
+
+func _trip_profile(trip: int) -> Profile:
+	var profile: Profile = Profile.new()
+	profile.descents = 1
+	profile.first_dives = trip
+	profile.best_depth = 14
+	profile.total_sold = 40 * trip
+	return profile
+
+
+## A mine with this first trip in it. there: the miner has dug his way to the thing.
+func _trip_mine(trip: int, there: bool) -> MineSim:
+	var sim: MineSim = MineSim.new(4, {"cable": 2}, null, CableTable.LINE)
+	FirstDives.begin(sim, trip)
+	if not there:
+		return sim
+	var goal: Vector2i = Vector2i(MineWorld.SHAFT_X, FirstDives.TREMOR_ROW - 1)
+	for key: int in sim.items:
+		if sim.items[key] >= RoomTable.Item.MAP:
+			goal = MineWorld.cell_of(key)
+	var side: int = signi(goal.x - MineWorld.SHAFT_X)
+	goal.x -= side * 3
+	for y: int in goal.y + 1:
+		sim.world.set_tile(MineWorld.SHAFT_X, y, Tiles.EMPTY)
+	for x: int in range(MineWorld.SHAFT_X, goal.x + side, side) if side != 0 else []:
+		sim.world.set_tile(x, goal.y, Tiles.EMPTY)
+	for tick: int in 2000:
+		var arrived: bool = sim.cell == goal
+		if arrived and sim.move_left == 0:
+			break
+		var way: Vector2i = Vector2i.DOWN if sim.cell.y < goal.y else Vector2i(side, 0)
+		sim.step(Vector2i.ZERO if arrived else way, false, false, false)
+		sim.events.clear()
+	sim.air = float(sim.gear.air_ticks)
+	return sim
+
+
+func _play_trip(game: Game, trip: int) -> void:
+	var sim: MineSim = game.sim
+	var name: String = "trip_%d_" % (trip + 1)
+	if trip == FirstDives.Beat.TREMOR:
+		await _hold(&"move_down", 0.5)
+		await _shot(name + "warning")
+		await _wait(2.6)
+		await _shot(name + "rift")
+		return
+	var item: int = -1
+	for key: int in sim.items:
+		if sim.items[key] >= RoomTable.Item.MAP:
+			item = key
+	_check(item >= 0, "trip %d has its thing" % (trip + 1))
+	if item < 0:
+		return
+	if trip == FirstDives.Beat.KNOCK:
+		await _bot_wait(func() -> bool: return sim.ticks % FirstDives.KNOCK_TICKS == 12)
+		await _shot(name + "knock")
+	var right: bool = MineWorld.cell_of(item).x > MineWorld.SHAFT_X
+	_set_action(&"move_right" if right else &"move_left", true)
+	await _bot_wait(func() -> bool: return not sim.items.has(item))
+	_release_all()
+	_check(not sim.items.has(item), "the thing of trip %d is reached" % (trip + 1))
+	await _wait(0.35)
+	await _shot(name + "met")
+	await _wait(1.6)
+	await _shot(name + "after")
+	if sim.first.haul == 0:
+		return
+	_set_action(&"action_primary", true)
+	await _bot_wait(func() -> bool: return sim.cell.y < 5)
+	await _shot(name + "haul")
+	await _bot_wait(func() -> bool: return sim.at_surface() and sim.move_left == 0)
+	_release_all()
+	await _wait(0.9)
+	await _shot(name + "home")
+
+
+## Waits up to ten seconds for something to come true.
+func _bot_wait(done: Callable) -> void:
+	var until: int = Time.get_ticks_msec() + 10000
+	while not done.call() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame

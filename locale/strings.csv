@@ -699,3 +699,31 @@ GAUGE_BENDS,Bends,Ohyby
 HELP_GAUGE_AIR,Air. The white hand is the way home.,Vzduch. Biela ručička je cesta domov.
 HELP_GAUGE_CABLE,Cable still on the drum.,"Lano, ktoré ostáva na bubne."
 HELP_GAUGE_BAG,Ore in the bag. Bring it up to sell it.,"Ruda vo vaku. Hore ju predáš."
+KEEPER_MAP,"I left my map down there, beside a lamp that still burns. It knows where the ore is.","Dole pri lampe, čo ešte svieti, ostala moja mapa. Vie, kde je ruda."
+KEEPER_CHEST,"There is an iron chest in the rock. It pays well, but it is heavy: mind your air.","V skale je železná truhla. Zaplatí ti dobre, ale je ťažká: stráž si vzduch."
+KEEPER_TREMOR,The dog will not go near the shaft today. Listen to the rock down there.,"Pes dnes nechce ísť k šachte. Počúvaj, čo robí skala."
+KEEPER_KNOCK,Quiet... somebody is knocking down there. Go where the knocking comes from.,Ticho... dole niekto klope. Choď za tým klopaním.
+KEEPER_VEIN,My father once dug up something that was beating. He filled the hole and never said where.,"Otec raz vykopal niečo, čo tĺklo. Dieru zasypal a nikdy nepovedal kde."
+ROOM_KEEPSAKE,The forgotten lamp,Zabudnutá lampa
+ROOM_KEEPSAKE_TEXT,The keeper's map lies beside it,Vedľa nej leží mapa starého baníka
+ROOM_HEAVY,The iron chest,Železná truhla
+ROOM_HEAVY_TEXT,It halves the winch. Have you got the air?,Navijak pôjde o polovicu pomalšie. Máš dosť vzduchu?
+ROOM_TRAPPED,Somebody is alive in here,Je tu niekto živý
+ROOM_TRAPPED_TEXT,Two will breathe from one tank,Dvaja budú dýchať z jednej fľaše
+ROOM_VEIN,The vein that beats,"Žila, ktorá tlčie"
+ROOM_VEIN_TEXT,Cut it and the mine wakes up. Or leave it.,"Keď ju pretneš, baňa sa zobudí. Alebo ju nechaj tak."
+ITEM_MAP,The ore shows,"Vidíš, kde je ruda"
+ITEM_CHEST,On the cable!,Visí na lane!
+ITEM_MAN,Take me up!,Vezmi ma hore!
+ITEM_VEIN,It bleeds,Krváca
+TIP_MAP,"The map shows every vein around you, even in the dark.","Mapa ti ukazuje všetky žily naokolo, aj v tme."
+TIP_CHEST,The chest hangs on your cable and the winch is slow. Hold {key} and go home in time.,Truhla visí na lane a navijak je pomalý. Drž {key} a vráť sa včas.
+TIP_MAN,He hangs on your cable and breathes your air. Hold {key} and bring him up.,Visí na tvojom lane a dýcha tvoj vzduch. Drž {key} a vytiahni ho hore.
+TIP_KNOCK,Somebody knocks behind the rock. The rings show where.,Niekto klope za skalou. Kruhy ukazujú kde.
+TIP_TREMOR,Cracks in a ceiling mean it comes down. Do not stand under it.,"Keď strop praská, spadne. Nestoj pod ním."
+TIP_ROUSED,The rock grows shut. Only the tunnel with your cable stays open.,"Skala zarastá. Otvorená ostane len chodba, v ktorej máš lano."
+GAME_TREMOR,The rock groans,Skala stoná
+GAME_MAN_HOME,Jonas is up,Jonáš je hore
+GAME_MAN_HOME_SUB,He stays and works in your yard,Ostáva a pracuje u teba na dvore
+GAME_CHEST_HOME,The chest is up,Truhla je hore
+GAME_CHEST_HOME_SUB,It was worth the air,Ten vzduch za to stál

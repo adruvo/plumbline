@@ -6,7 +6,10 @@ func test_the_mine_dug_while_the_screen_fades_is_the_one_that_opens() -> void:
 	DescentStart.dig_early()
 	var game: Game = _game(await _start())
 	assert_int(game.sim.world.seed_value).is_equal(11)
-	assert_bool(game.sim.world.tiles == MineWorld.generate_charted(11).tiles).is_true()
+	# The same rock, with what the first trip of a new player brings laid into it.
+	var same: MineSim = MineSim.new(11, {}, MineWorld.generate_charted(11), game.sim.cable)
+	FirstDives.begin(same, 0)
+	assert_bool(game.sim.world.tiles == same.world.tiles).is_true()
 	# A running descent goes on, with everything in it.
 	game.sim.banked = 77
 	game.store_progress()

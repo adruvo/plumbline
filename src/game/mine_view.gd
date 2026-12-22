@@ -51,6 +51,7 @@ var sale: SaleShow
 var ride: Vector2 = NO_RIDE
 var vault: VaultView
 var living: LivingView
+var first: FirstView
 var hazards: HazardMarks
 var strand: StrandView
 var surface: SurfaceView
@@ -123,6 +124,8 @@ func _ready() -> void:
 	add_child(vault)
 	living = LivingView.new()
 	add_child(living)
+	first = FirstView.new()
+	add_child(first)
 	hazards = HazardMarks.new()
 	add_child(hazards)
 	strand = StrandView.new()
@@ -184,6 +187,8 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	vault.view = self
 	living.sim = sim
 	living.view = self
+	first.sim = sim
+	first.view = self
 	hazards.sim = sim
 	hazards.view = self
 	strand.sim = sim
@@ -285,6 +290,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	vault.queue_redraw()
 	living.clock = _clock
 	living.queue_redraw()
+	first.advance(_clock)
 	hazards.queue_redraw()
 	strand.clock = _clock
 	strand.queue_redraw()

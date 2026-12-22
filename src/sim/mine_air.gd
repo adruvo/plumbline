@@ -51,6 +51,8 @@ static func drain(sim: MineSim) -> float:
 		amount *= RelicTable.PLUMB_DRAIN
 	if sim.in_water():
 		amount *= MineSim.WATER_DRAIN
+	if sim.first.haul == RoomTable.Item.MAN:
+		amount *= FirstDives.MAN_DRAIN
 	return amount
 
 
@@ -92,6 +94,7 @@ static func near_piton(sim: MineSim) -> bool:
 static func _ring_bell(sim: MineSim) -> void:
 	sim.bell_used = true
 	sim.cargo.fill(0)
+	FirstDives.drop(sim)
 	sim.cable_cut = false
 	sim.cell = sim.anchor
 	sim.prev_cell = sim.anchor

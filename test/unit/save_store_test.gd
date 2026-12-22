@@ -57,11 +57,24 @@ func test_fixture_v7_is_migrated() -> void:
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
 
 
-func test_fixture_v10_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v10.json")
+func test_fixture_v11_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v11.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(profile.first_dives).is_equal(3)
+	assert_bool(profile.rescued).is_false()
+	assert_int(profile.redraws).is_equal(2)
+
+
+## Who has dug before is past the first trips, and the porter of their yard stays.
+func test_fixture_v10_is_past_the_first_trips() -> void:
+	var store: SaveStore = _store_with("v10.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(profile.first_dives).is_equal(FirstDives.COUNT)
+	assert_bool(profile.rescued).is_true()
 	assert_int(profile.redraws).is_equal(2)
 	assert_array(profile.feats).contains_exactly(
 		[AchievementTable.FIRST_SALE, AchievementTable.LAYER_2]

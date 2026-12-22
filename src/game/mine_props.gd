@@ -143,7 +143,7 @@ func _draw_item(item: int, at: Vector2, dark: float) -> void:
 			_stand(art.bench, at, dark)
 			var top: Vector2 = at - Vector2(ART * 2.0, float(art.bench.get_height() - 2) * ART)
 			_stand(art.spool, top, dark, MineActors.cable_color(sim.cable))
-		RoomTable.Item.STRONGBOX:
+		RoomTable.Item.STRONGBOX, RoomTable.Item.CHEST:
 			_stand(art.strongbox, at, dark)
 
 

@@ -20,8 +20,10 @@ extends RefCounted
 ## v9: mine gains redraws, how often the charts on the table were paid for.
 ## v10: mine gains feats (achievements earned), cable_shift and natures_won (the ledger) and
 ##      seeded (daily and weekly digs finished, counted from the best lists that are there).
+## v11: mine gains first_dives (first trips made, see FirstDives) and rescued. Who has dug
+##      before knows them all.
 
-const CURRENT_VERSION: int = 10
+const CURRENT_VERSION: int = 11
 
 
 static func defaults() -> Dictionary:
@@ -82,6 +84,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v8_to_v9(result)
 			9:
 				result = _v9_to_v10(result)
+			10:
+				result = _v10_to_v11(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -211,6 +215,20 @@ static func _v9_to_v10(data: Dictionary) -> Dictionary:
 				seeded += best.size()
 		mine["seeded"] = seeded
 	result["mine"] = mine
+	return result
+
+
+## Who has dug before is past the first trips: he gets nothing twice and misses nothing.
+static func _v10_to_v11(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	if result.get("mine") is Dictionary:
+		var mine: Dictionary = result["mine"]
+		var run: Variant = result.get("run", {})
+		var digs: bool = run is Dictionary and not Loose.dict(run).is_empty()
+		if _int_of(mine.get("descents", 0)) > 0 or digs:
+			mine["first_dives"] = FirstDives.COUNT
+			# The porter of their yard is that man.
+			mine["rescued"] = true
 	return result
 
 

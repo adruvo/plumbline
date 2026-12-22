@@ -19,6 +19,7 @@ extends "res://tools/autoplay_yard.gd"
 ##   walls   the miner at both walls: nothing of the HUD may cover him
 ##   poses   a contact sheet of everything the miner does
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
+##   trips   the first five trips: what the keeper says, the thing itself, what comes of it
 ##   look    the same moments on every run (mines, motion, menus), to compare two versions;
 ##           look_mines and look_menus are its halves
 ##   moments the first descent, a relic, a new layer, a cut, the blackout, the heart and the
@@ -96,6 +97,8 @@ func _tour() -> void:
 	if argument.begins_with("first_"):
 		await _first_minutes(argument.trim_prefix("first_"))
 		return
+	if argument.begins_with("trips"):
+		await _trips(argument.trim_prefix("trips").trim_prefix("_"))
 	if all or argument == "quick" or argument == "start":
 		await _menu_and_settings()
 		await _first_dive()

@@ -234,7 +234,7 @@ func _rests(sim: MineSim) -> bool:
 
 
 func _should_return(sim: MineSim) -> bool:
-	if sim.carries_heart:
+	if sim.carries_heart or sim.first.haul > 0:
 		return true
 	if BotCraft.is_at_the_door(sim):
 		return false
@@ -481,6 +481,9 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 				return 0.0 if sim.cable_cut else 9000.0
 			RoomTable.Item.STRONGBOX:
 				return 2000.0
+			RoomTable.Item.CHEST, RoomTable.Item.MAN:
+				# Heavy: only with air for a slow way home, and never without a cable.
+				return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0
 		return 120.0
 	if sim.drops.has(key):
 		var pile: PackedInt32Array = sim.drops[key]
