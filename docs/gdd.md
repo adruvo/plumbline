@@ -56,6 +56,22 @@ Money and upgrades belong to the profile and stay between descents. The mine bel
 the descent: a blackout, a win or "open a new mine" in the shop digs a fresh one from a
 new seed. Relics belong to the mine too.
 
+## The first five trips
+
+A new player needs a reason for the next trip, so each of the first five brings one thing nobody has
+met before (`FirstDives`). The old keeper on his bench says what may wait, the thing itself gives a
+sign through the rock (light, a glint, knocking, a beat), and it comes again in the next mine if it was missed.
+
+| Trip | Thing | What it asks |
+| --- | --- | --- |
+| 1 | a lamp that still burns and the map of the keeper beside it | go off the straight way for it: every vein around shows through the rock |
+| 2 | an iron chest | 70 money, but it hangs on the cable and nearly halves the winch: is there air for that? |
+| 3 | the ground trembles, the ceilings crack, then the rock splits | get out from under the cracks; there is silver and gold in the walls of the split |
+| 4 | somebody knocks behind the rock | break through to Jonas and winch him up while two breathe from one tank. He stays as the porter of the yard |
+| 5 | a vein that beats | leave it, or cut it for a drop of ichor worth 320 while every tunnel without the cable grows shut |
+
+Nothing of it is in contracts, daily and weekly digs or in the mines of somebody who has dug before.
+
 ## World
 
 31 tiles wide, 232 deep, generated from one seed (`MineGenerator` for layers 1 to 3,
@@ -99,6 +115,11 @@ that cannot beat the armor only clangs.
   again. Nothing ever grows into the cable or the miner.
 
 ### The heart
+
+It hangs in the ribcage of something old, three times as large as on the cable, tied to every wall by
+vessels that swell with each beat, among the lamps and the parted cables of those who came before.
+The room is dark until somebody looks in, then the light runs out from the heart to the walls, and
+when it is torn loose the room dies. The vessels stay behind the miner, whatever happens.
 
 The finale has no enemy. The heart hangs in a chamber at the bottom and is hooked to the
 cable. From then on the winch pulls five times slower and every tile it pulls strains the

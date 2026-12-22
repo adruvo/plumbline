@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.13.0, release candidate).
+to 1.0 (version 0.14.0, release candidate).
 
 ## What is playable
 
@@ -91,10 +91,10 @@ repository root. Add `-- --no-steam` to stay off Steam.
 
 ## Measured
 
-Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1600x900 window, vsync off, `tools\bench.cmd 3000`
+Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1600x900 window, vsync off, `tools\bench.cmd 900`
 (every upgrade, in the Magnet Vault, a dynamite blast next to the miner every 40 frames, up
-to 430 particles), on a machine with other work running: average 3.9 ms, 95th percentile
-5.4 ms, worst frame 20.5 ms (6 of 3000 frames over 16.7 ms).
+to 385 particles), five runs on a machine with other work running (56 to 100 % of the processor):
+average 4.8 ms, 95th percentile 4.9 to 8.0 ms, worst frame 18.2 ms.
 
 `tools\balance.cmd 12 <cable> <style>`, careers from nothing through the lock under the Magnet
 Vault, 12 for each cell, 143 of 144 won. Average bot minutes, then blackouts in all 12 careers
@@ -114,7 +114,8 @@ burnt, 48 frayed through), against 59 burnt splice lines and 22 burnt chains.
 take 19 to 26 minutes, careless ones 20 to 33 with more blackouts in every cell. The full
 table is in [docs/plan.md](docs/plan.md).
 
-The bot sees the whole map; people will take longer.
+Both tables are from before 0.14.0, which changed only the first five trips (first heart after 21.5
+bot minutes instead of 22.1). The bot sees the whole map; people will take longer.
 
 ## Steam
 

@@ -243,6 +243,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `EndlessRules` | The mine under the heart: rounds, shorter cable, mixed rock, when it is over |
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
+| `FirstDives` | What each of the first five trips of a new player brings: where its room is laid, the heavy find on the cable, the tremor, the vein. Laid into the running mine at the winch, never by a generator, so no seed and no contract changes. State in `MineSim.first`, saved with the descent |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
 | `MineFluids` | Water, lava and steam vents |
 | `MineItems`, `MineAir` | Drops, things in rooms, selling; air use and blackouts |
@@ -281,23 +282,29 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MinerFeet` | Steps and landings to hear, on grass, rock or flesh. It only listens to the sim |
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch, flowers and the waiting miner lie in front. It turns the hour with every trip and hands light and weather to its children |
+| `HeadFrame` | The headframe with its wheel, in front of all that was earned. The fuller the yard (`YardPlan.fullness`), the more the things and people behind it step back and the more light falls on the winch and the miner |
 | `YardPlan` | What the yard shows of a player: every part, cable, relic, heart, the depth record and the wealth of the town, read from the profile and never written back; also the hour and the weather of a trip |
 | `SkyHour` | The light of an hour (evening, night, dawn, day, gold): sky ramps, sun, moon, stars, lamps and the tint of hills, town, yard and ground |
 | `YardView`, `YardArt`, `YardTools`, `TownArt` | The things that were earned, standing in the yard, and the five sizes of the town behind it. Painted on a worker thread (`YardArt.prepare`), which may never read a texture back. What is new pushes up out of the ground |
 | `YardFolk`, `FolkArt` | Who lives there: the keeper, the dog, smith, porter, scholar, children, hens, cat, crow, fireflies and butterflies. They sleep, shelter and cheer |
 | `YardWeather`, `YardSound` | Rain, wind, mist and snow over the yard; birds, crickets and rain to hear, fading on the way down |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
+| `HeartRoom`, `HeartRoomArt` | The chamber of the heart behind the miner: ribs, the vessels to the walls, broken cables and helmets of those before. Dark until somebody looks in, dead when the heart is gone. Painted once on a worker thread when layer 5 begins; until then the room stays dark, nobody waits for it |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
+| `FirstView`, `KeeperSays` | The things of the first five trips (lamp and map, chest, knocking, the man, the vein), each with a sign that comes through the rock, and what the keeper says before each trip |
 | `MinerPainter`, `MinerFrames`, `MinerRig`, `MinerSenses` | The miner. `MinerFrames` holds the poses as numbers (where every joint is in every frame), `MinerRig` paints one of them into a 64x64 picture with outline, light from the lamp side and a bag that fills, once, and keeps it; `MinerRig.prepare` paints the common ones ahead. `MinerPainter` chooses the frame for the time and turns the hanging body with its swing. `MinerSenses` tells from the sim what he should fear (a loose boulder, gas, a burning stick); it only looks |
 | `LooseCable` | A cable nobody holds: a chain of points that falls, whips, lies on the rock and comes to rest. The stump on the winch and the end on the harness after a cut are two of them; at rest they cost nothing until the rock changes |
+| `LooseLine` | One such cable as a retained line: drawn again only while it moves |
 | `MineWater` | The water: one body with a skin that swells, runs down at an open side and shades with the depth, light on its ground, threads where it falls |
 | `SaleShow` | A sale: the ore jumps from the bag into the cart piece by piece and flies to the purse as coins. The money is counted by the sim at once, `GameHud.hold_money` only lets the number wait for the first coin |
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`) |
 | `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
+| `OreGlow` | The halo of ore in its own color, stronger the deeper it lies. Drawn only when the camera reaches other cells or the rock changes, it breathes in its shader |
+| `MineLight` | The light and field textures of `RockShader`: eases only the rows around the camera and only while something changes, see "Lighting" |
 | `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
 | `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area, off the HUD panels (`MineFx.off_panels`, toward the middle) and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
@@ -319,15 +326,18 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu: it opens on the yard of the player with the miner hanging in the shaft on the cable from the wheel, then the camera goes down with him. A day of the yard takes five minutes there |
 
-Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 232 RGBA
-texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
+Lighting: `MineLight` copies the sim's light and explored arrays into a 31 by 232 RGBA
+texture (eased, so light glides; `LightField.version` says when there is anything new, and rows that
+have settled are left alone): R lamp light, G explored, B scanner range,
 A dusk light that falls down shafts open to the sky (recomputed when a tile
 changes); in the Kiln the same channel holds the glow of hot rock and lava, in the Vault
 the field of magnets, sparks and pulse stones. The
 canvas shader on the chunks does the rest: a lamp cone toward the facing direction with a
 soft spill past the line of sight, per pixel shading from the normal atlas, ambient for
 explored rock, a cool dim silhouette for rock nobody has seen, and glints from the glow
-channel (ore winks faintly even outside the light).
+channel (ore winks faintly even outside the light). Ore keeps a part of its color in the dark, more
+of it the deeper it lies, and danger that shines by itself (`RockShader.LOUD`: hot rock, lava, crystal,
+magnets, sparks) is held back under layer 2: what the player came for must catch the eye first.
 
 Scale: a tile is 16 world units and 28 art pixels. The game runs at zoom 7, so one art
 pixel is 4 screen pixels at 1920x1080. The miner, the heart and everything on the surface are

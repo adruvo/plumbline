@@ -2,6 +2,62 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.14.0, five first trips and the room of the heart
+
+The first version since 0.10.0 that changes rules, only for the first five trips of a new
+player. Before and after at the same moments at 1920x1080, 1280x800 and on a phone (1600x720), a new
+tour for the first trips (`trips`), and the miner, a bot career, the heart and the endless mine
+again after the camera of 0.13.0.
+
+1. **Each of the first five trips brings something new** (`FirstDives`, `FirstView`, `KeeperSays`): a
+   map, a heavy chest, a tremor, a man who knocks, a vein that beats. See gdd.md, "The first five
+   trips". The save goes to version 11; whoever has dug before is past them and keeps the porter.
+2. **The room of the heart** (`HeartRoom`, `HeartRoomArt`). A ribcage, vessels to every wall behind the
+   miner, the heart three times as large, lamps and cables of those before; it lights up at the first
+   look and dies when the heart is gone.
+3. **Ore is the brightest thing again** (`OreGlow`, `RockShader.LOUD`). A halo in its own color from
+   the shale down; hot rock, lava, crystals, magnets and sparks are held back.
+4. **The yard steps back behind the winch** (`HeadFrame`, `YardPlan.fullness`): goods, people and
+   flowers dim and leave the shaft free the more of them there are.
+5. **Frame times.** What the frame spent its time on was light and lines computed anew though
+   nothing had changed: the light texture of the whole mine, the survey of the ore, the cables at
+   rest, the props, the motes. All of them now draw only what moves (`MineLight`, `LooseLine`).
+   The shop was built a second time in the middle of a career, when it got more lines (22 ms in one
+   frame); its cards now only change their size.
+6. **As a buyer, from the first launch to endless.** The ten worst things: (1) the first five trips
+   are the same trip; (2) the heart waits in an empty room; (3) lava, magnets and crystals are
+   brighter than ore; (4) the miner and the winch drown in the full yard; (5) advice outlives its
+   moment: the tip for the way up still stands there when he is up, over the shop hint; (6) no
+   music; (7) after the fifth trip
+   the keeper has nothing more to say, so the voice of the first trips stops; (8) rooms come back within
+   one career and little down there hunts him, SteamWorld Dig 2 builds its caves by hand and Dome
+   Keeper lives from its attacks; (9) all fifteen lines of the shop are open after about five trips and
+   the cards look alike; (10) the last seconds of air are an edge of the screen and a sound, not a
+   scene. The comparison is from knowledge of the two games, they were not played for it. The first five are done.
+
+- Bench, 0.13.0 and 0.14.0 in turns, five runs each at 1600x900 uncapped, while other programs held
+  the processor at 56 to 100 %: mean 7.52 before and 4.78 ms after, p95 6.4 to 13.3 before and 4.9
+  to 8.0 after, worst frame of a run 13.4 to 30.6 before and 12.4 to 18.2 ms after. An earlier set at
+  27 to 96 % gave 6.58 and 4.42. Over both sets the ten runs of 0.14.0 have means of 2.6 to
+  6.2 ms and three of them are under 4: the target of 4 ms is not reached for sure on a busy machine.
+- First opening of a page, before and after: contracts 19 and 17 ms, ledger 14 and 14, settings 11
+  and 12, credits 15 and 12, shop 10 and 8, relics 13 and 12, pause 14 and 16. One run each.
+- 32 bot careers (`tools\balance_dives.gd`, line, careful), money, depth in m and seconds a trip:
+
+| Trip | 0.13.0 | 0.14.0 |
+|---|---|---|
+| 1 | 43, 9.8, 11.4 | 46, 12.6, 15.6 |
+| 2 | 47, 12.5, 12.7 | 67, 11.3, 12.6 |
+| 3 | 59, 15.3, 16.0 | 45, 14.8, 15.8 |
+| 4 | 76, 15.6, 18.1 | 80, 15.1, 16.3 |
+| 5 | 83, 16.3, 16.5 | 83, 18.3, 17.1 |
+| 6 | 77, 15.2, 12.7 | 89, 17.0, 13.6 |
+| To the first heart | 49.8 trips, 22.1 min | 47.8 trips, 21.5 min |
+
+- Open: nobody has heard the new sounds, no person has played the first five trips, and no real
+  phone has run this version. Points 6 to 10 of the list above are not touched.
+- Version 0.14.0.
+
 ## Done: 0.13.0, the yard lives
 
 Views and sounds only again: no rule, number or save changed. Before and after at the same

@@ -143,6 +143,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `walls` | the miner along both walls: he may never lie under a panel |
 | `look` | the same moments at the same depths on every run, for before and after shots: every layer, dig, reel and landing as contact sheets, low air, then every menu. `look_mines` and `look_menus` are its halves. Not part of `smoke` |
 | `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those. Not part of `smoke` |
+| `trips` | the first five trips: what the keeper says, the thing itself, taking it and what comes of it. `trips_4` plays one. Not part of `smoke` |
 | `moments` | the staged moments, one full screenshot per frame of the film: first arrival and descent, plain digging with an ore streak (the picture may only follow him), a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `miner` | film strips of the miner, one for every state (walk, dig three ways, hang, reel, climb, fall, land, danger, low air, faint, joy), always at the same place. `miner_walk` plays one. Not part of `smoke` |
 | `pages` | opens every page of the menu and of a descent twice and prints what the frames cost. Not part of `smoke` |
@@ -178,6 +179,8 @@ measured numbers are in the README.
 
 `tools\balance.cmd again [profiles]` plays the first six careers of a profile one after the other: the
 purse at every layer, what was spent, and how often each relic was picked when it lay next to another.
+`tools\balance.cmd dives [careers] [cable] [style]` is the table of the first ten trips (money, depth, seconds,
+what was met) and of the way to the shale and the first heart.
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.
