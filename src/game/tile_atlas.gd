@@ -25,6 +25,18 @@ const DECOR_FIRST: int = DROP_CELL + 1
 ## Rounded outer corners of rock toward a tunnel, then the joint between two kinds of rock.
 const CORNER_FIRST: int = DECOR_FIRST + BACK_LAYERS * BackDecor.KINDS
 const SEAM_FIRST: int = CORNER_FIRST + 4
+## A load of gravel on its way down, loose stones without the dirt between them.
+const SCREE_CELL: int = SEAM_FIRST + 4
+## Stones of a heap of gravel that lie across the border of its tile, the same on every
+## variant, so a heap has no grid. The rest of the stones lie inside.
+const SCREE_RIM: Array[Vector3] = [
+	Vector3(0.0, 5.0, 4.6),
+	Vector3(0.0, 15.0, 3.6),
+	Vector3(0.0, 23.0, 4.8),
+	Vector3(6.0, 0.0, 3.8),
+	Vector3(15.0, 0.0, 4.8),
+	Vector3(23.0, 0.0, 3.4)
+]
 
 var color_image: Image
 var normal_image: Image
@@ -50,6 +62,12 @@ func _init() -> void:
 		_begin()
 		_paint_back(BACK_FIRST + back, back / VARIANTS)
 		_finish(BACK_FIRST + back)
+	_begin()
+	for stone: int in 9:
+		var at: Vector2 = Vector2(4.5 + float(stone % 3) * 9.0, 4.5 + float(stone / 3) * 9.0)
+		at += Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
+		BoulderArt.block(self, SCREE_CELL, at, rng.randf_range(4.2, 5.4), 5)
+	_finish(SCREE_CELL)
 	TileOverlays.paint(self)
 	BackDecor.paint(self)
 
@@ -253,12 +271,7 @@ func _paint_kind(kind: int, variant: int) -> void:
 		Tiles.BOULDER:
 			BoulderArt.block(self, cell, Vector2(13.5, 13.8), 13.0, 7 + variant % 2)
 		Tiles.GRAVEL:
-			for stone: int in 9:
-				var at: Vector2 = Vector2(
-					4.5 + float(stone % 3) * 9.0, 4.5 + float(stone / 3) * 9.0
-				)
-				at += Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
-				BoulderArt.block(self, cell, at, rng.randf_range(4.2, 5.4), 5)
+			_paint_scree(cell, variant)
 		Tiles.GAS:
 			paint_rock(cell, Tiles.SHALE, variant)
 			_paint_cracks(cell, Color("b8d94a"), 4, 0.9)
@@ -297,6 +310,29 @@ func _paint_kind(kind: int, variant: int) -> void:
 				LivingTiles.paint(self, cell, kind, variant)
 			else:
 				VaultTiles.paint(self, cell, kind, variant)
+
+
+## A heap of rubble: dirt with stones of all sizes in it, some of them across the border.
+func _paint_scree(cell: int, variant: int) -> void:
+	paint_rock(cell, Tiles.BEDROCK, variant)
+	for at: int in CELL * CELL:
+		var shade: float = 0.55 + 0.45 * _height[at]
+		_dot(cell, at % CELL, at / CELL, Color(0.115 * shade, 0.1 * shade, 0.105 * shade))
+		_height[at] *= 0.3
+	var side: float = float(CELL)
+	for stone: Vector3 in SCREE_RIM:
+		var at: Vector2 = Vector2(stone.x, stone.y)
+		var far: Vector2 = at + (Vector2(side, 0.0) if stone.x == 0.0 else Vector2(0.0, side))
+		for place: Vector2 in [at, far]:
+			# The same roll on both sides of the border, or the two halves do not fit.
+			var before: int = rng.state
+			rng.seed = int(stone.x * 7.0 + stone.y * 131.0)
+			BoulderArt.block(self, cell, place, stone.z, 5)
+			rng.state = before
+	for stone: int in 4:
+		var turn: Vector2 = Vector2.from_angle(float(stone) * TAU / 4.0 + float(variant) * 0.7)
+		var at: Vector2 = Vector2(14.0, 14.0) + turn * rng.randf_range(4.6, 6.6)
+		BoulderArt.block(self, cell, at, rng.randf_range(3.0, 5.6), 5)
 
 
 func _paint_pebbles(cell: int, kind: int, count: int) -> void:

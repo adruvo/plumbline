@@ -33,6 +33,11 @@ uniform float unseen_boost = 1.0;
 uniform float beat = 0.0;
 uniform float dust = 1.0;
 uniform bool simple = false;
+// A wave of light that runs through the rock, see MineMoments.
+uniform vec2 wave_at = vec2(0.0);
+uniform float wave_radius = 0.0;
+uniform vec3 wave_color = vec3(1.0);
+uniform float wave_power = 0.0;
 varying vec2 world_px;
 
 void vertex() {
@@ -110,15 +115,15 @@ void fragment() {
 	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.55);
 	vec3 shade = mix(vec3(0.34, 0.37, 0.52), vec3(0.50, 0.35, 0.36), kiln);
 	shade = mix(shade, vec3(0.34, 0.39, 0.58), vault);
-	unseen *= mix(shade, vec3(0.46, 0.27, 0.34), living) * unseen_boost;
+	unseen *= mix(shade, vec3(0.45, 0.32, 0.42), living) * unseen_boost;
 	unseen *= mix(0.68, 1.0, smoothstep(lamp_reach * 3.6, lamp_reach * 1.1, reach));
 	unseen *= mix(0.45, 1.0, lamp_power);
 	vec3 air = mix(vec3(0.44, 0.44, 0.54), vec3(0.56, 0.42, 0.40), kiln);
 	air = mix(air, vec3(0.40, 0.47, 0.62), vault);
-	air = mix(air, vec3(0.58, 0.39, 0.45), living);
+	air = mix(air, vec3(0.52, 0.43, 0.52), living);
 	air *= mix(0.4, 1.0, lamp_power);
 	// Every beat of the heart runs through the rock as a warm glow.
-	air += vec3(0.34, 0.08, 0.12) * living * beat;
+	air += vec3(0.20, 0.03, 0.06) * living * beat;
 	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
 	// In the Vault the same channel is the field around magnet rock.
 	vec3 field = vec3(0.42, 0.34, 1.15) * (0.8 + 0.2 * sin(clock * 1.4 + px.y * 0.09));
@@ -148,6 +153,23 @@ void fragment() {
 	// The lure: ore far outside the light still winks now and then.
 	shine += (1.0 - reveal) * (0.16 + 0.55 * step(0.8, spark) + 0.12 * twinkle);
 	color += albedo.rgb * shape.a * shine;
+	// Blood runs through the deepest rock: thin vessels that light up as the beat passes. They
+	// stay inside the rock, so the way through it is never red.
+	if (living > 0.0 && is_calm > 0.5) {
+		float path = texture(cave_tex, px * art / 250.0 + vec2(0.31, 0.07)).r;
+		float thin = texture(cave_tex, px * art / 97.0).r;
+		float vessel = smoothstep(0.016, 0.004, abs(path - 0.5)) * step(0.46, thin);
+		float wave = 0.5 + 0.5 * sin(path * 9.0 + tile.y * 0.55 + tile.x * 0.3 - clock * 5.2);
+		float blood = 0.16 + 0.26 * wave * wave + 0.6 * beat * wave;
+		vec3 red = mix(vec3(0.62, 0.05, 0.10), vec3(1.0, 0.24, 0.20), wave * beat);
+		color = mix(color, red * (0.35 + 0.65 * reveal), vessel * blood * living * (1.0 - 0.6 * light.r));
+	}
+	if (wave_power > 0.0) {
+		// A bright front with a long tail behind it.
+		float behind = wave_radius - length(px - wave_at);
+		float front = smoothstep(-10.0, 4.0, behind) * smoothstep(150.0, 0.0, behind);
+		color += (albedo.rgb * 1.7 + vec3(0.03)) * wave_color * front * wave_power;
+	}
 	// Bright rock keeps its color instead of burning out to white.
 	float peak = max(color.r, max(color.g, color.b));
 	float soft = peak < 0.62 ? peak : 0.62 + 0.36 * (1.0 - exp((0.62 - peak) * 1.5));

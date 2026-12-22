@@ -4,6 +4,16 @@ extends Node2D
 ## the lighting shader on the material does the rest every frame.
 
 const SIZE: int = 8
+## The rock around things that are painted into it.
+const HOSTS: Dictionary[int, int] = {
+	Tiles.GAS: Tiles.SHALE,
+	Tiles.RELIC: Tiles.STONE,
+	Tiles.CRYSTAL: Tiles.HARDROCK,
+	Tiles.HOTROCK: Tiles.BASALT,
+	Tiles.VENT: Tiles.BASALT,
+	Tiles.MAGMA: Tiles.BASALT,
+	Tiles.GLAND: Tiles.BONE,
+}
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 var sim: MineSim
@@ -27,7 +37,7 @@ func _draw() -> void:
 				_draw_open(x, y, rect)
 				continue
 			_tile(rect, kind * TileAtlas.VARIANTS + variant)
-			if not Tiles.falls(kind):
+			if kind != Tiles.BOULDER:
 				_draw_rims(x, y, kind, rect)
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
 			if health < 1.0:
@@ -54,30 +64,78 @@ func _draw_open(x: int, y: int, rect: Rect2) -> void:
 ## The rims of a rock toward open cells, its worn corners and the joints to other rock.
 func _draw_rims(x: int, y: int, kind: int, rect: Rect2) -> void:
 	var open: Array[bool] = []
+	var own: int = material(kind)
+	# The rock that can bite into this one from each side, -1 for none.
+	var foreign: Array[int] = []
 	for side: int in 4:
 		var next: Vector2i = Vector2i(x, y) + SIDES[side]
 		var beside: int = _kind(next.x, next.y)
-		var is_open: bool = beside == Tiles.EMPTY or Tiles.falls(beside)
+		var is_open: bool = is_gap(beside)
 		open.append(is_open)
+		foreign.append(-1)
 		if is_open:
 			var shape: int = TileAtlas.variant_at(x * 3 + side, y * 5)
 			_tile(rect, TileAtlas.EDGE_FIRST + side * TileAtlas.VARIANTS + shape)
-		elif material(beside) != material(kind):
-			if _is_plain(beside) and _is_plain(kind):
-				if material(beside) > material(kind):
-					_draw_teeth(x, y, side, material(beside), rect)
-			else:
+		elif material(beside) != own:
+			if is_built(beside) or is_built(kind):
 				_tile(rect, TileAtlas.SEAM_FIRST + side)
+			elif material(beside) > own:
+				_draw_teeth(x, y, side, material(beside), rect)
+			else:
+				foreign[side] = material(beside)
 	for corner: int in 4:
-		if open[corner] and open[(corner + 3) % 4]:
+		var before: int = (corner + 3) % 4
+		if open[corner] and open[before]:
 			_tile(rect, TileAtlas.CORNER_FIRST + corner)
+		elif foreign[corner] >= 0 and foreign[corner] == foreign[before]:
+			_draw_worn(x, y, corner, foreign[corner], rect)
 
 
-static func _is_plain(kind: int) -> bool:
-	return is_equal_approx(RockShader.role_of(kind), RockShader.CALM)
+## What a tile beside a rock counts as an opening: air, and a boulder that lies in it. A heap
+## of gravel fills its place.
+static func is_gap(kind: int) -> bool:
+	return kind == Tiles.EMPTY or kind == Tiles.BOULDER
 
 
-## Two kinds of plain rock grow into each other: teeth of the neighbour reach over the border,
+## Made by people or by magnets, not grown: it keeps its straight edges and a joint round it.
+static func is_built(kind: int) -> bool:
+	match kind:
+		Tiles.SEAL, Tiles.GATE, Tiles.LOCK, Tiles.TIMBER, Tiles.MAGNET, Tiles.SPARK, Tiles.PULSE:
+			return true
+	return false
+
+
+## The outer corner of a vein is worn round: the rock beside it bites a few steps into it.
+func _draw_worn(x: int, y: int, corner: int, beside: int, rect: Rect2) -> void:
+	var source: Rect2 = TileAtlas.region(
+		beside * TileAtlas.VARIANTS + TileAtlas.variant_at(x, y + corner)
+	)
+	var pixel: float = rect.size.x / float(TileAtlas.CELL)
+	var roll: int = absi((x * 73856093) ^ (y * 19349663) ^ (corner * 83492791))
+	var wide: int = 7 + roll % 5
+	var row: int = 0
+	while row < 9 and wide > 0:
+		var high: int = 1 + (roll >> (row + 3)) % 2
+		var at: Vector2i = Vector2i(0, row)
+		if corner == 1 or corner == 2:
+			at.x = TileAtlas.CELL - wide
+		if corner >= 2:
+			at.y = TileAtlas.CELL - row - high
+		_piece(rect, source, Rect2(Vector2(at), Vector2(wide, high)), pixel)
+		row += high
+		wide -= 1 + (roll >> (row + 9)) % 3
+
+
+## A part of a tile of another rock, laid over this one at the same place.
+func _piece(rect: Rect2, source: Rect2, part: Rect2, pixel: float) -> void:
+	draw_texture_rect_region(
+		atlas,
+		Rect2(rect.position + part.position * pixel, part.size * pixel),
+		Rect2(source.position + part.position, part.size)
+	)
+
+
+## Two kinds of rock grow into each other: teeth of the neighbour reach over the border,
 ## so a vein has a grown shape and not the straight edge of the grid.
 func _draw_teeth(x: int, y: int, side: int, beside: int, rect: Rect2) -> void:
 	var source: Rect2 = TileAtlas.region(
@@ -99,23 +157,22 @@ func _draw_teeth(x: int, y: int, side: int, beside: int, rect: Rect2) -> void:
 					part = Rect2(along, TileAtlas.CELL - deep, wide, deep)
 				3:
 					part = Rect2(0, along, deep, wide)
-			draw_texture_rect_region(
-				atlas,
-				Rect2(rect.position + part.position * pixel, part.size * pixel),
-				Rect2(source.position + part.position, part.size)
-			)
+			_piece(rect, source, part, pixel)
 		along += wide
 
 
-## The rock a tile is made of: ore lies in its host rock and has no joint to it.
+## The rock a tile is made of: ore, gas, a chest or a gland lies in its host rock and has no
+## joint to it.
 static func material(kind: int) -> int:
+	if HOSTS.has(kind):
+		return HOSTS[kind]
 	var ore: int = Tiles.ore_index(kind)
 	return TilePalette.ORE_HOSTS[ore] if ore >= 0 else kind
 
 
 func _is_open(x: int, y: int) -> bool:
 	var beside: int = _kind(x, y)
-	return beside == Tiles.EMPTY or Tiles.falls(beside)
+	return is_gap(beside)
 
 
 func _kind(x: int, y: int) -> int:

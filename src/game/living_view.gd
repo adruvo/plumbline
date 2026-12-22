@@ -25,6 +25,13 @@ const HEART_LIGHT: Color = Color("ff8a78")
 const HEART_ITEM: int = RoomTable.Item.HEART
 const HEART_GLOW: Color = Color(1.0, 0.25, 0.22)
 
+## One open cell in this many has a ceiling that bleeds.
+const DRIP_ONE_IN: int = 6
+## Seconds from one drop of a ceiling to the next.
+const DRIP_SECONDS: float = 3.4
+const BLOOD: Color = Color("c22338")
+const BLOOD_LIGHT: Color = Color("ff7a70")
+
 var sim: MineSim
 var view: MineView
 var clock: float = 0.0
@@ -33,6 +40,9 @@ var beat: float = 0.0
 
 var _last_clock: float = 0.0
 var _hang: Vector2 = Vector2(0.0, 4.0)
+## Ceilings that drip near the miner: x and y of the open cell, z how many rows it falls.
+var _drips: Array[Vector3i] = []
+var _drips_at: float = -10.0
 
 
 func _ready() -> void:
@@ -49,6 +59,8 @@ func _draw() -> void:
 	beat = move_toward(beat, 0.0, clampf(clock - _last_clock, 0.0, 0.1) * 1.7)
 	_last_clock = clock
 	var middle: Vector2i = Vector2i((view.camera / CELL).floor())
+	if sim.cell.y >= MineWorld.LAYER5_ROW - REACH.y and not Juice.simple_effects:
+		_draw_drips(middle)
 	for key: int in sim.scars:
 		if sim.scars[key] > 0 and _near(middle, MineWorld.cell_of(key)):
 			_draw_scar(MineWorld.cell_of(key))
@@ -76,6 +88,64 @@ func _seen(cell: Vector2i) -> float:
 		return 0.0
 	var lit: float = float(sim.light.light_at(cell.x, cell.y)) / 255.0
 	return clampf(lit + (0.4 if sim.light.is_explored(cell.x, cell.y) else 0.0), 0.0, 1.0)
+
+
+## Looks for bleeding ceilings now and then: walking the whole screen every frame is a waste.
+func _find_drips(middle: Vector2i) -> void:
+	_drips_at = clock
+	_drips.clear()
+	for y: int in range(maxi(middle.y - REACH.y, MineWorld.LIVING_ROW), middle.y + REACH.y):
+		for x: int in range(middle.x - REACH.x, middle.x + REACH.x + 1):
+			if absi((x * 92837111) ^ (y * 689287499)) % DRIP_ONE_IN > 0:
+				continue
+			if not MineWorld.in_grid(x, y) or sim.world.is_solid(x, y):
+				continue
+			if not sim.world.is_solid(x, y - 1):
+				continue
+			var rows: int = 1
+			while rows < 9 and not sim.world.is_solid(x, y + rows):
+				rows += 1
+			_drips.append(Vector3i(x, y, rows))
+
+
+## A drop swells on the ceiling, falls and breaks on the floor. It hangs still with reduced
+## motion.
+func _draw_drips(middle: Vector2i) -> void:
+	if clock - _drips_at > 0.4 or clock < _drips_at:
+		_find_drips(middle)
+	for drip: Vector3i in _drips:
+		var seen: float = _seen(Vector2i(drip.x, drip.y))
+		if seen < 0.1:
+			continue
+		var offset: float = float(absi(drip.x * 37 + drip.y * 91) % 100) * 0.01
+		var age: float = fposmod(clock + offset * DRIP_SECONDS, DRIP_SECONDS)
+		if Juice.reduced_motion:
+			age = 0.9
+		var foot: Vector2 = Vector2(float(drip.x) * CELL + 3.0 + offset * 10.0, drip.y * CELL + 1.0)
+		var tone: Color = BLOOD.darkened(0.55 * (1.0 - seen))
+		# The wet stain it comes from.
+		_pixel(foot + Vector2(-2.0, 0.0) * ART, Vector2(5.0, 1.0), tone)
+		_pixel(foot + Vector2(-1.0, 1.0) * ART, Vector2(3.0, 1.0), tone.darkened(0.15))
+		var swell: float = clampf(age / 1.6, 0.0, 1.0)
+		_pixel(foot + Vector2(0.0, 2.0) * ART, Vector2(1.0, 1.0 + roundf(swell * 3.0)), tone)
+		var tall: float = float(drip.z) * CELL - 3.0
+		var fall: float = maxf(age - 1.6, 0.0)
+		var dropped: float = 120.0 * fall * fall
+		if fall > 0.0 and dropped < tall:
+			_pixel(foot + Vector2(0.0, dropped + 2.0), Vector2(1.0, 3.0), tone)
+			_pixel(foot + Vector2(0.0, dropped + 2.0), Vector2(1.0, 1.0), BLOOD_LIGHT)
+		var since: float = fall - sqrt(tall / 120.0)
+		if since > 0.0 and since < 0.35:
+			var wide: float = 1.0 + since * 14.0
+			for side: float in [-1.0, 1.0]:
+				var spot: Vector2 = Vector2(side * wide, tall - sin(since / 0.35 * PI) * 3.0)
+				_pixel(foot + spot, Vector2(1.0, 1.0), BLOOD_LIGHT)
+			_pixel(foot + Vector2(-2.0 * ART, tall + 1.0), Vector2(5.0, 1.0), tone)
+
+
+## A block of art pixels, on their grid.
+func _pixel(at: Vector2, block: Vector2, color: Color) -> void:
+	draw_rect(Rect2((at / ART).round() * ART, block * ART), color)
 
 
 ## Flesh that creeps in from the walls of a hole, further with every beat.
