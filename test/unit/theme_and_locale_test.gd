@@ -93,9 +93,12 @@ func test_saved_theme_resource_matches_builder() -> void:
 	assert_array(Array(saved.get_type_list())).contains_exactly_in_any_order(
 		Array(built.get_type_list())
 	)
-	var saved_button: StyleBoxFlat = saved.get_stylebox("normal", "Button")
-	var built_button: StyleBoxFlat = built.get_stylebox("normal", "Button")
-	assert_object(saved_button.bg_color).is_equal(built_button.bg_color)
+	for type: String in ["Button", "PrimaryButton", "CardButton", "PaperButton"]:
+		for state: String in ["normal", "hover", "pressed", "disabled"]:
+			var saved_box: MaterialBox = saved.get_stylebox(state, type)
+			var built_box: MaterialBox = built.get_stylebox(state, type)
+			assert_int(saved_box.kind).is_equal(built_box.kind)
+			assert_object(saved_box.tint).is_equal(built_box.tint)
 	assert_str(str(ProjectSettings.get_setting("gui/theme/custom"))).is_equal(
 		"res://src/ui/theme/main_theme.tres"
 	)

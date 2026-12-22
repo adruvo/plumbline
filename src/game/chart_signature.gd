@@ -37,12 +37,15 @@ const ICON_SIZE: float = 30.0
 const LOUD: float = 0.7
 const QUIET: Color = Color(1.0, 1.0, 1.0, 0.5)
 
+## Room between two bars.
+var gap: int = 4
+
 var _bars: Array[GaugeBar] = []
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", 4)
+	add_theme_constant_override("separation", gap)
 	for part: int in Part.size():
 		var row: HBoxContainer = HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE

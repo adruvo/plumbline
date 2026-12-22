@@ -7,7 +7,7 @@ extends Control
 ## world is the mine that was dug for the drawing.
 signal chosen(chart: Chart, world: MineWorld)
 
-const CARD: Vector2 = Vector2(566.0, 824.0)
+const CARD: Vector2 = Vector2(566.0, 862.0)
 ## On a phone a card is lower: what the mine is like and its order stand under the cards for the
 ## chosen one, and a tap chooses a card before a second tap or "Dig here" takes it.
 const CARD_PHONE: Vector2 = Vector2(0.0, 400.0)
@@ -42,7 +42,10 @@ var _reward: Label
 func _ready() -> void:
 	name = "ChartScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Parts.dim(self, 0.96)
+	var table: WorkshopView = WorkshopView.new()
+	table.is_table = true
+	table.dim = 0.35
+	add_child(table)
 	var center: Container = PhonePage.frame(self, true)
 	_panel = VBoxContainer.new()
 	_panel.add_to_group(Toast.AVOID)
@@ -72,8 +75,7 @@ func _ready() -> void:
 	_lay_out()
 	Juice.fade_in(self, 0.18)
 	await get_tree().process_frame
-	_panel.pivot_offset = _panel.size * 0.5
-	Juice.pop(_panel, 0.25, 0.94)
+	_deal()
 
 
 ## Puts the three charts on the table and starts to dig their mines.
@@ -158,11 +160,18 @@ func _collect(at: int) -> void:
 	_signatures[at].show_shares(_shares[at])
 
 
+## The charts are laid on the table one after the other.
+func _deal() -> void:
+	var shown: Array[Control] = []
+	shown.assign(_cards)
+	Parts.cascade(shown, 0.08)
+
+
 func _build_card(at: int) -> Button:
 	var chart: Chart = charts[at]
 	var button: Button = Button.new()
 	button.name = "Chart%d" % at
-	button.theme_type_variation = &"CardButton"
+	button.theme_type_variation = &"PaperButton"
 	button.custom_minimum_size = CARD
 	button.pressed.connect(pick.bind(at))
 	var phone: bool = PhonePage.active()
@@ -187,15 +196,27 @@ func _build_card(at: int) -> Button:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 10)
 	row.add_child(box)
-	var title: Label = _paragraph(box, NatureTable.name_key(chart.nature), Palette.lamp())
+	var title: Label = _paragraph(box, NatureTable.name_key(chart.nature), MaterialBox.INK_RED)
 	title.uppercase = true
-	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_font_override("font", get_theme_font(&"font", &"HeaderLabel"))
+	title.add_theme_font_size_override("font_size", 48)
 	if not phone:
-		var about: Label = _paragraph(box, NatureTable.text_key(chart.nature), Palette.TEXT)
+		var about: Label = _paragraph(box, NatureTable.text_key(chart.nature), MaterialBox.INK)
 		about.custom_minimum_size.y = ABOUT_ROOM
 	var signature: ChartSignature = ChartSignature.new()
-	signature.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
-	box.add_child(signature)
+	if phone:
+		signature.gap = 8
+	var slate: PanelContainer = PanelContainer.new()
+	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slate.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	var ground: StyleBoxFlat = StyleBoxFlat.new()
+	ground.bg_color = Color("1f1713")
+	ground.border_color = Color("5b3a27")
+	ground.set_border_width_all(3)
+	ground.set_content_margin_all(12)
+	slate.add_theme_stylebox_override("panel", ground)
+	slate.add_child(signature)
+	box.add_child(slate)
 	_signatures.append(signature)
 	if not phone:
 		_build_order(box, chart.order)
@@ -205,7 +226,7 @@ func _build_card(at: int) -> Button:
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_theme_constant_override("separation", 16)
 	box.add_child(foot)
-	var mark: Label = _paragraph(foot, "CHART_UNBEATEN", Palette.gold())
+	var mark: Label = _paragraph(foot, "CHART_UNBEATEN", MaterialBox.INK_RED)
 	mark.name = "Unbeaten"
 	mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -215,6 +236,7 @@ func _build_card(at: int) -> Button:
 		return button
 	var take: Label = Parts.label(foot, &"AccentLabel", "CHART_TAKE")
 	take.uppercase = true
+	take.add_theme_color_override("font_color", MaterialBox.INK_GREEN)
 	take.size_flags_horizontal = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
 	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -294,12 +316,7 @@ func _build_order(box: VBoxContainer, order: int) -> void:
 	if not OrderTable.is_valid(order):
 		return
 	var slip: PanelContainer = PanelContainer.new()
-	var paper: StyleBoxFlat = StyleBoxFlat.new()
-	paper.bg_color = Color(0.0, 0.0, 0.0, 0.32)
-	paper.border_color = Palette.gold()
-	paper.border_width_left = 4
-	paper.set_content_margin_all(16)
-	slip.add_theme_stylebox_override("panel", paper)
+	slip.theme_type_variation = &"NotePanel"
 	slip.custom_minimum_size.y = ORDER_ROOM
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(slip)
@@ -308,10 +325,10 @@ func _build_order(box: VBoxContainer, order: int) -> void:
 	lines.add_theme_constant_override("separation", 6)
 	slip.add_child(lines)
 	var title: String = tr("ORDER_TITLE").format({"name": tr(OrderTable.name_key(order))})
-	_paragraph(lines, title, Palette.ACCENT_BRIGHT, true)
-	var goal: Label = _paragraph(lines, OrderTable.text_key(order), Palette.TEXT)
+	_paragraph(lines, title, MaterialBox.INK_GREEN, true)
+	var goal: Label = _paragraph(lines, OrderTable.text_key(order), MaterialBox.INK)
 	goal.size_flags_vertical = Control.SIZE_EXPAND
-	_paragraph(lines, reward_text(), Palette.gold(), true)
+	_paragraph(lines, reward_text(), MaterialBox.INK_RED, true)
 
 
 ## What an order pays: money, and the next relic that is still closed.

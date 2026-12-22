@@ -12,6 +12,10 @@ const FONT_SIZE_BUTTON: int = 38
 const FONT_SIZE_HEADER: int = 72
 const FONT_SIZE_TITLE: int = 210
 const RADIUS: int = 6
+## How the lamp changes a material: under the pointer, on the main action, and switched off.
+const GLOW: Color = Color(1.32, 1.28, 1.2)
+const BRIGHT: Color = Color(1.12, 1.1, 1.08)
+const DULL: Color = Color(0.62, 0.62, 0.64)
 
 
 static func build() -> Theme:
@@ -76,10 +80,12 @@ static func _buttons(theme: Theme, font: Font) -> void:
 	theme.set_color("font_pressed_color", "Button", Palette.ACCENT_TEXT)
 	theme.set_color("font_hover_pressed_color", "Button", Palette.ACCENT_TEXT)
 	theme.set_color("font_disabled_color", "Button", Palette.TEXT_DIM.darkened(0.3))
-	theme.set_stylebox("normal", "Button", _box(Palette.SURFACE_RAISED, Palette.OUTLINE, 2))
-	theme.set_stylebox("hover", "Button", _box(Palette.SURFACE_HOVER, Palette.OUTLINE_BRIGHT, 2))
-	theme.set_stylebox("pressed", "Button", _box(Palette.ACCENT, Palette.ACCENT_BRIGHT, 2))
-	theme.set_stylebox("disabled", "Button", _box(Palette.SURFACE, Palette.SURFACE_RAISED, 2))
+	var plank: MaterialBox.Kind = MaterialBox.Kind.PLANK
+	var enamel: MaterialBox.Kind = MaterialBox.Kind.ENAMEL
+	theme.set_stylebox("normal", "Button", MaterialBox.create(plank, 36.0, 16.0))
+	theme.set_stylebox("hover", "Button", MaterialBox.create(plank, 36.0, 16.0, GLOW))
+	theme.set_stylebox("pressed", "Button", MaterialBox.create(enamel, 36.0, 16.0))
+	theme.set_stylebox("disabled", "Button", MaterialBox.create(plank, 36.0, 16.0, DULL))
 	theme.set_stylebox("focus", "Button", _focus_ring(Palette.ACCENT))
 
 	theme.set_type_variation("PrimaryButton", "Button")
@@ -87,18 +93,16 @@ static func _buttons(theme: Theme, font: Font) -> void:
 	theme.set_color("font_hover_color", "PrimaryButton", Palette.ACCENT_TEXT)
 	theme.set_color("font_focus_color", "PrimaryButton", Palette.ACCENT_TEXT)
 	theme.set_color("font_pressed_color", "PrimaryButton", Palette.ACCENT_TEXT)
-	theme.set_stylebox("normal", "PrimaryButton", _box(Palette.ACCENT, Palette.ACCENT, 2))
-	var primary_hover: StyleBoxFlat = _box(Palette.ACCENT_BRIGHT, Palette.ACCENT_BRIGHT, 2)
-	theme.set_stylebox("hover", "PrimaryButton", primary_hover)
-	var primary_pressed: StyleBoxFlat = _box(Palette.ACCENT.darkened(0.15), Palette.ACCENT, 2)
-	theme.set_stylebox("pressed", "PrimaryButton", primary_pressed)
+	theme.set_stylebox("normal", "PrimaryButton", MaterialBox.create(enamel, 36.0, 16.0))
+	theme.set_stylebox("hover", "PrimaryButton", MaterialBox.create(enamel, 36.0, 16.0, BRIGHT))
+	theme.set_stylebox("pressed", "PrimaryButton", MaterialBox.create(enamel, 36.0, 16.0, DULL))
+	theme.set_stylebox("disabled", "PrimaryButton", MaterialBox.create(plank, 36.0, 16.0, DULL))
 	theme.set_stylebox("focus", "PrimaryButton", _focus_ring(Color.WHITE))
 
 	theme.set_type_variation("SmallButton", "Button")
 	theme.set_font_size("font_size", "SmallButton", FONT_SIZE_SMALL)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var small: StyleBoxFlat = theme.get_stylebox(state, "Button").duplicate()
-		small.set_corner_radius_all(6)
+		var small: MaterialBox = theme.get_stylebox(state, "Button").duplicate()
 		small.content_margin_left = 20.0
 		small.content_margin_right = 20.0
 		small.content_margin_top = 8.0
@@ -110,17 +114,14 @@ static func _buttons(theme: Theme, font: Font) -> void:
 
 
 static func _panels(theme: Theme) -> void:
-	var panel: StyleBoxFlat = _box(Palette.SURFACE, Palette.OUTLINE, 2)
-	panel.set_corner_radius_all(10)
-	panel.set_content_margin_all(44.0)
-	panel.border_width_top = 6
-	panel.border_color = Palette.OUTLINE_BRIGHT
-	panel.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	panel.shadow_size = 32
-	panel.shadow_offset = Vector2(0.0, 12.0)
-	theme.set_stylebox("panel", "PanelContainer", panel)
+	theme.set_stylebox(
+		"panel", "PanelContainer", MaterialBox.create(MaterialBox.Kind.PLATE, 46.0, 42.0)
+	)
+	theme.set_type_variation("NotePanel", "PanelContainer")
+	theme.set_stylebox("panel", "NotePanel", MaterialBox.create(MaterialBox.Kind.NOTE, 20.0, 16.0))
 
-	var row: StyleBoxFlat = _box(Color(Palette.SURFACE_RAISED, 0.55), Color.TRANSPARENT, 0)
+	var row: StyleBoxFlat = _box(Color(Palette.BACKGROUND_DEEP, 0.62), Color(0.0, 0.0, 0.0, 0.5), 0)
+	row.border_width_top = 3
 	row.set_corner_radius_all(6)
 	row.content_margin_left = 28.0
 	row.content_margin_right = 20.0
@@ -170,16 +171,16 @@ static func _panels(theme: Theme) -> void:
 	theme.set_stylebox("panel", "HudPanel", hud)
 
 	theme.set_type_variation("CardButton", "Button")
+	theme.set_type_variation("PaperButton", "Button")
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var card: StyleBoxFlat = theme.get_stylebox(state, "Button").duplicate()
-		if state == "pressed":
-			card.bg_color = Palette.SURFACE_HOVER
-			card.border_color = Palette.ACCENT
-		card.content_margin_left = 20.0
-		card.content_margin_right = 20.0
-		card.content_margin_top = 12.0
-		card.content_margin_bottom = 12.0
-		theme.set_stylebox(state, "CardButton", card)
+		var lit: bool = state == "pressed"
+		var tone: Color = GLOW if state == "hover" else Color.WHITE
+		var board: MaterialBox.Kind = MaterialBox.Kind.BOARD_LIT if lit else MaterialBox.Kind.BOARD
+		var paper: MaterialBox.Kind = MaterialBox.Kind.PAPER_LIT if lit else MaterialBox.Kind.PAPER
+		theme.set_stylebox(state, "CardButton", MaterialBox.create(board, 20.0, 12.0, tone))
+		tone = Color(1.06, 1.05, 1.02) if state == "hover" else Color.WHITE
+		theme.set_stylebox(state, "PaperButton", MaterialBox.create(paper, 20.0, 12.0, tone))
+	theme.set_stylebox("focus", "PaperButton", _focus_ring(Palette.ACCENT))
 	theme.set_stylebox("focus", "CardButton", _focus_ring(Palette.ACCENT))
 
 	var line: StyleBoxLine = StyleBoxLine.new()

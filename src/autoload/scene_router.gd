@@ -1,5 +1,5 @@
 extends Node
-## Changes scenes with a fade and hosts the global overlay (fade, toasts).
+## Changes scenes behind the cage door and hosts the global overlay (door, toasts).
 ## Knows scene paths, nothing about game rules.
 
 signal scene_changed(path: String)
@@ -7,13 +7,13 @@ signal scene_changed(path: String)
 const HIDDEN_FRAMES: int = 3
 const MAIN_MENU: String = "res://src/ui/main_menu/main_menu.tscn"
 const GAME: String = "res://src/game/game.tscn"
-const FADE_SECONDS: float = 0.22
+const FADE_SECONDS: float = 0.26
 const OVERLAY_LAYER: int = 100
 
 var is_transitioning: bool = false
 
 var _layer: CanvasLayer
-var _fade: ColorRect
+var _doors: LiftDoors
 var _toast: Toast
 
 
@@ -24,12 +24,9 @@ func _ready() -> void:
 	add_child(_layer)
 	_toast = Toast.new()
 	_layer.add_child(_toast)
-	_fade = ColorRect.new()
-	_fade.color = Palette.BACKGROUND_DEEP
-	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fade.modulate.a = 0.0
-	_layer.add_child(_fade)
+	_doors = LiftDoors.new()
+	_doors.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(_doors)
 	Events.toast_requested.connect(_toast.show_message)
 	DevTools.attach_if_requested(self)
 
@@ -45,25 +42,25 @@ func go_to_game() -> void:
 	go_to(GAME)
 
 
-## Fades out, swaps the scene, fades in. Calls made during a transition are ignored.
+## Shuts the door, swaps the scene, opens it. Calls made during a transition are ignored.
 func go_to(path: String) -> void:
 	if is_transitioning:
 		return
 	is_transitioning = true
 	var root: Window = get_tree().root
 	root.gui_disable_input = true
-	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_doors.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Read while the screen fades, so that the swap has nothing to wait for.
 	var asked: Error = ResourceLoader.load_threaded_request(path)
-	await _fade_to(1.0)
+	await _shut(1.0)
 	get_tree().paused = false
 	await _swap(path, asked)
 	# The first pictures of a scene take longest to draw. They stay behind the black screen.
 	for frame: int in HIDDEN_FRAMES:
 		await get_tree().process_frame
 		FrameWatch.note(FrameWatch.SCENE)
-	await _fade_to(0.0)
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	await _shut(0.0)
+	_doors.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.gui_disable_input = false
 	is_transitioning = false
 	scene_changed.emit(path)
@@ -123,9 +120,10 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
-func _fade_to(alpha: float) -> void:
+func _shut(closed: float) -> void:
 	var tween: Tween = create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	var seconds: float = FADE_SECONDS * (0.5 if Juice.reduced_motion else 1.0)
-	tween.tween_property(_fade, "modulate:a", alpha, seconds)
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN if closed > 0.5 else Tween.EASE_OUT)
+	tween.tween_property(_doors, "closed", closed, seconds)
 	await tween.finished

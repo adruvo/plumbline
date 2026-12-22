@@ -11,6 +11,27 @@ static func dim(screen: Control, amount: float) -> void:
 	screen.add_child(shade)
 
 
+## Things that come onto a page one after another, each with a small drop of its own size.
+static func cascade(things: Array[Control], step: float = 0.03) -> void:
+	if Juice.reduced_motion:
+		return
+	for at: int in things.size():
+		var thing: Control = things[at]
+		thing.modulate.a = 0.0
+		thing.pivot_offset = thing.size * 0.5
+		thing.scale = Vector2(0.9, 0.9)
+		var tween: Tween = thing.create_tween().set_parallel()
+		var wait: float = float(at) * step
+		tween.tween_property(thing, "modulate:a", 1.0, 0.12).set_delay(wait)
+		(
+			tween
+			. tween_property(thing, "scale", Vector2.ONE, 0.26)
+			. set_delay(wait)
+			. set_trans(Tween.TRANS_BACK)
+			. set_ease(Tween.EASE_OUT)
+		)
+
+
 static func label(parent: Control, variation: StringName, text: String) -> Label:
 	var made: Label = Label.new()
 	made.theme_type_variation = variation

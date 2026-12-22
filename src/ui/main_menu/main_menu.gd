@@ -13,6 +13,10 @@ const FOOTER_ROOM: float = 112.0
 const TITLE_PHONE: int = 112
 const BUTTON_PHONE: Vector2 = Vector2(310.0, PhonePage.BUTTON_HEIGHT)
 const GAP_PHONE: int = 12
+## On a desk: the way down, the planks under it, and the small ones side by side.
+const PLAY_DESK: Vector2 = Vector2(480.0, 92.0)
+const PLANK: Vector2 = Vector2(440.0, 66.0)
+const SMALL: Vector2 = Vector2(154.0, 58.0)
 
 @onready var _content: MarginContainer = %Content
 @onready var _column: VBoxContainer = %Column
@@ -33,9 +37,13 @@ const GAP_PHONE: int = 12
 
 
 func _ready() -> void:
+	UiArt.prepare(_paint_pages)
 	PhonePage.keep(_content)
 	if PhonePage.active():
 		_lay_out_phone()
+	else:
+		_lay_out_desk()
+	_hang_up()
 	_play.pressed.connect(_on_play)
 	_contracts.pressed.connect(_on_contracts)
 	_daily.pressed.connect(_on_daily)
@@ -63,6 +71,69 @@ func _ready() -> void:
 	FeatKeeper.push(Profile.from_dict(Loose.dict(Save.data.get("mine"))))
 	if not Settings.data.first_launch_done and not DevTools.is_automated():
 		_open_first_launch.call_deferred()
+
+
+func _exit_tree() -> void:
+	UiArt.finish()
+
+
+## Everything the pages behind this menu are made of. Runs on another thread.
+static func _paint_pages() -> void:
+	for kind: MaterialBox.Kind in MaterialBox.Kind.values():
+		MaterialBox.picture_of(kind)
+	for id: StringName in UpgradeTable.IDS:
+		Emblem.part(id)
+	for cable: int in CableTable.COUNT:
+		Emblem.cable(cable)
+	for relic: int in RelicTable.COUNT:
+		Emblem.relic(relic)
+	WorkshopView.paint_room()
+
+
+## One way down that nobody can miss, the other digs as planks with a picture, and what is not
+## the game small in one row under them.
+func _lay_out_desk() -> void:
+	_play.custom_minimum_size = PLAY_DESK
+	_play.add_theme_font_size_override("font_size", 56)
+	_store.custom_minimum_size = PLANK
+	for button: Button in [_contracts, _daily, _weekly, _ledger]:
+		button.custom_minimum_size = PLANK
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Small"
+	row.add_theme_constant_override("separation", 9)
+	_column.add_child(row)
+	_column.move_child(row, _ledger.get_index() + 1)
+	var small: Array[Button] = [_settings, _credits, _quit]
+	for button: Button in small:
+		button.reparent(row, false)
+		button.theme_type_variation = &"SmallButton"
+		button.custom_minimum_size = SMALL
+	# Down still walks through all of them, one after the other.
+	_ledger.focus_neighbor_bottom = _ledger.get_path_to(_settings)
+	for at: int in small.size():
+		var above: Button = _ledger if at == 0 else small[at - 1]
+		small[at].focus_neighbor_top = small[at].get_path_to(above)
+		if at + 1 < small.size():
+			small[at].focus_neighbor_bottom = small[at].get_path_to(small[at + 1])
+
+
+## The board with the name, the post behind the planks and the pictures on them.
+func _hang_up() -> void:
+	var post: MenuPost = MenuPost.new()
+	post.board = [_demo_badge, _title, _title.get_parent().get_node("Tagline") as Control]
+	post.planks = [_play, _store, _contracts, _daily, _weekly, _ledger, _settings, _credits, _quit]
+	_content.add_child(post)
+	_content.move_child(post, 0)
+	var pictures: Dictionary[Button, ImageTexture] = {
+		_contracts: Emblem.part(UpgradeTable.SURVEY),
+		_daily: Emblem.part(UpgradeTable.LAMP),
+		_weekly: Emblem.part(UpgradeTable.DYNAMITE),
+		_ledger: Emblem.book(),
+	}
+	for button: Button in pictures:
+		button.icon = Emblem.enlarged(pictures[button], 2)
+		button.add_theme_constant_override("h_separation", 18)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 ## A phone is wide and low: under "Descend" (and the demo's way to the store) the buttons stand

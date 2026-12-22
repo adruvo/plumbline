@@ -9,6 +9,10 @@ const ZOOM: float = 5.25
 ## Columns at the sides of the mine that the menu keeps out of the picture.
 const WALL_TILES: int = 4
 
+## Seconds in the yard before the camera has arrived at the miner, and of them on the way.
+const RIDE: float = 9.0
+const RIDE_DOWN: float = 4.0
+
 ## The mine goes on where it was when the player comes back to the menu: digging a new one
 ## ahead takes a second.
 static var _kept: MineSim
@@ -25,6 +29,7 @@ var _spare_task: int = -1
 ## Planning a trip takes the bot up to 140 ms, so it thinks in the background whenever it may
 ## have to plan. The mine stands still until it knows.
 var _thought: int = -1
+var _riding: float = RIDE
 
 
 func _ready() -> void:
@@ -44,6 +49,8 @@ func _ready() -> void:
 	if warm_up >= 0:
 		WorkerThreadPool.wait_for_task_completion(warm_up)
 	sim = _kept
+	if Juice.reduced_motion:
+		_riding = 0.0
 	_view.bind(sim)
 	_spare_task = WorkerThreadPool.add_task(_dig_spare)
 
@@ -72,7 +79,18 @@ func _process(delta: float) -> void:
 	_view.zoom = maxf(ZOOM, size.x / (float(MineWorld.WIDTH - WALL_TILES) * MineView.CELL))
 	# Keeps the miner in the free right part of the screen at every aspect ratio.
 	_view.focus_offset.x = -size.x / (MineView.CELL * _view.zoom) * 0.2
+	_ride(delta)
 	_view.update_view(delta, size)
+
+
+## The first look goes to the headframe in the evening, then down the shaft to the miner.
+func _ride(delta: float) -> void:
+	if _riding <= 0.0:
+		return
+	_riding = maxf(_riding - minf(delta, 0.05), 0.0)
+	var share: float = ease(clampf(_riding / RIDE_DOWN, 0.0, 1.0), -2.2)
+	_view.sky_tiles = lerpf(2.2, 8.0, share)
+	_view.focus_offset.y = lerpf(1.0, -float(sim.cell.y) - 3.0, share)
 
 
 static func _dig_ahead() -> void:

@@ -133,3 +133,28 @@ func test_the_shop_offers_a_new_mine_when_this_one_gives_nothing() -> void:
 	await runner.simulate_frames(2)
 	shop = game.overlay()
 	assert_bool(shop.new_mine_button().visible).is_true()
+
+
+## A full list, a record and a next goal: the buttons stay on the screen at every shape.
+func test_the_results_with_a_full_list_fit_every_screen() -> void:
+	var source: NullBackend = NullBackend.new()
+	for attempt: int in 8:
+		source.add_local_score("results_test", "try_%d" % attempt, "2026", 9000 - attempt)
+	for tall: float in [1080.0, 1200.0]:
+		var holder: Control = auto_free(Control.new())
+		holder.size = Vector2(1920.0, tall)
+		add_child(holder)
+		var screen: RunEndScreen = RunEndScreen.new()
+		screen.mode = RunEndScreen.Mode.WEEKLY
+		screen.is_record = true
+		screen.board_name = "results_test"
+		screen.board_source = source
+		screen.own_row = "try_7"
+		screen.next_goal = NextGoal.new()
+		holder.add_child(screen)
+		for frame: int in 4:
+			await get_tree().process_frame
+		assert_int(screen.board_rows()).is_equal(4)
+		var need: float = screen._panel.get_combined_minimum_size().y
+		assert_float(need).is_less_equal(tall)
+		screen.free()

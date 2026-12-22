@@ -10,6 +10,8 @@ const CARD: Vector2 = Vector2(290.0, 684.0)
 ## On a phone a card holds the picture, the name and the price; what the chosen cable does well
 ## and badly stands under the row, and a tap chooses a card before a second tap takes it.
 const CARD_PHONE: Vector2 = Vector2(0.0, 250.0)
+const TAG: float = 76.0
+const TAG_PHONE: float = 56.0
 const PREVIEW_PHONE: float = 104.0
 ## Room on the right of a shift or start button for its "2 / 9" and "Change".
 const STEP_WIDTH: float = 120.0
@@ -32,13 +34,16 @@ var _selected: int = 0
 var _good: Label
 var _bad: Label
 var _seal: Label
+var _picture: Emblem
 var _take: Button
 
 
 func _ready() -> void:
 	name = "CableScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Parts.dim(self, 0.95)
+	var room: WorkshopView = WorkshopView.new()
+	room.dim = 0.5
+	add_child(room)
 	var center: Container = PhonePage.frame(self, true)
 	_panel = VBoxContainer.new()
 	_panel.add_to_group(Toast.AVOID)
@@ -63,8 +68,9 @@ func _ready() -> void:
 	UiOverlay.focus(_cards[_allowed_cable()])
 	Juice.fade_in(self, 0.18)
 	await get_tree().process_frame
-	_panel.pivot_offset = _panel.size * 0.5
-	Juice.pop(_panel, 0.25, 0.94)
+	var shown: Array[Control] = []
+	shown.assign(_cards)
+	Parts.cascade(shown, 0.05)
 
 
 ## Back keeps the cable of the last mine.
@@ -259,6 +265,25 @@ func _build_card(cable: int) -> Button:
 	preview.clip_contents = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(preview)
+	# The coil itself, on a tag in the corner of its picture.
+	var tag: PanelContainer = PanelContainer.new()
+	tag.theme_type_variation = &"HudPanel"
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate: StyleBoxFlat = StyleBoxFlat.new()
+	plate.bg_color = Color(Palette.BACKGROUND_DEEP, 0.86)
+	plate.border_color = MineActors.cable_color(cable).darkened(0.3)
+	plate.set_border_width_all(3)
+	tag.add_theme_stylebox_override("panel", plate)
+	var coil: Emblem = Emblem.create(Emblem.cable(cable), 0.0)
+	coil.size_flags_vertical = Control.SIZE_FILL
+	tag.add_child(coil)
+	preview.add_child(tag)
+	var side: float = TAG_PHONE if phone else TAG
+	tag.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	tag.offset_left = -side - 4.0
+	tag.offset_top = -side - 4.0
+	tag.offset_right = -4.0
+	tag.offset_bottom = -4.0
 	var title: Label = Parts.label(box, &"AccentLabel", CableTable.name_key(cable))
 	title.uppercase = true
 	title.add_theme_font_size_override("font_size", 32)
@@ -319,6 +344,8 @@ func _build_detail() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	detail.add_child(row)
+	_picture = Emblem.create(Emblem.cable(_selected), 104.0)
+	row.add_child(_picture)
 	var points: VBoxContainer = VBoxContainer.new()
 	points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	points.add_theme_constant_override("separation", 6)
@@ -366,6 +393,7 @@ func _select(cable: int) -> void:
 			_cards[index].add_theme_stylebox_override(&"normal", chosen)
 		else:
 			_cards[index].remove_theme_stylebox_override(&"normal")
+	_picture.texture = Emblem.cable(cable)
 	_good.text = tr(CableTable.good_key(cable))
 	_bad.text = tr(CableTable.bad_key(cable))
 	_seal.visible = profile.hearts > 0 and profile.owns_cable(cable)

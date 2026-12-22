@@ -10,6 +10,8 @@ signal deeper_pressed
 
 enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY, ENDLESS }
 
+## Free height that stays above and below the panel together.
+const AIR: float = 40.0
 ## Rows of a best list shown above the attempt that was just made.
 const SHOWN_ROWS: int = 3
 ## On a phone: the whole panel, and the column of the list and the buttons beside the texts.
@@ -43,6 +45,7 @@ var next_goal: NextGoal
 var _panel: PanelContainer
 var _again: Button
 var _board: VBoxContainer
+var _picture: EndPicture
 var _thanks: Label
 
 
@@ -74,17 +77,41 @@ func _ready() -> void:
 		halves.add_child(side)
 	else:
 		_panel.add_child(column)
+	_picture = EndPicture.create(picture_of(mode))
+	var listed: bool = mode == Mode.DAILY or mode == Mode.WEEKLY or mode == Mode.ENDLESS
+	if listed or mode == Mode.DEMO:
+		_picture.custom_minimum_size.y = EndPicture.HEIGHT_LOW
+	_picture.visible = not (listed and PhonePage.active())
+	side.add_child(_picture)
 	_build_texts(column)
 	_build_stats(column)
 	if mode == Mode.DAILY or mode == Mode.WEEKLY or mode == Mode.ENDLESS:
 		_build_board(side)
 	_build_next(column)
 	_build_buttons(side)
+	_panel.minimum_size_changed.connect(_make_room)
+	_make_room()
 	UiOverlay.focus(_again)
 	Juice.fade_in(self, 0.3)
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.3, 0.9)
+
+
+## The picture gives way when a long list and it do not fit the screen together.
+func _make_room() -> void:
+	if _picture.visible and not PhonePage.active():
+		_picture.visible = _panel.get_combined_minimum_size().y <= size.y - AIR
+
+
+## What the picture over the results shows.
+static func picture_of(how: Mode) -> EndPicture.Scene:
+	match how:
+		Mode.LOSS, Mode.CONTRACT_FAILED:
+			return EndPicture.Scene.FALLEN
+		Mode.WIN:
+			return EndPicture.Scene.HEART
+	return EndPicture.Scene.HOME
 
 
 func again_button() -> Button:
@@ -212,12 +239,26 @@ func _build_stats(column: VBoxContainer) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	column.add_child(row)
-	_stat(row, "END_DEPTH", "%d m" % depth, Palette.TEXT)
-	_stat(row, "END_BANKED", str(banked), Palette.gold())
-	_stat(row, "END_SCORE", str(score), Palette.ACCENT)
+	_count(_stat(row, "END_DEPTH", "%d m" % depth, Palette.TEXT), "%d m", depth, 0.15)
+	_count(_stat(row, "END_BANKED", str(banked), Palette.gold()), "%d", banked, 0.4)
+	_count(_stat(row, "END_SCORE", str(score), Palette.ACCENT), "%d", score, 0.65)
 
 
-func _stat(row: HBoxContainer, caption: String, value: String, color: Color) -> void:
+## The number runs up from nothing to what was reached.
+func _count(number: Label, pattern: String, value: int, wait: float) -> void:
+	if Juice.reduced_motion or value <= 0:
+		return
+	var tween: Tween = number.create_tween()
+	tween.tween_interval(wait)
+	(
+		tween
+		. tween_method(func(now: int) -> void: number.text = pattern % now, 0, value, 0.7)
+		. set_trans(Tween.TRANS_CUBIC)
+		. set_ease(Tween.EASE_OUT)
+	)
+
+
+func _stat(row: HBoxContainer, caption: String, value: String, color: Color) -> Label:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.theme_type_variation = &"RowPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -237,6 +278,7 @@ func _stat(row: HBoxContainer, caption: String, value: String, color: Color) -> 
 	number.text = value
 	number.add_theme_color_override("font_color", color)
 	box.add_child(number)
+	return number
 
 
 func _build_board(column: VBoxContainer) -> void:
@@ -324,7 +366,19 @@ func _build_buttons(column: VBoxContainer) -> void:
 		var contracts: bool = mode == Mode.CONTRACT_FAILED
 		_again = Parts.button(column, "CONTRACT_AGAIN" if contracts else "END_AGAIN", true)
 		_again.pressed.connect(again_pressed.emit)
-	Parts.button(column, "END_MENU", false).pressed.connect(menu_pressed.emit)
+	var menu: Button = Parts.button(column, "END_MENU", false)
+	menu.pressed.connect(menu_pressed.emit)
+	if _board != null and not PhonePage.active():
+		# The list needs the height: both buttons share one line.
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 14)
+		column.add_child(line)
+		for button: Button in [_again, menu]:
+			button.reparent(line)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Down and up go between them as well, like on every other last screen.
+		_again.focus_neighbor_bottom = _again.get_path_to(menu)
+		menu.focus_neighbor_top = menu.get_path_to(_again)
 
 
 ## Mobile: the wall offers the unlock. The answer comes back as a change of ownership.

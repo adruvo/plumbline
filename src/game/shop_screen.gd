@@ -1,6 +1,7 @@
 class_name ShopScreen
 extends Control
-## The winch house: upgrades as cards, a row more once the miner has earned it.
+## The winch house: the workshop with the winch, the miner and the parts he owns on the left,
+## the parts for sale on the wall beside it, a row more once the miner has earned it.
 ## Emits what the player wants, the game applies it to the profile and calls refresh().
 
 signal buy_requested(id: StringName)
@@ -25,11 +26,15 @@ const UNITS: Dictionary[StringName, String] = {
 	&"beacon": "%d%%",
 	&"survey": "%d",
 }
-const CARD: Vector2 = Vector2(336.0, 164.0)
-## On a phone one row of cards is limited by the width and drawn larger with narrow cards; the
-## full shop is limited by the height and has room for wide ones ("-27% > -52%" beside a price).
-const CARD_PHONE: Vector2 = Vector2(296.0, 150.0)
-const CARD_PHONE_FULL: Vector2 = Vector2(360.0, 150.0)
+const CARD: Vector2 = Vector2(252.0, 236.0)
+const CARD_PHONE: Vector2 = Vector2(252.0, 200.0)
+const ICON: float = 104.0
+const ICON_PHONE: float = 78.0
+## The part of the screen where the workshop shows, with the sign and the ways out.
+const STAGE: float = 432.0
+const STAGE_PHONE: float = 420.0
+const STAGE_HEIGHT: float = 400.0
+const STAGE_HEIGHT_PHONE: float = 230.0
 
 var profile: Profile
 ## True when the mine has nothing left in reach: the new mine button is highlighted.
@@ -41,9 +46,9 @@ var metres_lost: int = 0
 var mend_price: int = 0
 
 var _content: Container
-var _panel: PanelContainer
+var _panel: HBoxContainer
+var _room: WorkshopView
 var _money: Label
-var _detail_icon: HudIcon
 var _detail_name: Label
 var _detail_text: Label
 var _cards: Dictionary[StringName, Button] = {}
@@ -56,32 +61,45 @@ var _accepts_input: bool = false
 func _ready() -> void:
 	name = "ShopScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Parts.dim(self, 0.8)
+	_room = WorkshopView.new()
+	_room.profile = profile
+	add_child(_room)
 	_content = PhonePage.frame(self)
-	_panel = PanelContainer.new()
+	_panel = HBoxContainer.new()
+	_panel.add_theme_constant_override("separation", 26)
 	_panel.add_to_group(Toast.AVOID)
 	_content.add_child(_panel)
+	var left: VBoxContainer = VBoxContainer.new()
+	left.custom_minimum_size.x = STAGE_PHONE if PhonePage.active() else STAGE
+	left.add_theme_constant_override("separation", 12)
+	_panel.add_child(left)
+	var wall: PanelContainer = PanelContainer.new()
+	wall.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_panel.add_child(wall)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
-	_panel.add_child(column)
-	_build_header(column)
+	column.add_theme_constant_override("separation", 14)
+	wall.add_child(column)
+	_build_header(left)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = UpgradeTable.ROW
-	var gap: int = 10 if PhonePage.active() else 14
-	grid.add_theme_constant_override("h_separation", gap)
-	grid.add_theme_constant_override("v_separation", gap)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
 	column.add_child(grid)
 	for id: StringName in UpgradeTable.IDS:
 		var card: Button = _build_card(id)
 		grid.add_child(card)
 		_cards[id] = card
-	_build_footer(column)
+	_build_detail(column)
+	_build_ways_out(left)
 	refresh()
 	focus_first()
 	Juice.fade_in(self, 0.14)
 	await get_tree().process_frame
-	_panel.pivot_offset = _panel.size * 0.5
-	Juice.pop(_panel, 0.2, 0.95)
+	var shown: Array[Control] = []
+	for id: StringName in _cards:
+		if _cards[id].visible:
+			shown.append(_cards[id])
+	Parts.cascade(shown, 0.02)
 	_accepts_input = true
 
 
@@ -136,11 +154,6 @@ func refresh() -> void:
 	_mend.text = tr("SHOP_MEND").format({"count": metres_lost, "price": mend_price})
 	var rich: bool = profile.money >= mend_price
 	_mend.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
-	if PhonePage.active():
-		var offered: int = UpgradeTable.IDS.filter(profile.sells).size()
-		var size_now: Vector2 = CARD_PHONE if offered <= UpgradeTable.ROW else CARD_PHONE_FULL
-		for id: StringName in _cards:
-			_cards[id].custom_minimum_size = size_now
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
 		_fill_card(id)
@@ -158,137 +171,127 @@ func celebrate(id: StringName) -> void:
 	var button: Button = _cards[id]
 	button.pivot_offset = button.size * 0.5
 	Juice.punch(button, 0.07, 0.25)
+	_room.fit(id)
 
 
-func _build_header(column: VBoxContainer) -> void:
-	var header: HBoxContainer = HBoxContainer.new()
-	column.add_child(header)
-	var title: Label = Label.new()
-	title.theme_type_variation = &"HeaderLabel"
-	title.text = "SHOP_TITLE"
+## The name of the house on an enamel sign, the purse under it, then the room itself.
+func _build_header(left: VBoxContainer) -> void:
+	var sign_board: PanelContainer = PanelContainer.new()
+	sign_board.add_theme_stylebox_override(
+		"panel", MaterialBox.create(MaterialBox.Kind.PLANK, 30.0, 6.0)
+	)
+	left.add_child(sign_board)
+	var title: Label = Parts.label(sign_board, &"HeaderLabel", "SHOP_TITLE")
 	title.uppercase = true
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	_money = Parts.purse(header)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Palette.lamp())
+	var purse: HBoxContainer = HBoxContainer.new()
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(purse)
+	_money = Parts.purse(purse)
+	var stage: Control = Control.new()
+	stage.custom_minimum_size.y = STAGE_HEIGHT_PHONE if PhonePage.active() else STAGE_HEIGHT
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(stage)
+	_room.stage = stage
 
 
-func _build_footer(column: VBoxContainer) -> void:
+func _build_detail(column: VBoxContainer) -> void:
 	var detail: PanelContainer = PanelContainer.new()
 	detail.theme_type_variation = &"RowPanel"
 	column.add_child(detail)
 	var detail_row: HBoxContainer = HBoxContainer.new()
-	detail_row.add_theme_constant_override("separation", 14)
+	detail_row.add_theme_constant_override("separation", 18)
 	detail.add_child(detail_row)
-	_detail_icon = HudIcon.create(HudIcon.Kind.CABLE, 36.0)
-	_detail_icon.visible = false
-	detail_row.add_child(_detail_icon)
 	_detail_name = Label.new()
 	_detail_name.theme_type_variation = &"AccentLabel"
 	_detail_name.uppercase = true
 	detail_row.add_child(_detail_name)
 	_detail_text = Label.new()
 	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_text.clip_text = true
+	_detail_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	detail_row.add_child(_detail_text)
-	var buttons: HBoxContainer = HBoxContainer.new()
-	column.add_child(buttons)
-	var hints: HintBar = HintBar.new()
-	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_BUY", "HINT_CLOSE"])
-	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(hints)
-	_mend = Parts.button(buttons, "", false)
+
+
+func _build_ways_out(left: VBoxContainer) -> void:
+	_mend = Parts.button(left, "", false)
 	_mend.name = "Mend"
 	_mend.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_mend.custom_minimum_size = Vector2(0.0, 76.0)
+	_mend.theme_type_variation = &"SmallButton"
 	_mend.pressed.connect(mend_requested.emit)
-	_new_mine = Button.new()
-	_new_mine.text = "SHOP_NEW_MINE"
-	_new_mine.custom_minimum_size = Vector2(0.0, 76.0)
+	_new_mine = Parts.button(left, "SHOP_NEW_MINE", false)
 	_new_mine.pressed.connect(_on_new_mine)
 	_new_mine.visible = offer_new_mine or suggest_new_mine
-	buttons.add_child(_new_mine)
-	_close = Button.new()
-	_close.theme_type_variation = &"PrimaryButton"
-	_close.text = "SHOP_CLOSE"
-	_close.custom_minimum_size = Vector2(0.0, 76.0)
+	_close = Parts.button(left, "SHOP_CLOSE", true)
 	_close.pressed.connect(close)
-	buttons.add_child(_close)
 	for button: Button in [_mend, _new_mine, _close]:
+		button.custom_minimum_size = Vector2(0.0, 72.0)
 		PhonePage.touch(button)
+	var hints: HintBar = HintBar.new()
+	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_BUY", "HINT_CLOSE"])
+	hints.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(hints)
 
 
 func _build_card(id: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "Card_%s" % id
 	button.theme_type_variation = &"CardButton"
-	button.custom_minimum_size = CARD
+	button.custom_minimum_size = CARD_PHONE if PhonePage.active() else CARD
 	button.pressed.connect(buy_requested.emit.bind(id))
 	button.focus_entered.connect(_show_detail.bind(id))
 	button.mouse_entered.connect(_show_detail.bind(id))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", 2)
 	button.add_child(box)
-	var top: HBoxContainer = HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", 12)
-	box.add_child(top)
-	# The picture of the upgrade, so the card reads before its words.
-	var icon: HudIcon = HudIcon.create(HudIcon.UPGRADES[id], 42.0)
-	icon.name = "Icon"
-	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(icon)
-	var names: VBoxContainer = VBoxContainer.new()
-	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	names.add_theme_constant_override("separation", 2)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(names)
-	var title: Label = Label.new()
+	var title: Label = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
 	title.name = "Title"
-	title.theme_type_variation = &"AccentLabel"
-	title.text = UpgradeTable.name_key(id)
 	title.uppercase = true
+	title.add_theme_font_size_override("font_size", 32)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	names.add_child(title)
-	var level_row: HBoxContainer = HBoxContainer.new()
-	level_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	level_row.add_theme_constant_override("separation", 10)
-	names.add_child(level_row)
+	var middle: HBoxContainer = HBoxContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_theme_constant_override("separation", 14)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(middle)
+	# The part itself, so the card reads before its words.
+	var icon: Emblem = Emblem.create(Emblem.part(id), ICON_PHONE if PhonePage.active() else ICON)
+	icon.name = "Icon"
+	middle.add_child(icon)
+	var facts: VBoxContainer = VBoxContainer.new()
+	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.alignment = BoxContainer.ALIGNMENT_CENTER
+	facts.add_theme_constant_override("separation", 4)
+	middle.add_child(facts)
+	var level: Label = Parts.label(facts, &"DimLabel", "")
+	level.name = "Level"
+	level.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var pips: GaugeBar = GaugeBar.create(Palette.ACCENT, UpgradeTable.max_level(id), 140.0)
 	pips.name = "Pips"
-	pips.custom_minimum_size = Vector2(28.0 * float(UpgradeTable.max_level(id)), 14.0)
+	pips.custom_minimum_size = Vector2(20.0 * float(UpgradeTable.max_level(id)), 14.0)
 	pips.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	level_row.add_child(pips)
-	var level: Label = Label.new()
-	level.name = "Level"
-	level.theme_type_variation = &"DimLabel"
-	level.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	level.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	level_row.add_child(level)
+	facts.add_child(pips)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	box.add_child(row)
-	var change: Label = Label.new()
-	change.name = "Change"
-	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	change.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A long change ("18 m/s > 23 m/s") must never push the price off the card.
-	change.clip_text = true
-	change.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	row.add_child(change)
-	var coin: HudIcon = HudIcon.create(HudIcon.Kind.COIN, 30.0)
+	row.add_theme_constant_override("separation", 8)
+	facts.add_child(row)
+	var coin: HudIcon = HudIcon.create(HudIcon.Kind.COIN, 28.0)
 	coin.name = "Coin"
 	row.add_child(coin)
-	var cost: Label = Label.new()
+	var cost: Label = Parts.label(row, &"GoldLabel", "")
 	cost.name = "Cost"
-	cost.theme_type_variation = &"GoldLabel"
 	cost.add_theme_font_size_override("font_size", 36)
-	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(cost)
+	var change: Label = Parts.label(box, &"", "")
+	change.name = "Change"
+	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	change.add_theme_font_size_override("font_size", 27)
+	change.clip_text = true
+	change.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return button
 
 
@@ -311,7 +314,7 @@ func _fill_card(id: StringName) -> void:
 	var change: Label = button.find_child("Change", true, false)
 	var cost: Label = button.find_child("Cost", true, false)
 	var coin: HudIcon = button.find_child("Coin", true, false)
-	var icon: HudIcon = button.find_child("Icon", true, false)
+	var icon: Emblem = button.find_child("Icon", true, false)
 	var title: Label = button.find_child("Title", true, false)
 	var maxed: bool = profile.is_maxed(id)
 	coin.visible = not maxed
@@ -333,7 +336,7 @@ func _fill_card(id: StringName) -> void:
 	change.add_theme_color_override("font_color", Palette.TEXT if affordable else Palette.TEXT_DIM)
 	title.add_theme_color_override("font_color", Palette.TEXT if affordable else Palette.TEXT_DIM)
 	coin.modulate.a = 1.0 if affordable else 0.4
-	icon.modulate = Color.WHITE if affordable else Color(1.0, 1.0, 1.0, 0.5)
+	icon.modulate = Color.WHITE if affordable else Color(0.62, 0.6, 0.62)
 
 
 ## The number an upgrade level stands for, in words a player understands.
@@ -358,9 +361,7 @@ func _stat_text(id: StringName, level: int) -> String:
 
 
 func _show_detail(id: StringName) -> void:
-	_detail_icon.kind = HudIcon.UPGRADES[id]
-	_detail_icon.visible = true
-	_detail_icon.queue_redraw()
+	_room.show_part(id)
 	_detail_name.text = UpgradeTable.name_key(id)
 	_detail_text.text = UpgradeTable.text_key(id)
 	var price: int = profile.next_cost(id)
