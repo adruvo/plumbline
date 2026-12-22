@@ -108,13 +108,13 @@ func _build_side(sides: HBoxContainer) -> void:
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 8)
 	mine.add_child(rows)
-	_fact(rows, HudIcon.Kind.CABLE, CableTable.name_key(cable), Palette.TEXT)
+	_thing(rows, Emblem.cable(cable), CableTable.name_key(cable), Palette.TEXT)
 	_fact(rows, HudIcon.Kind.SHIFT, ShiftTable.name_key(shift), Palette.TEXT)
 	if relics.is_empty():
 		_fact(rows, HudIcon.Kind.RELIC, "PAUSE_RELICS_NONE", Palette.TEXT_DIM)
 	for at: int in mini(relics.size(), MAX_RELICS):
 		var relic: int = relics[at]
-		_fact(rows, RelicPopup.icon_of(relic), RelicTable.name_key(relic), Palette.ACCENT)
+		_thing(rows, Emblem.relic(relic), RelicTable.name_key(relic), Palette.ACCENT)
 	if relics.size() > MAX_RELICS:
 		var more: String = tr("PAUSE_MORE").format({"count": relics.size() - MAX_RELICS})
 		var label: Label = Parts.label(rows, &"DimLabel", more)
@@ -155,6 +155,15 @@ func _fact(parent: Control, icon: HudIcon.Kind, text: String, color: Color) -> v
 	row.add_child(HudIcon.create(icon, 32.0))
 	var label: Label = Parts.label(row, &"", text)
 	label.add_theme_color_override("font_color", color)
+
+
+## A line with the picture of a cable or a relic.
+func _thing(parent: Control, picture: ImageTexture, text: String, color: Color) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	row.add_child(Emblem.create(picture, 40.0))
+	Parts.label(row, &"", text).add_theme_color_override("font_color", color)
 
 
 func _unhandled_input(event: InputEvent) -> void:

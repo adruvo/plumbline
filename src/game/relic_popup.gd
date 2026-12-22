@@ -5,37 +5,10 @@ extends Control
 
 signal closed
 
-const CARD: Vector2 = Vector2(600.0, 400.0)
+const CARD: Vector2 = Vector2(600.0, 456.0)
 const CARD_MARGIN: int = 26
 const CARD_TITLE: int = 50
-## Pictogram of a relic, by what it has to do with. Everything else is a plain gem.
-const ICONS: Dictionary[int, HudIcon.Kind] = {
-	RelicTable.LODESTONE: HudIcon.Kind.COIN,
-	RelicTable.SPOOL: HudIcon.Kind.CABLE,
-	RelicTable.LUNG: HudIcon.Kind.AIR,
-	RelicTable.CANARY: HudIcon.Kind.AIR,
-	RelicTable.SAW: HudIcon.Kind.CABLE,
-	RelicTable.KNIFE: HudIcon.Kind.CABLE,
-	RelicTable.HOOK: HudIcon.Kind.BAG,
-	RelicTable.AIRPIN: HudIcon.Kind.PITON,
-	RelicTable.BALLAST: HudIcon.Kind.BAG,
-	RelicTable.COIL: HudIcon.Kind.HEAT,
-	RelicTable.CHARGE: HudIcon.Kind.DYNAMITE,
-	RelicTable.PLUMB: HudIcon.Kind.CABLE,
-	RelicTable.GREENLUNG: HudIcon.Kind.AIR,
-	RelicTable.INCH: HudIcon.Kind.CABLE,
-	RelicTable.ECHO: HudIcon.Kind.AIR,
-	RelicTable.EATER: HudIcon.Kind.AIR,
-	RelicTable.PULLEY: HudIcon.Kind.PITON,
-	RelicTable.WORM: HudIcon.Kind.CABLE,
-	RelicTable.TROLLEY: HudIcon.Kind.BAG,
-	RelicTable.SHEARPIN: HudIcon.Kind.PITON,
-	RelicTable.AIRHOSE: HudIcon.Kind.AIR,
-	RelicTable.BEADS: HudIcon.Kind.COIN,
-	RelicTable.FUSE: HudIcon.Kind.DYNAMITE,
-	RelicTable.HARVEST: HudIcon.Kind.CABLE,
-	RelicTable.HOTWIRE: HudIcon.Kind.HEAT,
-}
+const ICON: float = 130.0
 
 ## One relic to read about, or two to choose from.
 var relics: PackedInt32Array = PackedInt32Array()
@@ -111,10 +84,6 @@ func card(at: int) -> Button:
 	return _buttons[at]
 
 
-static func icon_of(relic: int) -> HudIcon.Kind:
-	return ICONS.get(relic, HudIcon.Kind.RELIC)
-
-
 func _build_single(center: Container) -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760.0, 0.0)
@@ -171,8 +140,18 @@ func _build_choice(center: Container) -> void:
 		var other: Button = _buttons[1 - at]
 		_buttons[at].focus_neighbor_left = _buttons[at].get_path_to(other)
 		_buttons[at].focus_neighbor_right = _buttons[at].get_path_to(other)
-	var hint: Label = Parts.label(column, &"DimLabel", "RELIC_HINT")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# On a plate of its own: on a phone the tip of the HUD lies behind this line.
+	var plate: PanelContainer = PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var ground: StyleBoxFlat = StyleBoxFlat.new()
+	ground.bg_color = Palette.BACKGROUND_DEEP
+	ground.content_margin_left = 24.0
+	ground.content_margin_right = 24.0
+	ground.set_expand_margin_all(8.0)
+	plate.add_theme_stylebox_override("panel", ground)
+	column.add_child(plate)
+	Parts.label(plate, &"DimLabel", "RELIC_HINT")
 
 
 ## Both relics for money, next to what is in the purse.
@@ -198,7 +177,7 @@ func _fill(column: VBoxContainer, relic: int, width: float) -> Label:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
 	column.add_child(row)
-	row.add_child(HudIcon.create(icon_of(relic), 84.0))
+	row.add_child(_shrine(relic))
 	var title: Label = Parts.label(row, &"HeaderLabel", RelicTable.name_key(relic))
 	title.uppercase = true
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -208,3 +187,19 @@ func _fill(column: VBoxContainer, relic: int, width: float) -> Label:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(width, 0.0)
 	return title
+
+
+## The relic in its own light, in the lined box it came in.
+static func _shrine(relic: int) -> PanelContainer:
+	var box: PanelContainer = PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lining: StyleBoxFlat = StyleBoxFlat.new()
+	lining.bg_color = Color("3b1626")
+	lining.border_color = Color("c98a34")
+	lining.set_border_width_all(4)
+	lining.shadow_color = Color(1.0, 0.72, 0.36, 0.28)
+	lining.shadow_size = 22
+	box.add_theme_stylebox_override("panel", lining)
+	box.add_child(Emblem.create(Emblem.relic(relic), ICON))
+	return box
