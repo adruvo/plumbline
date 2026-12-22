@@ -142,7 +142,8 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
 | `walls` | the miner along both walls: he may never lie under a panel |
 | `look` | the same moments at the same depths on every run, for before and after shots: every layer, dig, reel and landing as contact sheets, low air, then every menu. `look_mines` and `look_menus` are its halves. Not part of `smoke` |
-| `moments` | the staged moments as contact sheets: first arrival and descent, a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
+| `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those. Not part of `smoke` |
+| `moments` | the staged moments, one full screenshot per frame of the film: first arrival and descent, plain digging with an ore streak (the picture may only follow him), a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `miner` | film strips of the miner, one for every state (walk, dig three ways, hang, reel, climb, fall, land, danger, low air, faint, joy), always at the same place. `miner_walk` plays one. Not part of `smoke` |
 | `pages` | opens every page of the menu and of a descent twice and prints what the frames cost. Not part of `smoke` |
 | `poses` | every pose of the miner, large |

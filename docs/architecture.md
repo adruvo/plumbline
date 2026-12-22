@@ -153,7 +153,9 @@ are stored as `InputEvent` objects in the config file, only for actions the play
   button.
 - `Emblem` holds a picture for every relic, cable and shop part, as short recipes on a 24 px
   grid. A new relic, cable or part needs a recipe; `look_test.gd` counts them and compares them.
-- `UiArt` runs the painter of all these pictures on a worker thread when the menu opens.
+- `UiArt` runs the painter of all these pictures on a worker thread when the menu opens, and
+  draws the letters of the pages ahead, one kind of label a frame (`warm_words`). Pages build a
+  few rows per frame while they fade in: a page may not cost a whole frame when it opens.
 - Every screen works with keyboard, gamepad, mouse and touch: a first focus is set on
   open, focus states are visible, `UiOverlay` locks the screen below a modal and gives the
   focus back on close.
@@ -163,13 +165,15 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - Pieces that several screens share (dim, label, button, purse) are in `Parts`.
 - On a phone the instruments, the purse, tips and toasts are larger (`HandScale`, the `PHONE_`
   numbers in `GameHud`), and a long tip breaks into two lines. The row of dials has to stay above
-  the band the miner stands in (`moments_test.gd`). The footer of a `PhonePage` is in
-  `Toast.AVOID` like the panels, so a toast never lies over its key hints.
+  the band the miner stands in (`moments_test.gd`). Every page with a `PhonePage.footer`
+  is in `Toast.PARTS`: a toast may stand in a gap of its head and over nothing else of it.
 - Toasts (`Toast`, hosted by `SceneRouter`) come one after another, never twice the same, and
   never lie over a panel in the group `Toast.AVOID` (the last screen, shop, pause menu, a
   question, the relic, cable and chart screens, the big words of the HUD with their dark band,
-  the tip line, and the whole ride up with the heart): a toast stands at the top, else at the
-  bottom, else beside the panels, and waits when there is no room (`Toast.spot`). An
+  the tip line, and the whole ride up with the heart) nor over anything to read or press in a
+  page of the group `Toast.PARTS`: a toast stands at the top, else in the nearest gap of the top
+  row, else at the bottom, else in any gap, and waits when there is no room (`Toast.spot`). An
+  achievement (`Events.feat_earned`) has a plate of its own with a medal. An
   achievement earned on the last dive therefore comes after the ending, not over it.
 - The main menu steps out (its parts go see-through) while a page that fills the screen is open
   (contracts, ledger, settings, credits, the first launch): its big title showed through behind
@@ -273,9 +277,15 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `EndPicture` | The picture over the results: the fallen miner, the heart, the ride home |
 | `WorkshopView` | The room of the winch house behind the shop (drum wound with the cable of the miner, owned parts on the wall, the part in focus on the bench), and the wall and table behind the cable and chart choice |
 | `MenuPost` | The hanging board and the post behind the buttons of the main menu |
-| `MineProps` | Station, lava, steam, items, the cut cable end |
+| `MineProps`, `FindArt` | Station, lava, steam, items, the cut cable end; `FindArt` paints the station and the finds once |
+| `MinerFeet` | Steps and landings to hear, on grass, rock or flesh. It only listens to the sim |
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
-| `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, the mining town with its lit windows, chapel, water towers and stack, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch and the waiting miner lie in front |
+| `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch, flowers and the waiting miner lie in front. It turns the hour with every trip and hands light and weather to its children |
+| `YardPlan` | What the yard shows of a player: every part, cable, relic, heart, the depth record and the wealth of the town, read from the profile and never written back; also the hour and the weather of a trip |
+| `SkyHour` | The light of an hour (evening, night, dawn, day, gold): sky ramps, sun, moon, stars, lamps and the tint of hills, town, yard and ground |
+| `YardView`, `YardArt`, `YardTools`, `TownArt` | The things that were earned, standing in the yard, and the five sizes of the town behind it. Painted on a worker thread (`YardArt.prepare`), which may never read a texture back. What is new pushes up out of the ground |
+| `YardFolk`, `FolkArt` | Who lives there: the keeper, the dog, smith, porter, scholar, children, hens, cat, crow, fireflies and butterflies. They sleep, shelter and cheer |
+| `YardWeather`, `YardSound` | Rain, wind, mist and snow over the yard; birds, crickets and rain to hear, fading on the way down |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
@@ -291,9 +301,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
 | `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area, off the HUD panels (`MineFx.off_panels`, toward the middle) and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
-| `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
-| `GameHud`, `HudGauges`, `HudDial`, `DepthCounter`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD as instruments of brass and enamel. `HudDial` draws every round one in a single canvas shader (`Face`: air clock, drum of cable, ore behind glass, flame, strands, strain) with a number plate; `alarm` makes it grow, turn red, ring and shake (it only grows with reduced motion). `DepthCounter` rolls its digits. `HudGauges.start_legend` hangs one short note at a time under the gauge it explains and waits while a banner is up; its rect is a blocker like every panel. `GameHud.hush` holds toasts back while the lamp goes out; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
-| `MineMoments` | Stages the great moments over the mine: the wave of light at a new layer, a parted cable that whips away, a chest that opens, the heart torn loose, the push and pull of the camera, breath in front of the mouth. `handle` gets every sim event after `MineFeedback`; it never decides anything |
+| `MineFeedback` | Event to particles, sound, banner, tip, and the rare swing of the picture with its hit-stop |
+| `GameHud`, `HudGauges`, `HudDial`, `DepthCounter`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD as instruments of brass and enamel. `HudDial` draws every round one in a single canvas shader (`Face`: air clock, drum of cable, ore behind glass, flame, strands, strain) with a number plate; `alarm` makes it grow, turn red, ring and beat (it only grows with reduced motion). `DepthCounter` rolls its digits. `HudGauges.start_legend` hangs one short note at a time under the gauge it explains and waits while a banner is up; its rect is a blocker like every panel. `HudBanner` hangs its plate on chains in the top slot between gauges and purse, shrinks its words to fit and never reaches the band the miner stands in. `GameHud.hush` holds toasts back while the lamp goes out; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
+| `MineMoments` | Stages the great moments over the mine: the wave of light at a new layer, a parted cable that whips away, a chest that opens, the heart torn loose, the first look at the yard, breath in front of the mouth. `handle` gets every sim event after `MineFeedback`; it never decides anything |
 | `PartDemo` | The moving pictures of the shop: what a part does now and what it does one level up |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each; the shift and start buttons step on when pressed and show where they stand ("2 / 9", "Change") |
 | `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game. "No heart from such a mine yet" wraps beside "Dig here", a test keeps every card's words inside the card in both languages |
@@ -307,7 +317,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
-| `MenuWorld` | The live mine behind the main menu: it opens on the headframe in the evening with the miner at the winch, then the camera goes down with him |
+| `MenuWorld` | The live mine behind the main menu: it opens on the yard of the player with the miner hanging in the shaft on the cable from the wheel, then the camera goes down with him. A day of the yard takes five minutes there |
 
 Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 232 RGBA
 texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
@@ -326,13 +336,26 @@ Wavy strata are laid over plain rock per pixel in `RockShader`; where two kinds 
 meet, `MineChunk` draws teeth of one into the other so a vein has a grown edge.
 
 Motion: `MineActors` presses the miner down on a landing, stretches him when the winch pulls and
-sets the cable humming (`pluck`); `MineView.push` nudges the picture on a spring, scaled by the
-screen shake setting. All of it is off or small with reduced motion. `GameMood.lamp_power` dims
-the headlamp while the air runs out; it stutters only when flashes are allowed.
+sets the cable humming (`pluck`). All of it is off or small with reduced
+motion. `GameMood.lamp_power` dims the headlamp while the air runs out; it stutters only when
+flashes are allowed.
+
+The picture stands still while the player works: the camera follows the miner and does nothing
+else, no shake, no nudge, no zoom, no hit-stop on anything that happens often. Only `RARE` blows
+(cut, blast near him, quake, a boulder on his head, the heart; the list is in
+`still_camera_test.gd`) may ask `ScreenShake.swing` for one soft damped swing: at most 5 px at
+1080p, 0.45 s, never noise, never two at once and 20 s of rest after each. `HitStop` runs only
+with such a swing. Setting 0 and reduced motion mean none at all. Weight belongs to what is hit:
+dust, chips, sparks, the body of the miner. New feedback must keep to this.
 
 Long work never shares a frame: `Game.do_later` runs one queued step per frame. Taking a chart
 uses it (keep the chart, begin the mine and bind the view, open the cable screen), because the
 three together were one frame of 32 to 57 ms.
+
+A table of packed arrays names them: `[PackedVector2Array([...])]`, as a `static var`. A plain
+`[...]` inside an `Array[PackedVector2Array]` stays an untyped array, and typed code then reads
+memory that is not its own: a garland in the yard once had a billion bulbs, or crashed the game
+(`typed_data_test.gd`).
 
 ### Saving
 

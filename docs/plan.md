@@ -2,6 +2,54 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.13.0, the yard lives
+
+Views and sounds only again: no rule, number or save changed. Before and after at the same
+moments at 1920x1080, 1280x800 and on a phone (1600x720), a new tour for the yard (`yard`), a
+bot career, the heart and an endless mine watched to the end.
+
+1. **The yard grows with the player** (`YardPlan`, `YardView`, `YardArt`, `YardTools`,
+   `TownArt`). Every line of the shop puts its tool or goods there, the relics fill a glass case in
+   their own hall, every heart hangs in the engine house, the post of the depths gets a plate per
+   layer, and the town behind the hill grows with the ore sold. What is new rises with dust and a
+   hammer. People, a dog, a cat, hens and birds live there (`YardFolk`, `FolkArt`), every trip
+   turns the hour from morning to night (`SkyHour`), and there is rain, wind, mist and snow
+   (`YardWeather`). The menu shows the yard of the profile it would continue.
+2. **The yard is heard** (`YardSound`): birds, crickets with an owl, rain. It fades on the way down.
+3. **Nothing covers the miner.** The name of a layer or a room and CABLE CUT hang on a plate at the
+   top edge between the dials and the purse, also on a phone.
+4. **Achievements are a plate with a medal** that looks for a free place: beside a page, never over
+   its words, its lists or its buttons.
+5. **The cable is back in the menu**, down the shaft and to the miner who waits at the winch.
+6. **Hitches.** The worst frame of a bench run was two: the first blast, whose smoke was painted
+   and whose glyphs were drawn the moment they were needed, and the first nameplate, which drew
+   its letters at every size it tried. Both are ready behind the black screen now
+   (`LettersAhead`), and rows of rock below the screen are painted two chunks a frame. The pages
+   of the menu build their rows over several frames.
+7. **The picture stands still** (owner). No shake, nudge, zoom or hit-stop on digging, ore,
+   landing, reeling, chests or new layers any more, and the dials no longer rattle. A cut, a near
+   blast, a quake, a boulder on his head and the heart may ask for one soft swing of at most 5 px
+   in half a second, with 20 s of rest after it (`ScreenShake`, `still_camera_test.gd`).
+8. **As a buyer, from the first launch to endless.** The ten worst things: (1) his boots make no
+   sound, neither walking nor landing; (2) at a blackout the last tip and the shopping goal stay
+   over the dying miner, and the card shows a tunnel cut from rectangles; (3) all eight cables
+   shout alike though the purse pays for one or two; (4) the lower winch and the finds are flat
+   colored boxes; (5) the yard is silent; (6) no music; (7) the first five dives are the same dive;
+   (8) "now" and "one level up" of the longer cable look the same; (9) the heart waits in an empty
+   room behind vessels that cross the miner; (10) the deep layers are so rich in color that ore is
+   no longer the brightest thing. The first five are done (`MinerFeet`, `GameHud.go_dark`,
+   `EndPicture`, `CableScreen`, `FindArt`, `YardSound`).
+
+- Bench, 0.12.0 and 0.13.0 in turns, five runs each at 1600x900 uncapped, while other programs
+  held the processor at 51 to 85 %: mean 5.10 before and 5.18 ms after, p95 6.4 to 7.1 before and
+  6.2 to 7.2 after, worst frame of a run 17.0 to 25.8 before and 14.1 to 15.8 ms after. The mean
+  under 4 ms was seen only with less load (3.9 to 4.4 ms at 17 to 57 %) and is not proven for
+  this version. First opening of a page, before and after: contracts 31 and 14 ms, ledger 23 and
+  11, settings 20 and 11, relics 9 and 16.
+- Open: points six to ten; the mean of the bench on a free machine; the new sounds were made and
+  measured by numbers and never heard by a person; no real phone.
+- Version 0.13.0.
+
 ## Done: 0.12.0, the miner, the loose cable and the last hitches
 
 Views only again: no rule, number or save changed. Before and after at the same moments at

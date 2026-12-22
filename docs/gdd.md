@@ -359,11 +359,11 @@ Darkness, a warm headlamp, ore that glints. All art is drawn in code: a 28 px ti
 with a matching normal and glow atlas (`TileAtlas`), lit per pixel by a shader that reads
 the sim's light field (`MineView`). The cable is a smooth polyline with sag and sway that
 tightens and turns from mint to amber to red as it runs out. Dust on every hit, crack
-stages on tiles, rising pitch on ore streaks, shake and hit-stop on cave-ins and blasts,
+stages on tiles, rising pitch on ore streaks, one soft swing of the picture on a cut, a cave-in or a near blast (it stands still else),
 a red edge and a beeping tank when the air is low. Two diegetic gauges arc around the
 miner (air left, cable right); the same numbers are in the HUD on brass
 instruments (an air clock with a white hand for the way home, a drum of cable, a bag behind
-glass, a flame for the heat), which grow, ring and shake when they alarm. On the first descent
+glass, a flame for the heat), which grow, ring and beat when they alarm. On the first descent
 each has its word below, and short notes explain them one after the other. The bends that slow the winch grind
 while it pulls, louder with every bend.
 

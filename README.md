@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.12.0, release candidate).
+to 1.0 (version 0.13.0, release candidate).
 
 ## What is playable
 
@@ -35,7 +35,8 @@ to 1.0 (version 0.12.0, release candidate).
 - Weekly dig: one mine from Monday to Sunday with changing cable and shift, and a list of your
   best tries.
 - Darkness with a headlamp cone, glinting ore, a cable that changes color with tension,
-  dust, cracks, rising ore streak sounds, screen shake. All art and sound is made in code.
+  dust, cracks, rising ore streak sounds, a picture that stands still.
+  All art and sound is made in code.
 - A ledger of mastery (the hardest shift each cable brought a heart up on, the natures) and 31
   achievements, kept on the device; Steam gets them only with an own app id.
 - Keyboard, gamepad (button names of Xbox, PlayStation and Nintendo pads, Steam Deck), mouse and
