@@ -42,6 +42,8 @@ func _ready() -> void:
 		PhonePage.fill(_scroll)
 		PhonePage.touch(_reset)
 		PhonePage.touch(_back)
+	else:
+		_panel.add_to_group(Toast.AVOID)
 	if first_launch:
 		_header.text = "FIRST_TITLE"
 		_reset.visible = false

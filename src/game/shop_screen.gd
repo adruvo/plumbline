@@ -26,9 +26,16 @@ const UNITS: Dictionary[StringName, String] = {
 	&"beacon": "%d%%",
 	&"survey": "%d",
 }
-const CARD: Vector2 = Vector2(252.0, 236.0)
+## The more rows are for sale, the lower a card, so the wall fills the page either way.
+const CARD: Vector2 = Vector2(252.0, 212.0)
+const CARD_ROOMY: Vector2 = Vector2(252.0, 268.0)
 const CARD_PHONE: Vector2 = Vector2(252.0, 200.0)
 const ICON: float = 104.0
+const ICON_ROOMY: float = 130.0
+## Height of the moving pictures of the part, now and one level on.
+const DEMO: float = 176.0
+const DEMO_ROOMY: float = 236.0
+const DEMO_WIDE: float = 344.0
 const ICON_PHONE: float = 78.0
 ## The part of the screen where the workshop shows, with the sign and the ways out.
 const STAGE: float = 432.0
@@ -51,6 +58,11 @@ var _room: WorkshopView
 var _money: Label
 var _detail_name: Label
 var _detail_text: Label
+var _now: PartDemo
+var _next: PartDemo
+var _now_text: Label
+var _next_text: Label
+var _next_side: Control
 var _cards: Dictionary[StringName, Button] = {}
 var _close: Button
 var _mend: Button
@@ -168,6 +180,7 @@ func refuse(id: StringName) -> void:
 
 
 func celebrate(id: StringName) -> void:
+	_show_detail(id)
 	var button: Button = _cards[id]
 	button.pivot_offset = button.size * 0.5
 	Juice.punch(button, 0.07, 0.25)
@@ -197,22 +210,73 @@ func _build_header(left: VBoxContainer) -> void:
 	_room.stage = stage
 
 
+## The bench under the wall: the part at work as it is and as it would be, and its words.
 func _build_detail(column: VBoxContainer) -> void:
 	var detail: PanelContainer = PanelContainer.new()
 	detail.theme_type_variation = &"RowPanel"
 	column.add_child(detail)
-	var detail_row: HBoxContainer = HBoxContainer.new()
-	detail_row.add_theme_constant_override("separation", 18)
-	detail.add_child(detail_row)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	detail.add_child(row)
+	if not PhonePage.active():
+		_now = _demo(row)
+		_now_text = _demo_text(_now)
+		_next = _demo(row)
+		_next_text = _demo_text(_next)
+		_next_side = _next.get_parent()
+	var words: BoxContainer = BoxContainer.new()
+	words.vertical = not PhonePage.active()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", 6 if words.vertical else 18)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
 	_detail_name = Label.new()
 	_detail_name.theme_type_variation = &"AccentLabel"
 	_detail_name.uppercase = true
-	detail_row.add_child(_detail_name)
+	words.add_child(_detail_name)
 	_detail_text = Label.new()
 	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_text.clip_text = true
-	_detail_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	detail_row.add_child(_detail_text)
+	words.add_child(_detail_text)
+	if words.vertical:
+		_detail_name.add_theme_font_size_override("font_size", 40)
+		_detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		_detail_text.clip_text = true
+		_detail_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
+func _demo(row: HBoxContainer) -> PartDemo:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.add_theme_stylebox_override(
+		"panel", MaterialBox.create(MaterialBox.Kind.BRASS, 12.0, 12.0)
+	)
+	row.add_child(frame)
+	var demo: PartDemo = PartDemo.new()
+	demo.custom_minimum_size = Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
+	frame.add_child(demo)
+	return demo
+
+
+## The value on a small plate in the corner of its picture.
+func _demo_text(demo: PartDemo) -> Label:
+	var plate: PanelContainer = PanelContainer.new()
+	plate.add_theme_stylebox_override(
+		"panel", MaterialBox.create(MaterialBox.Kind.BRASS, 16.0, 6.0)
+	)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.position = Vector2(6.0, 6.0)
+	demo.add_child(plate)
+	var label: Label = Parts.label(plate, &"DialNumber", "")
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return label
+
+
+## Two rows for sale leave room for larger cards.
+func _is_roomy() -> bool:
+	var sold: int = 0
+	for id: StringName in UpgradeTable.IDS:
+		sold += 1 if profile.sells(id) else 0
+	return sold <= UpgradeTable.ROW * 2
 
 
 func _build_ways_out(left: VBoxContainer) -> void:
@@ -235,11 +299,17 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	left.add_child(hints)
 
 
+func _card_size() -> Vector2:
+	if PhonePage.active():
+		return CARD_PHONE
+	return CARD_ROOMY if _is_roomy() else CARD
+
+
 func _build_card(id: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "Card_%s" % id
 	button.theme_type_variation = &"CardButton"
-	button.custom_minimum_size = CARD_PHONE if PhonePage.active() else CARD
+	button.custom_minimum_size = _card_size()
 	button.pressed.connect(buy_requested.emit.bind(id))
 	button.focus_entered.connect(_show_detail.bind(id))
 	button.mouse_entered.connect(_show_detail.bind(id))
@@ -259,7 +329,8 @@ func _build_card(id: StringName) -> Button:
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(middle)
 	# The part itself, so the card reads before its words.
-	var icon: Emblem = Emblem.create(Emblem.part(id), ICON_PHONE if PhonePage.active() else ICON)
+	var side: float = ICON_ROOMY if _is_roomy() else ICON
+	var icon: Emblem = Emblem.create(Emblem.part(id), ICON_PHONE if PhonePage.active() else side)
 	icon.name = "Icon"
 	middle.add_child(icon)
 	var facts: VBoxContainer = VBoxContainer.new()
@@ -273,7 +344,7 @@ func _build_card(id: StringName) -> Button:
 	level.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var pips: GaugeBar = GaugeBar.create(Palette.ACCENT, UpgradeTable.max_level(id), 140.0)
 	pips.name = "Pips"
-	pips.custom_minimum_size = Vector2(20.0 * float(UpgradeTable.max_level(id)), 14.0)
+	pips.custom_minimum_size = Vector2(17.0 * float(UpgradeTable.max_level(id)), 14.0)
 	pips.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	facts.add_child(pips)
 	var row: HBoxContainer = HBoxContainer.new()
@@ -363,6 +434,8 @@ func _stat_text(id: StringName, level: int) -> String:
 func _show_detail(id: StringName) -> void:
 	_room.show_part(id)
 	_detail_name.text = UpgradeTable.name_key(id)
+	if _now != null:
+		_play(id)
 	_detail_text.text = UpgradeTable.text_key(id)
 	var price: int = profile.next_cost(id)
 	if price > profile.money and not profile.is_maxed(id):
@@ -377,6 +450,20 @@ func _show_detail(id: StringName) -> void:
 		)
 	else:
 		_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+
+
+## The part at work now, and beside it what the next level changes.
+func _play(id: StringName) -> void:
+	var level: int = profile.level(id)
+	_now.cable = profile.cable
+	_next.cable = profile.cable
+	_now.play(id, level)
+	_now_text.text = _stat_text(id, level)
+	_next_side.visible = not profile.is_maxed(id)
+	if _next_side.visible:
+		_next.play(id, level + 1)
+		_next_text.text = _stat_text(id, level + 1)
+		_next_text.add_theme_color_override("font_color", Palette.ACCENT_BRIGHT)
 
 
 func _on_new_mine() -> void:

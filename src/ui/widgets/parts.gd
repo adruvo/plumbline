@@ -11,6 +11,26 @@ static func dim(screen: Control, amount: float) -> void:
 	screen.add_child(shade)
 
 
+## The table of the winch house under a page of the main menu.
+static func table(screen: Control) -> void:
+	var under: WorkshopView = WorkshopView.new()
+	under.is_table = true
+	under.dim = 0.4
+	screen.add_child(under)
+
+
+## A list inside a scroll, with room for the ring round the focused card: a scroll cuts off
+## whatever reaches past its edge.
+static func ringed(list: Container) -> MarginContainer:
+	var room: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "top", "right", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, 6)
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.add_child(list)
+	return room
+
+
 ## Things that come onto a page one after another, each with a small drop of its own size.
 static func cascade(things: Array[Control], step: float = 0.03) -> void:
 	if Juice.reduced_motion:

@@ -26,7 +26,7 @@ var _rolled: float = 0.0
 func _ready() -> void:
 	name = "CreditsScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Parts.dim(self, 0.97)
+	Parts.table(self)
 	var center: Container = PhonePage.frame(self, true)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)

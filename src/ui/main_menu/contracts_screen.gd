@@ -7,6 +7,8 @@ signal picked(contract: int)
 
 const COLUMNS: int = 2
 const CARD: Vector2 = Vector2(850.0, 136.0)
+## The cable on loan, drawn at the left of its card.
+const COIL: float = 84.0
 ## Cards built at once when the board opens, and per frame after that: laying out the words
 ## of all of them in one frame would be a visible stop.
 const FIRST_CARDS: int = 6
@@ -24,7 +26,7 @@ var _grid: GridContainer
 func _ready() -> void:
 	name = "ContractsScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Parts.dim(self, 0.97)
+	Parts.table(self)
 	var center: Container = PhonePage.frame(self, true)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
@@ -42,14 +44,14 @@ func _ready() -> void:
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var width: float = CARD.x * float(COLUMNS) + 14.0 * float(COLUMNS - 1) + 24.0
+	var width: float = CARD.x * float(COLUMNS) + 14.0 * float(COLUMNS - 1) + 36.0
 	scroll.custom_minimum_size = Vector2(width, CARD.y * 5.35 + 60.0)
 	if PhonePage.active():
 		# Two cards as wide as the phone allows.
 		scroll.custom_minimum_size.x = 0.0
 		PhonePage.fill(scroll)
 		_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_grid)
+	scroll.add_child(Parts.ringed(_grid))
 	column.add_child(scroll)
 	_add_cards(maxi(FIRST_CARDS, _first() + 1))
 	_build_footer(column)
@@ -147,6 +149,10 @@ func _build_card(contract: int) -> Button:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
 	button.add_child(row)
+	var cable: int = ContractTable.number(contract, "cable")
+	var coil: Emblem = Emblem.create(Emblem.cable(cable), COIL)
+	coil.modulate = Color.WHITE if usable else Color(0.4, 0.38, 0.38, 0.7)
+	row.add_child(coil)
 	var texts: VBoxContainer = VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,7 +160,6 @@ func _build_card(contract: int) -> Button:
 	row.add_child(texts)
 	var title: Label = Parts.label(texts, &"AccentLabel", ContractTable.name_key(contract))
 	title.uppercase = true
-	var cable: int = ContractTable.number(contract, "cable")
 	title.add_theme_color_override(
 		"font_color", MineActors.cable_color(cable) if usable else Palette.TEXT_DIM
 	)

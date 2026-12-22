@@ -4,8 +4,8 @@ extends Control
 ## brought a heart up on and the natures a heart came out of; on the right every achievement,
 ## earned or not. Mastery goals the player can read at a glance.
 
-const ROW: Vector2 = Vector2(760.0, 92.0)
-const SEAL: float = 40.0
+const ROW: Vector2 = Vector2(960.0, 92.0)
+const SEAL: float = 44.0
 ## A seal on a phone, where the page is drawn larger.
 const SEAL_PHONE: float = 34.0
 ## Rows built at once when the ledger opens, and per frame after that: laying out the words of
@@ -32,7 +32,7 @@ var _sub: Label
 func _ready() -> void:
 	name = "LedgerScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Parts.dim(self, 0.97)
+	Parts.table(self)
 	var center: Container = PhonePage.frame(self, true)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
@@ -103,17 +103,18 @@ func feat_row(index: int) -> Button:
 func _build_seals(body: HBoxContainer) -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.theme_type_variation = &"HudPanel"
-	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if PhonePage.active():
+		panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	body.add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 10 if PhonePage.active() else 16)
 	panel.add_child(box)
 	Parts.label(box, &"SectionLabel", "LEDGER_SEALS").uppercase = true
 	Parts.label(box, &"DimLabel", "LEDGER_SEALS_TEXT")
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = ShiftTable.LAST + 2
 	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8 if PhonePage.active() else 12)
 	box.add_child(grid)
 	Parts.label(grid, &"DimLabel", "")
 	for shift: int in ShiftTable.LAST + 1:
@@ -171,12 +172,12 @@ func _build_feats(body: HBoxContainer) -> void:
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(ROW.x + 24.0, ROW.y * 6.4)
+	scroll.custom_minimum_size = Vector2(ROW.x + 36.0, ROW.y * 7.5)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	PhonePage.fill(scroll)
 	if PhonePage.active():
 		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	scroll.add_child(Parts.ringed(_list))
 	body.add_child(scroll)
 	_add_rows(FIRST_ROWS)
 

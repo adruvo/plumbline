@@ -90,7 +90,8 @@ func _draw() -> void:
 ## The corners of the room lie in the dark.
 func _draw_shade() -> void:
 	var dark: Color = Color(Palette.BACKGROUND_DEEP, 0.72 + dim * 0.2)
-	var none: Color = Color(Palette.BACKGROUND_DEEP, dim * 0.55)
+	var none: Color = Color(Palette.BACKGROUND_DEEP, 0.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Palette.BACKGROUND_DEEP, dim * 0.55))
 	var deep: float = size.y * 0.42
 	_fade(Rect2(0.0, 0.0, size.x, deep), dark, dark, none, none)
 	_fade(Rect2(0.0, size.y - deep, size.x, deep), none, none, dark, dark)
