@@ -78,11 +78,11 @@ static func _paint_all() -> void:
 	var painted: Array[Image] = []
 	for which: int in Size.size():
 		for step: int in BEATS:
-			painted.append(_paint(SCALES[which], float(step) / float(BEATS - 1)))
+			painted.append(paint(SCALES[which], float(step) / float(BEATS - 1)))
 	_painted = painted
 
 
-static func _paint(scale: float, beat: float) -> Image:
+static func paint(scale: float, beat: float) -> Image:
 	var side: int = int(float(REACH * 2) * scale) + 4
 	var canvas: PixelCanvas = PixelCanvas.new(side, side)
 	var middle: Vector2 = Vector2(side, side) * 0.5

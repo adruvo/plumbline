@@ -392,6 +392,15 @@ func _handle_strand(kind: int, center: Vector2, value: int) -> void:
 			Audio.play_sfx(&"order_lost")
 
 
+## Somebody looks into the chamber for the first time.
+func see_the_heart() -> void:
+	view.living.beat = 1.0
+	Audio.play_sfx(&"heartbeat")
+	Audio.play_sfx(&"arrival")
+	hud.show_banner(tree.root.tr("GAME_CHAMBER"), tree.root.tr("GAME_CHAMBER_SUB"), Color("ff8a78"))
+	view.moments.wave(view.heart_room.heart_spot(), LivingView.HEART, 1.6, 2.0)
+
+
 func _miner_center() -> Vector2:
 	return (Vector2(sim.cell) + Vector2(0.5, 0.5)) * CELL
 

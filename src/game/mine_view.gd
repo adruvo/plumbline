@@ -51,6 +51,7 @@ var sale: SaleShow
 var ride: Vector2 = NO_RIDE
 var vault: VaultView
 var living: LivingView
+var heart_room: HeartRoom
 var first: FirstView
 var hazards: HazardMarks
 var strand: StrandView
@@ -114,6 +115,8 @@ func _ready() -> void:
 	add_child(water)
 	motes = MineMotes.new()
 	add_child(motes)
+	heart_room = HeartRoom.new()
+	add_child(heart_room)
 	debris = MineDebris.new()
 	add_child(debris)
 	actors = MineActors.new()
@@ -187,6 +190,9 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	vault.view = self
 	living.sim = sim
 	living.view = self
+	heart_room.sim = sim
+	heart_room.view = self
+	heart_room.reset()
 	first.sim = sim
 	first.view = self
 	hazards.sim = sim
@@ -290,6 +296,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	vault.queue_redraw()
 	living.clock = _clock
 	living.queue_redraw()
+	heart_room.advance(_clock, living.beat)
 	first.advance(_clock)
 	hazards.queue_redraw()
 	strand.clock = _clock

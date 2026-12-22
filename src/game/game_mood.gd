@@ -102,6 +102,8 @@ func update(delta: float, playing: bool) -> void:
 		_feet.listen()
 	_update_yard()
 	_keeper.refresh(delta, feedback.view, feedback.hud, not playing)
+	if feedback.view.heart_room.take_first_look():
+		feedback.see_the_heart()
 	var air: float = sim.air_fraction()
 	var below: bool = not sim.at_base()
 	var danger: float = clampf((0.3 - air) / 0.3, 0.0, 1.0) if below else 0.0

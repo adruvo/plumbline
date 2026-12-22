@@ -1,7 +1,7 @@
 class_name LivingView
 extends Node2D
 ## What moves in the Living Rock, drawn over the tiles: holes that close, glands that swell,
-## valves, and the heart, in its chamber or on the cable.
+## valves, and the heart on the cable. In its chamber it belongs to HeartRoom.
 
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
@@ -16,7 +16,9 @@ const HEART_DARK: Color = Color("4a0d24")
 const HEART_BODY: Color = Color("8e1c36")
 const HEART: Color = Color("d8283f")
 const HEART_LIGHT: Color = Color("ff8a78")
-const HEART_ITEM: int = RoomTable.Item.HEART
+## Seconds the heart takes to draw together, and its size in the chamber.
+const LET_GO_SECONDS: float = 0.7
+const HOME_SCALE: float = 3.4
 const HEART_GLOW: Color = Color(1.0, 0.25, 0.22)
 
 ## One open cell in this many has a ceiling that bleeds.
@@ -44,6 +46,10 @@ var clock: float = 0.0
 var beat: float = 0.0
 
 var _last_clock: float = 0.0
+## The heart that was just taken: 1 at the size of its chamber .. 0 on the cable.
+var _let_go: float = 0.0
+var _was_carried: bool = false
+var _carried_at: float = 0.0
 var _hang: Vector2 = Vector2(0.0, 4.0)
 ## Ceilings that drip near the miner: x and y of the open cell, z how many rows it falls.
 var _drips: Array[Vector3i] = []
@@ -79,9 +85,8 @@ func _draw() -> void:
 		_draw_ride(view.ride * CELL)
 	elif sim.carries_heart:
 		_draw_carried(view.miner_position() * CELL)
-	elif sim.items.get(MineWorld.index(sim.heart_home.x, sim.heart_home.y), -1) == HEART_ITEM:
-		if _near(middle, sim.heart_home):
-			_draw_home()
+	else:
+		_was_carried = false
 
 
 func _near(middle: Vector2i, cell: Vector2i) -> bool:
@@ -236,6 +241,18 @@ func _draw_carried(at: Vector2) -> void:
 	var wanted: Vector2 = Vector2(-14.0 * view.actors.miner.flip, 1.0)
 	_hang = _hang.lerp(wanted if below else Vector2(0.0, 22.0), 0.12)
 	var knot: Vector2 = Vector2(0.0, 2.0)
+	if not _was_carried:
+		_was_carried = true
+		_let_go = 0.0 if Juice.reduced_motion else 1.0
+	_let_go = move_toward(_let_go, 0.0, clampf(clock - _carried_at, 0.0, 0.1) / LET_GO_SECONDS)
+	_carried_at = clock
+	if _let_go > 0.0:
+		# Out of its vessels it draws together to what one cable can hold.
+		var size: float = lerpf(1.0, HOME_SCALE, _let_go * _let_go)
+		draw_set_transform(at + _hang, 0.0, Vector2(size, size))
+		_draw_heart(Vector2.ZERO, HeartArt.Size.SMALL, false, size)
+		draw_set_transform(Vector2.ZERO)
+		return
 	_strand(at, [knot, _hang / ART + Vector2(0.0, -15.0)], MineActors.cable_color(sim.cable))
 	_draw_heart(at + _hang, HeartArt.Size.SMALL, false)
 
@@ -257,38 +274,15 @@ func _draw_ride(at: Vector2) -> void:
 	_draw_heart(at, HeartArt.Size.LARGE, true)
 
 
-## The heart on the floor of its chamber, hanging in its vessels.
-func _draw_home() -> void:
-	var at: Vector2 = (Vector2(sim.heart_home) + Vector2(0.5, 0.5)) * CELL + Vector2(0.0, -6.0)
-	for vessel: int in 6:
-		var lean: float = float(vessel) - 2.5
-		var from: Vector2 = at + Vector2(lean * 2.4, -10.0)
-		var to: Vector2 = at + Vector2(lean * 19.0, -76.0 - absf(lean) * 3.0)
-		var steps: int = int(from.distance_to(to) / ART / 1.5)
-		for step: int in range(0, steps, 1):
-			var t: float = float(step) / float(steps)
-			var spot: Vector2 = from.lerp(to, t)
-			spot.x += sin(t * 5.0 + float(vessel) + clock * 0.7) * 3.0 * t
-			# A swelling runs up the vessel after every beat.
-			var bulge: float = 1.0 if absf(t - (1.0 - beat)) < 0.09 and beat > 0.05 else 0.0
-			var half: float = roundf(3.4 - 1.8 * t + bulge)
-			spot = (spot / ART).round() * ART
-			var across: Vector2 = Vector2(half * 2.0 + 1.0, 2.0) * ART
-			draw_rect(Rect2(spot - Vector2((half + 1.0) * ART, 0.0), across), HEART_DARK)
-			draw_rect(
-				Rect2(spot - Vector2(half * ART, 0.0), across * Vector2(0.7, 1.0)), HEART_BODY
-			)
-			if step % 3 > 0:
-				draw_rect(Rect2(spot - Vector2(half * ART, 0.0), Vector2(ART, ART)), HEART_LIGHT)
-	_draw_heart(at, HeartArt.Size.LARGE, false)
-
-
-func _draw_heart(at: Vector2, size: HeartArt.Size, slung: bool) -> void:
+func _draw_heart(at: Vector2, size: HeartArt.Size, slung: bool, zoom: float = 1.0) -> void:
 	var reach: float = HeartArt.SCALES[size]
 	LampGlow.draw(self, at, 56.0 * reach, Color(HEART_GLOW, 0.28 + 0.35 * beat))
 	LampGlow.draw(self, at, 22.0 * reach, Color(1.0, 0.6, 0.4, 0.2 + 0.4 * beat))
 	var picture: Texture2D = HeartArt.picture(size, beat)
 	var corner: Vector2 = ((at / ART) - picture.get_size() * 0.5).round()
+	if zoom > 1.0:
+		draw_texture_rect(picture, Rect2(corner * ART, picture.get_size() * ART), false)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(ART, ART))
 	draw_texture(picture, corner)
 	draw_set_transform(Vector2.ZERO)

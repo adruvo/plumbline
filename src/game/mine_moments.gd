@@ -253,12 +253,12 @@ static func chest_wait() -> float:
 
 ## The vessels of the chamber let go of the heart.
 func tear_heart(at: Vector2) -> void:
-	for vessel: int in 6:
-		var lean: float = float(vessel) - 2.5
+	var corner: Vector2 = view.heart_room.heart_spot() - HeartRoomArt.HEART * HeartRoom.ART
+	for vessel: PackedVector2Array in HeartRoomArt.vessels:
 		var line: PackedVector2Array = PackedVector2Array()
 		for step: int in 13:
-			var t: float = 1.0 - float(step) / 12.0
-			line.append(at + Vector2(lean * lerpf(2.4, 19.0, t), lerpf(-14.0, -84.0, t)))
+			var spot: Vector2 = HeartRoomArt.along(vessel, float(step) / 12.0)
+			line.append(corner + spot * HeartRoom.ART)
 		_whips.append(Whip.new(line, LivingView.HEART_BODY, 3.4))
 	view.actors.cheer(1.3)
 	wave(at, LivingView.HEART, 1.5, 1.6)
