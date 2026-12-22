@@ -161,6 +161,10 @@ are stored as `InputEvent` objects in the config file, only for actions the play
   Godot's defaults have no gamepad button for them.
 - Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code.
 - Pieces that several screens share (dim, label, button, purse) are in `Parts`.
+- On a phone the instruments, the purse, tips and toasts are larger (`HandScale`, the `PHONE_`
+  numbers in `GameHud`), and a long tip breaks into two lines. The row of dials has to stay above
+  the band the miner stands in (`moments_test.gd`). The footer of a `PhonePage` is in
+  `Toast.AVOID` like the panels, so a toast never lies over its key hints.
 - Toasts (`Toast`, hosted by `SceneRouter`) come one after another, never twice the same, and
   never lie over a panel in the group `Toast.AVOID` (the last screen, shop, pause menu, a
   question, the relic, cable and chart screens, the big words of the HUD with their dark band,
@@ -188,7 +192,11 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 
 **Hitches.** `FrameWatch` measures the real time of every frame during the autoplay. Work that
 may take long leaves a note in it (`FrameWatch.span`), and the tour fails with the cause when a
-frame of play takes more than 50 ms or a change of scene more than 350 ms. Found and fixed
+frame of play takes more than 50 ms or a change of scene more than 350 ms. `--no-shots`
+plays the same tour without saving a picture, and lists every frame over 17.5 ms: what is gone
+then came from the camera. The shop is built once, behind the black screen before a descent, and
+then only hidden (`ShopScreen.shelved`, `UiOverlay.META_KEPT`); building it at every visit stopped
+the game for 23 to 52 ms. The save after a sale is written in the frame after the sale. Found and fixed
 with it: the "slowest frame" of 120 to 150 ms in older tours was the tool saving its own
 screenshot; the game itself stopped for 0.8 s at the first descent (sounds made in code, now
 started in the background at launch), for about 1 s on every return to the menu (its mine was
@@ -265,14 +273,17 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `EndPicture` | The picture over the results: the fallen miner, the heart, the ride home |
 | `WorkshopView` | The room of the winch house behind the shop (drum wound with the cable of the miner, owned parts on the wall, the part in focus on the bench), and the wall and table behind the cable and chart choice |
 | `MenuPost` | The hanging board and the post behind the buttons of the main menu |
-| `MineProps` | Station, water, lava, steam, items, the cut cable end |
+| `MineProps` | Station, lava, steam, items, the cut cable end |
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, the mining town with its lit windows, chapel, water towers and stack, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch and the waiting miner lie in front |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
-| `MinerPainter` | The ten poses of the miner |
+| `MinerPainter`, `MinerFrames`, `MinerRig`, `MinerSenses` | The miner. `MinerFrames` holds the poses as numbers (where every joint is in every frame), `MinerRig` paints one of them into a 64x64 picture with outline, light from the lamp side and a bag that fills, once, and keeps it; `MinerRig.prepare` paints the common ones ahead. `MinerPainter` chooses the frame for the time and turns the hanging body with its swing. `MinerSenses` tells from the sim what he should fear (a loose boulder, gas, a burning stick); it only looks |
+| `LooseCable` | A cable nobody holds: a chain of points that falls, whips, lies on the rock and comes to rest. The stump on the winch and the end on the harness after a cut are two of them; at rest they cost nothing until the rock changes |
+| `MineWater` | The water: one body with a skin that swells, runs down at an open side and shades with the depth, light on its ground, threads where it falls |
+| `SaleShow` | A sale: the ore jumps from the bag into the cart piece by piece and flies to the purse as coins. The money is counted by the sim at once, `GameHud.hold_money` only lets the number wait for the first coin |
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`) |
 | `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
@@ -296,7 +307,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
-| `MenuWorld` | The live mine behind the main menu: it opens on the headframe in the evening and rides down to the miner |
+| `MenuWorld` | The live mine behind the main menu: it opens on the headframe in the evening with the miner at the winch, then the camera goes down with him |
 
 Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 232 RGBA
 texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,

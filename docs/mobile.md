@@ -18,6 +18,9 @@ without signing and was never started on a device.
 | Pages and overlays fill the screen and are drawn up to 1.4 times larger, lists take the height, back sits beside the title, buttons are at least 48 dp, the main menu has them two by two; cable and chart cards: tap to choose, tap again or the button to take | `src/ui/widgets/phone_page.gd` |
 | One purchase that unlocks the full game, restore, pending payments | `src/store/play_billing_iap.gd` |
 
+On the HUD the dials are 1.5 times larger than on a desk, purse and tips 1.25 times, toasts use a font
+of 38, and none of them reaches the band where the miner stands.
+
 Rules for new screens: build a page on `PhonePage.frame(self)` (or `PhonePage.keep` for a
 node of a scene), which keeps the safe area and on a phone draws the page larger; a list in it
 goes through `PhonePage.fill`, its buttons through `PhonePage.touch`. Check it with `--phone` at

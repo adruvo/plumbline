@@ -2,6 +2,43 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.12.0, the miner, the loose cable and the last hitches
+
+Views only again: no rule, number or save changed. Before and after at the same moments at
+1920x1080, 1280x800 and on a phone (1600x720, 1680x720), film strips of every state of the miner
+(`miner`), beside SteamWorld Dig 2 and Dome Keeper.
+
+1. **A new miner** (`MinerFrames`, `MinerRig`, `MinerPainter`, `MinerSenses`). Bigger head and
+   helmet, scarf, drill and a bag that fills, painted from joints. He draws back before a bite
+   and is pushed by it, in every direction; he walks heavier with a full bag, hangs with both
+   hands on the line and never over his face, reels, climbs, falls, lands, guards his head under a
+   loose boulder, gasps, faints and throws his arms up at a relic. Same tile, same rules.
+2. **A cut cable is a cable** (`LooseCable`). Both ends whip, fall over the rock and come to
+   rest. When the cable can be tied again the game says so and marks the place.
+3. **Phones.** Dials 1.5 times larger, purse and tips 1.25 times, long tips in two lines, toasts
+   never over the key hints in the footer of a page.
+4. **Hitches, measured without a camera** (`--no-shots`). Real: the winch house was built anew at
+   every visit (23 to 52 ms), now once behind the black screen; the save after a sale shared the
+   frame with the sale (12 to 16 ms), now it has the next one. Not the game: the frames after a
+   saved picture, and mines staged by the tool. Left: a page of the menu takes 20 to 30 ms the
+   first time it is opened.
+5. **As a buyer, from the first launch to endless.** The ten worst things: the shop stuttered at
+   every visit; "climb out" was the advice for a cable that could be tied; a sale was only a
+   number; the light of a chest hid the miner; water was a flat blue box; no hero on the first
+   screen; achievements are a bare line of text; the yard never changes with the player's wealth;
+   the name of a layer covers the first seconds in it; nothing but the shop to do at the top. The
+   first six are done: ore flies into the cart and comes back as coins (`SaleShow`), he stands
+   before the light, the water has a skin, depth and light (`MineWater`), and he waits at the winch
+   behind the menu.
+6. **The icon** is the new miner, on the exe and the window too (`application/modify_resources`,
+   guarded by `app_icon_test.gd`).
+
+- Bench (900 frames, four runs each in turns, on a PC with many other games running), 0.11.0 /
+  0.12.0: average 5.22 / 5.80 ms, p95 6.92 / 7.67 ms, worst frame 21.3 / 23.0 ms. 0.11.0 took
+  3.25 ms on the quiet PC, so 0.12.0 should take about 3.6 ms there; to be measured again.
+- Open: the four last points of the list; no sound was judged by ear; no real phone.
+- Version 0.12.0.
+
 ## Done: 0.11.0, instruments, moments and the shop window
 
 Views only again: no rule, number or save changed. Before and after shots at the same moments
