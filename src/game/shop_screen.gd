@@ -68,10 +68,25 @@ var _close: Button
 var _mend: Button
 var _new_mine: Button
 var _accepts_input: bool = false
+## Built and laid out, but waiting out of sight for the next visit.
+var _rests: bool = false
+var _built_roomy: bool = false
+
+
+## Built out of sight while the mine opens: every visit then only fills it in. Building it on
+## the spot stopped the game for 25 to 50 ms each time.
+static func shelved(owner_profile: Profile) -> ShopScreen:
+	var shop: ShopScreen = ShopScreen.new()
+	shop.profile = owner_profile
+	shop._rests = true
+	shop.visible = false
+	shop.set_meta(UiOverlay.META_KEPT, true)
+	return shop
 
 
 func _ready() -> void:
 	name = "ShopScreen"
+	_built_roomy = _is_roomy()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_room = WorkshopView.new()
 	_room.profile = profile
@@ -104,6 +119,25 @@ func _ready() -> void:
 	_build_detail(column)
 	_build_ways_out(left)
 	refresh()
+	if _rests:
+		_rest()
+	else:
+		appear()
+
+
+## True when the wall has other cards by now than it was built for.
+func is_outdated() -> bool:
+	return _built_roomy != _is_roomy()
+
+
+## Opens for a visit, on top of everything.
+func appear() -> void:
+	_rests = false
+	name = "ShopScreen"
+	process_mode = Node.PROCESS_MODE_INHERIT
+	visible = true
+	_new_mine.visible = offer_new_mine or suggest_new_mine
+	refresh()
 	focus_first()
 	Juice.fade_in(self, 0.14)
 	await get_tree().process_frame
@@ -112,7 +146,14 @@ func _ready() -> void:
 		if _cards[id].visible:
 			shown.append(_cards[id])
 	Parts.cascade(shown, 0.02)
-	_accepts_input = true
+	_accepts_input = not _rests
+
+
+func _rest() -> void:
+	_rests = true
+	_accepts_input = false
+	name = "ShelvedShop"
+	process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -140,10 +181,12 @@ func focus_first() -> void:
 
 
 func close() -> void:
-	if is_queued_for_deletion():
+	if is_queued_for_deletion() or _rests:
 		return
 	Audio.play_ui(&"ui_back")
 	UiOverlay.close(self)
+	if has_meta(UiOverlay.META_KEPT):
+		_rest()
 	closed.emit()
 
 
@@ -287,7 +330,6 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_mend.pressed.connect(mend_requested.emit)
 	_new_mine = Parts.button(left, "SHOP_NEW_MINE", false)
 	_new_mine.pressed.connect(_on_new_mine)
-	_new_mine.visible = offer_new_mine or suggest_new_mine
 	_close = Parts.button(left, "SHOP_CLOSE", true)
 	_close.pressed.connect(close)
 	for button: Button in [_mend, _new_mine, _close]:

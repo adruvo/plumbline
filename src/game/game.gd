@@ -50,6 +50,9 @@ var _record_announced: bool = false
 var _world: Control
 var _mood: GameMood
 var _touch: TouchControls
+var _shop: ShopScreen
+## Back at the surface: the save is written in the next frame.
+var _store_due: bool = false
 ## Frames until the HUD is shown at the start. It is laid out in a frame of its own, after the
 ## mine, so the first frames behind the black screen share the work.
 var _hud_waits: int = 2
@@ -114,13 +117,20 @@ func _process(delta: float) -> void:
 		hud.visible = _hud_waits == 0
 		if hud.visible:
 			FrameWatch.note("hud shown")
+		elif not daily and contract < 0:
+			_shelve_shop()
 	elif not _later.is_empty():
 		var call: Callable = _later[0]
 		_later.remove_at(0)
 		call.call()
 		FrameWatch.span("opening", began)
 	began = Time.get_ticks_usec()
-	if _overlay == null and not _ended and _later.is_empty():
+	if _store_due:
+		# Not in the frame he comes up in: the sale alone fills that one.
+		_store_due = false
+		store_progress()
+		Save.save_soon()
+	elif _overlay == null and not _ended and _later.is_empty():
 		_play(delta)
 	FrameWatch.span("play", began)
 	began = Time.get_ticks_usec()
@@ -264,18 +274,27 @@ func open_shop() -> void:
 		return
 	if daily or contract >= 0:
 		return
-	var shop: ShopScreen = ShopScreen.new()
-	shop.profile = profile
-	shop.suggest_new_mine = sim.empty_dives >= 2
-	shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
-	shop.buy_requested.connect(_on_buy.bind(shop))
-	shop.metres_lost = PaidHelp.metres_lost(sim)
-	shop.mend_price = PaidHelp.mend_price(sim)
-	shop.mend_requested.connect(_on_mend.bind(shop))
-	shop.new_mine_requested.connect(_on_new_mine)
-	shop.closed.connect(close_overlay)
-	open_overlay(shop)
+	if _shop == null or _shop.is_outdated():
+		_shelve_shop()
+	_shop.suggest_new_mine = sim.empty_dives >= 2
+	_shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
+	_shop.metres_lost = PaidHelp.metres_lost(sim)
+	_shop.mend_price = PaidHelp.mend_price(sim)
+	open_overlay(_shop)
+	_shop.appear()
 	Audio.play_ui(&"ui_confirm")
+
+
+## The shop is built once, before it is needed, and waits out of sight.
+func _shelve_shop() -> void:
+	if _shop != null:
+		_shop.queue_free()
+	_shop = ShopScreen.shelved(profile)
+	_shop.buy_requested.connect(_on_buy.bind(_shop))
+	_shop.mend_requested.connect(_on_mend.bind(_shop))
+	_shop.new_mine_requested.connect(_on_new_mine)
+	_shop.closed.connect(close_overlay)
+	add_child(_shop)
 
 
 ## Copies the profile and the running descent into the save data (not to disk).
@@ -453,8 +472,7 @@ func _judge_contract() -> void:
 func _on_surface() -> void:
 	if daily:
 		return
-	store_progress()
-	Save.save_soon()
+	_store_due = true
 	if contract >= 0:
 		return
 	store_stats()

@@ -4,7 +4,7 @@ extends Node
 
 signal scene_changed(path: String)
 
-const HIDDEN_FRAMES: int = 3
+const HIDDEN_FRAMES: int = 5
 const MAIN_MENU: String = "res://src/ui/main_menu/main_menu.tscn"
 const GAME: String = "res://src/game/game.tscn"
 const FADE_SECONDS: float = 0.26
