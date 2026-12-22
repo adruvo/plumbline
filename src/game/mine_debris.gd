@@ -206,7 +206,7 @@ func _light(at: Vector2) -> float:
 
 ## Few draw calls: all clouds share one picture, all pieces go out as two sets of triangles.
 func _draw() -> void:
-	var picture: ImageTexture = _shapes()
+	var picture: ImageTexture = shapes()
 	for slot: int in MAX_CLOUDS:
 		var life: float = _cloud_life[slot]
 		if life <= 0.0:
@@ -269,7 +269,7 @@ func _draw_shards() -> void:
 
 
 ## Lumpy clouds on the pixel grid side by side, white, thin at the rim.
-static func _shapes() -> ImageTexture:
+static func shapes() -> ImageTexture:
 	if _clouds != null:
 		return _clouds
 	var canvas: PixelCanvas = PixelCanvas.new(CLOUD_SIDE * CLOUD_SHAPES, CLOUD_SIDE)

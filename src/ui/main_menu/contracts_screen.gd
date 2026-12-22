@@ -11,7 +11,7 @@ const CARD: Vector2 = Vector2(850.0, 136.0)
 const COIL: float = 84.0
 ## Cards built at once when the board opens, and per frame after that: laying out the words
 ## of all of them in one frame would be a visible stop.
-const FIRST_CARDS: int = 6
+const FIRST_CARDS: int = 1
 const CARDS_PER_FRAME: int = 2
 
 var profile: Profile

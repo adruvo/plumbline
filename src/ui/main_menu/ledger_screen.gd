@@ -8,10 +8,10 @@ const ROW: Vector2 = Vector2(960.0, 92.0)
 const SEAL: float = 44.0
 ## A seal on a phone, where the page is drawn larger.
 const SEAL_PHONE: float = 34.0
-## Rows built at once when the ledger opens, and per frame after that: laying out the words of
-## all of them in one frame would be a visible stop.
-const FIRST_ROWS: int = 7
-const ROWS_PER_FRAME: int = 3
+## Rows built at once when the ledger opens, and per frame after that, with one cable of the
+## seals: laying out the words of all of them in one frame would be a visible stop.
+const FIRST_ROWS: int = 1
+const ROWS_PER_FRAME: int = 2
 const NATURE_ICONS: Array[HudIcon.Kind] = [
 	HudIcon.Kind.CHECK,
 	HudIcon.Kind.CAVERN,
@@ -25,6 +25,8 @@ const NATURE_ICONS: Array[HudIcon.Kind] = [
 var profile: Profile
 
 var _rows: Array[Button] = []
+## Parts of the left side that are not there yet, one of them is built per frame.
+var _steps: Array[Callable] = []
 var _list: VBoxContainer
 var _sub: Label
 
@@ -63,7 +65,10 @@ func _notification(what: int) -> void:
 
 func _process(_delta: float) -> void:
 	_add_rows(ROWS_PER_FRAME)
-	if _rows.size() == AchievementTable.IDS.size():
+	if not _steps.is_empty():
+		var step: Callable = _steps.pop_front()
+		step.call()
+	if _steps.is_empty() and _rows.size() == AchievementTable.IDS.size():
 		set_process(false)
 
 
@@ -122,16 +127,22 @@ func _build_seals(body: HBoxContainer) -> void:
 		head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for cable: int in CableTable.COUNT:
-		var title: Label = Parts.label(grid, &"", CableTable.name_key(cable))
-		title.custom_minimum_size = Vector2(190.0, 0.0)
-		var owned: bool = profile.owns_cable(cable)
-		title.add_theme_color_override(
-			"font_color", MineActors.cable_color(cable) if owned else Palette.TEXT_DIM
-		)
-		for shift: int in ShiftTable.LAST + 1:
-			grid.add_child(
-				_seal(profile.cable_shift[cable] >= shift, MineActors.cable_color(cable))
-			)
+		_steps.append(_build_cable.bind(grid, cable))
+	_steps.append(_build_natures.bind(box))
+
+
+func _build_cable(grid: GridContainer, cable: int) -> void:
+	var title: Label = Parts.label(grid, &"", CableTable.name_key(cable))
+	title.custom_minimum_size = Vector2(190.0, 0.0)
+	var owned: bool = profile.owns_cable(cable)
+	title.add_theme_color_override(
+		"font_color", MineActors.cable_color(cable) if owned else Palette.TEXT_DIM
+	)
+	for shift: int in ShiftTable.LAST + 1:
+		grid.add_child(_seal(profile.cable_shift[cable] >= shift, MineActors.cable_color(cable)))
+
+
+func _build_natures(box: VBoxContainer) -> void:
 	Parts.label(box, &"SectionLabel", "LEDGER_NATURES").uppercase = true
 	var natures: HFlowContainer = HFlowContainer.new()
 	natures.custom_minimum_size = Vector2(560.0, 0.0)

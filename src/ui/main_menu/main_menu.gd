@@ -74,6 +74,10 @@ func _ready() -> void:
 		_open_first_launch.call_deferred()
 
 
+func _process(_delta: float) -> void:
+	set_process(UiArt.warm_words(self))
+
+
 func _exit_tree() -> void:
 	UiArt.finish()
 

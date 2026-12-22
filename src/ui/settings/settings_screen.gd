@@ -12,6 +12,10 @@ const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
 
+## Rows built per frame while the page opens: laying out the words of all of them in one frame
+## would be a visible stop.
+const ROWS_PER_FRAME: int = 2
+
 ## The short version shown once at the first launch: language, size and the comfort options.
 var first_launch: bool = false
 
@@ -20,6 +24,8 @@ var _listening_action: StringName = &""
 var _listening_button: Button
 var _bind_buttons: Dictionary[StringName, Button] = {}
 var _closing: bool = false
+## Rows that are not there yet.
+var _steps: Array[Callable] = []
 
 @onready var _content: MarginContainer = %Content
 @onready var _rows: VBoxContainer = %Rows
@@ -101,48 +107,76 @@ func is_listening() -> bool:
 	return _listening_action != &""
 
 
+func _process(_delta: float) -> void:
+	for row: int in mini(ROWS_PER_FRAME, _steps.size()):
+		var step: Callable = _steps.pop_front()
+		step.call()
+	set_process(not _steps.is_empty())
+
+
 func _build_rows() -> void:
+	_steps.clear()
 	if first_launch:
 		_build_first_rows()
 		return
 	var data: SettingsData = Settings.data
 	_section("SETTINGS_AUDIO")
 	_first_control = _slider("SETTINGS_MASTER", data.master_volume, Settings.set_master_volume)
+	# The rest comes while the page fades in.
+	set_process(true)
 	# The game has no music yet, so there is nothing for a music slider to change.
-	_slider("SETTINGS_SFX", data.sfx_volume, Settings.set_sfx_volume)
+	_later(_slider.bind("SETTINGS_SFX", data.sfx_volume, Settings.set_sfx_volume))
 
 	# Phones have no window, no vsync choice and no keys to rebind.
 	var phone: bool = Mobile.is_phone()
-	_section("SETTINGS_DISPLAY")
+	_later(_section.bind("SETTINGS_DISPLAY"))
 	if not phone:
-		_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
-		_switch("SETTINGS_VSYNC", data.vsync, Settings.set_vsync)
-	var scales: PackedStringArray = PackedStringArray()
-	for scale_option: float in UI_SCALES:
-		scales.append("%d%%" % roundi(scale_option * 100.0))
-	_cycle("SETTINGS_UI_SCALE", scales, _nearest_scale(data.ui_scale), _on_ui_scale)
-	_switch("SETTINGS_SIMPLE_EFFECTS", data.simple_effects, Settings.set_simple_effects)
+		var mode: int = int(data.window_mode)
+		_later(_cycle.bind("SETTINGS_WINDOW_MODE", WINDOW_MODES, mode, _on_window_mode))
+		_later(_switch.bind("SETTINGS_VSYNC", data.vsync, Settings.set_vsync))
+	var size_now: int = _nearest_scale(data.ui_scale)
+	_later(_cycle.bind("SETTINGS_UI_SCALE", _scale_names(), size_now, _on_ui_scale))
+	_later(
+		_switch.bind("SETTINGS_SIMPLE_EFFECTS", data.simple_effects, Settings.set_simple_effects)
+	)
 
-	_section("SETTINGS_ACCESSIBILITY")
+	_later(_section.bind("SETTINGS_ACCESSIBILITY"))
 	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
-	_cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
-	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
-	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
-	_switch("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes)
-	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
+	_later(_cycle.bind("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language))
+	_later(
+		_switch.bind("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
+	)
+	_later(_slider.bind("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake))
+	_later(_switch.bind("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes))
+	var safe: bool = data.color_safe_palette
+	_later(_switch.bind("SETTINGS_COLOR_SAFE", safe, Settings.set_color_safe_palette))
 	if phone:
-		_switch("SETTINGS_HAPTICS", data.haptics, Settings.set_haptics)
+		_later(_switch.bind("SETTINGS_HAPTICS", data.haptics, Settings.set_haptics))
 		return
 
-	_section("SETTINGS_CONTROLS")
+	_later(_section.bind("SETTINGS_CONTROLS"))
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
-		_binding(action)
+		_later(_binding.bind(action))
+	_later(_reset_row)
+
+
+func _later(step: Callable) -> void:
+	_steps.append(step)
+
+
+func _reset_row() -> void:
 	var reset_controls: Button = Button.new()
 	reset_controls.theme_type_variation = &"SmallButton"
 	reset_controls.text = "SETTINGS_RESET_CONTROLS"
 	reset_controls.pressed.connect(_on_reset_controls)
 	_row("", reset_controls)
-	_refresh_bindings()
+
+
+static func _scale_names() -> PackedStringArray:
+	var scales: PackedStringArray = PackedStringArray()
+	for scale_option: float in UI_SCALES:
+		scales.append("%d%%" % roundi(scale_option * 100.0))
+	return scales
 
 
 ## Language first, so the rest is read in it, then what makes the game easier to see and hold.
@@ -155,10 +189,7 @@ func _build_first_rows() -> void:
 	_rows.add_child(intro)
 	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
 	_first_control = _cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
-	var scales: PackedStringArray = PackedStringArray()
-	for scale_option: float in UI_SCALES:
-		scales.append("%d%%" % roundi(scale_option * 100.0))
-	_cycle("SETTINGS_UI_SCALE", scales, _nearest_scale(data.ui_scale), _on_ui_scale)
+	_cycle("SETTINGS_UI_SCALE", _scale_names(), _nearest_scale(data.ui_scale), _on_ui_scale)
 	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	_switch("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes)
@@ -251,6 +282,7 @@ func _binding(action: StringName) -> void:
 	button.custom_minimum_size = Vector2(300.0, 52.0)
 	button.pressed.connect(_on_bind_pressed.bind(action, button))
 	_bind_buttons[action] = button
+	_refresh_bindings()
 	_row("ACTION_" + String(action).to_upper(), button)
 
 

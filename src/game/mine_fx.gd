@@ -22,6 +22,11 @@ const SEEK_SECONDS: float = 1.2
 ## Font size of a rising number; a warning in words is smaller, it is read, not glanced at.
 const NUMBER_SIZE: int = 34
 const WORDS_SIZE: int = 20
+## The dark rim round them, and the letters that are drawn ahead: + - . / 0 to 9, and those
+## with the alphabet for words.
+const RIM: int = 8
+const NUMBERS: Vector2i = Vector2i(43, 57)
+const LETTERS: Vector2i = Vector2i(33, 122)
 
 ## A part of the screen (a banner) that rising words move below, empty for none.
 var keep_out: Rect2 = Rect2()
@@ -89,6 +94,16 @@ func _init() -> void:
 
 func _ready() -> void:
 	_font = ThemeDB.get_project_theme().get_font(&"font", &"HeaderLabel")
+	_draw_ahead(NUMBER_SIZE, NUMBERS)
+	_draw_ahead(WORDS_SIZE, LETTERS)
+
+
+## The first number over a blast would else draw its letters in the busiest frame of all.
+func _draw_ahead(font_size: int, letters: Vector2i) -> void:
+	var server: TextServer = TextServerManager.get_primary_interface()
+	for face: RID in _font.get_rids():
+		for rim: int in [0, RIM]:
+			server.font_render_range(face, Vector2i(font_size, rim), letters.x, letters.y)
 
 
 func alive_count() -> int:
@@ -400,7 +415,7 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			font_size,
-			8,
+			RIM,
 			Color(0, 0, 0, color.a)
 		)
 		draw_string(_font, origin, _text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

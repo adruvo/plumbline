@@ -109,6 +109,7 @@ func _ready() -> void:
 	_open_texture = ImageTexture.create_from_image(_open_image)
 	_material.set_shader_parameter("open_tex", _open_texture)
 	_material.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
+	var clouds: int = WorkerThreadPool.add_task(_paint_clouds)
 	surface = SurfaceView.new()
 	add_child(surface)
 	back = BackWall.new()
@@ -146,6 +147,15 @@ func _ready() -> void:
 	moments.view = self
 	add_child(moments)
 	add_child(sale)
+	WorkerThreadPool.wait_for_task_completion(clouds)
+
+
+## Smoke, gas and lava: painted when they were first seen, the first blast of a game was a
+## visible stop.
+static func _paint_clouds() -> void:
+	MineDebris.shapes()
+	MineActors.puffs()
+	LavaArt.frame(0.0, 0)
 
 
 static func atlas_texture() -> ImageTexture:

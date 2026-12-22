@@ -33,10 +33,13 @@ var _started: bool = false
 ## Time the bot spent thinking, taken out of the frame time: a player costs nothing.
 var _bot_usec: int = 0
 var _bot_total: int = 0
+## Says what was going on in the worst frame.
+var _watch: FrameWatch = FrameWatch.new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_watch)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	for path: String in [SAVE_PATH, SAVE_PATH + ".bak", SETTINGS_PATH]:
@@ -76,6 +79,8 @@ func _process(_delta: float) -> void:
 	_drive(game)
 	var now: int = Time.get_ticks_usec()
 	_frame += 1
+	if _frame == WARMUP_FRAMES:
+		_watch.slowest_msec = 0.0
 	if _frame > WARMUP_FRAMES:
 		_frame_usec.append(now - _last_usec - _bot_usec)
 		_bot_total += _bot_usec
@@ -104,6 +109,7 @@ func _drive(game: Game) -> void:
 	var before: int = Time.get_ticks_usec()
 	_bot.decide(sim)
 	_bot_usec = Time.get_ticks_usec() - before
+	FrameWatch.exclude(before)
 	for direction: Vector2i in DIRECTIONS:
 		_hold(DIRECTIONS[direction], direction == _bot.move)
 	_hold(&"action_primary", _bot.reel)
@@ -157,6 +163,7 @@ func _report(game: Game) -> void:
 		if value > 16667:
 			over += 1
 	print("BENCH frames over 16.7 ms: %d (worst at frame %d)" % [over, _frame_usec.find(worst)])
+	print("BENCH worst frame: %s" % _watch.slowest_frame)
 	print(
 		(
 			"BENCH bot thinking, not counted: %.3f ms a frame"

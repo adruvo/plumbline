@@ -274,14 +274,14 @@ func _draw_gas() -> void:
 				clock * (0.7 + float(puff) * 0.23) + float(key % 17) + float(puff) * 2.1
 			)
 			var offset: Vector2 = Vector2(sin(phase) * 4.0, cos(phase * 0.8) * 4.0)
-			var cloud: Texture2D = _puffs()[(key + puff) % PUFFS]
+			var cloud: Texture2D = puffs()[(key + puff) % PUFFS]
 			var size: Vector2 = cloud.get_size() * ART
 			var corner: Vector2 = ((center + offset - size * 0.5) / ART).round() * ART
 			draw_texture_rect(cloud, Rect2(corner, size), false, Color(1.0, 1.0, 1.0, life))
 
 
 ## Clouds of gas on the pixel grid, thick in the middle and thin at the rim.
-static func _puffs() -> Array[ImageTexture]:
+static func puffs() -> Array[ImageTexture]:
 	if not _gas_puffs.is_empty():
 		return _gas_puffs
 	var tones: PackedColorArray = [Color("3f5a1c"), Color("7d9a2a"), Color("b4cf45")]
