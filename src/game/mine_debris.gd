@@ -1,0 +1,287 @@
+class_name MineDebris
+extends Node2D
+## What a hit leaves in the air and on the floor: broken pieces of the very tile that broke,
+## which tumble, bounce off the rock and lie there for a moment, sparks that draw a line, and
+## clouds of dust. Fixed buffers, nothing allocated while it runs.
+
+const CELL: float = 16.0
+const ART: float = MinerPainter.ART
+const MAX_SHARDS: int = 56
+const MAX_SPARKS: int = 40
+const MAX_CLOUDS: int = 28
+const GRAVITY: float = 260.0
+## Seconds a piece lies on the floor before it fades.
+const REST: float = 1.4
+const CLOUD_SHAPES: int = 3
+const CLOUD_SIDE: int = 21
+const SPARK_STEPS: int = 5
+const SHARD_CORNERS: int = 5
+const ATLAS_SIZE: Vector2 = Vector2(TileAtlas.COLUMNS, TileAtlas.ROWS) * TileAtlas.CELL
+
+static var _clouds: ImageTexture
+
+var sim: MineSim
+var _shard_at: PackedVector2Array = PackedVector2Array()
+var _shard_speed: PackedVector2Array = PackedVector2Array()
+var _shard_from: PackedVector2Array = PackedVector2Array()
+var _shard_side: PackedFloat32Array = PackedFloat32Array()
+var _shard_turn: PackedFloat32Array = PackedFloat32Array()
+var _shard_spin: PackedFloat32Array = PackedFloat32Array()
+var _shard_life: PackedFloat32Array = PackedFloat32Array()
+var _spark_at: PackedVector2Array = PackedVector2Array()
+var _spark_speed: PackedVector2Array = PackedVector2Array()
+var _spark_color: PackedColorArray = PackedColorArray()
+var _spark_life: PackedFloat32Array = PackedFloat32Array()
+var _cloud_at: PackedVector2Array = PackedVector2Array()
+var _cloud_speed: PackedVector2Array = PackedVector2Array()
+var _cloud_color: PackedColorArray = PackedColorArray()
+var _cloud_life: PackedFloat32Array = PackedFloat32Array()
+var _cloud_span: PackedFloat32Array = PackedFloat32Array()
+var _corners: PackedInt32Array = PackedInt32Array()
+var _edges: PackedVector2Array = PackedVector2Array()
+var _rims: PackedColorArray = PackedColorArray()
+var _faces: PackedVector2Array = PackedVector2Array()
+var _places: PackedVector2Array = PackedVector2Array()
+var _tones: PackedColorArray = PackedColorArray()
+var _next_shard: int = 0
+var _next_spark: int = 0
+var _next_cloud: int = 0
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	_rng.seed = 577
+	for piece: int in MAX_SHARDS:
+		for corner: int in range(1, SHARD_CORNERS - 1):
+			var first: int = piece * SHARD_CORNERS
+			_corners.append_array([first, first + corner, first + corner + 1])
+	_edges.resize(MAX_SHARDS * SHARD_CORNERS)
+	_faces.resize(MAX_SHARDS * SHARD_CORNERS)
+	_places.resize(MAX_SHARDS * SHARD_CORNERS)
+	_tones.resize(MAX_SHARDS * SHARD_CORNERS)
+	_rims.resize(MAX_SHARDS * SHARD_CORNERS)
+	_shard_at.resize(MAX_SHARDS)
+	_shard_speed.resize(MAX_SHARDS)
+	_shard_from.resize(MAX_SHARDS)
+	_shard_side.resize(MAX_SHARDS)
+	_shard_turn.resize(MAX_SHARDS)
+	_shard_spin.resize(MAX_SHARDS)
+	_shard_life.resize(MAX_SHARDS)
+	_spark_at.resize(MAX_SPARKS)
+	_spark_speed.resize(MAX_SPARKS)
+	_spark_color.resize(MAX_SPARKS)
+	_spark_life.resize(MAX_SPARKS)
+	_cloud_at.resize(MAX_CLOUDS)
+	_cloud_speed.resize(MAX_CLOUDS)
+	_cloud_color.resize(MAX_CLOUDS)
+	_cloud_life.resize(MAX_CLOUDS)
+	_cloud_span.resize(MAX_CLOUDS)
+
+
+## Pieces of a tile of this kind that fly from a point. way: where the blow went, they come
+## back from it. spread: half the size of the place they start in.
+func shatter(at: Vector2, kind: int, count: int, way: Vector2, spread: float, speed: float) -> void:
+	if Juice.simple_effects:
+		return
+	if kind <= Tiles.EMPTY or kind >= Tiles.COUNT:
+		return
+	var amount: int = ceili(count * 0.4) if Juice.reduced_motion else count
+	var cell: int = kind * TileAtlas.VARIANTS + _rng.randi() % TileAtlas.VARIANTS
+	var source: Vector2 = TileAtlas.region(cell).position
+	for piece: int in amount:
+		var slot: int = _next_shard
+		_next_shard = (_next_shard + 1) % MAX_SHARDS
+		var side: float = float(_rng.randi_range(3, 7)) if spread > 4.0 else 3.0
+		var off: Vector2 = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0))
+		_shard_at[slot] = at + off * spread
+		var out: Vector2 = off * 0.8 - way * 0.7 + Vector2(0.0, -0.7)
+		_shard_speed[slot] = out * speed * _rng.randf_range(0.6, 1.2)
+		_shard_from[slot] = (
+			source + Vector2(_rng.randi_range(2, 19), _rng.randi_range(2, 19)).round()
+		)
+		_shard_side[slot] = side
+		_shard_turn[slot] = _rng.randf() * TAU
+		_shard_spin[slot] = _rng.randf_range(-14.0, 14.0)
+		_shard_life[slot] = REST * _rng.randf_range(0.8, 1.4)
+
+
+## Sparks off hard rock or iron, away from the blow.
+func sparks(at: Vector2, count: int, way: Vector2, color: Color) -> void:
+	for spark: int in count:
+		var slot: int = _next_spark
+		_next_spark = (_next_spark + 1) % MAX_SPARKS
+		var out: Vector2 = (-way).rotated(_rng.randf_range(-1.15, 1.15))
+		if way == Vector2.ZERO:
+			out = Vector2.from_angle(_rng.randf() * TAU)
+		_spark_at[slot] = at
+		_spark_speed[slot] = out * _rng.randf_range(70.0, 190.0)
+		_spark_color[slot] = color
+		_spark_life[slot] = _rng.randf_range(0.12, 0.32)
+
+
+## Clouds of dust that swell and thin out. drift: where they go.
+func dust(at: Vector2, count: int, color: Color, drift: Vector2, spread: float) -> void:
+	if Juice.simple_effects:
+		return
+	for cloud: int in count:
+		var slot: int = _next_cloud
+		_next_cloud = (_next_cloud + 1) % MAX_CLOUDS
+		var off: float = _rng.randf_range(-1.0, 1.0)
+		_cloud_at[slot] = at + Vector2(off * spread, _rng.randf_range(-1.5, 1.5))
+		_cloud_speed[slot] = drift * _rng.randf_range(0.5, 1.2) + Vector2(off * 16.0, 0.0)
+		_cloud_color[slot] = color
+		_cloud_span[slot] = _rng.randf_range(0.45, 0.85)
+		_cloud_life[slot] = _cloud_span[slot]
+
+
+## Everything still in the air or on the floor, for tests.
+func alive_count() -> int:
+	var count: int = 0
+	for life: PackedFloat32Array in [_shard_life, _spark_life, _cloud_life]:
+		for left: float in life:
+			count += 1 if left > 0.0 else 0
+	return count
+
+
+func _process(delta: float) -> void:
+	var busy: bool = false
+	for slot: int in MAX_SHARDS:
+		if _shard_life[slot] > 0.0:
+			busy = true
+			_move_shard(slot, delta)
+	for slot: int in MAX_SPARKS:
+		if _spark_life[slot] > 0.0:
+			busy = true
+			_spark_life[slot] -= delta
+			_spark_speed[slot] += Vector2(0.0, GRAVITY * 0.8 * delta)
+			_spark_at[slot] += _spark_speed[slot] * delta
+	for slot: int in MAX_CLOUDS:
+		if _cloud_life[slot] > 0.0:
+			busy = true
+			_cloud_life[slot] -= delta
+			_cloud_speed[slot] *= maxf(1.0 - 3.0 * delta, 0.0)
+			_cloud_at[slot] += _cloud_speed[slot] * delta
+	if busy or visible:
+		visible = busy
+		queue_redraw()
+
+
+func _move_shard(slot: int, delta: float) -> void:
+	_shard_life[slot] -= delta
+	var speed: Vector2 = _shard_speed[slot]
+	if speed == Vector2.ZERO:
+		# It lies still until the floor under it goes.
+		if _is_rock(_shard_at[slot] + Vector2(0.0, 2.5)):
+			return
+	speed.y += GRAVITY * delta
+	var next: Vector2 = _shard_at[slot] + speed * delta
+	var half: float = _shard_side[slot] * ART * 0.5
+	if _is_rock(Vector2(next.x + signf(speed.x) * half, _shard_at[slot].y)):
+		speed.x *= -0.4
+		next.x = _shard_at[slot].x
+	if _is_rock(Vector2(next.x, next.y + signf(speed.y) * half)):
+		if speed.y > 0.0:
+			next.y = floorf((next.y + half) / CELL) * CELL - half
+			_shard_spin[slot] *= 0.4
+			if speed.y < 34.0:
+				speed = Vector2.ZERO
+				_shard_spin[slot] = 0.0
+		speed = Vector2(speed.x * 0.55, speed.y * -0.34)
+	_shard_speed[slot] = speed
+	_shard_at[slot] = next
+	_shard_turn[slot] += _shard_spin[slot] * delta
+
+
+func _is_rock(at: Vector2) -> bool:
+	if sim == null or at.y < 0.0:
+		return false
+	return sim.world.is_solid(floori(at.x / CELL), floori(at.y / CELL))
+
+
+func _light(at: Vector2) -> float:
+	if sim == null or at.y < CELL:
+		return 1.0
+	return 0.35 + float(sim.light.light_at(floori(at.x / CELL), floori(at.y / CELL))) / 255.0 * 0.75
+
+
+## Few draw calls: all clouds share one picture, all pieces go out as two sets of triangles.
+func _draw() -> void:
+	var picture: ImageTexture = _shapes()
+	for slot: int in MAX_CLOUDS:
+		var life: float = _cloud_life[slot]
+		if life <= 0.0:
+			continue
+		var gone: float = 1.0 - life / _cloud_span[slot]
+		var source: Rect2 = Rect2(slot % CLOUD_SHAPES * CLOUD_SIDE, 0, CLOUD_SIDE, CLOUD_SIDE)
+		var size: Vector2 = source.size * ART * (0.45 + 0.75 * sqrt(gone))
+		var corner: Vector2 = ((_cloud_at[slot] - size * 0.5) / ART).round() * ART
+		var color: Color = _cloud_color[slot] * _light(_cloud_at[slot])
+		color.a = _cloud_color[slot].a * (1.0 - gone) * minf(gone * 8.0, 1.0)
+		draw_texture_rect_region(picture, Rect2(corner, size), source, color)
+	_draw_shards()
+	for slot: int in MAX_SPARKS:
+		if _spark_life[slot] <= 0.0:
+			continue
+		for step: int in SPARK_STEPS:
+			var spot: Vector2 = _spark_at[slot] - _spark_speed[slot] * 0.008 * float(step)
+			var hot: Color = Color.WHITE if step == 0 else _spark_color[slot]
+			draw_rect(Rect2(spot, Vector2(ART, ART) * (1.5 if step == 0 else 1.0)), hot)
+
+
+## Every piece has broken corners, no two alike: a dark one a little larger, then the rock.
+func _draw_shards() -> void:
+	var count: int = 0
+	for slot: int in MAX_SHARDS:
+		var life: float = _shard_life[slot]
+		if life <= 0.0:
+			continue
+		var light: float = _light(_shard_at[slot])
+		var fade: float = minf(life * 4.0, 1.0)
+		var rock: Color = Color(light, light * 0.94, light * 0.84, fade)
+		var rim: Color = Color(0.05, 0.035, 0.05, fade)
+		var side: float = _shard_side[slot]
+		var middle: Vector2 = _shard_from[slot] + Vector2(side, side) * 0.5
+		for corner: int in SHARD_CORNERS:
+			var turn: float = float(corner) * TAU / float(SHARD_CORNERS)
+			var far: float = side * (0.42 + 0.22 * float((slot * 7 + corner * 5) % 4) / 3.0)
+			var way: Vector2 = Vector2.from_angle(turn + _shard_turn[slot]) * ART
+			_faces[count] = _shard_at[slot] + way * far
+			_edges[count] = _shard_at[slot] + way * (far + 0.9)
+			_places[count] = (middle + Vector2.from_angle(turn) * far) / ATLAS_SIZE
+			_tones[count] = rock
+			_rims[count] = rim
+			count += 1
+	if count == 0:
+		return
+	var canvas: RID = get_canvas_item()
+	var used: PackedInt32Array = _corners.slice(0, count / SHARD_CORNERS * (SHARD_CORNERS - 2) * 3)
+	RenderingServer.canvas_item_add_triangle_array(canvas, used, _edges, _rims)
+	RenderingServer.canvas_item_add_triangle_array(
+		canvas,
+		used,
+		_faces,
+		_tones,
+		_places,
+		PackedInt32Array(),
+		PackedFloat32Array(),
+		MineView.atlas_texture().get_rid()
+	)
+
+
+## Lumpy clouds on the pixel grid side by side, white, thin at the rim.
+static func _shapes() -> ImageTexture:
+	if _clouds != null:
+		return _clouds
+	var canvas: PixelCanvas = PixelCanvas.new(CLOUD_SIDE * CLOUD_SHAPES, CLOUD_SIDE)
+	for shape: int in CLOUD_SHAPES:
+		for y: int in CLOUD_SIDE:
+			for x: int in CLOUD_SIDE:
+				var off: Vector2 = Vector2(x, y) - Vector2(CLOUD_SIDE, CLOUD_SIDE) * 0.5
+				var lump: float = 0.07 * sin(off.angle() * 3.0 + float(shape) * 2.0)
+				var thick: float = 1.0 - off.length() / (float(CLOUD_SIDE) * (0.4 + lump))
+				if thick * 2.0 < PixelCanvas.threshold(x, y):
+					continue
+				var tone: float = 0.82 + 0.18 * signf(-off.y - off.x * 0.4)
+				canvas.dot(shape * CLOUD_SIDE + x, y, Color(tone, tone, tone, 0.55))
+	_clouds = canvas.texture()
+	return _clouds

@@ -6,6 +6,8 @@ extends RefCounted
 static var reduced_motion: bool = false
 ## With fewer_flashes on, white and colored flashes are dim and nothing blinks fast.
 static var fewer_flashes: bool = false
+## For weak machines and phones: no debris or dust clouds, a plain back wall, fewer motes.
+static var simple_effects: bool = false
 
 
 ## Scale up from small with a little overshoot. For things that appear.

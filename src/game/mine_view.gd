@@ -57,6 +57,7 @@ var hazards: HazardMarks
 var strand: StrandView
 var surface: SurfaceView
 var fx: MineFx
+var debris: MineDebris
 var back: BackWall
 var motes: MineMotes
 
@@ -75,6 +76,9 @@ var _shown_seen: PackedFloat32Array = PackedFloat32Array()
 var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _camera_ready: bool = false
+## A short push of the picture after a landing or a blow, on a spring.
+var _push: Vector2 = Vector2.ZERO
+var _push_speed: Vector2 = Vector2.ZERO
 var _shown_rows: Vector2i = Vector2i(1, 0)
 ## Chunks that should be on screen and wait for their turn to be painted, nearest first.
 var _to_show: Array[Vector2i] = []
@@ -119,6 +123,8 @@ func _ready() -> void:
 	add_child(props)
 	motes = MineMotes.new()
 	add_child(motes)
+	debris = MineDebris.new()
+	add_child(debris)
 	actors = MineActors.new()
 	add_child(actors)
 	vault = VaultView.new()
@@ -170,6 +176,7 @@ func bind(mine: MineSim) -> void:
 	strand.sim = sim
 	strand.view = self
 	motes.sim = sim
+	debris.sim = sim
 	surface.sim = sim
 	_front.sim = sim
 	sim.dirty_cells.clear()
@@ -256,6 +263,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_material.set_shader_parameter("clock", _clock)
 	_material.set_shader_parameter("look", camera)
 	_material.set_shader_parameter("lamp_power", lamp_power)
+	_material.set_shader_parameter("simple", Juice.simple_effects)
 	_material.set_shader_parameter("lamp_reach", reach * CELL)
 	surface.clock = _clock
 	actors.clock = _clock
@@ -285,6 +293,13 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 
 func clock() -> float:
 	return _clock
+
+
+## Pushes the picture a few pixels, it springs back. Off with reduced motion, and as strong
+## as the screen shake of the settings.
+func push(way: Vector2) -> void:
+	if not Juice.reduced_motion:
+		_push_speed += way * 30.0 * Settings.data.screen_shake
 
 
 ## The part of the world on screen, in world units.
@@ -336,7 +351,9 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 			var low: float = miner.y * CELL + (0.5 - BAND.y) * visible_size.y
 			camera.y = clampf(camera.y, low, low + (BAND.y - BAND.x) * visible_size.y)
 	scale = Vector2(zoom, zoom)
-	position = (screen_size * 0.5 - camera * zoom + shake_offset).round()
+	_push_speed += (-_push * 420.0 - _push_speed * 26.0) * minf(delta, 0.03)
+	_push += _push_speed * minf(delta, 0.03)
+	position = (screen_size * 0.5 - camera * zoom + shake_offset + _push).round()
 	back.follow(camera, visible_size)
 	_show_chunks(visible_size.y)
 

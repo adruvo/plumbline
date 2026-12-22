@@ -2,7 +2,8 @@ class_name RopePainter
 extends RefCounted
 ## Draws a cable along a line, each type in its own way. Used by the mine and by the cards
 ## on the cable screen. Static, the caller owns the canvas. state is how far a spring line
-## is stretched, or how worn a hemp rope is.
+## is stretched, or how worn a hemp rope is. flow: how far the rope has run off the drum, in
+## steps of the line, so its marks travel with it.
 
 
 static func paint(
@@ -10,7 +11,8 @@ static func paint(
 	cable: int,
 	points: PackedVector2Array,
 	colors: PackedColorArray,
-	state: float = 0.0
+	state: float = 0.0,
+	flow: float = 0.0
 ) -> void:
 	match cable:
 		CableTable.SPRING:
@@ -24,7 +26,7 @@ static func paint(
 		CableTable.GLASS:
 			_glass(on, points, colors, state)
 		_:
-			_twist(on, points, colors)
+			_twist(on, points, colors, flow)
 
 
 ## A living root: two stems that cross each other, with a leaf here and there.
@@ -83,13 +85,20 @@ static func _glass(
 
 
 ## Twist marks so it reads as rope, not as a laser.
-static func _twist(on: CanvasItem, points: PackedVector2Array, colors: PackedColorArray) -> void:
+static func _twist(
+	on: CanvasItem, points: PackedVector2Array, colors: PackedColorArray, flow: float
+) -> void:
 	on.draw_polyline(points, Color(0.02, 0.02, 0.03, 0.8), 2.3, true)
 	on.draw_polyline_colors(points, colors, 1.15, true)
-	for at: int in range(1, points.size() - 1, 2):
-		var mark: Color = colors[at].lightened(0.35)
-		mark.a = 0.55
-		on.draw_circle(points[at], 0.55, mark)
+	var shift: float = fposmod(flow, 1.0)
+	for at: int in points.size() - 1:
+		# Slanted strands of the lay: a dark and a light one, square on the pixel grid.
+		var along: Vector2 = points[at + 1] - points[at]
+		var spot: Vector2 = points[at] + along * shift
+		var lean: Vector2 = (along.normalized() + along.orthogonal().normalized()) * 0.6
+		on.draw_line(spot - lean, spot + lean, colors[at].lightened(0.45), 0.6)
+		var dark: Vector2 = points[at] + along * fposmod(shift + 0.5, 1.0)
+		on.draw_line(dark - lean, dark + lean, colors[at].darkened(0.45), 0.6)
 
 
 ## A wound spring: tight waves that flatten as it stretches.

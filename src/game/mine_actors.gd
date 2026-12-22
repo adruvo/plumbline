@@ -28,6 +28,7 @@ const HURT_SECONDS: float = 0.45
 ## How far the miner swings on the cable, in radians.
 const MAX_SWING: float = 0.28
 const PUFFS: int = 3
+const DUST: Color = Color(0.72, 0.62, 0.52, 0.6)
 ## From where the line of the sim begins to the drum of a lower winch.
 const DRUM: Vector2 = Vector2(0.0, -25.0)
 
@@ -50,6 +51,12 @@ var _rope_colors: PackedColorArray = PackedColorArray()
 var _last_miner: Vector2 = Vector2.ZERO
 var _last_clock: float = 0.0
 var _swing_speed: float = 0.0
+## The cable was plucked: it hums and comes to rest. 0..1.
+var _pluck: float = 0.0
+var _squash_speed: float = 0.0
+## World units he has fallen or gone down since he last stood, for the weight of the landing.
+var _fallen: float = 0.0
+var _trail: float = 0.0
 
 
 func _draw() -> void:
@@ -65,6 +72,12 @@ func _draw() -> void:
 	_draw_miner(at)
 	if show_gauges and not sim.at_base():
 		_draw_gauges(at)
+
+
+## Sets the cable humming, as a blow, a landing or the jerk of the winch does.
+func pluck(strength: float) -> void:
+	if not Juice.reduced_motion:
+		_pluck = clampf(maxf(_pluck, strength), 0.0, 1.0)
 
 
 ## 0 slack .. 1 at the very end of the cable.
@@ -119,6 +132,10 @@ func _draw_rope(at_miner: Vector2) -> void:
 		var length: float = from.distance_to(to)
 		var steps: int = clampi(int(length / 6.0), 1, 24)
 		var side: Vector2 = (to - from).orthogonal().normalized()
+		# A plucked cable swings in whole waves between its bends, faster the tighter it is.
+		var waves: float = float(clampi(roundi(length / 60.0), 1, 4))
+		var hum: float = sin(clock * lerpf(38.0, 70.0, tension())) * _pluck
+		hum *= minf(length * 0.03, 1.7)
 		for step: int in range(0 if at == 0 else 1, steps + 1):
 			var t: float = float(step) / float(steps)
 			var point: Vector2 = from.lerp(to, t)
@@ -126,6 +143,7 @@ func _draw_rope(at_miner: Vector2) -> void:
 			# A slack cable hangs and sways a little, a taut one is a straight line.
 			point += Vector2(0.0, belly * slack * minf(length * 0.035, 2.6))
 			point += side * belly * slack * sin(clock * 2.2 + float(at) * 1.7 + t * 3.0) * 0.9
+			point += side * sin(t * PI * waves) * hum
 			_rope_points.append(point)
 			var cell: Vector2i = Vector2i(floori(point.x / CELL), floori(point.y / CELL))
 			var lit: float = (
@@ -145,7 +163,8 @@ func _draw_rope(at_miner: Vector2) -> void:
 	var state: float = maxf(sim.fray, sim.strand.stress)
 	if sim.gear.fray <= 0.0 and sim.gear.brittle == 0:
 		state = MineCable.strain(sim, sim.cable_used())
-	RopePainter.paint(self, sim.cable, _rope_points, _rope_colors, state)
+	var flow: float = sim.cable_used() * CELL / 6.0
+	RopePainter.paint(self, sim.cable, _rope_points, _rope_colors, state, flow)
 	# The bends under the last piton slow the winch: they are drawn as warm knuckles that
 	# grind while the winch pulls. Bends above a piton no longer count and stay small.
 	var first_counted: int = sim.rope.points.size() - sim.rope.corner_count()
@@ -265,6 +284,8 @@ func _pose_miner(at: Vector2) -> void:
 	if moved.length() > CELL * 2.0:
 		moved = Vector2.ZERO
 	hurt_left = maxf(hurt_left - delta, 0.0)
+	_pluck = move_toward(_pluck, 0.0, delta * (0.6 + _pluck * 3.0))
+	_feel_weight(at, moved, delta)
 	miner.clock = clock
 	miner.stride += moved.length() / CELL
 	if sim.facing.x != 0 and not sim.reeling:
@@ -292,18 +313,53 @@ func _pose_miner(at: Vector2) -> void:
 	miner.swing = clampf(miner.swing + _swing_speed * delta, -MAX_SWING, MAX_SWING)
 
 
+## A landing presses him down and throws up dust, the winch stretches him and whips dust off
+## the walls he passes.
+func _feel_weight(at: Vector2, moved: Vector2, delta: float) -> void:
+	_squash_speed += (-miner.squash * 420.0 - _squash_speed * 24.0) * delta
+	miner.squash = clampf(miner.squash + _squash_speed * delta, -0.16, 0.26)
+	var calm: float = 0.35 if Juice.reduced_motion else 1.0
+	if sim.reeling and sim.move_left > 0:
+		_fallen = 0.0
+		if miner.pose != MinerPainter.Pose.REEL:
+			_squash_speed -= 2.6 * calm
+			pluck(0.7)
+		_pluck = maxf(_pluck, 0.22 * calm)
+		_trail += moved.length()
+		if _trail > 11.0:
+			_trail = 0.0
+			view.debris.dust(at - moved.normalized() * 5.0, 1, DUST, -moved * 6.0, 5.0)
+		return
+	if MinerPainter.stands(sim):
+		if _fallen > CELL * 0.75:
+			var weight: float = clampf(_fallen / (CELL * 3.0), 0.35, 1.0)
+			_squash_speed += 6.0 * weight * calm
+			pluck(0.55 * weight)
+			view.push(Vector2(0.0, 7.0 * weight))
+			view.debris.dust(
+				at + Vector2(0.0, 7.0), 2 + int(4.0 * weight), DUST, Vector2.UP * 9.0, 6.0
+			)
+		_fallen = 0.0
+	elif moved.y > 0.0:
+		_fallen += moved.y
+	elif moved.y < 0.0:
+		_fallen = 0.0
+
+
 func _draw_miner(at: Vector2) -> void:
 	var digging: bool = dig_shake > 0.05
-	var recoil: Vector2 = Vector2(sin(clock * 90.0), cos(clock * 70.0)) * dig_shake * 0.5
+	var recoil: Vector2 = Vector2(sin(clock * 90.0), cos(clock * 70.0)) * dig_shake * 0.7
 	var origin: Vector2 = at + recoil
 	if digging:
-		origin -= Vector2(sim.facing) * 0.6
+		# Every bite throws him back, then he leans in again.
+		origin -= Vector2(sim.facing) * (dig_shake * 2.4 - 0.9)
 	if not MinerPainter.hangs(miner.pose):
 		origin = (origin / ART).round() * ART
 	if miner.lamp_on:
 		# Warm pool of lamp light so he never disappears in the dark.
 		var lamp: Vector2 = origin + Vector2(4.0 * miner.flip, -6.0)
 		LampGlow.draw(self, lamp, 18.0, Color(1.0, 0.83, 0.52, 0.2))
+	miner.rim = 0.0 if sim.cell.y < 0 else 0.8
 	miner.paint(self, origin)
 
 

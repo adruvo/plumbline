@@ -66,6 +66,7 @@ func apply_all() -> void:
 	Juice.reduced_motion = data.reduced_motion
 	Palette.color_safe = data.color_safe_palette
 	Juice.fewer_flashes = data.fewer_flashes
+	Juice.simple_effects = data.simple_effects
 	Haptics.enabled = data.haptics
 	Events.setting_changed.emit(&"")
 
@@ -133,6 +134,12 @@ func set_fewer_flashes(enabled: bool) -> void:
 	data.fewer_flashes = enabled
 	Juice.fewer_flashes = enabled
 	_changed(&"fewer_flashes")
+
+
+func set_simple_effects(enabled: bool) -> void:
+	data.simple_effects = enabled
+	Juice.simple_effects = enabled
+	_changed(&"simple_effects")
 
 
 ## The first launch screen was answered; it does not come again.

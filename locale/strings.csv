@@ -602,6 +602,7 @@ CREDITS_TOOLS,Libraries,Knižnice
 CREDITS_TOOLS_TEXT,"GodotSteam, MIT license, GP Garcia, Chris Ridenour and contributors. FreeType, HarfBuzz and the other libraries inside Godot under their own licenses.","GodotSteam, licencia MIT, GP Garcia, Chris Ridenour a prispievatelia. FreeType, HarfBuzz a ďalšie knižnice v Godote pod vlastnými licenciami."
 CREDITS_THANKS,Thank you,Ďakujeme
 CREDITS_THANKS_TEXT,To everybody who goes down on a cable and comes back up.,"Každému, kto zíde dolu na lane a vráti sa hore."
+SETTINGS_SIMPLE_EFFECTS,"Simple effects (faster)","Jednoduché efekty (rýchlejšie)"
 SETTINGS_FLASHES,Fewer flashes,Menej zábleskov
 FIRST_TITLE,Before the first descent,Pred prvým zostupom
 FIRST_TEXT,Pick what suits you. Everything can be changed later in Settings.,"Vyber si, čo ti vyhovuje. Všetko sa dá neskôr zmeniť v nastaveniach."

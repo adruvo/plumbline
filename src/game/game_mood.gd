@@ -12,23 +12,27 @@ uniform float wet = 0.0;
 uniform vec3 flash_color = vec3(1.0);
 uniform float flash = 0.0;
 uniform float lamp_out = 0.0;
+uniform float gloom = 0.0;
 
 void fragment() {
 	vec2 offset = UV - vec2(0.5);
 	float edge = smoothstep(0.35, 0.85, length(offset * vec2(1.0, 0.8)) * 1.5);
 	float rim = edge * smoothstep(0.1, 0.9, abs(offset.x) * 2.0);
-	vec3 color = mix(vec3(0.0), vec3(0.75, 0.05, 0.03), danger);
+	vec3 color = mix(vec3(0.0), vec3(0.42, 0.03, 0.03), danger * smoothstep(0.75, 1.0, edge));
 	color = mix(color, vec3(0.45, 0.6, 0.1), gas * 0.6);
 	color = mix(color, vec3(0.05, 0.35, 0.6), wet * 0.7);
 	color = mix(color, vec3(1.0, 0.38, 0.05), heat * 0.7);
-	float alpha = edge * (0.28 + 0.6 * danger + 0.3 * gas + 0.25 * wet) + rim * 0.35 * heat;
+	float alpha = edge * (0.28 + 0.25 * danger + 0.3 * gas + 0.25 * wet) + rim * 0.35 * heat;
 	color = mix(color, flash_color, flash);
 	alpha = max(alpha, flash * 0.55);
 	// The lamp goes out: darkness closes in on the miner in the middle of the screen.
 	float reach = mix(1.25, 0.06, lamp_out);
 	float dark = smoothstep(reach, reach + 0.3, length(offset * vec2(1.78, 1.0)) * 1.4);
 	color = mix(color, vec3(0.02, 0.0, 0.0), dark);
-	COLOR = vec4(color, max(alpha, dark * 0.93 * lamp_out));
+	// Air runs out: the dark comes in from all sides long before the lamp dies.
+	float near_black = gloom * smoothstep(0.20, 0.62, length(offset * vec2(1.35, 1.0)));
+	color *= 1.0 - 0.6 * near_black * (1.0 - flash);
+	COLOR = vec4(color, max(max(alpha, near_black * 0.88), dark * 0.93 * lamp_out));
 }
 """
 const LOOPS: Array[StringName] = MineSounds.AMBIENT
@@ -104,6 +108,8 @@ func update(delta: float, playing: bool) -> void:
 	_lamp_out = move_toward(_lamp_out, 1.0 if lost else 0.0, delta / LAMP_OUT_SECONDS)
 	_material.set_shader_parameter("lamp_out", _lamp_out)
 	_material.set_shader_parameter("danger", _danger * pulse)
+	_material.set_shader_parameter("gloom", _danger * (0.85 + 0.15 * pulse))
+	feedback.view.lamp_power = lamp_power(_danger, feedback.view.clock(), Juice.fewer_flashes)
 	_material.set_shader_parameter("heat", _heat * pulse)
 	_material.set_shader_parameter("gas", 1.0 if sim.in_gas() and below else 0.0)
 	_material.set_shader_parameter("wet", 1.0 if sim.in_water() else 0.0)
@@ -111,6 +117,16 @@ func update(delta: float, playing: bool) -> void:
 	_material.set_shader_parameter("flash", feedback.flash)
 	var tint: Color = feedback.flash_color
 	_material.set_shader_parameter("flash_color", Vector3(tint.r, tint.g, tint.b))
+
+
+## How strong the headlamp burns with this much danger from the air: it dims, and it
+## stutters now and then, unless the player asked for fewer flashes.
+static func lamp_power(danger: float, clock: float, steady: bool) -> float:
+	var power: float = 1.0 - 0.5 * danger
+	if steady or danger < 0.15:
+		return power
+	var beat: float = sin(clock * 5.3) + sin(clock * 12.7) * 0.7 + sin(clock * 31.0) * 0.3
+	return power * (0.55 if beat > 1.75 - danger * 0.45 else 1.0)
 
 
 func _update_winch(playing: bool) -> void:

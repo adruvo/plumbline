@@ -25,6 +25,7 @@ var screen_shake: float = 1.0
 var color_safe_palette: bool = false
 ## Dims screen flashes and stops fast blinking.
 var fewer_flashes: bool = false
+var simple_effects: bool = false
 ## False until the first launch screen was answered.
 var first_launch_done: bool = false
 ## Phones only.
@@ -46,6 +47,7 @@ func reset() -> void:
 	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
 	fewer_flashes = fresh.fewer_flashes
+	simple_effects = fresh.simple_effects
 	haptics = fresh.haptics
 	input_bindings = {}
 
@@ -80,6 +82,7 @@ func read_config(config: ConfigFile) -> void:
 	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
 	fewer_flashes = _bool(config.get_value(SECTION_GAME, "fewer_flashes", false), false)
+	simple_effects = _bool(config.get_value(SECTION_GAME, "simple_effects", false), false)
 	first_launch_done = _bool(config.get_value(SECTION_GAME, "first_launch_done", false), false)
 	haptics = _bool(config.get_value(SECTION_GAME, "haptics", haptics), true)
 	input_bindings = {}
@@ -103,6 +106,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
 	config.set_value(SECTION_GAME, "fewer_flashes", fewer_flashes)
+	config.set_value(SECTION_GAME, "simple_effects", simple_effects)
 	config.set_value(SECTION_GAME, "first_launch_done", first_launch_done)
 	config.set_value(SECTION_GAME, "haptics", haptics)
 	for action: String in input_bindings:

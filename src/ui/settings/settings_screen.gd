@@ -119,6 +119,7 @@ func _build_rows() -> void:
 	for scale_option: float in UI_SCALES:
 		scales.append("%d%%" % roundi(scale_option * 100.0))
 	_cycle("SETTINGS_UI_SCALE", scales, _nearest_scale(data.ui_scale), _on_ui_scale)
+	_switch("SETTINGS_SIMPLE_EFFECTS", data.simple_effects, Settings.set_simple_effects)
 
 	_section("SETTINGS_ACCESSIBILITY")
 	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)

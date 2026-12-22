@@ -5,7 +5,7 @@ extends Node
 ## Prints average, p95 and worst frame time. Vsync is off for the run.
 ##
 ## Run: tools\bench.cmd 900           (or: godot --path . -- --bench=900)
-## The number is how many frames are measured.
+## The number is how many frames are measured. "--simple-effects" measures the light setting.
 
 const WARMUP_FRAMES: int = 180
 const BLAST_EVERY: int = 40
@@ -44,6 +44,8 @@ func _ready() -> void:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(SETTINGS_PATH)
 	Settings.set_vsync(false)
+	if not DevTools.argument(DevTools.user_arguments(), "--simple-effects").is_empty():
+		Settings.set_simple_effects(true)
 	Save.use_path(SAVE_PATH)
 	var profile: Profile = Profile.new()
 	for id: StringName in UpgradeTable.IDS:

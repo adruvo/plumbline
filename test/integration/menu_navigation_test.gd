@@ -166,7 +166,7 @@ func test_language_cycle_switches_texts_live() -> void:
 	await runner.simulate_frames(3)
 	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
-	for step: int in 5:
+	for step: int in 6:
 		await _key(runner, KEY_DOWN)
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
@@ -185,7 +185,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 10:
+	for step: int in 11:
 		await _key(runner, KEY_DOWN)
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")
@@ -421,4 +421,4 @@ func test_keys_reach_every_row_of_the_phone_settings() -> void:
 		await _key(runner, KEY_DOWN)
 		await runner.simulate_frames(2)
 	# Two volumes, size, language, motion, shake, flashes, colors, vibration.
-	assert_int(rows).is_equal(9)
+	assert_int(rows).is_equal(10)

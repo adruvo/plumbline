@@ -93,6 +93,7 @@ func handle(event: Vector4i) -> void:
 			_on_blocked(center, event.w)
 		MineSim.Ev.BREAK:
 			_on_break(center, event.w)
+			_break_apart(center, event.w)
 		MineSim.Ev.ORE:
 			_on_ore(center, event.w)
 		MineSim.Ev.BAG_FULL:
@@ -118,6 +119,8 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.TAUT:
 			Audio.play_sfx(&"taut")
 			view.actors.taut_flash = 1.0
+			view.actors.pluck(1.0)
+			view.push(Vector2(sim.facing) * -5.0)
 			shake.add_trauma(0.12)
 			_say(center, "GAME_TAUT", MineActors.ROPE_TAUT)
 			tip.call("TIP_CABLE", &"")
@@ -145,7 +148,11 @@ func handle(event: Vector4i) -> void:
 			view.fx.burst(center, Color("918a80"), 5, 25.0, 1.0, 0.5)
 		MineSim.Ev.ROCK_LAND:
 			Audio.play_sfx(&"rock_land", 0.08)
-			view.fx.burst(center + Vector2(0.0, 8.0), Color("b0a899"), 18, 75.0, 0.6, 0.6)
+			view.debris.shatter(
+				center + Vector2(0.0, 7.0), Tiles.BOULDER, 6, Vector2.ZERO, 5.0, 70.0
+			)
+			view.debris.dust(center + Vector2(0.0, 7.0), 7, MineActors.DUST, Vector2.UP * 12.0, 9.0)
+			view.push(Vector2(0.0, 6.0))
 			shake.add_trauma(0.32)
 		MineSim.Ev.ROCK_HIT:
 			Audio.play_sfx(&"hurt")
@@ -436,19 +443,19 @@ func _on_break(center: Vector2, kind: int) -> void:
 	match sound:
 		&"dig_shale":
 			# Flat chips that fly far and drop.
-			view.fx.burst(center, color, 12, 95.0, 1.2, 0.5)
-			view.fx.burst(center, color.darkened(0.3), 8, 40.0, 1.0, 0.7)
+			view.fx.burst(center, color, 6, 95.0, 1.2, 0.5)
+			view.fx.burst(center, color.darkened(0.3), 3, 40.0, 1.0, 0.7)
 		&"dig_iron":
-			view.fx.burst(center, color, 12, 70.0, 1.3, 0.6)
+			view.fx.burst(center, color, 5, 70.0, 1.3, 0.6)
 			view.fx.burst(center, Color("ffe9b0"), 7, 130.0, 0.5, 0.25)
 		&"dig_glass":
-			view.fx.burst(center, color, 14, 110.0, 0.8, 0.45)
+			view.fx.burst(center, color, 8, 110.0, 0.8, 0.45)
 			view.fx.burst(center, Color(1.0, 1.0, 1.0, 0.8), 5, 120.0, 0.5, 0.3)
 		&"dig_basalt":
-			view.fx.burst(center, color, 14, 60.0, 1.3, 0.7)
+			view.fx.burst(center, color, 5, 60.0, 1.3, 0.7)
 			view.fx.burst(center, Color("ff8a3c"), 5, 45.0, -0.5, 0.9)
 		_:
-			view.fx.burst(center, color, 16, 70.0, 1.0, 0.7)
+			view.fx.burst(center, color, 5, 70.0, 1.0, 0.7)
 	shake.add_trauma(0.13 if sound == &"dig_basalt" else 0.1)
 
 
@@ -475,10 +482,30 @@ func _flash(color: Color, amount: float) -> void:
 	flash_color = color
 
 
+## The tile falls to pieces, dust rolls out of the hole and the cable feels the blow.
+func _break_apart(center: Vector2, kind: int) -> void:
+	var way: Vector2 = (
+		Vector2(sim.facing) if center.distance_to(_miner_center()) < CELL * 1.6 else Vector2.ZERO
+	)
+	view.debris.shatter(center, kind, 9, way, 6.0, 78.0)
+	view.debris.dust(
+		center,
+		4,
+		Color(TileAtlas.dust_color(kind).lerp(MineActors.DUST, 0.5), 0.6),
+		-way * 34.0,
+		6.0
+	)
+	view.actors.pluck(0.35)
+	view.push(way * 4.0)
+
+
 func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 	var face: Vector2 = center - Vector2(sim.facing) * 7.0
 	view.fx.burst(face, TileAtlas.dust_color(kind), 4, 48.0, 0.9, 0.45)
 	view.fx.pop(face, TileAtlas.dust_color(kind), false)
+	view.debris.shatter(face, kind, 2, Vector2(sim.facing), 3.0, 62.0)
+	if dig_sound(kind) != &"dig_soft" and dig_sound(kind) != &"dig_flesh":
+		view.debris.sparks(face, 3, Vector2(sim.facing), Color("ffd98a"))
 	var health: float = sim.tile_health(at.x, at.y)
 	var pitch: float = (0.85 + (1.0 - health) * 0.45) * randf_range(0.94, 1.06)
 	Audio.play_sfx_pitched(dig_sound(kind), pitch, -4.0)
@@ -499,7 +526,8 @@ func _on_blocked(center: Vector2, kind: int) -> void:
 		return
 	_last_clang_tick = sim.ticks
 	Audio.play_sfx(&"clang", 0.05)
-	view.fx.burst(center - Vector2(sim.facing) * 7.0, Color("ffe38a"), 6, 70.0, 0.5, 0.25)
+	view.debris.sparks(center - Vector2(sim.facing) * 7.5, 9, Vector2(sim.facing), Color("ffe38a"))
+	view.push(-Vector2(sim.facing) * 3.0)
 	view.actors.dig_shake = 1.0
 	shake.add_trauma(0.06)
 	if kind != Tiles.BEDROCK:
@@ -527,7 +555,11 @@ func _on_boom(center: Vector2) -> void:
 	HitStop.trigger(tree, 0.07)
 	_flash(Color("ffd9a8"), 0.6)
 	view.fx.burst(center, Color("ff8a3c"), 50, 170.0, 0.2, 0.6)
-	view.fx.burst(center, Color("55524e"), 40, 110.0, 1.0, 1.0)
+	view.fx.burst(center, Color("55524e"), 24, 110.0, 1.0, 1.0)
+	view.debris.shatter(center, Tiles.BOULDER, 14, Vector2.ZERO, 12.0, 150.0)
+	view.debris.dust(center, 12, Color(0.4, 0.34, 0.3, 0.85), Vector2.UP * 22.0, 18.0)
+	view.debris.sparks(center, 16, Vector2.ZERO, Color("ffb35c"))
+	view.actors.pluck(1.0)
 	view.fx.burst(center, Color("f4e9d8"), 14, 60.0, -0.4, 1.3)
 
 
