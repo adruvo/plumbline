@@ -80,6 +80,9 @@ func _strip(game: Game, label: String, count: int, step: int) -> void:
 		for frame: int in step:
 			await get_tree().process_frame
 		await _pose_shot(game)
+		if number == count / 2:
+			# One whole screen of every state, to see him where he stands.
+			await _shot("whole_%s" % label)
 	_save_sheet("miner_%s" % label, STRIP_COLUMNS)
 
 
@@ -225,8 +228,11 @@ func _stage_joy() -> void:
 	for wait: int in 30:
 		if game.overlay() == null:
 			await _wait(0.1)
+	# The choice takes no key in its first moments, and needs one to close.
+	for wait: int in 12:
+		if game.overlay() != null:
+			await _wait(0.5)
+			await _key(KEY_ENTER)
+	_check(game.overlay() == null, "the relic is taken")
 	await _wait(0.5)
-	if game.overlay() != null:
-		await _key(KEY_ENTER)
-		await _wait(0.5)
 	await _leave_to_menu()

@@ -1,11 +1,8 @@
 extends "res://tools/autoplay_look.gd"
-## The moments a player remembers, each as a contact sheet of whole screens in the order they
-## happened: the first descent, a relic, a new layer, a cut cable, the last air and the
-## blackout, the heart and the ride home. For judging staging and motion, not single pictures.
+## The moments a player remembers, each as a row of whole screens in their order: the first
+## descent, a relic, a new layer, a cut cable, the last air and the blackout, the heart and the
+## ride home. For judging staging and motion, not single pictures.
 ## "moments" plays all of them, "moments_cut" and the like one alone.
-
-const FILM_WIDE: int = 640
-const FILM_COLUMNS: int = 3
 
 var _film_frames: Array[Image] = []
 
@@ -14,14 +11,15 @@ func _moments(only: String) -> void:
 	await _expect_scene("MainMenu")
 	await _wait(0.8)
 	for name: String in [
-		"first", "sale", "relic", "water", "layer", "deep", "cut", "blackout", "heart"
+		"first", "dig", "sale", "relic", "water", "layer", "deep", "cut", "blackout", "heart"
 	]:
 		if only.is_empty() or only.split(",").has(name):
 			print("AUTOPLAY: moment %s" % name)
 			await call("_moment_%s" % name)
 
 
-## Whole screens, one every step seconds of play, into one sheet.
+## Whole screens, one every step seconds of play, each a picture of its own. They are written
+## to disk when all of them are taken, so that saving does not eat the moment.
 func _screens(label: String, count: int, step: float) -> void:
 	_film_frames.clear()
 	var next: float = 0.0
@@ -36,31 +34,18 @@ func _screens(label: String, count: int, step: float) -> void:
 		if blind:
 			_film_frames.append(null)
 			continue
-		FrameWatch.note("~contact sheet")
-		var image: Image = get_viewport().get_texture().get_image()
-		image.convert(Image.FORMAT_RGBA8)
-		var tall: int = image.get_height() * FILM_WIDE / image.get_width()
-		image.resize(FILM_WIDE, tall, Image.INTERPOLATE_BILINEAR)
-		_film_frames.append(image)
-	if blind:
-		_shot_index += 1
-		FrameWatch.place = label
-		return
-	var size: Vector2i = _film_frames[0].get_size()
-	var rows: int = ceili(float(count) / float(FILM_COLUMNS))
-	var all: Image = Image.create_empty(
-		(size.x + 4) * FILM_COLUMNS, (size.y + 4) * rows, false, Image.FORMAT_RGBA8
-	)
-	for at: int in count:
-		var spot: Vector2i = (
-			Vector2i(at % FILM_COLUMNS, at / FILM_COLUMNS) * (size + Vector2i(4, 4))
-		)
-		all.blit_rect(_film_frames[at], Rect2i(Vector2i.ZERO, size), spot)
+		FrameWatch.note("~film")
+		_film_frames.append(get_viewport().get_texture().get_image())
 	_shot_index += 1
-	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]
-	if all.save_png(ProjectSettings.globalize_path(file)) != OK:
-		_fail("cannot save %s" % file)
-	FrameWatch.note("~contact sheet")
+	FrameWatch.place = label
+	for at: int in count:
+		if blind:
+			break
+		var file: String = "%s/%s%02d_%s_%02d.png" % [_out_dir, _prefix, _shot_index, label, at]
+		if _film_frames[at].save_png(ProjectSettings.globalize_path(file)) != OK:
+			_fail("cannot save %s" % file)
+	_film_frames.clear()
+	FrameWatch.note("~film")
 
 
 ## From the button in the menu to the first metres, on an empty save.
@@ -75,6 +60,25 @@ func _moment_first() -> void:
 	await _screens("first_descent", 12, 0.3)
 	Input.action_release(&"move_down")
 	await _shot("first_legend")
+	await _leave_to_menu()
+
+
+## Plain digging with a streak of ore, down and to the side: the picture may only follow him.
+func _moment_dig() -> void:
+	var game: Game = await _continue_with(_played(4, 0, 16), _look_profile(CableTable.LINE))
+	if game == null:
+		return
+	var from: Vector2i = game.sim.cell
+	for step: int in range(1, 9):
+		var kind: int = Tiles.COPPER if step % 2 == 0 else Tiles.SHALE
+		game.sim.world.set_tile(from.x, from.y + step, kind)
+		game.sim.world.set_tile(from.x + step, from.y + 4, kind)
+	Input.action_press(&"move_down")
+	await _screens("dig_down", 24, 0.1)
+	Input.action_release(&"move_down")
+	Input.action_press(&"move_right")
+	await _screens("dig_side", 24, 0.1)
+	Input.action_release(&"move_right")
 	await _leave_to_menu()
 
 
