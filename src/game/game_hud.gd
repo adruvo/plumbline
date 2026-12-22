@@ -11,6 +11,12 @@ const HELP_SECONDS: float = HudGauges.LEGEND_STEP * 3.0
 const HELP_HINT: String = "HELP_GAUGES"
 ## Trips after which the keys at the bottom are gone.
 const HINT_DIVES: int = 3
+## How much larger a phone shows the instruments, the money with the goal, and the tips. The
+## instruments still end above the band the miner moves in.
+const PHONE_DIALS: float = 1.5
+const PHONE_MONEY: float = 1.25
+const PHONE_TIPS: float = 1.25
+const PHONE_TIP_WIDTH: float = 900.0
 
 var sim: MineSim
 var profile: Profile
@@ -124,6 +130,14 @@ func gauge_help_shown() -> bool:
 ## A one line tip at the bottom. text is already translated.
 func show_tip(text: String) -> void:
 	_tip.text = text
+	if Mobile.is_phone():
+		# Two lines rather than under the wheel and the drum.
+		var font: Font = _tip.get_theme_font("font")
+		var wide: float = font.get_string_size(text, 0, -1, _tip.get_theme_font_size("font_size")).x
+		var folds: bool = wide > PHONE_TIP_WIDTH
+		_tip.autowrap_mode = TextServer.AUTOWRAP_WORD if folds else TextServer.AUTOWRAP_OFF
+		_tip.custom_minimum_size.x = PHONE_TIP_WIDTH if folds else 0.0
+		_tip_panel.reset_size()
 	_tip_left = TIP_SECONDS
 	_tip_panel.visible = true
 	Juice.fade_in(_tip_panel, 0.25)
@@ -325,13 +339,13 @@ func _label(parent: Control, variation: StringName, text: String = "") -> Label:
 	return label
 
 
-func _column(horizontal: int, vertical: int) -> VBoxContainer:
+func _column(horizontal: int, vertical: int, zoom: float = 1.0) -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.size_flags_horizontal = horizontal
 	column.size_flags_vertical = vertical
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 12)
-	add_child(column)
+	HandScale.add(self, column, zoom)
 	return column
 
 
@@ -339,13 +353,15 @@ func _build_left() -> void:
 	_gauges = HudGauges.new()
 	_gauges.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_gauges.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	add_child(_gauges)
+	HandScale.add(self, _gauges, PHONE_DIALS)
 	_solid.append_array([_gauges, _gauges.legend])
 	_gauges.add_to_group(Toast.AVOID)
 
 
 func _build_right() -> void:
-	var column: VBoxContainer = _column(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN)
+	var column: VBoxContainer = _column(
+		Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, PHONE_MONEY
+	)
 	var top: HBoxContainer = HBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_END
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -364,7 +380,7 @@ func _build_right() -> void:
 	pause.theme_type_variation = &"SmallButton"
 	pause.text = "GAME_PAUSE"
 	pause.focus_mode = Control.FOCUS_NONE
-	pause.custom_minimum_size = Vector2(0.0, 64.0)
+	pause.custom_minimum_size = Vector2(0.0, 72.0 if Mobile.is_phone() else 64.0)
 	pause.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pause.pressed.connect(pause_pressed.emit)
 	top.add_child(pause)
@@ -427,13 +443,16 @@ func _tool(icon: HudIcon.Kind, action: StringName) -> HudDial:
 func _build_center() -> void:
 	var top: VBoxContainer = _column(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
 	var spacer: Control = Control.new()
-	spacer.custom_minimum_size = Vector2(0.0, 136.0)
+	# Under the instruments, which are taller on a phone.
+	spacer.custom_minimum_size = Vector2(0.0, 210.0 if Mobile.is_phone() else 136.0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(spacer)
 	_banner = HudBanner.new()
 	_banner.add_to_group(Toast.AVOID)
 	top.add_child(_banner)
-	var low: VBoxContainer = _column(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END)
+	var low: VBoxContainer = _column(
+		Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, PHONE_TIPS
+	)
 	low.alignment = BoxContainer.ALIGNMENT_END
 	_prompt = _panel(low)
 	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

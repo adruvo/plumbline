@@ -60,6 +60,49 @@ func test_the_instruments_leave_the_miner_alone() -> void:
 	assert_float(MineView.margins_of(hud.blockers(), Vector2(1920.0, 1080.0)).x).is_equal(0.0)
 
 
+## Larger on a phone, and still above the band the miner moves in.
+func test_a_phone_has_larger_instruments() -> void:
+	var screen: Vector2 = Vector2(2400.0, 1080.0)
+	var widths: Array[float] = []
+	for phone: bool in [false, true]:
+		Mobile.pretend_phone(phone)
+		var hud: GameHud = auto_free(GameHud.new())
+		hud.sim = MineSim.new(5)
+		hud.profile = Profile.new()
+		hud.size = screen
+		add_child(hud)
+		hud.show_gauge_help()
+		hud.refresh(0.016)
+		await await_idle_frame()
+		hud.refresh(0.016)
+		await await_idle_frame()
+		widths.append(hud.blockers()[0].size.x)
+		assert_float(MineView.margins_of(hud.blockers(), screen).x).is_equal(0.0)
+		remove_child(hud)
+	Mobile.pretend_phone(false)
+	assert_float(widths[1]).is_greater(widths[0] * 1.4)
+
+
+func test_the_cut_end_hangs_until_it_is_tied_again() -> void:
+	var sim: MineSim = MineSim.new(5, {})
+	sim.gear.can_splice = true
+	for y: int in range(0, 6):
+		sim.world.set_tile(MineWorld.SHAFT_X, y, Tiles.EMPTY)
+	for tick: int in 400:
+		if sim.cell.y < 5:
+			sim.step(Vector2i.DOWN, false, false, false)
+	var view: MineView = _view(sim)
+	sim.cut_cable(sim.cell + Vector2i(0, -2))
+	view.moments.cut(Vector2(sim.cell + Vector2i(0, -2)) * MineView.CELL)
+	assert_object(sim.stump).is_not_null()
+	for tick: int in 120:
+		view.moments.advance(0.016)
+	assert_int(view.moments.stump_line().size()).is_greater(2)
+	assert_float(view.moments.stump_end().y).is_equal(sim.stump.polyline()[-1].y * MineView.CELL)
+	sim.stump = null
+	view.moments.advance(0.016)
+
+
 func _view(sim: MineSim) -> MineView:
 	var view: MineView = auto_free(MineView.new())
 	add_child(view)

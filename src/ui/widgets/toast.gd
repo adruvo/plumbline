@@ -10,6 +10,7 @@ const VISIBLE_SECONDS: float = 2.6
 const TOP_MARGIN: float = 56.0
 ## Room kept free between a toast and a panel.
 const GAP: float = 16.0
+const PHONE_FONT: int = 38
 const AVOID: StringName = &"toast_avoid"
 ## More waiting messages than this are dropped: nobody reads a pile of toasts.
 const MAX_QUEUED: int = 8
@@ -65,6 +66,8 @@ func _ready() -> void:
 	add_child(_panel)
 	_label = Label.new()
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Mobile.is_phone():
+		_label.add_theme_font_size_override("font_size", PHONE_FONT)
 	_panel.add_child(_label)
 
 

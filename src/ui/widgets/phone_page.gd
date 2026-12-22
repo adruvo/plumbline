@@ -106,6 +106,8 @@ static func footer(column: VBoxContainer) -> HBoxContainer:
 	column.move_child(row, 0)
 	title.reparent(row, false)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Where a toast would stand: over the title, the hints and the way back.
+	row.add_to_group(Toast.AVOID)
 	return row
 
 

@@ -74,7 +74,7 @@ func _build_legend() -> void:
 	legend.visible = false
 	free.add_child(legend)
 	_legend_text = Parts.label(legend, &"TipLabel", "")
-	_legend_text.add_theme_font_size_override("font_size", 26)
+	_legend_text.add_theme_font_size_override("font_size", 22 if Mobile.is_phone() else 26)
 	_legend_pin = ColorRect.new()
 	_legend_pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_legend_pin.color = Color("d8a648")
@@ -152,11 +152,16 @@ func _advance_legend(delta: float) -> void:
 		Juice.fade_in(legend, 0.15)
 	# Every frame: the row is not laid out yet in the first one.
 	legend.reset_size()
-	var middle: Vector2 = dials[step].global_position + Vector2(HudDial.PLATE.x * 0.5, 0.0)
 	var free: Control = legend.get_parent()
-	var from: Vector2 = middle - free.global_position
+	if Mobile.is_phone():
+		# Larger there: under the row it would reach into the band the miner moves in.
+		legend.position = Vector2(10.0, 30.0)
+		_legend_pin.visible = false
+		return
+	var from: Vector2 = dials[step].position - free.position
+	from.x += HudDial.PLATE.x * 0.5
 	from.y += dials[step].custom_minimum_size.y + WORDS
-	legend.position = from + Vector2(-46.0, 11.0)
+	legend.position = from + Vector2(-46.0, 8.0)
 	_legend_pin.position = from + Vector2(-3.0, -2.0)
 	_legend_pin.visible = true
 
