@@ -22,16 +22,11 @@ func _draw() -> void:
 			var kind: int = _kind(x, y)
 			var rect: Rect2 = Rect2(float(x) * cell, float(y) * cell, cell, cell)
 			var variant: int = TileAtlas.variant_at(x, y)
-			var tint: Color = TileAtlas.strata_tint(x, y)
 			# The rock behind open cells is BackWall, a layer that moves slower than this one.
 			if kind == Tiles.EMPTY:
 				_draw_open(x, y, rect)
 				continue
-			_tile(
-				rect,
-				kind * TileAtlas.VARIANTS + variant,
-				Color.WHITE if Tiles.falls(kind) else tint
-			)
+			_tile(rect, kind * TileAtlas.VARIANTS + variant)
 			if not Tiles.falls(kind):
 				_draw_rims(x, y, kind, rect)
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
@@ -65,12 +60,51 @@ func _draw_rims(x: int, y: int, kind: int, rect: Rect2) -> void:
 		var is_open: bool = beside == Tiles.EMPTY or Tiles.falls(beside)
 		open.append(is_open)
 		if is_open:
-			_tile(rect, TileAtlas.EDGE_FIRST + side)
+			var shape: int = TileAtlas.variant_at(x * 3 + side, y * 5)
+			_tile(rect, TileAtlas.EDGE_FIRST + side * TileAtlas.VARIANTS + shape)
 		elif material(beside) != material(kind):
-			_tile(rect, TileAtlas.SEAM_FIRST + side)
+			if _is_plain(beside) and _is_plain(kind):
+				if material(beside) > material(kind):
+					_draw_teeth(x, y, side, material(beside), rect)
+			else:
+				_tile(rect, TileAtlas.SEAM_FIRST + side)
 	for corner: int in 4:
 		if open[corner] and open[(corner + 3) % 4]:
 			_tile(rect, TileAtlas.CORNER_FIRST + corner)
+
+
+static func _is_plain(kind: int) -> bool:
+	return is_equal_approx(RockShader.role_of(kind), RockShader.CALM)
+
+
+## Two kinds of plain rock grow into each other: teeth of the neighbour reach over the border,
+## so a vein has a grown shape and not the straight edge of the grid.
+func _draw_teeth(x: int, y: int, side: int, beside: int, rect: Rect2) -> void:
+	var source: Rect2 = TileAtlas.region(
+		beside * TileAtlas.VARIANTS + TileAtlas.variant_at(x + side, y)
+	)
+	var pixel: float = rect.size.x / float(TileAtlas.CELL)
+	var along: int = 0
+	var roll: int = absi((x * 92837111) ^ (y * 689287499) ^ (side * 283923481))
+	while along < TileAtlas.CELL:
+		roll = (roll * 1103515245 + 12345) & 0x7fffffff
+		var wide: int = mini(2 + (roll >> 8) % 5, TileAtlas.CELL - along)
+		var deep: int = (roll >> 16) % 7
+		if deep > 0:
+			var part: Rect2 = Rect2(along, 0, wide, deep)
+			match side:
+				1:
+					part = Rect2(TileAtlas.CELL - deep, along, deep, wide)
+				2:
+					part = Rect2(along, TileAtlas.CELL - deep, wide, deep)
+				3:
+					part = Rect2(0, along, deep, wide)
+			draw_texture_rect_region(
+				atlas,
+				Rect2(rect.position + part.position * pixel, part.size * pixel),
+				Rect2(source.position + part.position, part.size)
+			)
+		along += wide
 
 
 ## The rock a tile is made of: ore lies in its host rock and has no joint to it.

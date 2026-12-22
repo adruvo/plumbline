@@ -25,7 +25,8 @@ const BOOT: Color = Color("4a352a")
 const BELT: Color = Color("1f2a30")
 const HARNESS: Color = Color("f08a3c")
 const RING: Color = Color("ffd66b")
-const OUTLINE: Color = Color(0.03, 0.02, 0.04, 0.85)
+const OUTLINE: Color = Color(0.03, 0.02, 0.04, 0.95)
+const RIM: Color = Color("ffe2ae")
 const HURT: Color = Color("ff6a55")
 ## World units per art pixel.
 const ART: float = 16.0 / 28.0
@@ -48,7 +49,11 @@ var ore: Color = Color("f0a25a")
 var pull: Vector2 = Vector2.UP
 var hooked: bool = true
 var swing: float = 0.0
+## Above 0 pressed down on his boots, below 0 stretched along his length.
+var squash: float = 0.0
 var lamp_on: bool = true
+## How strong the light edge around him is, 0 for none.
+var rim: float = 0.0
 
 var _rects: Array[Rect2] = []
 var _colors: PackedColorArray = PackedColorArray()
@@ -126,7 +131,14 @@ func paint(on: CanvasItem, at: Vector2, zoom: float = 1.0) -> void:
 			_hurt()
 		Pose.BLACKOUT:
 			_blackout()
-	on.draw_set_transform(at * zoom, turn, Vector2(ART * flip, ART) * zoom)
+	var press: Vector2 = Vector2(1.0 + squash * 0.8, 1.0 - squash)
+	var foot: Vector2 = Vector2(0.0, 13.0 * ART * squash).rotated(turn)
+	on.draw_set_transform((at + foot) * zoom, turn, Vector2(ART * flip, ART) * press * zoom)
+	if rim > 0.0:
+		# Light from above on everything that faces it, one pixel outside the dark outline.
+		var light: Color = Color(RIM, rim)
+		for rect: Rect2 in _rects:
+			on.draw_rect(Rect2(rect.position - Vector2(0.0, 2.0), rect.size), light)
 	for rect: Rect2 in _rects:
 		on.draw_rect(rect.grow(1.0), OUTLINE)
 	var flash: float = 0.0

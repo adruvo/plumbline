@@ -56,4 +56,4 @@ func _draw() -> void:
 					source.position + Vector2(0.0, art_cut), source.size - Vector2(0, art_cut)
 				)
 				rect = Rect2(rect.position + Vector2(0.0, top_cut), rect.size - Vector2(0, top_cut))
-			draw_texture_rect_region(atlas, rect, source, TileAtlas.strata_tint(x, y))
+			draw_texture_rect_region(atlas, rect, source)

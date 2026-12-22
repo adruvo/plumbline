@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_pad.gd"
+extends "res://tools/autoplay_look.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -19,6 +19,8 @@ extends "res://tools/autoplay_pad.gd"
 ##   walls   the miner at both walls: nothing of the HUD may cover him
 ##   poses   a contact sheet of everything the miner does
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
+##   look    the same moments on every run (mines, motion, menus), to compare two versions;
+##           look_mines and look_menus are its halves
 ##   surface only the first picture of the mine, to work on its looks
 ##   pad     a pad alone: menu, two dives, the shop and the pause menu, pad names in every hint
 ##   smoke   all of it except the three above
@@ -113,6 +115,8 @@ func _tour() -> void:
 		await _finale()
 	if argument == "surface":
 		await _surface_only()
+	if argument.begins_with("look"):
+		await _look(argument.trim_prefix("look_"))
 	if argument == "pad":
 		await _pad_tour()
 	if all or argument == "modes":

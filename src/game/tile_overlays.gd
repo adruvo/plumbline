@@ -13,8 +13,9 @@ const CRACK_SECOND: Array[int] = [0, 0, 13]
 ## Rims where rock meets a tunnel, soft shadows where a tunnel meets rock, cracks, ore pile.
 static func paint(atlas: TileAtlas) -> void:
 	for side: int in 4:
+		for shape: int in TileAtlas.VARIANTS:
+			_paint_rim(atlas, side, shape)
 		for along: int in TileAtlas.CELL:
-			_paint_rim(atlas, side, along)
 			for depth: int in 10:
 				var fade: float = 1.0 - float(depth) / 10.0
 				var shade: Color = Color(0.0, 0.0, 0.0, 0.62 * fade * fade)
@@ -41,26 +42,37 @@ static func paint(atlas: TileAtlas) -> void:
 				)
 
 
-## The rim of a rock tile toward a tunnel: a rough dark outline, then a lit lip on floors
-## and walls, and a shadow under ceilings.
-static func _paint_rim(atlas: TileAtlas, side: int, along: int) -> void:
-	var rough: int = (along * 7 + side * 3) % 5
-	var cell: int = TileAtlas.EDGE_FIRST + side
-	atlas.put(cell, _side_pixel(side, along, 0), Color(0.02, 0.015, 0.02, 0.92))
-	atlas.put(
-		cell, _side_pixel(side, along, 1), Color(0.02, 0.015, 0.02, 0.9 if rough < 3 else 0.5)
-	)
-	if side == 2:
-		for depth: int in range(2, 8):
-			var fade: float = 1.0 - float(depth - 2) / 6.0
-			atlas.put(cell, _side_pixel(side, along, depth), Color(0.0, 0.0, 0.0, 0.42 * fade))
-		return
-	var lip: float = 0.5 if side == 0 else 0.24
-	var start: int = 2 if rough < 3 else 3
-	atlas.put(cell, _side_pixel(side, along, start), Color(1.0, 0.93, 0.8, lip))
-	atlas.put(cell, _side_pixel(side, along, start + 1), Color(1.0, 0.93, 0.8, lip * 0.55))
-	if rough == 1:
-		atlas.put(cell, _side_pixel(side, along, start + 2), Color(1.0, 0.93, 0.8, lip * 0.3))
+## The rim of a rock tile toward a tunnel: the rock ends in a broken line, no two alike, with
+## a dark outline, then a lit lip on floors and walls, and a shadow under ceilings.
+static func _paint_rim(atlas: TileAtlas, side: int, shape: int) -> void:
+	var cell: int = TileAtlas.EDGE_FIRST + side * TileAtlas.VARIANTS + shape
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 311 + side * 17 + shape * 5
+	var depth_now: int = 2
+	var hold: int = 3
+	for along: int in TileAtlas.CELL:
+		# Steps of one or two pixels that last a while; both ends are the same on every shape.
+		hold -= 1
+		if hold <= 0:
+			depth_now = rng.randi_range(1, 4)
+			hold = rng.randi_range(2, 6)
+		if along > TileAtlas.CELL - 4:
+			depth_now = 2
+		for depth: int in depth_now:
+			atlas.put(cell, _side_pixel(side, along, depth), Color(0.025, 0.02, 0.035, 0.96))
+		if side == 2:
+			for depth: int in range(depth_now, depth_now + 7):
+				var fade: float = 1.0 - float(depth - depth_now) / 7.0
+				atlas.put(cell, _side_pixel(side, along, depth), Color(0.0, 0.0, 0.0, 0.5 * fade))
+			continue
+		var lip: float = 0.62 if side == 0 else 0.34
+		var tone: Color = Color(1.0, 0.93, 0.8)
+		atlas.put(cell, _side_pixel(side, along, depth_now), Color(tone, lip))
+		atlas.put(cell, _side_pixel(side, along, depth_now + 1), Color(tone, lip * 0.5))
+		if side == 0:
+			# The lip hangs over the face of the rock.
+			for depth: int in range(depth_now + 3, depth_now + 6):
+				atlas.put(cell, _side_pixel(side, along, depth), Color(0.0, 0.0, 0.0, 0.16))
 
 
 ## An outer corner of rock with open cells on both sides is worn round: a dark wedge, then a

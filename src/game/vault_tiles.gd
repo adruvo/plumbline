@@ -15,11 +15,11 @@ static func slab_level(kind: int, x: int, y: int, variant: int, small: float) ->
 	var along: int = posmod(x + y * 2, 28)
 	var slab: int = along / thick
 	var edge: int = along % thick
-	var tone: float = float((slab * 29 + variant * 11) % 7) / 6.0
+	var tone: float = float((slab * 29) % 7) / 6.0
 	if edge == 0:
 		return 0.06
 	if edge == 1:
-		return 0.95 if kind == Tiles.STEELROCK else 0.62
+		return 0.95 if kind == Tiles.STEELROCK else 0.5
 	var cut: int = (slab * 13 + variant * 7 + 4) % 28
 	if y == cut and kind != Tiles.MAGNET:
 		return 0.12

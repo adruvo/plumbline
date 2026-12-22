@@ -7,7 +7,7 @@ const RAMPS: Dictionary[int, Array] = {
 	Tiles.STONE: ["3a3d4a", "4f5363", "676c80", "858ba1", "a9b0c5"],
 	Tiles.SHALE: ["1b3944", "275461", "367381", "4b97a2", "74c2c4"],
 	Tiles.HARDROCK: ["351f4b", "4d2e6a", "6a418c", "8b5baf", "b584d4"],
-	Tiles.BEDROCK: ["0f1016", "161821", "1e212d", "282c3c", "353a4e"],
+	Tiles.BEDROCK: ["171a26", "272c3d", "363d54", "48516c", "5f6a89"],
 	Tiles.BOULDER: ["3d3b3a", "55524e", "726d66", "918a80", "b0a899"],
 	Tiles.EMBER: ["140b0c", "1f1012", "2e1614", "431c16", "5c2417"],
 	Tiles.SEAL: ["14201f", "1c302e", "274541", "345c56", "44776f"],
@@ -18,7 +18,7 @@ const RAMPS: Dictionary[int, Array] = {
 	Tiles.VENT: ["1e171c", "33262d", "5a4a3c", "8f7a4c", "d8c277"],
 	Tiles.TIMBER: ["2e1c12", "4a2e1c", "6b4426", "8c5d35", "ad7c4b"],
 	Tiles.GATE: ["1f1513", "3a2620", "5c3b2c", "7d523a", "a8734c"],
-	Tiles.CRYSTAL: ["3a1f5e", "6b3aa8", "a866e0", "e3a5ff", "fdeaff"],
+	Tiles.CRYSTAL: ["2c1c48", "50308a", "8454c2", "b68ae2", "ead4ff"],
 	Tiles.MAGMA: ["3a120e", "7a2410", "d9541a", "ff9a3d", "ffe08a"],
 	Tiles.FERRITE: ["161c27", "25303f", "394a5c", "57707f", "86a3ad"],
 	Tiles.STEELROCK: ["1c2030", "343b55", "525d80", "7f8db5", "c4cfee"],
@@ -61,12 +61,13 @@ const ORE_HOSTS: PackedInt32Array = [
 	Tiles.BONE,
 	Tiles.SINEW
 ]
-## Tints of the wavy strata that run through the whole mine, one per band.
-const STRATA: Array[Color] = [
-	Color(1.0, 1.0, 1.0),
-	Color(0.86, 0.84, 0.86),
-	Color(1.0, 0.95, 0.88),
-	Color(0.8, 0.84, 0.9),
-	Color(0.94, 0.96, 1.0),
-	Color(0.9, 0.84, 0.78),
+## The wall behind the tunnels, one hue per layer (TileAtlas.BACKS): cool behind warm rock,
+## warm behind cool rock.
+const BACK_HUES: Array[Color] = [
+	Color("2b3440"),
+	Color("332a3c"),
+	Color("20303a"),
+	Color("1d323c"),
+	Color("2b2528"),
+	Color("1c3038"),
 ]

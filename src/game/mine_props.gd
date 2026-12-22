@@ -5,6 +5,7 @@ extends Node2D
 ## (dust, drips, embers).
 
 const CELL: float = 16.0
+const ART: float = MinerPainter.ART
 ## Cells around the camera that are drawn.
 const REACH: Vector2i = Vector2i(16, 12)
 const MOTES: int = 46
@@ -124,21 +125,30 @@ func _draw_lava(middle: Vector2i) -> void:
 		var at: Vector2 = Vector2(cell) * CELL
 		# It darkens while it sets, so the moment it turns to rock can be read.
 		var life: float = clampf(float(sim.lava[key]) / float(MineFluids.LAVA_TICKS), 0.0, 1.0)
-		var body: Color = Color("7a2410").lerp(LAVA, clampf(life * 1.6, 0.0, 1.0))
+		var body: Color = Color("4a1a10").lerp(Color.WHITE, clampf(life * 1.6, 0.0, 1.0))
 		var open_above: bool = not sim.lava.has(key - MineWorld.WIDTH)
-		var top: float = 3.0 + roundf(sin(clock * 1.6 + float(cell.x))) if open_above else 0.0
-		LampGlow.draw(self, at + Vector2(8.0, 8.0), 26.0, Color(1.0, 0.45, 0.12, 0.3 * life))
-		draw_rect(Rect2(at + Vector2(0.0, top), Vector2(CELL, CELL - top)), body)
-		if open_above:
-			draw_rect(Rect2(at + Vector2(0.0, top), Vector2(CELL, 2.0)), LAVA_HOT.lerp(body, 0.3))
-		for blob: int in 4:
-			var phase: float = clock * (0.5 + 0.2 * float(blob)) + float((key * 7 + blob * 31) % 19)
-			var spot: Vector2 = Vector2(
-				fposmod(float((key * 5 + blob * 11) % 16) + phase, 13.0),
-				5.0 + fposmod(phase * 1.7 + float(blob) * 3.0, 9.0)
-			)
-			var shade: Color = LAVA_HOT if blob % 2 == 0 else Color("a8340f")
-			draw_rect(Rect2((at + spot).floor(), Vector2(3.0, 1.0)), Color(shade, 0.8 * life))
+		open_above = open_above and not sim.world.is_solid(cell.x, cell.y - 1)
+		LampGlow.draw(self, at + Vector2(8.0, 6.0), 34.0, Color(1.0, 0.42, 0.1, 0.34 * life))
+		var picture: ImageTexture = LavaArt.frame(clock, 0)
+		if not open_above:
+			draw_texture_rect(picture, Rect2(at, Vector2(CELL, CELL)), false, body)
+			continue
+		# The surface heaves in steps of a few art pixels, with a white hot skin on it.
+		var step: float = CELL / 7.0
+		for column: int in 7:
+			var x: float = at.x + float(column) * step
+			var wave: float = sin(clock * 1.7 + x * 0.16) + 0.6 * sin(clock * 2.9 + x * 0.41)
+			var top: float = roundf((3.4 + wave * 0.9) / ART) * ART
+			var source: Rect2 = Rect2(float(column) * 4.0, top / ART, 4.0, 28.0 - top / ART)
+			var place: Rect2 = Rect2(x, at.y + top, step, CELL - top)
+			draw_texture_rect_region(picture, place, source, body)
+			draw_rect(Rect2(x, at.y + top, step, ART), Color(LAVA_HOT, life))
+			draw_rect(Rect2(x, at.y + top + ART, step, ART), Color(LAVA, life))
+		for ember: int in 3:
+			var age: float = fposmod(clock * 0.5 + float((key * 7 + ember * 31) % 19) / 19.0, 1.0)
+			var x: float = 2.0 + float((key * 5 + ember * 11) % 12) + sin(age * 7.0) * 1.5
+			var spot: Vector2 = ((at + Vector2(x, 3.0 - age * 20.0)) / ART).floor() * ART
+			draw_rect(Rect2(spot, Vector2(ART, ART)), Color(LAVA_HOT, (1.0 - age) * life))
 
 
 func _draw_vents(middle: Vector2i) -> void:

@@ -1,0 +1,225 @@
+class_name RockShader
+extends RefCounted
+## The shader that lights the rock and the wall behind it, and the small textures it reads.
+## What a tile is worth to the eye comes from its cell in the role texture: plain rock is
+## calm far from a tunnel and shows its structure only at the edge, ore and danger keep
+## their full contrast, the wall behind the tunnels is cool, dark and falls away in depth.
+
+## Role of an atlas cell, kept in the alpha of the role texture.
+const OVERLAY: float = 0.0
+const CALM: float = 0.35
+const BACK: float = 0.65
+const FEATURE: float = 1.0
+## Side of the picture of caves behind the wall, in art pixels.
+const CAVE_SIDE: int = 192
+
+const CODE: String = """
+shader_type canvas_item;
+uniform sampler2D light_tex : filter_linear, repeat_disable;
+uniform sampler2D open_tex : filter_linear, repeat_disable;
+uniform sampler2D normal_tex : filter_nearest, repeat_disable;
+uniform sampler2D role_tex : filter_nearest, repeat_disable;
+uniform sampler2D cave_tex : filter_nearest, repeat_enable;
+uniform vec2 grid_size = vec2(31.0, 68.0);
+uniform vec2 lamp_pos = vec2(0.0);
+uniform vec2 lamp_dir = vec2(0.0, 1.0);
+uniform vec2 look = vec2(0.0);
+uniform float clock = 0.0;
+uniform float glow_boost = 1.0;
+uniform float art = 1.75;
+uniform float lamp_reach = 64.0;
+uniform float lamp_power = 1.0;
+uniform float unseen_boost = 1.0;
+uniform float beat = 0.0;
+uniform float dust = 1.0;
+uniform bool simple = false;
+varying vec2 world_px;
+
+void vertex() {
+	world_px = VERTEX;
+}
+
+// The caves behind the wall: x is 1 where the wall is broken open, y its lit lower lip.
+vec2 cave(vec2 at, float scale) {
+	float here = texture(cave_tex, at * scale).r;
+	float above = texture(cave_tex, at * scale - vec2(0.0, 1.5 / 192.0)).r;
+	float hole = step(0.60, here);
+	return vec2(hole, (1.0 - hole) * step(0.60, above));
+}
+
+void fragment() {
+	vec2 px = (floor(world_px * art) + 0.5) / art;
+	vec2 tile = px / 16.0;
+	vec4 light = texture(light_tex, tile / grid_size);
+	vec4 albedo = COLOR;
+	vec4 shape = texture(normal_tex, UV);
+	vec4 role = texture(role_tex, UV);
+	float is_calm = step(0.2, role.a) * step(role.a, 0.5);
+	float is_back = step(0.5, role.a) * step(role.a, 0.8);
+	// 1 in the middle of an open cell, half at its border, 0 a tile inside the rock.
+	float open = texture(open_tex, tile / grid_size).r;
+	float edge = smoothstep(0.02, 0.46, open);
+
+	// Which layer of the mine this is.
+	float deep = step(41.0, tile.y);
+	float living = smoothstep(166.0, 172.0, tile.y);
+	float vault = smoothstep(114.0, 120.0, tile.y) * (1.0 - living);
+	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault) * (1.0 - living);
+
+	// Wavy beds run through the whole mine, a tone lighter or darker than their neighbours.
+	float bed = tile.y + sin(tile.x * 0.5) * 0.9 + sin(tile.x * 0.19 + 1.3) * 1.4;
+	float bed_tone = floor((sin(bed * 1.7) + sin(bed * 0.61)) * 1.5 + 0.5) / 3.0;
+	float detail = mix(0.34, 1.0, edge);
+	detail = max(detail, step(0.05, shape.a));
+	vec3 rock = mix(role.rgb, albedo.rgb, detail) * (1.0 + 0.11 * bed_tone);
+	// Broad patches of lighter and darker ground, so calm rock is not one flat color.
+	float patch_tone = texture(cave_tex, floor(px * art / 3.0) * 3.0 / 520.0).r;
+	rock *= mix(0.80, 1.14, edge) * (0.84 + 0.32 * patch_tone);
+	albedo.rgb = mix(albedo.rgb, rock, is_calm);
+
+	// The wall behind the tunnels: broken open to a cave, and in it the shapes of another.
+	vec2 near_cave = vec2(0.0);
+	vec2 far_cave = vec2(0.0);
+	if (!simple && is_back > 0.5) {
+		near_cave = cave(px * art - look * art * 0.22, 1.0 / 192.0);
+		far_cave = cave(px * art - look * art * 0.45 + vec2(61.0, 97.0), 1.7 / 192.0);
+	}
+	vec3 wall = albedo.rgb * (1.0 + 0.55 * near_cave.y);
+	vec3 haze = role.rgb * mix(0.46, 0.68, far_cave.x);
+	wall = mix(wall, haze, near_cave.x);
+	albedo.rgb = mix(albedo.rgb, wall, is_back);
+
+	vec3 normal = normalize(vec3((shape.rg * 2.0 - 1.0) * mix(1.0, detail, is_calm), 0.55));
+	normal = mix(normal, vec3(0.0, 0.0, 1.0), is_back * near_cave.x);
+	vec2 to_lamp = lamp_pos - px;
+	float reach = length(to_lamp);
+	vec3 lamp_ray = normalize(vec3(to_lamp / 16.0, 1.1));
+	float facing = clamp(dot(normal, lamp_ray), 0.0, 1.0);
+	float ahead = dot(normalize(-to_lamp + vec2(0.001)), lamp_dir);
+	float cone = mix(0.55, 1.0, smoothstep(-0.35, 0.75, ahead));
+	float near = smoothstep(40.0, 4.0, reach);
+	float lamp = light.r * max(cone, near) * lamp_power;
+	// Soft spill past what the lamp sees directly, so the pool of light has no hard edge.
+	float spill = smoothstep(lamp_reach * 2.1, 0.0, reach);
+	spill = spill * spill * 0.42 * lamp_power;
+	float open_sky = clamp(1.0 - tile.y / 2.6, 0.0, 1.0) * 0.55;
+	float sky = max(open_sky, light.a);
+	float seen = max(light.g, open_sky);
+	// Rock nobody has seen yet: a cool, dim silhouette, darker the farther the lamp is.
+	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
+	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.55);
+	vec3 shade = mix(vec3(0.34, 0.37, 0.52), vec3(0.50, 0.35, 0.36), kiln);
+	shade = mix(shade, vec3(0.34, 0.39, 0.58), vault);
+	unseen *= mix(shade, vec3(0.46, 0.27, 0.34), living) * unseen_boost;
+	unseen *= mix(0.68, 1.0, smoothstep(lamp_reach * 3.6, lamp_reach * 1.1, reach));
+	unseen *= mix(0.45, 1.0, lamp_power);
+	vec3 air = mix(vec3(0.44, 0.44, 0.54), vec3(0.56, 0.42, 0.40), kiln);
+	air = mix(air, vec3(0.40, 0.47, 0.62), vault);
+	air = mix(air, vec3(0.58, 0.39, 0.45), living);
+	air *= mix(0.4, 1.0, lamp_power);
+	// Every beat of the heart runs through the rock as a warm glow.
+	air += vec3(0.34, 0.08, 0.12) * living * beat;
+	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
+	// In the Vault the same channel is the field around magnet rock.
+	vec3 field = vec3(0.42, 0.34, 1.15) * (0.8 + 0.2 * sin(clock * 1.4 + px.y * 0.09));
+	heat = mix(heat, field, vault);
+	// And in the Living Rock the light of glands and buds.
+	heat = mix(heat, vec3(0.62, 0.72, 0.24), living);
+	vec3 ambient = air * seen + mix(vec3(0.52, 0.40, 0.56), heat, deep) * sky;
+	vec3 warm = vec3(1.0, 0.80, 0.52);
+	float lit_rock = lamp * (0.75 + 1.75 * facing) + spill * (0.5 + 1.0 * facing);
+	// Behind the tunnels the lamp shows less: the way is a dark shape between lit rock.
+	vec3 lit = warm * lit_rock * mix(1.0, mix(0.74, 0.50, near_cave.x), is_back);
+	vec3 color = unseen * (1.0 - 0.6 * seen) + albedo.rgb * (ambient + lit);
+	// Dust in the beam of the headlamp, only in the open air.
+	float beam = smoothstep(0.80, 0.985, ahead) * smoothstep(lamp_reach * 1.15, 6.0, reach);
+	float drift = 0.5;
+	if (!simple && is_back * beam > 0.0) {
+		drift = texture(cave_tex, px * 0.006 + vec2(clock * 0.013, -clock * 0.009)).r;
+	}
+	color += warm * is_back * dust * light.r * lamp_power * beam * (0.05 + 0.20 * drift);
+
+	float seed = dot(floor(world_px * art), vec2(12.9898, 78.233)) + floor(clock * 4.0) * 3.7;
+	float spark = fract(sin(seed) * 43758.5453);
+	float twinkle = 0.55 + 0.45 * sin(clock * 3.0 + px.x * 0.7 + px.y * 1.3);
+	twinkle += step(0.9, spark) * 1.5;
+	float reveal = max(seen, light.b);
+	float shine = reveal * glow_boost * (0.30 + 0.5 * twinkle * (0.35 + lamp));
+	// The lure: ore far outside the light still winks now and then.
+	shine += (1.0 - reveal) * (0.16 + 0.55 * step(0.8, spark) + 0.12 * twinkle);
+	color += albedo.rgb * shape.a * shine;
+	// Bright rock keeps its color instead of burning out to white.
+	float peak = max(color.r, max(color.g, color.b));
+	float soft = peak < 0.62 ? peak : 0.62 + 0.36 * (1.0 - exp((0.62 - peak) * 1.5));
+	color *= soft / max(peak, 0.001);
+	COLOR = vec4(color, albedo.a);
+}
+"""
+
+static var _shader: Shader
+static var _caves: ImageTexture
+
+
+## Parsed once per launch, not with every new mine.
+static func shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = CODE
+	return _shader
+
+
+## A seamless field of soft hollows, read at two depths and as drifting dust.
+static func caves() -> ImageTexture:
+	if _caves != null:
+		return _caves
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = 71
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.012
+	noise.fractal_octaves = 2
+	var image: Image = noise.get_seamless_image(CAVE_SIDE, CAVE_SIDE)
+	_caves = ImageTexture.create_from_image(image)
+	return _caves
+
+
+## Role of every kind of tile: what a player looks for or fears stays loud.
+static func role_of(kind: int) -> float:
+	match kind:
+		Tiles.BOULDER, Tiles.GRAVEL, Tiles.GAS, Tiles.RELIC, Tiles.EMBER, Tiles.SEAL:
+			return FEATURE
+		Tiles.HOTROCK, Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.CRYSTAL, Tiles.MAGMA:
+			return FEATURE
+		Tiles.MAGNET, Tiles.SPARK, Tiles.PULSE, Tiles.LOCK:
+			return FEATURE
+		Tiles.BUD, Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK:
+			return FEATURE
+	return CALM
+
+
+## One pixel per cell of the atlas: its mean color and its role.
+static func roles(color_image: Image) -> ImageTexture:
+	var image: Image = Image.create_empty(
+		TileAtlas.COLUMNS, TileAtlas.ROWS, false, Image.FORMAT_RGBA8
+	)
+	for cell: int in TileAtlas.EDGE_FIRST:
+		var kind: int = cell / TileAtlas.VARIANTS
+		var role: float = BACK
+		var source: int = cell
+		if cell < TileAtlas.BACK_FIRST:
+			if kind == Tiles.EMPTY:
+				continue
+			role = role_of(kind)
+			# Ore lies in its host rock: the ground round it is as calm as the rock beside it.
+			source = MineChunk.material(kind) * TileAtlas.VARIANTS
+		else:
+			source = cell - cell % TileAtlas.VARIANTS
+		var mean: Color = _mean(color_image, source)
+		mean.a = role
+		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
+	return ImageTexture.create_from_image(image)
+
+
+static func _mean(color_image: Image, cell: int) -> Color:
+	var part: Image = color_image.get_region(Rect2i(TileAtlas.region(cell)))
+	part.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+	return part.get_pixel(0, 0)

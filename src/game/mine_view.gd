@@ -26,88 +26,9 @@ const RIDE_LIGHT: float = 9.0
 ## Keeps the cable over the heart in the picture.
 const RIDE_FOCUS: Vector2 = Vector2(0.0, -1.2)
 const NO_RIDE: Vector2 = Vector2(-1000.0, -1000.0)
-const SHADER_CODE: String = """
-shader_type canvas_item;
-uniform sampler2D light_tex : filter_linear, repeat_disable;
-uniform sampler2D normal_tex : filter_nearest, repeat_disable;
-uniform vec2 grid_size = vec2(31.0, 68.0);
-uniform vec2 lamp_pos = vec2(0.0);
-uniform vec2 lamp_dir = vec2(0.0, 1.0);
-uniform float clock = 0.0;
-uniform float glow_boost = 1.0;
-uniform float art = 1.75;
-uniform float lamp_reach = 64.0;
-uniform float unseen_boost = 1.0;
-uniform float beat = 0.0;
-varying vec2 world_px;
-
-void vertex() {
-	world_px = VERTEX;
-}
-
-void fragment() {
-	vec2 px = (floor(world_px * art) + 0.5) / art;
-	vec2 tile = px / 16.0;
-	vec4 light = texture(light_tex, tile / grid_size);
-	vec4 albedo = COLOR;
-	vec4 shape = texture(normal_tex, UV);
-	vec3 normal = normalize(vec3(shape.rg * 2.0 - 1.0, 0.55));
-	vec2 to_lamp = lamp_pos - px;
-	float reach = length(to_lamp);
-	vec3 lamp_ray = normalize(vec3(to_lamp / 16.0, 1.1));
-	float facing = clamp(dot(normal, lamp_ray), 0.0, 1.0);
-	float ahead = dot(normalize(-to_lamp + vec2(0.001)), lamp_dir);
-	float cone = mix(0.6, 1.0, smoothstep(-0.35, 0.75, ahead));
-	float near = smoothstep(40.0, 4.0, reach);
-	float lamp = light.r * max(cone, near);
-	// Soft spill past what the lamp sees directly, so the pool of light has no hard edge.
-	float spill = smoothstep(lamp_reach * 2.1, 0.0, reach);
-	spill = spill * spill * 0.42;
-	float open_sky = clamp(1.0 - tile.y / 2.6, 0.0, 1.0) * 0.55;
-	float sky = max(open_sky, light.a);
-	// Below the sky the same channel holds the glow of hot rock.
-	float deep = step(41.0, tile.y);
-	float living = smoothstep(166.0, 172.0, tile.y);
-	float vault = smoothstep(114.0, 120.0, tile.y) * (1.0 - living);
-	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault) * (1.0 - living);
-	float seen = max(light.g, open_sky);
-	// Rock nobody has seen yet: a cool, dim silhouette that still shows its texture.
-	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
-	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.5);
-	vec3 shade = mix(vec3(0.30, 0.33, 0.48), vec3(0.46, 0.33, 0.36), kiln);
-	shade = mix(shade, vec3(0.30, 0.36, 0.56), vault);
-	unseen *= mix(shade, vec3(0.40, 0.24, 0.32), living) * unseen_boost;
-	vec3 air = mix(vec3(0.40, 0.40, 0.50), vec3(0.50, 0.39, 0.38), kiln);
-	air = mix(air, vec3(0.36, 0.44, 0.58), vault);
-	air = mix(air, vec3(0.52, 0.36, 0.42), living);
-	// Every beat of the heart runs through the rock as a warm glow.
-	air += vec3(0.34, 0.08, 0.12) * living * beat;
-	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
-	// In the Vault the same channel is the field around magnet rock.
-	vec3 field = vec3(0.42, 0.34, 1.15) * (0.8 + 0.2 * sin(clock * 1.4 + px.y * 0.09));
-	heat = mix(heat, field, vault);
-	// And in the Living Rock the light of glands and buds.
-	heat = mix(heat, vec3(0.62, 0.72, 0.24), living);
-	vec3 ambient = air * seen + mix(vec3(0.52, 0.40, 0.56), heat, deep) * sky;
-	vec3 warm = vec3(1.0, 0.80, 0.52);
-	vec3 lit = warm * (lamp * (0.95 + 1.9 * facing) + spill * (0.5 + 1.0 * facing));
-	vec3 color = unseen * (1.0 - 0.6 * seen) + albedo.rgb * (ambient + lit);
-	float seed = dot(floor(world_px * art), vec2(12.9898, 78.233)) + floor(clock * 4.0) * 3.7;
-	float spark = fract(sin(seed) * 43758.5453);
-	float twinkle = 0.55 + 0.45 * sin(clock * 3.0 + px.x * 0.7 + px.y * 1.3);
-	twinkle += step(0.9, spark) * 1.5;
-	float reveal = max(seen, light.b);
-	float shine = reveal * glow_boost * (0.22 + 0.5 * twinkle * (0.35 + lamp));
-	// The lure: ore far outside the light still winks now and then.
-	shine += (1.0 - reveal) * (0.10 + 0.55 * step(0.8, spark) + 0.12 * twinkle);
-	color += albedo.rgb * shape.a * shine;
-	COLOR = vec4(color, albedo.a);
-}
-"""
-
 static var _atlas_texture: ImageTexture
 static var _normal_texture: ImageTexture
-static var _shader: Shader
+static var _role_texture: ImageTexture
 
 var sim: MineSim
 var zoom: float = 7.0
@@ -123,6 +44,8 @@ var alpha: float = 0.0
 var side_margins: Vector2 = Vector2.ZERO
 ## The HUD panels in canvas units. What glows behind them is not drawn: it shows through.
 var covered: Array[Rect2] = []
+## How strong the headlamp burns: 1, less while the air runs out.
+var lamp_power: float = 1.0
 var actors: MineActors
 var props: MineProps
 ## Where the heart is on its way to the surface, in tiles, or NO_RIDE. The camera and
@@ -143,6 +66,9 @@ var _chunk_root: Node2D
 var _front: SurfaceFront
 var _light_image: Image
 var _light_texture: ImageTexture
+## Which cells are open, for the edge of the rock in the shader.
+var _open_image: Image
+var _open_texture: ImageTexture
 var _light_bytes: PackedByteArray = PackedByteArray()
 var _shown_lit: PackedFloat32Array = PackedFloat32Array()
 var _shown_seen: PackedFloat32Array = PackedFloat32Array()
@@ -159,12 +85,10 @@ var _row_to_light: int = MineWorld.HEIGHT
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ensure_atlas()
-	# The shader is parsed once per launch, not with every new mine.
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER_CODE
 	_material = ShaderMaterial.new()
-	_material.shader = _shader
+	_material.shader = RockShader.shader()
+	_material.set_shader_parameter("role_tex", _role_texture)
+	_material.set_shader_parameter("cave_tex", RockShader.caves())
 	_material.set_shader_parameter("normal_tex", _normal_texture)
 	var size: int = MineWorld.WIDTH * MineWorld.HEIGHT
 	_light_bytes.resize(size * 4)
@@ -176,6 +100,9 @@ func _ready() -> void:
 	)
 	_light_texture = ImageTexture.create_from_image(_light_image)
 	_material.set_shader_parameter("light_tex", _light_texture)
+	_open_image = Image.create_empty(MineWorld.WIDTH, MineWorld.HEIGHT, false, Image.FORMAT_L8)
+	_open_texture = ImageTexture.create_from_image(_open_image)
+	_material.set_shader_parameter("open_tex", _open_texture)
 	_material.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
 	surface = SurfaceView.new()
 	add_child(surface)
@@ -217,6 +144,7 @@ static func _ensure_atlas() -> void:
 	var atlas: TileAtlas = TileAtlas.new()
 	_atlas_texture = ImageTexture.create_from_image(atlas.color_image)
 	_normal_texture = ImageTexture.create_from_image(atlas.normal_image)
+	_role_texture = RockShader.roles(atlas.color_image)
 
 
 ## Shows a (new) sim. Every chunk is drawn anew.
@@ -245,6 +173,7 @@ func bind(mine: MineSim) -> void:
 	surface.sim = sim
 	_front.sim = sim
 	sim.dirty_cells.clear()
+	_read_open()
 	_shown_lit.fill(0.0)
 	_shown_seen.fill(0.0)
 	_camera_ready = false
@@ -303,7 +232,9 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_clock += delta
 	for cell: Vector2i in sim.dirty_cells:
 		_redraw_around(cell)
+		_mark_open(cell.x, cell.y)
 	if not sim.dirty_cells.is_empty():
+		_open_texture.update(_open_image)
 		if sim.cell.y < SKY_DEPTH + 8:
 			_update_sky()
 		else:
@@ -323,6 +254,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_material.set_shader_parameter("lamp_pos", lamp)
 	_material.set_shader_parameter("lamp_dir", Vector2(sim.facing))
 	_material.set_shader_parameter("clock", _clock)
+	_material.set_shader_parameter("look", camera)
+	_material.set_shader_parameter("lamp_power", lamp_power)
 	_material.set_shader_parameter("lamp_reach", reach * CELL)
 	surface.clock = _clock
 	actors.clock = _clock
@@ -338,6 +271,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
 	fx.seek_target = (miner + Vector2(-0.25 * float(sim.facing.x), 0.05)) * CELL
+	motes.look = Vector2(sim.facing)
 	motes.advance(delta, camera, visible_world(screen_size), miner * CELL, reach * CELL)
 	surface.look = camera
 	surface.beat = 0.0 if ride == NO_RIDE else living.beat
@@ -347,6 +281,10 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_front.miner = miner
 	_front.heart_row = INF if ride == NO_RIDE else ride.y
 	_front.queue_redraw()
+
+
+func clock() -> float:
+	return _clock
 
 
 ## The part of the world on screen, in world units.
@@ -444,6 +382,21 @@ func _clear_of_panels(x: float, miner_x: float, width: float, room: float) -> fl
 		left = (left + right) * 0.5
 		right = left
 	return clampf(x, miner_x + (width * 0.5 - right) / zoom, miner_x + (width * 0.5 - left) / zoom)
+
+
+func _read_open() -> void:
+	for y: int in MineWorld.HEIGHT:
+		for x: int in MineWorld.WIDTH:
+			_mark_open(x, y)
+	_open_texture.update(_open_image)
+
+
+func _mark_open(x: int, y: int) -> void:
+	if not MineWorld.in_grid(x, y):
+		return
+	var kind: int = sim.world.tile(x, y)
+	var open: bool = kind == Tiles.EMPTY or Tiles.falls(kind)
+	_open_image.set_pixel(x, y, Color.WHITE if open else Color.BLACK)
 
 
 func _redraw_around(cell: Vector2i) -> void:

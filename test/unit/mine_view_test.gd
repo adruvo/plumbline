@@ -46,11 +46,9 @@ func test_atlas_helpers() -> void:
 	assert_object(TileAtlas.dust_color(Tiles.GOLD)).is_equal(TileAtlas.ore_color(2))
 	assert_object(TileAtlas.dust_color(Tiles.DIRT)).is_not_equal(TileAtlas.dust_color(Tiles.SHALE))
 	assert_object(TileAtlas.ore_color(99)).is_equal(TileAtlas.ore_color(Tiles.ORE_COUNT - 1))
-	var tints: Dictionary[Color, bool] = {}
-	for y: int in 20:
-		tints[TileAtlas.strata_tint(3, y)] = true
-		assert_object(TileAtlas.strata_tint(3, y)).is_equal(TileAtlas.strata_tint(3, y))
-	assert_int(tints.size()).is_greater(2)
+	# Plain rock is calm, what is worth or dangerous is not.
+	assert_float(RockShader.role_of(Tiles.BASALT)).is_equal(RockShader.CALM)
+	assert_float(RockShader.role_of(Tiles.HOTROCK)).is_equal(RockShader.FEATURE)
 
 
 func test_cable_tension_drives_its_color() -> void:

@@ -6,7 +6,7 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 16
+const ROWS: int = 18
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
 ## Rock behind the tunnels: dirt, shale, the Ember Hall, the Kiln, the Vault, living rock.
@@ -16,7 +16,8 @@ const BACKS: PackedInt32Array = [
 const BACK_LAYERS: int = 6
 const BACK_FIRST: int = Tiles.COUNT * VARIANTS
 const EDGE_FIRST: int = BACK_FIRST + BACK_LAYERS * VARIANTS
-const SHADE_FIRST: int = EDGE_FIRST + 4
+## Rims come in VARIANTS shapes for each of the four sides.
+const SHADE_FIRST: int = EDGE_FIRST + 4 * VARIANTS
 const CRACK_FIRST: int = SHADE_FIRST + 4
 const DROP_CELL: int = CRACK_FIRST + 3
 ## Things on the rock behind the tunnels, BackDecor.KINDS per layer.
@@ -61,15 +62,6 @@ static func region(cell: int) -> Rect2:
 ## Stable variant 0..3 for a tile position.
 static func variant_at(x: int, y: int) -> int:
 	return absi((x * 73856093) ^ (y * 19349663)) % VARIANTS
-
-
-## Tint of the stratum a tile lies in: bands two rows thick that wave across the mine.
-static func strata_tint(x: int, y: int) -> Color:
-	var wave: float = sin(float(x) * 0.5) * 0.9 + sin(float(x) * 0.19 + 1.3) * 1.4
-	var row: int = y + roundi(wave)
-	return TilePalette.STRATA[posmod(
-		floori(float(row) / 2.0) * 5 + floori(float(row) / 7.0), TilePalette.STRATA.size()
-	)]
 
 
 ## A color that stands for a tile kind in particles and the HUD.
@@ -238,12 +230,13 @@ func _paint_kind(kind: int, variant: int) -> void:
 	var ore: int = Tiles.ore_index(kind)
 	if ore >= 0:
 		paint_rock(cell, TilePalette.ORE_HOSTS[ore], variant)
-		for nugget: int in 4 + variant % 2:
-			var at: Vector2i = Vector2i(rng.randi_range(4, 23), rng.randi_range(4, 23))
-			_paint_nugget(cell, TilePalette.ORE_COLORS[ore], at, 2 + (nugget + variant) % 2)
-		for speck: int in 6:
-			var at: Vector2i = Vector2i(rng.randi_range(1, 26), rng.randi_range(1, 26))
-			px(cell, at.x, at.y, Color(str(TilePalette.ORE_COLORS[ore][1])), 0.8, 0.3)
+		# A few big gems in dark sockets read from far away, many small ones were only noise.
+		var turn: float = float(variant) * 1.7 + float(ore)
+		for nugget: int in 3:
+			var way: Vector2 = Vector2.from_angle(turn + float(nugget) * TAU / 3.0)
+			var at: Vector2i = Vector2i((Vector2(13.5, 13.5) + way * 7.4).round())
+			var colors: Array = TilePalette.ORE_COLORS[ore]
+			BoulderArt.gem(self, cell, colors, at, 4 if nugget == variant % 3 else 3)
 		return
 	match kind:
 		Tiles.DIRT, Tiles.STONE, Tiles.HARDROCK, Tiles.SHALE, Tiles.BASALT, Tiles.OBSIDIAN:
@@ -258,16 +251,14 @@ func _paint_kind(kind: int, variant: int) -> void:
 				if (x + y * 2 + variant * 3) % 9 == 0:
 					px(cell, x, y, ramp_color(kind, 0.0), 0.1)
 		Tiles.BOULDER:
-			paint_round(cell, TilePalette.RAMPS[Tiles.BOULDER], Vector2(13.5, 13.5), 13.2, 1.0)
+			BoulderArt.block(self, cell, Vector2(13.5, 13.8), 13.0, 7 + variant % 2)
 		Tiles.GRAVEL:
 			for stone: int in 9:
 				var at: Vector2 = Vector2(
 					4.5 + float(stone % 3) * 9.0, 4.5 + float(stone / 3) * 9.0
 				)
 				at += Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
-				paint_round(
-					cell, TilePalette.RAMPS[Tiles.BOULDER], at, rng.randf_range(3.8, 5.2), 0.8
-				)
+				BoulderArt.block(self, cell, at, rng.randf_range(4.2, 5.4), 5)
 		Tiles.GAS:
 			paint_rock(cell, Tiles.SHALE, variant)
 			_paint_cracks(cell, Color("b8d94a"), 4, 0.9)
@@ -317,31 +308,6 @@ func _paint_pebbles(cell: int, kind: int, count: int) -> void:
 			px(cell, x + dx, y, ramp_color(kind, 0.98), 1.0)
 			px(cell, x + dx, y + 1, ramp_color(kind, 0.7), 0.8)
 			px(cell, x + dx, y + 2, ramp_color(kind, 0.02), 0.0)
-
-
-## A cut gem cluster: dark rim, bright body, one hot highlight that the shader twinkles.
-func _paint_nugget(cell: int, colors: Array, center: Vector2i, radius: int) -> void:
-	for dy: int in range(-radius, radius + 1):
-		for dx: int in range(-radius, radius + 1):
-			var reach: int = absi(dx) + absi(dy)
-			if reach > radius:
-				continue
-			var shade: int = 1
-			if reach == radius:
-				shade = 0
-			elif dx + dy < 0:
-				shade = 2
-			var rim: bool = reach == radius
-			px(
-				cell,
-				center.x + dx,
-				center.y + dy,
-				Color(str(colors[shade])),
-				0.3 if rim else 0.95,
-				0.12 if rim else 0.5
-			)
-	px(cell, center.x - 1, center.y - 1, Color(str(colors[3])), 1.0, 1.0)
-	px(cell, center.x, center.y - 1, Color(str(colors[3])), 1.0, 0.8)
 
 
 func paint_round(cell: int, ramp: Array, center: Vector2, radius: float, lift: float) -> void:
@@ -483,17 +449,16 @@ func _finish(cell: int) -> void:
 	var origin: Vector2i = Vector2i((cell % COLUMNS) * CELL, (cell / COLUMNS) * CELL)
 	var is_back: bool = cell >= BACK_FIRST and cell < EDGE_FIRST
 	if is_back:
-		var kind: int = BACKS[(cell - BACK_FIRST) / VARIANTS]
 		for y: int in CELL:
 			for x: int in CELL:
 				var level: float = _height[y * CELL + x]
 				if (x * 3 + y * 5 + cell * 7) % 61 < 2 or (x * 3 + y * 5 + cell * 7) % 61 == 9:
 					level *= 0.3
 					_height[y * CELL + x] = level
-				# Darker and greyer than any rock in front, so a tunnel never reads as solid.
-				var color: Color = ramp_color(kind, 0.05 + level * 0.45).darkened(0.48)
-				var grey: float = color.get_luminance()
-				color = color.lerp(Color(grey, grey, grey * 1.08), 0.3)
+				# Dark, and of the hue the rock in front does not have: a tunnel never reads as solid.
+				var hue: Color = TilePalette.BACK_HUES[(cell - BACK_FIRST) / VARIANTS]
+				var color: Color = hue * (0.62 + 0.62 * floorf(level * 5.0) / 5.0)
+				color.a = 1.0
 				color_image.set_pixel(origin.x + x, origin.y + y, color)
 	for y: int in CELL:
 		for x: int in CELL:
