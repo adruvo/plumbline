@@ -141,10 +141,10 @@ func _step() -> void:
 		match event.x:
 			MineSim.Ev.DIG_HIT:
 				_view.fx.burst(center, TileAtlas.dust_color(event.w), 3, 45.0, 0.9, 0.4)
-				_view.actors.dig_shake = 1.0
+				_view.actors.bite()
 			MineSim.Ev.BREAK:
 				_view.fx.burst(center, TileAtlas.dust_color(event.w), 12, 65.0, 1.0, 0.6)
-				_view.actors.dig_shake = 0.0
+				_view.actors.bite()
 			MineSim.Ev.ORE:
 				_view.fx.burst(
 					center, TileAtlas.ore_color(event.w).lightened(0.3), 10, 80.0, -0.1, 0.8

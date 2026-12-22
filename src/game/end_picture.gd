@@ -136,7 +136,7 @@ func _draw_fallen(middle: float, zoom: float) -> void:
 		weak = 0.2
 	var lamp: Vector2 = Vector2(middle + 13.0, FLOOR - 1.6)
 	LampGlow.draw(self, lamp, 40.0, Color(1.0, 0.78, 0.5, 0.34 * weak))
-	_draw_rope(Vector2(middle, -4.0), Vector2(middle - 5.0, FLOOR - 4.0), 5.0)
+	_draw_rope(Vector2(middle, -4.0), Vector2(middle - 6.0, FLOOR - 2.6), 5.0)
 	_miner.pose = MinerPainter.Pose.BLACKOUT
 	_miner.lamp_on = false
 	_paint_miner(Vector2(middle - 4.0, FLOOR - 7.4), zoom)
@@ -158,8 +158,10 @@ func _draw_heart(middle: float, zoom: float) -> void:
 	_miner.pose = MinerPainter.Pose.HANG
 	_miner.swing = sway * 0.05
 	_miner.flip = 1.0
-	_paint_miner(Vector2(middle - 17.0 + sway, 26.0), zoom)
-	_draw_rope(Vector2(middle - 17.0 + sway, -4.0), Vector2(middle - 17.0 + sway, 19.0), 0.0)
+	_miner.face = MinerRig.Face.JOY
+	var beside: Vector2 = Vector2(middle - 17.0 + sway, 26.0)
+	_draw_rope(Vector2(middle - 17.0, -4.0), beside + _miner.hook(), 0.0)
+	_paint_miner(beside, zoom)
 	for mote: int in 14:
 		var rise: float = fposmod(_clock * 5.0 + float(mote * 37 % 60), 60.0)
 		var spot: Vector2 = Vector2(middle + float(mote * 29 % 48) - 24.0, TALL - rise)
@@ -170,8 +172,9 @@ func _draw_home(middle: float, zoom: float) -> void:
 	LampGlow.draw(self, Vector2(middle, -4.0), 62.0, Color(1.0, 0.72, 0.42, 0.5))
 	var sway: float = sin(_clock * 1.1) * 1.5
 	var at: Vector2 = Vector2(middle + sway, 30.0 + sin(_clock * 0.9) * 1.2)
-	_draw_rope(Vector2(middle, -4.0), at - Vector2(0.0, 7.0), 0.0)
 	_miner.pose = MinerPainter.Pose.REEL
+	_miner.face = MinerRig.Face.JOY
 	_miner.load_share = 0.9
 	_miner.swing = sway * 0.04
+	_draw_rope(Vector2(middle, -4.0), at + _miner.hook(), 0.0)
 	_paint_miner(at, zoom)

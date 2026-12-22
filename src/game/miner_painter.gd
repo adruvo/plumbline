@@ -1,46 +1,59 @@
 class_name MinerPainter
 extends RefCounted
-## The miner, painted in code on the 28 pixel grid of the tiles: one pose for everything he
-## does. MineActors picks the pose from the sim and owns the canvas.
+## The miner: which pose he takes, which frame of it is due, and the picture of it. MinerRig
+## paints a frame in code the first time it is needed, then it is kept for good. Whoever draws
+## him sets what he is doing here and owns the canvas (MineActors, the shop, the last screens).
 
-enum Pose { IDLE, WALK, DIG_SIDE, DIG_DOWN, DIG_UP, HANG, CLIMB, REEL, HURT, BLACKOUT }
+enum Pose {
+	IDLE,
+	WALK,
+	DIG_SIDE,
+	DIG_DOWN,
+	DIG_UP,
+	HANG,
+	CLIMB,
+	REEL,
+	HURT,
+	BLACKOUT,
+	LOWER,
+	LAND,
+	GUARD,
+	GASP,
+	JOY,
+	LIMP
+}
 
-const SUIT: Color = Color("2f9c8c")
-const SUIT_DARK: Color = Color("1d6b62")
-const SUIT_LIGHT: Color = Color("4fc4b0")
-const HELMET: Color = Color("f2b33d")
-const HELMET_DARK: Color = Color("b87a1e")
-const HELMET_LIGHT: Color = Color("ffe08a")
-const VISOR: Color = Color("14161c")
-const LAMP: Color = Color("fff3c4")
-const LAMP_OFF: Color = Color("5a5248")
-const METAL: Color = Color("c3ccd6")
-const METAL_DARK: Color = Color("6f7a86")
-const BAG: Color = Color("8a5730")
 const BAG_DARK: Color = Color("5a3620")
 const BAG_LIGHT: Color = Color("ab7444")
-const SKIN: Color = Color("f0bf94")
-const SKIN_DARK: Color = Color("c48f6a")
-const BOOT: Color = Color("4a352a")
-const BELT: Color = Color("1f2a30")
-const HARNESS: Color = Color("f08a3c")
-const RING: Color = Color("ffd66b")
-const OUTLINE: Color = Color(0.03, 0.02, 0.04, 0.95)
-const RIM: Color = Color("ffe2ae")
-const HURT: Color = Color("ff6a55")
+const STAR: Color = Color("ffd66b")
 ## World units per art pixel.
 const ART: float = 16.0 / 28.0
-## Steps of the walk: shift of the front leg, the back leg and the body.
-const WALK_FRAMES: Array[Vector3i] = [
-	Vector3i(4, -5, 0), Vector3i(1, -2, -1), Vector3i(-4, 3, 0), Vector3i(-1, 0, -1)
-]
+## Seconds of a bite until the drill is drawn back again, as the sim times its hits.
+const BITE_SECONDS: float = 0.15
+## When the next picture of the faint comes, in seconds.
+const FAINT_STEPS: Array[float] = [0.28, 0.5, 0.75, 0.95, 1.1]
+## A squash of one is this many pixels of bent knees.
+const CROUCH: float = 24.0
+## A bag this full bends him.
+const HEAVY: float = 0.8
+const TURNS: float = 4.0
+
+static var _frames: Dictionary[int, Frame] = {}
+static var _bags: Dictionary[int, ImageTexture] = {}
+## Painted ahead on another thread, not yet textures.
+static var _ahead: Dictionary[int, Frame] = {}
+static var _lock: Mutex = Mutex.new()
 
 var pose: Pose = Pose.IDLE
 ## 1 looks right, -1 looks left.
 var flip: float = 1.0
 var clock: float = 0.0
+## Seconds since he took this pose. Far away it shows the end of it.
+var age: float = INF
 ## Grows with the way he walked or climbed, in tiles.
 var stride: float = 0.0
+## 0 when the drill hits .. 1 when it is drawn back. Below 0 it follows the clock.
+var bite: float = -1.0
 ## 0 empty .. 1 full.
 var load_share: float = 0.0
 ## Color of the best ore in the bag.
@@ -49,34 +62,51 @@ var ore: Color = Color("f0a25a")
 var pull: Vector2 = Vector2.UP
 var hooked: bool = true
 var swing: float = 0.0
-## Above 0 pressed down on his boots, below 0 stretched along his length.
+## Above 0 pressed down on his boots.
 var squash: float = 0.0
 var lamp_on: bool = true
-## How strong the light edge around him is, 0 for none.
+## Above 0 light from above lies on him.
 var rim: float = 0.0
+var face: MinerRig.Face = MinerRig.Face.CALM
+## Where his eyes go, in the world. Zero for straight ahead.
+var look: Vector2 = Vector2.ZERO
+## No ground under him.
+var loose: bool = false
 
-var _rects: Array[Rect2] = []
-var _colors: PackedColorArray = PackedColorArray()
+
+## A picture and what is tied to it.
+class Frame:
+	extends RefCounted
+	var image: Image
+	var texture: ImageTexture
+	var hook: Vector2
+	var bag: Vector2i
 
 
 ## What he is doing right now. digging: the drill bit something a moment ago.
 static func pick(sim: MineSim, digging: bool, hurt: bool) -> Pose:
 	if sim.state == MineSim.State.LOST:
-		return Pose.BLACKOUT
+		return Pose.BLACKOUT if stands(sim) or sim.cable_cut else Pose.LIMP
 	if hurt:
 		return Pose.HURT
 	var moving: bool = sim.move_left > 0
 	if moving and sim.reeling:
 		return Pose.REEL
 	if digging and not moving:
-		if sim.facing.y == 0:
-			return Pose.DIG_SIDE
-		return Pose.DIG_DOWN if sim.facing.y > 0 else Pose.DIG_UP
+		return dig_pose(sim.facing)
 	if moving and sim.cell.y < sim.prev_cell.y:
 		return Pose.CLIMB
 	if stands(sim):
 		return Pose.WALK if moving else Pose.IDLE
-	return Pose.CLIMB if sim.cable_cut else Pose.HANG
+	if sim.cable_cut:
+		return Pose.CLIMB
+	return Pose.LOWER if moving and sim.cell.y > sim.prev_cell.y else Pose.HANG
+
+
+static func dig_pose(facing: Vector2i) -> Pose:
+	if facing.y == 0:
+		return Pose.DIG_SIDE
+	return Pose.DIG_DOWN if facing.y > 0 else Pose.DIG_UP
 
 
 ## True with rock under his boots, on the way too.
@@ -91,357 +121,195 @@ static func stands(sim: MineSim) -> bool:
 
 ## Poses in which the cable carries him.
 static func hangs(wanted: Pose) -> bool:
-	return wanted == Pose.HANG or wanted == Pose.REEL
+	return [Pose.HANG, Pose.REEL, Pose.LOWER, Pose.LIMP].has(wanted)
+
+
+static func digs(wanted: Pose) -> bool:
+	return [Pose.DIG_SIDE, Pose.DIG_DOWN, Pose.DIG_UP].has(wanted)
 
 
 ## Where the cable is tied to him, from his middle, in world units.
 func hook() -> Vector2:
-	if hangs(pose):
-		return (pull * Vector2(11.0, 14.0)).rotated(swing) * ART
-	if pose == Pose.BLACKOUT:
-		return Vector2(-3.0 * flip, 5.0) * ART
-	return Vector2(-6.5 * flip, -5.5 + _bob()) * ART
+	var frame: Frame = _look_up(_now())
+	return (frame.hook + Vector2(0.5, 0.5)) * Vector2(flip, 1.0) * ART
 
 
 func paint(on: CanvasItem, at: Vector2, zoom: float = 1.0) -> void:
-	_rects.clear()
-	_colors.clear()
-	var turn: float = swing if hangs(pose) else 0.0
+	var now: MinerFrames = _now()
+	var frame: Frame = _look_up(now)
+	on.draw_set_transform(at * zoom, 0.0, Vector2(ART * flip, ART) * zoom)
+	var tone: Color = Color.WHITE
 	if pose == Pose.HURT:
-		# Thrown back by the blow.
-		turn = -0.16 * flip
-	match pose:
-		Pose.IDLE:
-			_idle()
-		Pose.WALK:
-			_walk()
-		Pose.DIG_SIDE:
-			_dig_side()
-		Pose.DIG_DOWN:
-			_dig_down()
-		Pose.DIG_UP:
-			_dig_up()
-		Pose.HANG:
-			_hang()
-		Pose.CLIMB:
-			_climb()
-		Pose.REEL:
-			_reel()
-		Pose.HURT:
-			_hurt()
-		Pose.BLACKOUT:
-			_blackout()
-	var press: Vector2 = Vector2(1.0 + squash * 0.8, 1.0 - squash)
-	var foot: Vector2 = Vector2(0.0, 13.0 * ART * squash).rotated(turn)
-	on.draw_set_transform((at + foot) * zoom, turn, Vector2(ART * flip, ART) * press * zoom)
-	if rim > 0.0:
-		# Light from above on everything that faces it, one pixel outside the dark outline.
-		var light: Color = Color(RIM, rim)
-		for rect: Rect2 in _rects:
-			on.draw_rect(Rect2(rect.position - Vector2(0.0, 2.0), rect.size), light)
-	for rect: Rect2 in _rects:
-		on.draw_rect(rect.grow(1.0), OUTLINE)
-	var flash: float = 0.0
-	if pose == Pose.HURT:
-		flash = 0.45 if Juice.fewer_flashes else (0.65 if fmod(clock * 12.0, 1.0) < 0.5 else 0.25)
-	for part: int in _rects.size():
-		on.draw_rect(_rects[part], _colors[part].lerp(HURT, flash))
+		var strong: bool = Juice.fewer_flashes or fmod(clock * 12.0, 1.0) < 0.5
+		tone = Color(1.0, 0.74, 0.7) if strong else Color.WHITE
+	var corner: Vector2 = -Vector2(MinerRig.MIDDLE)
+	var sack: bool = frame.bag != MinerFrames.NO_BAG
+	if sack and now.pose != Pose.CLIMB:
+		on.draw_texture(_bag(), corner + Vector2(frame.bag), tone)
+	on.draw_texture(frame.texture, corner, tone)
+	if sack and now.pose == Pose.CLIMB:
+		on.draw_texture(_bag(), corner + Vector2(frame.bag), tone)
+	_accents(on, now)
 	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _bob() -> float:
+## Paints what every dive needs, on the thread that calls it.
+static func paint_ahead() -> void:
+	MinerRig.prepare()
+	for way: Pose in [
+		Pose.IDLE, Pose.WALK, Pose.DIG_SIDE, Pose.DIG_DOWN, Pose.LOWER, Pose.HANG, Pose.REEL
+	]:
+		for step: int in 8:
+			var next: MinerFrames = MinerFrames.new()
+			next.pose = way
+			next.step = step
+			next.rim = true
+			next.settle()
+			if step > 5 and digs(way) or step > 3 and (hangs(way) or way == Pose.IDLE):
+				break
+			var number: int = next.key()
+			_lock.lock()
+			var known: bool = _ahead.has(number)
+			_lock.unlock()
+			if known:
+				continue
+			var made: Frame = _painted(next)
+			_lock.lock()
+			_ahead[number] = made
+			_lock.unlock()
+
+
+## How many pictures of him were painted so far, for the bench and the tests.
+static func count() -> int:
+	return _frames.size()
+
+
+static func _painted(now: MinerFrames) -> Frame:
+	var frame: Frame = Frame.new()
+	frame.image = now.paint()
+	frame.hook = now.hook
+	frame.bag = now.bag
+	return frame
+
+
+static func _look_up(now: MinerFrames) -> Frame:
+	var number: int = now.key()
+	if _frames.has(number):
+		return _frames[number]
+	MinerRig.prepare()
+	_lock.lock()
+	var frame: Frame = _ahead.get(number)
+	_lock.unlock()
+	if frame == null:
+		frame = _painted(now)
+	frame.texture = ImageTexture.create_from_image(frame.image)
+	frame.image = null
+	_frames[number] = frame
+	return frame
+
+
+func _bag() -> ImageTexture:
+	var fill: int = 0 if load_share <= 0.0 else clampi(ceili(load_share * 4.0), 1, 4)
+	var number: int = ore.to_rgba32() * 16 + fill * 2 + int(rim > 0.0)
+	if not _bags.has(number):
+		MinerRig.prepare()
+		var rig: MinerRig = MinerRig.new()
+		rig.bag(Vector2i.ZERO, fill, ore)
+		_bags[number] = ImageTexture.create_from_image(rig.finish(rim > 0.0))
+	return _bags[number]
+
+
+## The frame that is due.
+func _now() -> MinerFrames:
+	var now: MinerFrames = MinerFrames.new()
+	now.pose = pose
+	now.crouch = maxi(roundi(squash * CROUCH), 0)
+	now.face = face
+	now.look = Vector2i((look * Vector2(flip, 1.0)).round())
+	now.heavy = load_share >= HEAVY
+	now.hooked = hooked
+	now.lamp = lamp_on
+	now.rim = rim > 0.0
+	now.loose = loose
 	match pose:
 		Pose.IDLE:
-			return roundf(sin(clock * 2.4) * 0.6)
+			_fidget(now)
+			if now.crouch > 1:
+				now.pose = Pose.LAND
 		Pose.WALK:
-			return float(_walk_frame().z)
-	return 0.0
+			now.step = posmod(floori(stride * TURNS), 8)
+			now.crouch = now.crouch / 2
+		Pose.DIG_SIDE, Pose.DIG_DOWN, Pose.DIG_UP:
+			var share: float = bite if bite >= 0.0 else fmod(clock / BITE_SECONDS, 1.0)
+			now.step = clampi(int(share * 6.0), 0, 5)
+		Pose.CLIMB:
+			now.step = posmod(floori(stride * 6.0), 6)
+		Pose.LOWER:
+			now.step = posmod(floori(stride * 4.0), 4)
+		Pose.HANG:
+			now.step = posmod(floori(clock * 2.2), 4)
+		Pose.REEL:
+			now.step = posmod(floori(clock * 11.0), 4)
+		Pose.HURT:
+			now.step = 3 if is_inf(age) else clampi(int(age * 9.0), 0, 3)
+		Pose.BLACKOUT:
+			now.step = 0
+			while now.step < FAINT_STEPS.size() and age > FAINT_STEPS[now.step]:
+				now.step += 1
+		Pose.GUARD, Pose.GASP:
+			now.step = posmod(floori(clock * (7.0 if pose == Pose.GASP else 9.0)), 4)
+		Pose.JOY:
+			now.step = posmod(floori((clock if is_inf(age) else age) * 13.0), 8)
+	if not [Pose.LAND, Pose.IDLE, Pose.WALK].has(now.pose):
+		now.crouch = 0
+	if hangs(pose):
+		now.sway = roundi(swing * flip * 11.0)
+		now.reach = posmod(roundi((pull * Vector2(flip, 1.0)).angle() / (PI / 4.0)), 8)
+	if now.face == MinerRig.Face.CALM and not digs(pose) and fmod(clock, 3.1) > 2.95:
+		now.face = MinerRig.Face.SHUT
+	now.heavy = now.heavy and [Pose.IDLE, Pose.WALK].has(now.pose)
+	now.settle()
+	return now
 
 
-func _walk_frame() -> Vector3i:
-	return WALK_FRAMES[posmod(floori(stride * 4.0), 4)]
+## He breathes, and every few seconds he has something else to do.
+func _fidget(now: MinerFrames) -> void:
+	# A full bag makes him breathe twice as fast.
+	var breath: float = 0.8 if now.heavy else 1.5
+	now.step = 1 if fmod(clock, breath) > breath * 0.53 else 0
+	if now.face != MinerRig.Face.CALM or now.crouch > 1:
+		if look.x * flip < -0.3 and absf(look.x) > 0.5:
+			now.away = true
+		return
+	var time: float = fmod(clock, 12.0)
+	if time > 3.4 and time < 4.7:
+		now.away = true
+	elif time > 7.0 and time < 8.1:
+		now.step = 3
+	elif time > 10.0 and time < 11.2:
+		now.look = Vector2i(0, -1)
 
 
-func _is_full() -> bool:
-	return load_share >= 0.999
+## What goes on around his head: stars after a blow, sweat with a full bag or without air.
+func _accents(on: CanvasItem, now: MinerFrames) -> void:
+	if pose == Pose.HURT:
+		for star: int in 3:
+			var angle: float = clock * 7.0 + float(star) * TAU / 3.0
+			var spot: Vector2 = Vector2(cos(angle) * 10.0, sin(angle) * 3.0) + Vector2(-2.0, -16.0)
+			_bead(on, spot, Vector2(2.0, 2.0), STAR)
+		return
+	if not now.heavy and now.face != MinerRig.Face.FEAR:
+		return
+	var speed: float = 2.4 if now.face == MinerRig.Face.FEAR else 1.4
+	for drop: int in 2:
+		var fall: float = fposmod(clock * speed + float(drop) * 0.5, 1.0)
+		var side: float = 10.0 if drop == 0 else -10.0
+		if fall < 0.7:
+			var spot: Vector2 = Vector2(side + signf(side) * fall * 4.0, -11.0 + fall * fall * 14.0)
+			_bead(on, spot, Vector2(1.0, 2.0), MinerRig.SWEAT)
 
 
-func _idle() -> void:
-	var bob: float = _bob()
-	_bag(-5.0, 6.0)
-	_leg(-4.0, 7.0, 0.0)
-	_leg(1.0, 7.0, 0.0)
-	_torso(0.0, bob)
-	# Every few seconds he looks over his shoulder.
-	var look: float = -1.0 if fmod(clock, 5.2) > 4.3 else 0.0
-	_head(look, bob, fmod(clock, 3.1) > 2.95)
-	# The drill leans on the ground beside him.
-	_px(5.0, -1.0 + bob, 3.0, 5.0, SUIT_LIGHT)
-	_px(6.0, 3.0 + bob, 3.0, 2.0, SKIN)
-	_drill(Vector2(7.0, 4.0), Vector2.DOWN, 0)
-	if _is_full():
-		_sweat()
-
-
-func _walk() -> void:
-	var frame: Vector3i = _walk_frame()
-	var lean: float = 1.0 + roundf(load_share * 2.0)
-	var bob: float = float(frame.z)
-	_bag(-5.0 + lean * 0.5, 6.0 + bob)
-	_leg(-2.0, 7.0, float(frame.y), frame.y < -3)
-	_leg(0.0, 7.0, float(frame.x), frame.x < -3)
-	_torso(lean, bob)
-	_head(lean + 1.0, bob, false)
-	var arm: float = roundf(float(frame.x) * 0.3)
-	_px(1.0 + lean + arm, -1.0 + bob, 3.0, 4.0, SUIT_LIGHT)
-	_px(3.0 + lean + arm, 2.0 + bob, 3.0, 2.0, SKIN)
-	_drill(Vector2(5.0 + lean + arm, 2.0 + bob), Vector2.RIGHT, 0)
-	if _is_full():
-		_sweat()
-
-
-## Feet apart, the whole weight behind the drill.
-func _dig_side() -> void:
-	var frame: int = int(clock * 24.0) % 2
-	var kick: float = float(frame)
-	_bag(-6.0 - kick, 6.0 + kick)
-	_leg(-4.0, 7.0, -4.0)
-	_leg(1.0, 7.0, 3.0)
-	# The drill kicks back on every bite and the body takes it.
-	_torso(2.0 - kick, 1.0)
-	_head(3.0 - kick, 1.0, true)
-	_px(2.0 - kick, 0.0, 6.0, 3.0, SUIT_LIGHT)
-	_px(7.0 - kick, 0.0, 2.0, 3.0, SKIN)
-	_drill(Vector2(8.0 - kick, 1.0), Vector2.RIGHT, frame)
-	if frame == 1:
-		_px(19.0, -1.0 + float(int(clock * 7.0) % 3), 1.0, 1.0, LAMP)
-
-
-## Astride the hole with the drill between the boots.
-func _dig_down() -> void:
-	var frame: int = int(clock * 24.0) % 2
-	var bob: float = 1.0 + float(frame)
-	_bag(-6.0, 5.0 + bob)
-	_leg(-5.0, 7.0, -3.0)
-	_leg(2.0, 7.0, 3.0)
-	_torso(0.0, bob)
-	_head(2.0, bob + 1.0, true)
-	_px(4.0, -1.0 + bob, 3.0, 4.0, SUIT_LIGHT)
-	_px(1.0, 2.0 + bob, 5.0, 2.0, SKIN)
-	_px(-1.0, 3.0 + bob, 7.0, 1.0, HARNESS)
-	_drill(Vector2(2.0, 3.0 + bob), Vector2.DOWN, frame)
-
-
-## On his toes, the drill over his head.
-func _dig_up() -> void:
-	var frame: int = int(clock * 24.0) % 2
-	_bag(-5.0, 7.0)
-	_leg(-4.0, 7.0, -1.0)
-	_leg(1.0, 7.0, 1.0)
-	_torso(0.0, 0.0)
-	_head(-2.0, 1.0, true)
-	_px(4.0, -7.0, 3.0, 7.0, SUIT_LIGHT)
-	_px(4.0, -10.0, 4.0, 3.0, SKIN)
-	_drill(Vector2(6.0, -8.0 + float(frame)), Vector2.UP, frame)
-
-
-## One hand on the cable, the legs swing free.
-func _hang() -> void:
-	var sway: float = roundf(sin(clock * 1.9) * 1.4 - swing * 6.0)
-	_bag(-5.0, 6.0)
-	_dangle(-3.0, sway)
-	_dangle(1.0, sway + 1.0)
-	_torso(0.0, 0.0)
-	_head(0.0, 0.0, false)
-	_arm_to_cable()
-	_px(5.0, -1.0, 3.0, 5.0, SUIT_LIGHT)
-	_px(5.0, 4.0, 3.0, 2.0, SKIN)
-	_drill(Vector2(6.0, 5.0), Vector2.DOWN, 0)
-
-
-## The winch has him: stretched along the cable, knees up.
-func _reel() -> void:
-	var kick: float = roundf(sin(clock * 11.0) * 1.4)
-	var side: float = pull.x * flip
-	_bag(-5.0, 7.0)
-	var trail: float = roundf(-side * 4.0)
-	_leg_bent(-4.0 + trail * 0.5, 6.0, kick)
-	_leg_bent(0.0 + trail, 7.0, -kick)
-	_torso(0.0, 0.0)
-	_head(1.0, 0.0, false)
-	_arm_to_cable()
-	_px(4.0, 0.0, 3.0, 4.0, SUIT_LIGHT)
-	_px(5.0, 4.0, 2.0, 2.0, SKIN)
-	_drill(Vector2(6.0, 4.0), Vector2.DOWN, 0)
-
-
-## Hand over hand up the rock.
-func _climb() -> void:
-	var frame: int = posmod(floori(stride * 3.0), 2)
-	var reach: float = 5.0 if frame == 0 else 0.0
-	_bag(-5.0, 7.0)
-	_leg_bent(-4.0, 7.0 - reach * 0.6, 0.0)
-	_leg(1.0, 6.0 + reach * 0.4, 1.0)
-	_torso(0.0, 0.0)
-	_head(0.0, -1.0 + float(frame), false)
-	_px(5.0, -8.0 - reach, 3.0, 9.0, SUIT_LIGHT)
-	_px(5.0, -11.0 - reach, 3.0, 3.0, SKIN)
-	_px(-7.0, -13.0 + reach, 3.0, 10.0, SUIT)
-	_px(-7.0, -15.0 + reach, 3.0, 3.0, SKIN)
-
-
-func _hurt() -> void:
-	_bag(-7.0, 8.0)
-	_leg(-5.0, 7.0, -3.0)
-	_leg(2.0, 6.0, 4.0)
-	_torso(-1.0, 1.0)
-	_head(-3.0, 1.0, true)
-	_px(4.0, -6.0, 5.0, 3.0, SUIT_LIGHT)
-	_px(8.0, -9.0, 3.0, 4.0, SKIN)
-	_px(-9.0, -6.0, 5.0, 3.0, SUIT)
-	_px(-11.0, -9.0, 3.0, 4.0, SKIN)
-	_drill(Vector2(9.0, 2.0), Vector2.DOWN, 0)
-	# Stars go round his helmet.
-	for star: int in 3:
-		var angle: float = clock * 7.0 + float(star) * TAU / 3.0
-		var spot: Vector2 = Vector2(cos(angle) * 7.0, sin(angle) * 2.0) + Vector2(-2.0, -17.0)
-		_px(spot.x, spot.y, 2.0, 2.0, RING if sin(angle) > 0.0 else HELMET_LIGHT)
-
-
-## Out cold on the ground, the lamp has gone out.
-func _blackout() -> void:
-	_px(-13.0, 4.0, 6.0, 7.0, HELMET)
-	_px(-13.0, 4.0, 6.0, 2.0, HELMET_LIGHT)
-	_px(-8.0, 3.0, 2.0, 9.0, HELMET_DARK)
-	_px(-12.0, 2.0, 3.0, 2.0, LAMP_OFF)
-	_px(-6.0, 5.0, 4.0, 6.0, SKIN)
-	_px(-5.0, 6.0, 1.0, 2.0, VISOR)
-	_px(-2.0, 4.0, 9.0, 8.0, SUIT)
-	_px(-2.0, 10.0, 9.0, 2.0, SUIT_DARK)
-	_px(2.0, 4.0, 2.0, 8.0, HARNESS)
-	_px(7.0, 5.0, 5.0, 3.0, SUIT_DARK)
-	_px(7.0, 9.0, 5.0, 3.0, SUIT_DARK)
-	_px(11.0, 4.0, 2.0, 4.0, BOOT)
-	_px(11.0, 8.0, 2.0, 4.0, BOOT)
-	_px(-3.0, 11.0, 2.0, 2.0, SUIT_LIGHT)
-	_px(-6.0, 11.0, 3.0, 2.0, SKIN)
-	_drill(Vector2(-2.0, 2.0), Vector2.RIGHT, 0)
-
-
-func _torso(lean: float, bob: float) -> void:
-	_px(-5.0 + lean, -3.0 + bob, 10.0, 10.0 - bob, SUIT)
-	_px(-5.0 + lean, -3.0 + bob, 2.0, 10.0 - bob, SUIT_DARK)
-	_px(2.0 + lean, -2.0 + bob, 2.0, 4.0, SUIT_LIGHT)
-	_px(-5.0 + lean * 0.5, 5.0, 10.0, 2.0, BELT)
-	_px(lean * 0.5, 5.0, 2.0, 2.0, RING)
-	# Harness: a strap over the shoulder to the ring the cable is clipped to.
-	_px(-3.0 + lean, -3.0 + bob, 2.0, 8.0 - bob, HARNESS)
-	_px(-6.0 + lean, -4.0 + bob, 3.0, 2.0, HARNESS)
-	if hooked and not hangs(pose):
-		_px(-8.0, -7.0 + bob, 3.0, 3.0, RING)
-		_px(-7.0, -6.0 + bob, 1.0, 1.0, VISOR)
-
-
-## squint: eyes shut tight, while he drills or gets hit.
-func _head(shift: float, bob: float, squint: bool) -> void:
-	var x: float = shift
-	var y: float = bob
-	_px(-3.0 + x, -8.0 + y, 8.0, 5.0, SKIN)
-	_px(-3.0 + x, -4.0 + y, 8.0, 1.0, SKIN_DARK)
-	_px(-3.0 + x, -7.0 + y, 4.0, 1.0, VISOR)
-	if squint:
-		_px(1.0 + x, -7.0 + y, 4.0, 1.0, VISOR)
-	else:
-		_px(1.0 + x, -8.0 + y, 5.0, 3.0, VISOR)
-		_px(4.0 + x, -8.0 + y, 1.0, 1.0, Color("6fd3ff"))
-		_px(2.0 + x, -7.0 + y, 1.0, 1.0, Color("3a6c8a"))
-	_px(-4.0 + x, -13.0 + y, 10.0, 5.0, HELMET)
-	_px(-3.0 + x, -14.0 + y, 8.0, 1.0, HELMET)
-	_px(-4.0 + x, -12.0 + y, 2.0, 4.0, HELMET_DARK)
-	_px(-1.0 + x, -13.0 + y, 3.0, 1.0, HELMET_LIGHT)
-	_px(-5.0 + x, -9.0 + y, 12.0, 1.0, HELMET_DARK)
-	_px(5.0 + x, -13.0 + y, 2.0, 3.0, METAL_DARK)
-	var flicker: float = 0.85 + 0.15 * sin(clock * 17.0)
-	_px(7.0 + x, -13.0 + y, 2.0, 3.0, Color(LAMP, flicker) if lamp_on else LAMP_OFF)
-
-
-## A leg from the hip at x, y to the ground, the boot moved by shift. lifted: the heel is up.
-func _leg(x: float, y: float, shift: float, lifted: bool = false) -> void:
-	var foot: float = 12.0 if lifted else 13.0
-	var knee: float = roundf(shift * 0.5)
-	_px(x + knee, y, 3.0, 3.0, SUIT_DARK)
-	_px(x + shift, y + 2.0, 3.0, foot - y - 4.0, SUIT_DARK)
-	_px(x + shift, foot - 2.0, 5.0, 2.0, BOOT)
-
-
-func _leg_bent(x: float, y: float, kick: float) -> void:
-	_px(x, y, 5.0, 3.0, SUIT_DARK)
-	_px(x + 2.0 + kick, y + 2.0, 3.0, 4.0, SUIT_DARK)
-	_px(x + 2.0 + kick, y + 5.0, 5.0, 2.0, BOOT)
-
-
-func _dangle(x: float, sway: float) -> void:
-	_px(x, 7.0, 3.0, 3.0, SUIT_DARK)
-	_px(x + roundf(sway * 0.5), 9.0, 3.0, 3.0, SUIT_DARK)
-	_px(x + sway, 12.0, 4.0, 2.0, BOOT)
-
-
-## The raised arm, from the shoulder to the hand that holds the cable.
-func _arm_to_cable() -> void:
-	var hand: Vector2 = pull * Vector2(9.0 * flip, 13.0)
-	var shoulder: Vector2 = Vector2(-5.0, -2.0)
-	if hand.x > 3.0:
-		shoulder.x = 4.0
-	for step: int in 4:
-		var spot: Vector2 = shoulder.lerp(hand, float(step) / 4.0).round()
-		_px(spot.x - 1.0, spot.y - 1.0, 3.0, 3.0, SUIT_LIGHT)
-	_px(roundf(hand.x) - 1.0, roundf(hand.y) - 2.0, 3.0, 4.0, SKIN)
-
-
-## The bag on his back. right is its right edge, foot its lower edge: flat when empty,
-## fat and spilling when full.
-func _bag(right: float, foot: float) -> void:
-	var wide: float = 4.0 + roundf(load_share * 5.0)
-	var high: float = 7.0 + roundf(load_share * 6.0)
-	var x: float = right - wide
-	var y: float = foot - high
-	if load_share > 0.0:
-		var lumps: int = 1 + int(load_share * 3.0)
-		for lump: int in lumps:
-			var tall: float = 2.0 + float((lump * 2) % 3)
-			var spot: float = x + 1.0 + float(lump) * maxf((wide - 3.0) / 3.0, 1.0)
-			_px(spot, y - tall + 1.0, 3.0, tall, ore)
-			_px(spot, y - tall + 1.0, 1.0, 1.0, ore.lightened(0.6))
-	_px(x, y, wide, high, BAG)
-	_px(x, y, 1.0, high, BAG_DARK)
-	_px(x, foot - 2.0, wide, 2.0, BAG_DARK)
-	_px(x + wide - 2.0, y + 2.0, 1.0, high - 4.0, BAG_LIGHT)
-	_px(x, y, wide, 2.0, HARNESS if _is_full() else BAG_DARK)
-
-
-## The drill from the grip along aim. frame 1 is the bite.
-func _drill(grip: Vector2, aim: Vector2, frame: int) -> void:
-	var jitter: float = float(frame)
-	_box(grip + aim * 3.0, 5.0, METAL_DARK)
-	_box(grip + aim * 3.0 - Vector2(1.0, 1.0), 2.0, HARNESS)
-	_box(grip + aim * (7.0 + jitter), 4.0, METAL)
-	var stripe: Vector2 = Vector2(aim.y, aim.x).abs() * (1.0 if frame == 0 else -1.0)
-	_box(grip + aim * (7.0 + jitter) + stripe, 2.0, METAL_DARK)
-	_box(grip + aim * (10.0 + jitter), 2.0, LAMP if frame == 1 else METAL)
-
-
-func _sweat() -> void:
-	var fall: float = fmod(clock * 1.4, 1.0)
-	if fall < 0.7:
-		_px(9.0, -8.0 + roundf(fall * 7.0), 1.0, 2.0, Color("8fdcff"))
-
-
-## A rectangle in art pixels, in the miner's own space.
-func _px(x: float, y: float, width: float, height: float, color: Color) -> void:
-	if width > 0.0 and height > 0.0:
-		_rects.append(Rect2(roundf(x), roundf(y), width, height))
-		_colors.append(color)
-
-
-func _box(center: Vector2, size: float, color: Color) -> void:
-	_px(center.x - size * 0.5, center.y - size * 0.5, size, size, color)
+func _bead(on: CanvasItem, at: Vector2, size: Vector2, tone: Color) -> void:
+	var box: Rect2 = Rect2(at.round(), size)
+	on.draw_rect(box.grow(1.0), MinerRig.OUTLINE)
+	on.draw_rect(box, tone)

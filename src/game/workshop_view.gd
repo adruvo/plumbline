@@ -148,11 +148,10 @@ func _draw_stage(sway: float) -> void:
 	_miner.lamp_on = true
 	_miner.rim = 0.7
 	_miner.load_share = float(profile.level(UpgradeTable.BAG)) / 6.0
-	_miner.squash = -0.14 * absf(sin(_joy * PI * 3.0)) * _joy
-	var hop: float = absf(sin(_joy * PI * 3.0)) * _joy * 9.0
+	_miner.pose = MinerPainter.Pose.JOY if _joy > 0.05 else MinerPainter.Pose.IDLE
 	# He is painted on the grid of the room: ART world units are one painted pixel.
 	var zoom: float = unit * 1.5 / MinerPainter.ART
-	var feet: Vector2 = Vector2(middle - 2.0 * unit, ground - 13.0 * 1.5 * unit - hop * unit * 0.5)
+	var feet: Vector2 = Vector2(middle - 2.0 * unit, ground - 13.0 * 1.5 * unit)
 	_miner.paint(self, feet / zoom, zoom)
 
 

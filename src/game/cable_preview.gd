@@ -19,6 +19,8 @@ var _miner: MinerPainter = MinerPainter.new()
 
 func _init() -> void:
 	_miner.pose = MinerPainter.Pose.HANG
+	# On the open side of the rock.
+	_miner.flip = -1.0
 
 
 func _process(delta: float) -> void:
@@ -105,4 +107,4 @@ func _draw_winch(at: Vector2) -> void:
 
 func _draw_miner(at: Vector2) -> void:
 	_miner.clock = 0.0 if Juice.reduced_motion else _clock
-	_miner.paint(self, at + Vector2(0.0, 10.0), ZOOM)
+	_miner.paint(self, at + Vector2(0.0, 2.0) - _miner.hook(), ZOOM)

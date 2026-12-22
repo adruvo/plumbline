@@ -127,7 +127,6 @@ func _process(delta: float) -> void:
 	view.alpha = _ticker.alpha()
 	_shake.strength = Settings.data.screen_shake
 	view.shake_offset = _shake.update(delta)
-	view.actors.dig_shake = move_toward(view.actors.dig_shake, 0.0, delta * 7.0)
 	view.actors.taut_flash = move_toward(view.actors.taut_flash, 0.0, delta * 2.5)
 	view.covered = _blockers()
 	view.side_margins = MineView.margins_of(view.covered, _world.size, SafeArea.insets(hud))

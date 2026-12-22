@@ -91,6 +91,8 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.BREAK:
 			_on_break(center, event.w)
 			_break_apart(center, event.w)
+			if center.distance_to(_miner_center()) < CELL * 1.6:
+				view.actors.bite()
 		MineSim.Ev.ORE:
 			_on_ore(center, event.w)
 		MineSim.Ev.BAG_FULL:
@@ -242,6 +244,7 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 			)
 		MineSim.Ev.STATION:
 			Audio.play_sfx(&"station")
+			view.actors.cheer(1.6)
 			view.fx.burst(center, Palette.lamp(), 50, 120.0, -0.2, 1.2)
 			_float(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
 			hud.punch_money()
@@ -496,7 +499,7 @@ func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 	Audio.play_sfx_pitched(dig_sound(kind), pitch, -4.0)
 	if Tiles.is_hot(kind):
 		view.fx.burst(face, Color("ffb35c"), 4, 60.0, -0.4, 0.6)
-	view.actors.dig_shake = 1.0
+	view.actors.bite()
 	shake.add_trauma(0.035)
 	if kind == Tiles.SEAL:
 		tip.call("TIP_SEAL", &"")
@@ -513,7 +516,7 @@ func _on_blocked(center: Vector2, kind: int) -> void:
 	Audio.play_sfx(&"clang", 0.05)
 	view.debris.sparks(center - Vector2(sim.facing) * 7.5, 9, Vector2(sim.facing), Color("ffe38a"))
 	view.push(-Vector2(sim.facing) * 3.0)
-	view.actors.dig_shake = 1.0
+	view.actors.bite()
 	shake.add_trauma(0.06)
 	if kind != Tiles.BEDROCK:
 		tip.call("TIP_HARD", &"")
@@ -560,6 +563,7 @@ func _on_cut(center: Vector2) -> void:
 
 func _on_sold(center: Vector2, value: int) -> void:
 	Audio.play_sfx(&"sold")
+	view.actors.cheer(0.9)
 	var side: float = SOLD_SIDE if center.y < 0.0 else 0.0
 	view.fx.float_text(center + Vector2(side, -18.0), "+%d" % value, Palette.gold())
 	view.fx.burst(center, Palette.gold(), 22, 80.0, 0.7, 0.8)

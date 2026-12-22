@@ -25,6 +25,11 @@ const METAL_DARK: Color = Color("6f7a86")
 const ART: float = MinerPainter.ART
 ## Seconds the hurt pose stays after a hit.
 const HURT_SECONDS: float = 0.45
+## A drill that rests this long is put away, and a last bite is seen for this long on the way on.
+const BITE_REST: float = 0.27
+const LUNGE_SECONDS: float = 0.09
+## Below this much danger he only worries, above it he gasps.
+const FEAR: float = 0.4
 ## How far the miner swings on the cable, in radians.
 const MAX_SWING: float = 0.28
 const PUFFS: int = 3
@@ -37,8 +42,6 @@ static var _gas_puffs: Array[ImageTexture] = []
 var sim: MineSim
 var view: MineView
 var clock: float = 0.0
-## 0..1, set by the game while the drill is biting.
-var dig_shake: float = 0.0
 ## Set by the game: blinks the cable when it was just pulled taut.
 var taut_flash: float = 0.0
 var show_gauges: bool = true
@@ -57,6 +60,10 @@ var _squash_speed: float = 0.0
 ## World units he has fallen or gone down since he last stood, for the weight of the landing.
 var _fallen: float = 0.0
 var _trail: float = 0.0
+## Seconds since the drill bit something, and left of a cheer.
+var _bite_age: float = INF
+var _bite_way: Vector2i = Vector2i.ZERO
+var _joy: float = 0.0
 
 
 func _draw() -> void:
@@ -78,6 +85,17 @@ func _draw() -> void:
 func pluck(strength: float) -> void:
 	if not Juice.reduced_motion:
 		_pluck = clampf(maxf(_pluck, strength), 0.0, 1.0)
+
+
+## The drill bit into something in front of him.
+func bite() -> void:
+	_bite_age = 0.0
+	_bite_way = sim.facing
+
+
+## He is glad for a while.
+func cheer(seconds: float) -> void:
+	_joy = maxf(_joy, seconds)
 
 
 ## 0 slack .. 1 at the very end of the cable.
@@ -297,7 +315,9 @@ func _pose_miner(at: Vector2) -> void:
 	miner.stride += moved.length() / CELL
 	if sim.facing.x != 0 and not sim.reeling:
 		miner.flip = signf(float(sim.facing.x))
-	miner.pose = MinerPainter.pick(sim, dig_shake > 0.05, hurt_left > 0.0)
+	_bite_age += delta
+	_joy = maxf(_joy - delta, 0.0)
+	_take_pose(delta)
 	miner.hooked = not sim.cable_cut
 	miner.lamp_on = sim.state != MineSim.State.LOST
 	miner.load_share = clampf(float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1)), 0, 1)
@@ -320,11 +340,48 @@ func _pose_miner(at: Vector2) -> void:
 	miner.swing = clampf(miner.swing + _swing_speed * delta, -MAX_SWING, MAX_SWING)
 
 
+## The pose from the sim, and over it what he feels: the rules know nothing of that.
+func _take_pose(delta: float) -> void:
+	var before: MinerPainter.Pose = miner.pose
+	var dread: float = view.moments.dread
+	var danger: Vector2i = MinerSenses.danger(sim)
+	var pose: MinerPainter.Pose = MinerPainter.pick(sim, _bite_age < BITE_REST, hurt_left > 0.0)
+	if pose == MinerPainter.Pose.WALK or pose == MinerPainter.Pose.LOWER:
+		if _bite_age < LUNGE_SECONDS and _bite_way == sim.facing:
+			# Through soft ground in one bite: the thrust is still seen on the way in.
+			pose = MinerPainter.dig_pose(_bite_way)
+	miner.look = Vector2.ZERO
+	miner.face = MinerRig.Face.CALM
+	if danger != Vector2i.ZERO:
+		miner.face = MinerRig.Face.WORRY
+		miner.look = Vector2(danger).normalized()
+	elif tension() > 0.93 or sim.heat > MineCable.WARM:
+		# The cable is what kills him: he looks along it.
+		miner.face = MinerRig.Face.WORRY
+		miner.look = miner.pull
+	if dread > FEAR:
+		miner.face = MinerRig.Face.FEAR
+	if _joy > 0.0:
+		miner.face = MinerRig.Face.JOY
+	if _joy > 0.0 and pose in [MinerPainter.Pose.IDLE, MinerPainter.Pose.HANG]:
+		# On the cable too: the harness holds him.
+		pose = MinerPainter.Pose.JOY
+	elif pose == MinerPainter.Pose.IDLE:
+		if MinerSenses.comes_down(sim):
+			pose = MinerPainter.Pose.GUARD
+		elif dread > FEAR:
+			pose = MinerPainter.Pose.GASP
+	miner.pose = pose
+	miner.loose = not MinerPainter.stands(sim)
+	miner.bite = clampf(_bite_age / MinerPainter.BITE_SECONDS, 0.0, 0.99)
+	miner.age = 0.0 if pose != before else miner.age + delta
+
+
 ## A landing presses him down and throws up dust, the winch stretches him and whips dust off
 ## the walls he passes.
 func _feel_weight(at: Vector2, moved: Vector2, delta: float) -> void:
 	_squash_speed += (-miner.squash * 420.0 - _squash_speed * 24.0) * delta
-	miner.squash = clampf(miner.squash + _squash_speed * delta, -0.16, 0.26)
+	miner.squash = clampf(miner.squash + _squash_speed * delta, -0.05, 0.26)
 	var calm: float = 0.35 if Juice.reduced_motion else 1.0
 	if sim.reeling and sim.move_left > 0:
 		_fallen = 0.0
@@ -354,20 +411,12 @@ func _feel_weight(at: Vector2, moved: Vector2, delta: float) -> void:
 
 
 func _draw_miner(at: Vector2) -> void:
-	var digging: bool = dig_shake > 0.05
-	var recoil: Vector2 = Vector2(sin(clock * 90.0), cos(clock * 70.0)) * dig_shake * 0.7
-	var origin: Vector2 = at + recoil
-	if digging:
-		# Every bite throws him back, then he leans in again.
-		origin -= Vector2(sim.facing) * (dig_shake * 2.4 - 0.9)
-	if not MinerPainter.hangs(miner.pose):
-		origin = (origin / ART).round() * ART
 	if miner.lamp_on:
 		# Warm pool of lamp light so he never disappears in the dark.
-		var lamp: Vector2 = origin + Vector2(4.0 * miner.flip, -6.0)
+		var lamp: Vector2 = at + Vector2(4.0 * miner.flip, -6.0)
 		LampGlow.draw(self, lamp, 18.0, Color(1.0, 0.83, 0.52, 0.2))
 	miner.rim = 0.0 if sim.cell.y < 0 else 0.8
-	miner.paint(self, origin)
+	miner.paint(self, at)
 
 
 ## Where the cable is clipped to the miner, in world units.

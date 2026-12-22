@@ -199,6 +199,7 @@ func chest(at: Vector2, relics: PackedInt32Array) -> void:
 	_chest_at = at
 	_chest_age = 0.0
 	_chest_holds = relics.duplicate()
+	view.actors.cheer(2.6)
 	wave(at, Palette.lamp(), 1.0)
 	_push_camera(NEAR_CHEST, 0.55)
 	Audio.play_sfx(&"chest")
@@ -218,6 +219,7 @@ func tear_heart(at: Vector2) -> void:
 			var t: float = 1.0 - float(step) / 12.0
 			line.append(at + Vector2(lean * lerpf(2.4, 19.0, t), lerpf(-14.0, -84.0, t)))
 		_whips.append(Whip.new(line, LivingView.HEART_BODY, 3.4))
+	view.actors.cheer(1.3)
 	wave(at, LivingView.HEART, 1.5, 1.6)
 	_push_camera(NEAR_CHEST, 0.5)
 

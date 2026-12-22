@@ -37,6 +37,7 @@ const SMALL: Vector2 = Vector2(154.0, 58.0)
 
 
 func _ready() -> void:
+	MinerRig.prepare()
 	UiArt.prepare(_paint_pages)
 	PhonePage.keep(_content)
 	if PhonePage.active():
@@ -88,6 +89,7 @@ static func _paint_pages() -> void:
 	for relic: int in RelicTable.COUNT:
 		Emblem.relic(relic)
 	WorkshopView.paint_room()
+	MinerPainter.paint_ahead()
 
 
 ## One way down that nobody can miss, the other digs as planks with a picture, and what is not
