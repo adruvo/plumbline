@@ -1,6 +1,6 @@
 class_name MineProps
 extends Node2D
-## What stands, lies and flows in the mine behind the miner: water, lava, steam, the items
+## What stands, lies and flows in the mine behind the miner: lava, steam, the items
 ## of the set pieces, the lower winch, the broken cable end and the air of each layer
 ## (dust, drips, embers).
 
@@ -9,8 +9,6 @@ const ART: float = MinerPainter.ART
 ## Cells around the camera that are drawn.
 const REACH: Vector2i = Vector2i(16, 12)
 const MOTES: int = 46
-const WATER: Color = Color("2f86b8")
-const WATER_TOP: Color = Color("8fe3ff")
 const LAVA: Color = Color("ff7a1e")
 const LAVA_HOT: Color = Color("ffe08a")
 const STEAM: Color = Color("e6eef2")
@@ -31,11 +29,11 @@ func _draw() -> void:
 	for number: int in MineWorld.STATIONS.size():
 		_draw_station(number)
 	_draw_items(middle)
-	_draw_water(middle)
 	_draw_lava(middle)
 	_draw_vents(middle)
 	_draw_stump()
 	_draw_motes()
+	view.moments.paint_chest_light(self)
 
 
 func _seen(key: int) -> float:
@@ -45,76 +43,6 @@ func _seen(key: int) -> float:
 
 func _near(middle: Vector2i, cell: Vector2i) -> bool:
 	return absi(cell.x - middle.x) <= REACH.x and absi(cell.y - middle.y) <= REACH.y
-
-
-func _draw_water(middle: Vector2i) -> void:
-	for key: int in sim.water:
-		var cell: Vector2i = MineWorld.cell_of(key)
-		if not _near(middle, cell):
-			continue
-		var at: Vector2 = Vector2(cell) * CELL
-		var below: int = key + MineWorld.WIDTH
-		if not sim.world.is_solid(cell.x, cell.y + 1) and not sim.water.has(below):
-			_draw_stream(at, _seen(key))
-			continue
-		var top: float = 0.0
-		var surface: bool = not sim.water.has(key - MineWorld.WIDTH)
-		surface = surface and not sim.world.is_solid(cell.x, cell.y - 1)
-		if surface:
-			top = 4.0 + sin(clock * 2.0 + float(cell.x) * 1.1)
-		# Shaded from corner to corner, so a pool is one body and not a row of boxes.
-		var corners: PackedVector2Array = PackedVector2Array(
-			[
-				at + Vector2(0.0, top),
-				at + Vector2(CELL, top),
-				at + Vector2(CELL, CELL),
-				at + Vector2(0.0, CELL)
-			]
-		)
-		var colors: PackedColorArray = PackedColorArray(
-			[
-				_water_color(cell),
-				_water_color(cell + Vector2i(1, 0)),
-				_water_color(cell + Vector2i(1, 1)),
-				_water_color(cell + Vector2i(0, 1))
-			]
-		)
-		draw_polygon(corners, colors)
-		if surface:
-			var line: Color = WATER_TOP.darkened(0.6 * (1.0 - _seen(key)))
-			draw_rect(Rect2(at + Vector2(0.0, top), Vector2(CELL, 1.0)), line)
-			draw_rect(Rect2(at + Vector2(0.0, top + 1.0), Vector2(CELL, 1.5)), Color(line, 0.3))
-		var glint: float = fposmod(clock * 4.0 + float(key % 13) * 3.0, 22.0)
-		if glint < CELL - 3.0:
-			draw_rect(Rect2(at + Vector2(glint, 9.0), Vector2(3.0, 1.0)), Color(1, 1, 1, 0.12))
-
-
-## The color of the water at the upper left corner of a cell, from the four cells around it.
-func _water_color(corner: Vector2i) -> Color:
-	var light: float = 0.0
-	var deep: float = 0.0
-	for side: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
-		var cell: Vector2i = corner + side
-		if not MineWorld.in_grid(cell.x, cell.y):
-			continue
-		var key: int = MineWorld.index(cell.x, cell.y)
-		light = maxf(light, _seen(key))
-		deep += 0.25 if sim.water.has(key) else 0.0
-	var color: Color = WATER.darkened(0.15 + 0.5 * (1.0 - light))
-	color.a = lerpf(0.5, 0.72, deep)
-	return color
-
-
-## Water on its way down: a few thin threads instead of a block.
-func _draw_stream(at: Vector2, light: float) -> void:
-	var color: Color = WATER_TOP.darkened(0.2 + 0.5 * (1.0 - light))
-	for thread: int in 4:
-		var x: float = 2.0 + float(thread) * 3.6
-		var shift: float = fposmod(clock * 46.0 + float(thread) * 5.0, 6.0)
-		draw_rect(Rect2(at + Vector2(x, 0.0), Vector2(1.6, CELL)), Color(color, 0.4))
-		for drop: int in 3:
-			var y: float = fposmod(shift + float(drop) * 6.0, CELL - 3.0)
-			draw_rect(Rect2(at + Vector2(x, y), Vector2(1.2, 3.0)), Color(color, 0.75))
 
 
 func _draw_lava(middle: Vector2i) -> void:

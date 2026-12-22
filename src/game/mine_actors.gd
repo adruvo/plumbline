@@ -47,6 +47,8 @@ var taut_flash: float = 0.0
 var show_gauges: bool = true
 ## Seconds left of the hurt pose, set by the feedback.
 var hurt_left: float = 0.0
+## What was in the bag when he was last drawn: a sale empties it before it is shown.
+var carried: PackedInt32Array = PackedInt32Array()
 var miner: MinerPainter = MinerPainter.new()
 
 var _rope_points: PackedVector2Array = PackedVector2Array()
@@ -321,6 +323,7 @@ func _pose_miner(at: Vector2) -> void:
 	miner.hooked = not sim.cable_cut
 	miner.lamp_on = sim.state != MineSim.State.LOST
 	miner.load_share = clampf(float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1)), 0, 1)
+	carried = sim.cargo.duplicate()
 	for ore: int in Tiles.ORE_COUNT:
 		if sim.cargo[ore] > 0:
 			miner.ore = TileAtlas.ore_color(ore)

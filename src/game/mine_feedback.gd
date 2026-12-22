@@ -569,7 +569,8 @@ func _on_sold(center: Vector2, value: int) -> void:
 	var side: float = SOLD_SIDE if center.y < 0.0 else 0.0
 	view.fx.float_text(center + Vector2(side, -18.0), "+%d" % value, Palette.gold())
 	view.fx.burst(center, Palette.gold(), 22, 80.0, 0.7, 0.8)
-	hud.punch_money()
+	if Juice.reduced_motion or not view.sale.begin(sim, center, view.actors.carried, hud):
+		hud.punch_money()
 
 
 func _on_layer(layer: int) -> void:

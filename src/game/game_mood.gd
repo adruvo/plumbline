@@ -20,9 +20,9 @@ void fragment() {
 	float rim = edge * smoothstep(0.1, 0.9, abs(offset.x) * 2.0);
 	vec3 color = mix(vec3(0.0), vec3(0.42, 0.03, 0.03), danger * smoothstep(0.75, 1.0, edge));
 	color = mix(color, vec3(0.45, 0.6, 0.1), gas * 0.6);
-	color = mix(color, vec3(0.05, 0.35, 0.6), wet * 0.7);
+	color = mix(color, vec3(0.05, 0.35, 0.6), wet * 0.5);
 	color = mix(color, vec3(1.0, 0.38, 0.05), heat * 0.7);
-	float alpha = edge * (0.28 + 0.25 * danger + 0.3 * gas + 0.25 * wet) + rim * 0.35 * heat;
+	float alpha = edge * (0.28 + 0.25 * danger + 0.3 * gas + 0.12 * wet) + rim * 0.35 * heat;
 	color = mix(color, flash_color, flash);
 	alpha = max(alpha, flash * 0.55);
 	// The lamp goes out: darkness closes in on the miner in the middle of the screen.
@@ -54,6 +54,7 @@ var _loops: Array[AudioStreamPlayer] = []
 var _beep: float = 0.0
 var _danger: float = 0.0
 var _heat: float = 0.0
+var _wet: float = 0.0
 ## 0 while the lamp burns, 1 when a blackout has closed in.
 var _lamp_out: float = 0.0
 
@@ -121,7 +122,8 @@ func update(delta: float, playing: bool) -> void:
 	feedback.view.lamp_power = lamp_power(_danger, feedback.view.clock(), Juice.fewer_flashes)
 	_material.set_shader_parameter("heat", _heat * pulse)
 	_material.set_shader_parameter("gas", 1.0 if sim.in_gas() and below else 0.0)
-	_material.set_shader_parameter("wet", 1.0 if sim.in_water() else 0.0)
+	_wet = move_toward(_wet, 1.0 if sim.in_water() else 0.0, delta * 3.0)
+	_material.set_shader_parameter("wet", _wet)
 	feedback.flash = move_toward(feedback.flash, 0.0, delta * 2.2)
 	_material.set_shader_parameter("flash", feedback.flash)
 	var tint: Color = feedback.flash_color

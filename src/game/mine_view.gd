@@ -48,6 +48,8 @@ var covered: Array[Rect2] = []
 var lamp_power: float = 1.0
 var actors: MineActors
 var props: MineProps
+var water: MineWater
+var sale: SaleShow
 ## Where the heart is on its way to the surface, in tiles, or NO_RIDE. The camera and
 ## the light go with it.
 var ride: Vector2 = NO_RIDE
@@ -122,12 +124,16 @@ func _ready() -> void:
 	add_child(_front)
 	props = MineProps.new()
 	add_child(props)
+	water = MineWater.new()
+	add_child(water)
 	motes = MineMotes.new()
 	add_child(motes)
 	debris = MineDebris.new()
 	add_child(debris)
 	actors = MineActors.new()
 	add_child(actors)
+	sale = SaleShow.new()
+	sale.view = self
 	vault = VaultView.new()
 	add_child(vault)
 	living = LivingView.new()
@@ -141,6 +147,7 @@ func _ready() -> void:
 	moments = MineMoments.new()
 	moments.view = self
 	add_child(moments)
+	add_child(sale)
 
 
 static func atlas_texture() -> ImageTexture:
@@ -172,6 +179,8 @@ func bind(mine: MineSim) -> void:
 	actors.view = self
 	props.sim = sim
 	props.view = self
+	water.sim = sim
+	water.view = self
 	vault.sim = sim
 	vault.view = self
 	living.sim = sim
@@ -284,6 +293,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	strand.queue_redraw()
 	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
+	water.show_at(_clock)
+	sale.advance(delta)
 	fx.seek_target = (miner + Vector2(-0.25 * float(sim.facing.x), 0.05)) * CELL
 	motes.look = Vector2(sim.facing)
 	motes.advance(delta, camera, visible_world(screen_size), miner * CELL, reach * CELL)

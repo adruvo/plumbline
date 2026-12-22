@@ -30,6 +30,8 @@ var _gauges: HudGauges
 var _money: Label
 var _money_panel: PanelContainer
 var _shown_money: float = -1.0
+## Seconds until the coins of a sale reach the purse.
+var _money_waits: float = 0.0
 var _goal_panel: PanelContainer
 var _goal_name: Label
 var _goal_bar: GaugeBar
@@ -198,6 +200,16 @@ func blockers() -> Array[Rect2]:
 	return rects
 
 
+## The middle of the purse on the screen, where coins fly to.
+func purse_spot() -> Vector2:
+	return _money_panel.get_global_rect().get_center()
+
+
+## The number waits for the coins that are on their way.
+func hold_money(seconds: float) -> void:
+	_money_waits = seconds
+
+
 func punch_money() -> void:
 	_money_panel.pivot_offset = _money_panel.size * 0.5
 	Juice.punch(_money_panel, 0.2, 0.25)
@@ -225,6 +237,9 @@ func _refresh_money(delta: float) -> void:
 	var target: float = float(sim.banked if daily or contract >= 0 else profile.money)
 	if _shown_money < 0.0:
 		_shown_money = target
+	_money_waits -= delta
+	if _money_waits > 0.0:
+		return
 	var speed: float = maxf(absf(target - _shown_money) * 5.0, 40.0)
 	_shown_money = move_toward(_shown_money, target, speed * delta)
 	_show(_money, &"money", str(roundi(_shown_money)))

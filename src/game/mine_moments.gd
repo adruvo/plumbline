@@ -439,8 +439,9 @@ func _draw_spark() -> void:
 		draw_line(from, _spark_at + way * far, Color(1.0, 0.95, 0.8, (1.0 - share) * power), 1.6)
 
 
-## Rays that turn slowly out of the chest, a column of light and what rises in it.
-func _draw_chest() -> void:
+## Rays that turn slowly out of the chest. Painted by what lies behind the miner: he stands in
+## front of the light, and his face can be read.
+func paint_chest_light(on: CanvasItem) -> void:
 	var span: float = CHEST_SECONDS + 0.5
 	if _chest_age > span or _chest_holds.is_empty():
 		return
@@ -457,11 +458,20 @@ func _draw_chest() -> void:
 		if far < 1.0:
 			break
 		var clear: Color = Color(gold, 0.0)
-		draw_polygon(
+		on.draw_polygon(
 			PackedVector2Array([_chest_at, left, right]),
 			PackedColorArray([Color(gold, 0.5 * fade * dim), clear, clear])
 		)
-	LampGlow.draw(self, _chest_at, 58.0 * open, Color(gold, 0.55 * fade * dim))
+	LampGlow.draw(on, _chest_at, 58.0 * open, Color(gold, 0.55 * fade * dim))
+
+
+## What was in it rises out of the light, over everything.
+func _draw_chest() -> void:
+	var span: float = CHEST_SECONDS + 0.5
+	if _chest_age > span or _chest_holds.is_empty():
+		return
+	var fade: float = 1.0 - smoothstep(CHEST_SECONDS, span, _chest_age)
+	var dim: float = 0.4 if Juice.fewer_flashes else 1.0
 	var rise: float = 1.0 - pow(1.0 - clampf((_chest_age - 0.12) / 0.6, 0.0, 1.0), 3.0)
 	for at: int in _chest_holds.size():
 		var apart: float = (float(at) - float(_chest_holds.size() - 1) * 0.5) * 26.0 * rise

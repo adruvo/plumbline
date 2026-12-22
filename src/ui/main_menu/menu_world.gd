@@ -4,7 +4,9 @@ extends Control
 ## it. Purely for show. Stands still when reduced motion is on.
 
 const SEED: int = 20261
-const WARM_UP_TICKS: int = 5200
+const WARM_UP_TICKS: int = 4800
+## After that at most this many more, until he is back at the winch with his ore.
+const HOME_TICKS: int = 3000
 const ZOOM: float = 5.25
 ## Columns at the sides of the mine that the menu keeps out of the picture.
 const WALL_TILES: int = 4
@@ -67,7 +69,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	# While the screen fades nothing new is begun that the change of scene would wait for.
 	if not Juice.reduced_motion and not _is_thinking() and not SceneRouter.is_transitioning:
-		for tick: int in _ticker.advance(delta):
+		for tick: int in 0 if _waits() else _ticker.advance(delta):
 			if _is_thinking():
 				break
 			_step()
@@ -83,7 +85,12 @@ func _process(delta: float) -> void:
 	_view.update_view(delta, size)
 
 
-## The first look goes to the headframe in the evening, then down the shaft to the miner.
+## He stands at the winch for the first look, and goes down when the camera does.
+func _waits() -> bool:
+	return _riding > RIDE_DOWN and sim.cell.y < 0
+
+
+## The first look goes to the headframe in the evening, then down the shaft with the miner.
 func _ride(delta: float) -> void:
 	if _riding <= 0.0:
 		return
@@ -97,11 +104,14 @@ static func _dig_ahead() -> void:
 	var mine: MineSim = MineSim.new(_next_seed, UpgradeTable.DAILY_LEVELS)
 	_next_seed += 1
 	var bot: MineBot = MineBot.new()
-	for tick: int in WARM_UP_TICKS:
-		if mine.state != MineSim.State.PLAYING:
+	for tick: int in WARM_UP_TICKS + HOME_TICKS:
+		var home: bool = mine.cell.y < 0
+		if mine.state != MineSim.State.PLAYING or (tick > WARM_UP_TICKS and home):
 			break
 		bot.decide(mine)
 		mine.step(bot.move, bot.reel, bot.piton, bot.dynamite)
+	while mine.cell.y < 0 and mine.move_left > 0:
+		mine.step(Vector2i.ZERO, false, false, false)
 	_kept = mine
 
 
