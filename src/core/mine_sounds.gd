@@ -10,6 +10,8 @@ const PEAK: float = 0.92
 const AMBIENT: Array[StringName] = [
 	&"ambient", &"ambient_shale", &"ambient_kiln", &"ambient_vault", &"ambient_living"
 ]
+## The loops of the yard above.
+const YARD: Array[StringName] = [&"yard_day", &"yard_night", &"yard_rain"]
 ## The grinding of the bends: one loop of this length with this many catches in it.
 const GRIND_SECONDS: float = 0.5
 const GRIND_GRAINS: int = 9
@@ -18,6 +20,8 @@ const GRIND_CREAK: float = 310.0
 
 static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
 static var _task: int = -1
+static var _yard_cache: Dictionary[StringName, AudioStreamWAV] = {}
+static var _yard_task: int = -1
 
 
 ## Starts to make the sounds in the background. Called at launch: it takes most of a second,
@@ -25,6 +29,8 @@ static var _task: int = -1
 static func prepare() -> void:
 	if _cache.is_empty() and _task < 0:
 		_task = WorkerThreadPool.add_task(_build)
+	if _yard_cache.is_empty() and _yard_task < 0:
+		_yard_task = WorkerThreadPool.add_task(_build_yard)
 
 
 ## Name to stream for all game sounds. Waits for prepare when it has not finished.
@@ -34,6 +40,27 @@ static func all() -> Dictionary[StringName, AudioStreamWAV]:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 	return _cache
+
+
+## The loops of the yard. They are apart, so the first descent does not wait for them.
+static func yard() -> Dictionary[StringName, AudioStreamWAV]:
+	prepare()
+	if _yard_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_yard_task)
+		_yard_task = -1
+	return _yard_cache
+
+
+## False while the loops of the yard are still being made.
+static func is_yard_made() -> bool:
+	if _yard_task >= 0:
+		return WorkerThreadPool.is_task_completed(_yard_task)
+	return not _yard_cache.is_empty()
+
+
+static func _build_yard() -> void:
+	for loop: StringName in YARD:
+		_yard_cache[loop] = _wav(MineAmbience.build(loop), MineAmbience.RATE, true)
 
 
 static func _build() -> void:
@@ -302,6 +329,17 @@ static func _add_vault_sounds() -> void:
 
 ## The big moments: a cable that whips away, a chest, a new layer, vessels that tear.
 static func _add_moment_sounds() -> void:
+	# Two knocks of a hammer on a board, and it stands.
+	_cache[&"built"] = _make(
+		0.7,
+		[
+			[0.0, 0.08, 330.0, 190.0, 0.5, 0.35, 2.2],
+			[0.16, 0.08, 370.0, 210.0, 0.55, 0.35, 2.2],
+			[0.32, 0.12, 150.0, 80.0, 0.6, 0.4, 2.0],
+			[0.34, 0.36, 784.0, 784.0, 0.12, 0.0, 2.4],
+			[0.34, 0.36, 1175.0, 1175.0, 0.07, 0.0, 2.6]
+		]
+	)
 	_cache[&"whip"] = _make(
 		1.0,
 		[

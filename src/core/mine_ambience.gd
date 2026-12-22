@@ -1,6 +1,7 @@
 class_name MineAmbience
 extends RefCounted
 ## The air of every layer, synthesized in code: loops without a seam and without a melody.
+## The yard above them has the birds of the day, the crickets of the night and the rain.
 ## Every layer has a bed (a tone or a breath of noise) and things that happen in it: wood
 ## that creaks, drops that fall, rock that cracks, iron that rings, flesh that gurgles.
 
@@ -26,6 +27,12 @@ static func build(sound: StringName) -> PackedFloat32Array:
 			made._kiln()
 		&"ambient_vault":
 			made._vault()
+		&"yard_day":
+			made._birds()
+		&"yard_night":
+			made._crickets()
+		&"yard_rain":
+			made._rain()
 		_:
 			made._living()
 	return limit(made._buffer, PEAK)
@@ -185,3 +192,45 @@ func _living() -> void:
 				1.3
 			)
 	_event(3.3, 1.5, 138.0, 104.0, 0.09, 0.12, 0.8)
+
+
+## Birds in the pines and a breath of wind: two notes that answer each other, short runs that
+## never come twice the same way.
+func _birds() -> void:
+	_wind(0.5, 0.08, 2, 0.4, 41)
+	for call: Vector3 in [Vector3(0.6, 3300.0, 0.16), Vector3(4.9, 3050.0, 0.1)]:
+		for note: int in 6:
+			var pitch: float = call.y if note % 2 == 0 else call.y * 0.79
+			_event(call.x + float(note) * 0.17, 0.11, pitch, pitch * 0.97, call.z, 0.02, 1.2)
+	for run: Vector2 in [Vector2(2.3, 0.09), Vector2(3.6, 0.05), Vector2(6.7, 0.08)]:
+		var at: float = run.x
+		for note: int in 9:
+			var from: float = _rng.randf_range(2300.0, 4100.0)
+			var long: float = _rng.randf_range(0.04, 0.09)
+			_event(at, long, from, from * _rng.randf_range(0.75, 1.3), run.y, 0.02, 1.1)
+			at += long + _rng.randf_range(0.01, 0.05)
+
+
+## Two crickets that are not quite together, and an owl far away.
+func _crickets() -> void:
+	_wind(0.35, 0.05, 1, 1.7, 47)
+	for cricket: Vector4 in [Vector4(0.1, 4150.0, 0.5, 0.085), Vector4(0.3, 3820.0, 0.8, 0.05)]:
+		for chirp: int in int(SECONDS / cricket.z):
+			for pulse: int in 3:
+				var at: float = cricket.x + float(chirp) * cricket.z + float(pulse) * 0.034
+				_event(at, 0.024, cricket.y, cricket.y * 1.01, cricket.w, 0.0, 0.9)
+	for hoot: Vector2 in [Vector2(5.0, 0.2), Vector2(5.55, 0.12), Vector2(5.75, 0.36)]:
+		_event(hoot.x, hoot.y, 392.0, 366.0, 0.07, 0.03, 0.7)
+
+
+## Rain on the roof and on the ground, and a gutter that drips.
+func _rain() -> void:
+	_wind(0.42, 0.6, 1, 0.0, 53)
+	_wind(0.5, 0.25, 2, 2.0, 54)
+	_wind(1.2, 0.03, 1, 1.0, 55)
+	for drop: int in 90:
+		var pitch: float = _rng.randf_range(900.0, 2400.0)
+		var loud: float = _rng.randf_range(0.03, 0.1)
+		_event(_rng.randf() * SECONDS, 0.02, pitch, pitch * 0.6, loud, 0.5, 2.0)
+	for drip: int in 9:
+		_event(0.4 + float(drip) * 0.86, 0.07, 1050.0, 1400.0, 0.1, 0.0, 2.6)

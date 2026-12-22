@@ -51,6 +51,8 @@ var _material: ShaderMaterial
 var _reel_player: AudioStreamPlayer
 var _grind_player: AudioStreamPlayer
 var _loops: Array[AudioStreamPlayer] = []
+## Something new is rising in the yard.
+var _is_building: bool = false
 var _beep: float = 0.0
 var _danger: float = 0.0
 var _heat: float = 0.0
@@ -91,6 +93,7 @@ func hush() -> void:
 func update(delta: float, playing: bool) -> void:
 	_update_winch(playing)
 	_update_loops(delta)
+	_update_yard()
 	var air: float = sim.air_fraction()
 	var below: bool = not sim.at_base()
 	var danger: float = clampf((0.3 - air) / 0.3, 0.0, 1.0) if below else 0.0
@@ -179,6 +182,14 @@ func _update_grind(winching: bool) -> void:
 ## How loud the bends grind: one is heard under the motor, five or more as loud as it.
 static func grind_db(bends: int) -> float:
 	return -19.0 + 2.5 * float(clampi(bends, 1, 5) - 1)
+
+
+## What is new in the yard is hammered together where it can be seen.
+func _update_yard() -> void:
+	var growing: bool = feedback.view.surface.yard.is_growing()
+	if growing and not _is_building:
+		Audio.play_sfx_pitched(&"built", 1.0, -6.0)
+	_is_building = growing
 
 
 ## Fades from the sound of one layer to the next.

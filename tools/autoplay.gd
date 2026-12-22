@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_pages.gd"
+extends "res://tools/autoplay_yard.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -22,9 +22,11 @@ extends "res://tools/autoplay_pages.gd"
 ##   look    the same moments on every run (mines, motion, menus), to compare two versions;
 ##           look_mines and look_menus are its halves
 ##   moments the first descent, a relic, a new layer, a cut, the blackout, the heart and the
-##           ending as sheets of whole screens; moments_cut and the like are one of them
+##           ending as rows of whole screens; moments_cut and the like are one of them
 ##   miner   every state of the miner as strips of frames; miner_walk,hang are some of them
 ##   pages   what the longest frame costs when each page opens, the first and the second time
+##   yard    the surface as the player gets richer, in the menu and between dives, at every
+##           hour and in every weather; yard_rich,hours and the like are parts of it
 ##   surface only the first picture of the mine, to work on its looks
 ##   pad     a pad alone: menu, two dives, the shop and the pause menu, pad names in every hint
 ##   smoke   all of it except the three above
@@ -133,6 +135,8 @@ func _tour() -> void:
 		await _moments(argument.trim_prefix("moments").trim_prefix("_"))
 	if argument.begins_with("miner"):
 		await _miner(argument.trim_prefix("miner").trim_prefix("_"))
+	if argument.begins_with("yard"):
+		await _yard(argument.trim_prefix("yard").trim_prefix("_"))
 	if argument == "pages":
 		await _pages()
 	if argument == "pad":

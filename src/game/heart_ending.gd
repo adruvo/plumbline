@@ -60,6 +60,9 @@ func _ready() -> void:
 	_caption.offset_left = 220.0
 	_caption.offset_right = -220.0
 	view.open_lift(true)
+	# It is night up there until the heart arrives.
+	view.surface.set_hour(float(YardPlan.NIGHT))
+	view.surface.set_weather(YardPlan.Weather.CLEAR)
 	_place(0.0)
 	_next_stage()
 	Juice.fade_in(self, 0.5)
@@ -88,6 +91,7 @@ func _process(delta: float) -> void:
 	if not _is_up:
 		_is_up = true
 		Audio.play_sfx(&"morning")
+		view.surface.folk.cheer()
 	var since: float = _clock - (length - STAGE_SECONDS * 0.8)
 	view.show_bloom(1.0 if Juice.reduced_motion else clampf(since / 5.0, 0.0, 1.0))
 

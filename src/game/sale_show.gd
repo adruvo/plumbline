@@ -64,7 +64,9 @@ func begin(sim: MineSim, miner: Vector2, cargo: PackedInt32Array, hud: GameHud) 
 	purse = hud.purse_spot
 	landed = hud.punch_money
 	var goal: Vector2 = SurfaceView.MOUTH + CART
-	if miner.y > 0.0:
+	if miner.y <= 0.0:
+		view.surface.folk.cheer()
+	else:
 		goal = (Vector2(sim.anchor) + Vector2(0.5, -0.5)) * MineView.CELL
 	start(miner - Vector2(0.0, 5.0), goal, colors)
 	hud.hold_money(HOP + FLIGHT)

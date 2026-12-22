@@ -15,6 +15,8 @@ const CAVE_SIDE: int = 192
 
 const CODE: String = """
 shader_type canvas_item;
+// The light of the hour above ground, see SkyHour.
+uniform vec3 sky_tint = vec3(0.52, 0.40, 0.56);
 uniform sampler2D light_tex : filter_linear, repeat_disable;
 uniform sampler2D open_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : filter_nearest, repeat_disable;
@@ -130,7 +132,7 @@ void fragment() {
 	heat = mix(heat, field, vault);
 	// And in the Living Rock the light of glands and buds.
 	heat = mix(heat, vec3(0.62, 0.72, 0.24), living);
-	vec3 ambient = air * seen + mix(vec3(0.52, 0.40, 0.56), heat, deep) * sky;
+	vec3 ambient = air * seen + mix(sky_tint, heat, deep) * sky;
 	vec3 warm = vec3(1.0, 0.80, 0.52);
 	float lit_rock = lamp * (0.75 + 1.75 * facing) + spill * (0.5 + 1.0 * facing);
 	// Behind the tunnels the lamp shows less: the way is a dark shape between lit rock.

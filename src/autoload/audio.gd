@@ -51,6 +51,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	MineSounds.all()
+	MineSounds.yard()
 
 
 func register(sound: StringName, stream: AudioStream) -> void:

@@ -24,6 +24,10 @@ var miner: Vector2 = Vector2.ZERO
 var heart_row: float = INF
 ## 0 before the heart is up .. 1 with the whole yard in flower.
 var bloom: float = 0.0
+## Flowers that stay: the mines whose heart is up made the ground good again.
+var meadow: float = 0.0
+var light: SkyHour = SkyHour.at(0.0)
+var snow: float = 0.0
 
 ## He stands by while the heart comes up.
 var _watcher: MinerPainter = MinerPainter.new()
@@ -48,9 +52,13 @@ func _draw() -> void:
 			continue
 		var part: Rect2 = Rect2(float(posmod(x * 5, 4)) * 28.0, 0.0, 28.0, 14.0)
 		var at: Rect2 = Rect2(Vector2(float(x) * CELL, -6.0 * ART), part.size * ART)
-		draw_texture_rect_region(art.turf, at, part)
+		draw_texture_rect_region(art.turf, at, part, light.yard)
+		if snow > 0.0:
+			var deep: float = roundf(snow * 3.0) * ART
+			var white: Color = Color(Color("e9f0fb") * light.yard, snow)
+			draw_rect(Rect2(float(x) * CELL, -deep, CELL, deep + ART), white)
 	_draw_hatch(art)
-	if bloom > 0.0:
+	if maxf(bloom, meadow) > 0.0:
 		_draw_flowers()
 	if heart_row != INF:
 		_watcher.clock = clock
@@ -63,7 +71,7 @@ func _draw_hatch(art: SurfaceArt) -> void:
 	for side: float in [-1.0, 1.0]:
 		var hinge: Vector2 = SurfaceView.MOUTH + Vector2(side * CELL * 0.5, 0.0)
 		draw_set_transform(hinge, angle * -side, Vector2(ART * -side, ART))
-		draw_texture(art.hatch, Vector2.ZERO)
+		draw_texture(art.hatch, Vector2.ZERO, light.yard)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -71,21 +79,30 @@ func _draw_hatch(art: SurfaceArt) -> void:
 func _draw_flowers() -> void:
 	draw_set_transform(SurfaceView.MOUTH, 0.0, Vector2(ART, ART))
 	for number: int in FLOWERS:
+		# A few low ones stay for good, the tall ones are only for the morning of the heart.
 		var spin: int = absi(number * 7919 + 13) % 1000
+		var stays: bool = spin % 11 < 3
+		var grows: float = maxf(bloom, meadow * (1.0 - snow)) if stays else bloom
 		var side: float = 1.0 if number % 2 == 0 else -1.0
 		var away: float = 16.0 + MEADOW * float(number) / float(FLOWERS) + float(spin % 5) - 2.0
-		var grown: float = clampf((bloom * 1.25 - away / MEADOW) * 5.0, 0.0, 1.0)
+		var grown: float = clampf((grows * 1.25 - away / MEADOW) * 5.0, 0.0, 1.0)
 		if grown <= 0.0:
 			continue
-		var tall: float = roundf((5.0 + float(spin % 11)) * grown)
+		var most: float = 5.0 + float(spin % 11)
+		if stays:
+			most = lerpf(2.0 + float(spin % 4), most, bloom)
+		var tall: float = roundf(most * grown)
 		var sway: float = 0.0 if Juice.reduced_motion else roundf(sin(clock * 1.6 + away * 0.05))
 		var foot: Vector2 = Vector2(roundf(side * away), -3.0)
-		draw_rect(Rect2(foot - Vector2(0.0, tall), Vector2(1.0, tall)), STEM)
+		draw_rect(Rect2(foot - Vector2(0.0, tall), Vector2(1.0, tall)), STEM * light.yard)
 		if grown > 0.35:
 			var leaf: float = -2.0 if spin % 2 == 0 else 1.0
-			draw_rect(Rect2(foot + Vector2(leaf, -3.0), Vector2(2.0, 1.0)), STEM.lightened(0.2))
+			draw_rect(
+				Rect2(foot + Vector2(leaf, -3.0), Vector2(2.0, 1.0)),
+				STEM.lightened(0.2) * light.yard
+			)
 		var head: Vector2 = foot + Vector2(sway if grown > 0.9 else 0.0, -tall)
-		var tone: Color = HEADS[spin % HEADS.size()]
+		var tone: Color = Color(HEADS[spin % HEADS.size()] * light.yard, 1.0)
 		if grown < 0.6:
 			draw_rect(Rect2(head + Vector2(-1.0, -2.0), Vector2(2.0, 2.0)), tone.darkened(0.2))
 			continue
@@ -97,7 +114,7 @@ func _draw_flowers() -> void:
 		draw_rect(Rect2(head + Vector2(0.0, -5.0), Vector2(1.0, 5.0)), tone)
 		draw_rect(Rect2(head + Vector2(-1.0, -4.0), Vector2(3.0, 3.0)), tone)
 		draw_rect(Rect2(head + Vector2(0.0, -3.0), Vector2(1.0, 1.0)), Color("fff0a0"))
-	if not Juice.reduced_motion and not Juice.simple_effects:
+	if bloom > 0.0 and not Juice.reduced_motion and not Juice.simple_effects:
 		for petal: int in PETALS:
 			var age: float = fposmod(clock * 0.11 + float(petal) * 0.618, 1.0)
 			var from: float = (float(petal) / float(PETALS) - 0.5) * 2.0 * MEADOW * bloom

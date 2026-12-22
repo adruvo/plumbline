@@ -14,6 +14,11 @@ const WALL_TILES: int = 4
 ## Seconds in the yard before the camera has arrived at the miner, and of them on the way.
 const RIDE: float = 9.0
 const RIDE_DOWN: float = 4.0
+## Where he hangs until then, and the ticks he has to get there.
+const HANG_ROW: int = 2
+const HANG_TICKS: int = 400
+## Hours of the yard per second: a day of it takes five minutes.
+const DAY_SPEED: float = 1.0 / 60.0
 
 ## The mine goes on where it was when the player comes back to the menu: digging a new one
 ## ahead takes a second.
@@ -53,7 +58,8 @@ func _ready() -> void:
 	sim = _kept
 	if Juice.reduced_motion:
 		_riding = 0.0
-	_view.bind(sim)
+	_view.bind(sim, Profile.from_dict(Loose.dict(Save.data.get("mine"))))
+	_view.surface.drift = DAY_SPEED
 	_spare_task = WorkerThreadPool.add_task(_dig_spare)
 
 
@@ -85,9 +91,9 @@ func _process(delta: float) -> void:
 	_view.update_view(delta, size)
 
 
-## He stands at the winch for the first look, and goes down when the camera does.
+## He hangs in the mouth of the shaft for the first look, and goes down when the camera does.
 func _waits() -> bool:
-	return _riding > RIDE_DOWN and sim.cell.y < 0
+	return _riding > RIDE_DOWN and sim.cell.y <= HANG_ROW and sim.move_left == 0
 
 
 ## The first look goes to the headframe in the evening, then down the shaft with the miner.
@@ -110,8 +116,14 @@ static func _dig_ahead() -> void:
 			break
 		bot.decide(mine)
 		mine.step(bot.move, bot.reel, bot.piton, bot.dynamite)
-	while mine.cell.y < 0 and mine.move_left > 0:
-		mine.step(Vector2i.ZERO, false, false, false)
+	# For the first look he hangs in the mouth of the shaft, on the cable from the wheel.
+	for tick: int in HANG_TICKS:
+		if mine.cell.y >= HANG_ROW and mine.move_left == 0:
+			break
+		var way: Vector2i = Vector2i.DOWN if mine.cell.y < HANG_ROW else Vector2i.ZERO
+		if mine.cell.y < 0 and mine.cell.x != MineWorld.SHAFT_X:
+			way = Vector2i(signi(MineWorld.SHAFT_X - mine.cell.x), 0)
+		mine.step(way, false, false, false)
 	_kept = mine
 
 

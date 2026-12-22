@@ -63,6 +63,8 @@ var moments: MineMoments
 var debris: MineDebris
 var back: BackWall
 var motes: MineMotes
+## Whose yard it is. Read again whenever he comes up, see YardPlan.
+var profile: Profile
 
 var _material: ShaderMaterial
 var _chunks: Dictionary[Vector2i, MineChunk] = {}
@@ -78,6 +80,7 @@ var _shown_lit: PackedFloat32Array = PackedFloat32Array()
 var _shown_seen: PackedFloat32Array = PackedFloat32Array()
 var _sky: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
+var _was_up: bool = true
 var _camera_ready: bool = false
 ## A short push of the picture after a landing or a blow, on a spring.
 var _shown_rows: Vector2i = Vector2i(1, 0)
@@ -109,6 +112,7 @@ func _ready() -> void:
 	_open_texture = ImageTexture.create_from_image(_open_image)
 	_material.set_shader_parameter("open_tex", _open_texture)
 	_material.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
+	YardArt.prepare()
 	var clouds: int = WorkerThreadPool.add_task(_paint_clouds)
 	surface = SurfaceView.new()
 	add_child(surface)
@@ -121,6 +125,7 @@ func _ready() -> void:
 	add_child(_chunk_root)
 	_front = SurfaceFront.new()
 	add_child(_front)
+	add_child(surface.weather)
 	props = MineProps.new()
 	add_child(props)
 	water = MineWater.new()
@@ -172,9 +177,13 @@ static func _ensure_atlas() -> void:
 	_role_texture = RockShader.roles(atlas.color_image)
 
 
-## Shows a (new) sim. Every chunk is drawn anew.
-func bind(mine: MineSim) -> void:
+## Shows a (new) sim. Every chunk is drawn anew. whose: the player who owns the yard.
+func bind(mine: MineSim, whose: Profile = null) -> void:
 	sim = mine
+	if whose != null:
+		profile = whose
+	_was_up = sim.cell.y < 0
+	show_yard(false)
 	if _chunks.is_empty():
 		_make_chunks()
 	for chunk: MineChunk in _chunks.values():
@@ -289,6 +298,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_material.set_shader_parameter("simple", Juice.simple_effects)
 	_material.set_shader_parameter("lamp_reach", reach * CELL)
 	surface.clock = _clock
+	_turn_the_day(miner)
 	actors.clock = _clock
 	actors.queue_redraw()
 	props.clock = _clock
@@ -308,12 +318,32 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	motes.advance(delta, camera, visible_world(screen_size), miner * CELL, reach * CELL)
 	surface.look = camera
 	surface.beat = 0.0 if ride == NO_RIDE else living.beat
-	surface.queue_redraw()
+	surface.advance(delta, miner * CELL)
+	_material.set_shader_parameter("sky_tint", surface.light.ground)
+	_front.light = surface.light
+	_front.snow = surface.weather.snow()
 	_front.clock = _clock
 	_front.look = camera
 	_front.miner = miner
 	_front.heart_row = INF if ride == NO_RIDE else ride.y
 	_front.queue_redraw()
+
+
+## Reads the player again. grows: what is new pushes up out of the ground, else it stands.
+func show_yard(grows: bool = true) -> void:
+	var plan: YardPlan = YardPlan.new() if profile == null else YardPlan.of(profile)
+	surface.show_plan(plan, sim.dives, grows)
+	_front.meadow = 0.0 if plan.hearts == 0 else minf(0.2 + 0.07 * float(plan.hearts), 0.6)
+
+
+## The day goes on while he is below, and what he found is in the yard when he is back.
+func _turn_the_day(miner: Vector2) -> void:
+	var up: bool = miner.y < 0.0
+	if up and not _was_up:
+		show_yard()
+	elif not up and miner.y > 2.0:
+		surface.pass_time(sim.dives + 1)
+	_was_up = up
 
 
 ## How far the yard has come into flower, 0 to 1.
@@ -412,11 +442,11 @@ func _show_chunks(height: float) -> void:
 					Vector2(a).distance_squared_to(middle) < Vector2(b).distance_squared_to(middle)
 				)
 		)
-	var count: int = mini(CHUNKS_PER_FRAME, _to_show.size())
-	for index: int in count:
-		_chunks[_to_show[index]].visible = true
-	if count > 0:
-		_to_show = _to_show.slice(count)
+	# A row that is still below the screen has time: two of it a frame.
+	var most: int = CHUNKS_PER_FRAME if _to_show.size() > CHUNKS_PER_FRAME else 2
+	for key: Vector2i in _to_show.slice(0, most):
+		_chunks[key].visible = true
+	_to_show = _to_show.slice(most)
 
 
 ## The camera nearest to x that keeps the miner out of the side margins.

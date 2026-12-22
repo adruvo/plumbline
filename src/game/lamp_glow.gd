@@ -8,10 +8,15 @@ static var _texture: GradientTexture2D
 
 
 static func draw(on: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	var half: Vector2 = Vector2(radius, radius)
+	draw_wide(on, Rect2(at - half, half * 2.0), color)
+
+
+## The same glow pulled into any shape: a bank of mist, a pool of light.
+static func draw_wide(on: CanvasItem, area: Rect2, color: Color) -> void:
 	if _texture == null:
 		_texture = _build()
-	var half: Vector2 = Vector2(radius, radius)
-	on.draw_texture_rect(_texture, Rect2(at - half, half * 2.0), false, color)
+	on.draw_texture_rect(_texture, area, false, color)
 
 
 static func _build() -> GradientTexture2D:

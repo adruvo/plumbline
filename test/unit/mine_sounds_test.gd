@@ -10,6 +10,16 @@ func test_every_game_sound_is_built_once() -> void:
 	assert_bool(MineSounds.all() == sounds).is_true()
 
 
+## They are made apart, so that the first descent does not wait for them.
+func test_the_yard_has_its_own_loops() -> void:
+	var yard: Dictionary[StringName, AudioStreamWAV] = MineSounds.yard()
+	assert_bool(MineSounds.is_yard_made()).is_true()
+	assert_array(yard.keys()).is_equal(MineSounds.YARD)
+	for loop: StringName in yard:
+		assert_int(yard[loop].loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
+		assert_bool(MineSounds.all().has(loop)).is_false()
+
+
 func test_loops_loop_and_one_shots_do_not() -> void:
 	var sounds: Dictionary[StringName, AudioStreamWAV] = MineSounds.all()
 	for loop: StringName in [&"reel", &"grind", &"ambient", &"ambient_shale", &"ambient_kiln"]:
@@ -40,7 +50,7 @@ func test_no_sound_is_ever_cut_off_at_full_scale() -> void:
 
 func test_every_layer_has_its_own_air_that_loops_without_a_click() -> void:
 	var seen: Array[PackedFloat32Array] = []
-	for loop: StringName in MineSounds.AMBIENT:
+	for loop: StringName in MineSounds.AMBIENT + MineSounds.YARD:
 		var air: PackedFloat32Array = MineAmbience.build(loop)
 		assert_int(air.size()).is_equal(int(MineAmbience.SECONDS * float(MineAmbience.RATE)))
 		assert_float(absf(air[0] - air[air.size() - 1])).override_failure_message(loop).is_less(

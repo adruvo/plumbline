@@ -103,7 +103,7 @@ func _ready() -> void:
 
 ## Hands the sim to everything that shows it.
 func _bind_sim() -> void:
-	view.bind(sim)
+	view.bind(sim, profile)
 	hud.sim = sim
 	feedback.sim = sim
 	_mood.sim = sim
@@ -421,7 +421,7 @@ func _on_event(event: Vector4i) -> void:
 			_bomb_latch = 0
 		MineSim.Ev.ORE:
 			add_stat(GameConfig.STAT_ORE)
-		MineSim.Ev.SOLD:
+		MineSim.Ev.SOLD, MineSim.Ev.STATION:
 			if counts():
 				profile.earn(event.w)
 				FeatKeeper.check(profile, sim)
@@ -439,9 +439,6 @@ func _on_event(event: Vector4i) -> void:
 			if counts():
 				profile.reach_layer(event.w)
 				FeatKeeper.check(profile, sim)
-		MineSim.Ev.STATION:
-			if counts():
-				profile.earn(event.w)
 		MineSim.Ev.BLACKOUT:
 			if contract < 0:
 				ending.finish(RunEndScreen.Mode.LOSS)
@@ -492,6 +489,7 @@ func open_overlay(screen: Control) -> void:
 func close_overlay() -> void:
 	_overlay = null
 	_touch.listens = true
+	view.show_yard()
 	_ticker.reset()
 
 

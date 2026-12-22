@@ -1,38 +1,15 @@
 class_name SurfaceArt
 extends RefCounted
-## The pictures of the world above ground: sky, mountains, clouds, the winch house, the
-## headframe and the things in the yard. Painted once on the pixel grid of the tiles and
-## shared by every mine. The evening sun stands low on the left, so light falls from there.
+## The pictures of the world above ground that are always there: sky, mountains, clouds, the
+## winch house, the headframe, trees and fences. What the player earns is in YardArt. Painted
+## once on the pixel grid of the tiles and shared by every mine, in the light of the evening:
+## the sun stands low on the left.
 
-const DUSK: PackedColorArray = [
-	Color("11122c"),
-	Color("1d1840"),
-	Color("321f52"),
-	Color("54295f"),
-	Color("82365f"),
-	Color("b24a56"),
-	Color("dc684a"),
-	Color("f2954f"),
-	Color("fcc66e")
-]
-const DAWN: PackedColorArray = [
-	Color("1c2c58"),
-	Color("2b4878"),
-	Color("447095"),
-	Color("6d98ad"),
-	Color("9fbcba"),
-	Color("d0d3b6"),
-	Color("f0d9a2"),
-	Color("fbe3ae"),
-	Color("fff1cc")
-]
 const WOOD: PackedColorArray = [Color("3a2320"), Color("6e4630"), Color("a8754a")]
 const WOOD_OLD: PackedColorArray = [Color("2a1c20"), Color("4c3430"), Color("7c5a48")]
 const WOOD_RED: PackedColorArray = [Color("431c22"), Color("7c3230"), Color("b5523f")]
 const IRON: PackedColorArray = [Color("343b4a"), Color("66707e"), Color("a9b4bf")]
 const STONE: PackedColorArray = [Color("322c3a"), Color("564c5a"), Color("80737c")]
-## The town in the evening haze: wall, lit side, roof, rim.
-const TOWN: PackedColorArray = [Color("3a3050"), Color("4f4268"), Color("4a2a42"), Color("74486a")]
 const GLASS: PackedColorArray = [Color("e08a3a"), Color("ffc25c"), Color("ffeaa4")]
 const SKY_SIZE: Vector2i = Vector2i(32, 300)
 const RANGE_SIZE: Vector2i = Vector2i(512, 120)
@@ -40,24 +17,21 @@ const FRAME_X: int = 36
 const WHEEL: int = 33
 const WHEEL_FRAMES: int = 6
 const CLOUDS: int = 3
-const TOWN_SIZE: Vector2i = Vector2i(640, 52)
 
 static var _kept: SurfaceArt
 
-var sky: ImageTexture
-var sky_dawn: ImageTexture
+## One picture of the sky per hour, see SkyHour.
+var skies: Array[ImageTexture] = []
 var sun: ImageTexture
+var moon: ImageTexture
 var ranges: Array[ImageTexture] = []
 var clouds: Array[ImageTexture] = []
 var hut: ImageTexture
 var frame: ImageTexture
 var wheels: Array[ImageTexture] = []
-var cart: ImageTexture
-var crates: ImageTexture
 var fence: ImageTexture
 var pines: Array[ImageTexture] = []
 var lamp_post: ImageTexture
-var town: ImageTexture
 var turf: ImageTexture
 var hatch: ImageTexture
 
@@ -69,9 +43,10 @@ static func shared() -> SurfaceArt:
 
 
 func _init() -> void:
-	sky = _sky(DUSK)
-	sky_dawn = _sky(DAWN)
+	for ramp: PackedColorArray in SkyHour.SKIES:
+		skies.append(_sky(ramp))
 	sun = _sun()
+	moon = _moon()
 	ranges = [
 		_range(11, 40.0, 60.0, Color("6a3a62"), Color("b8616a"), Color("9c4a62"), false),
 		_range(23, 26.0, 40.0, Color("3c2650"), Color("7d4560"), Color("5c3058"), false),
@@ -83,12 +58,9 @@ func _init() -> void:
 	frame = _frame()
 	for step: int in WHEEL_FRAMES:
 		wheels.append(_wheel(float(step) / float(WHEEL_FRAMES) * PI / 3.0))
-	cart = _cart()
-	crates = _crates()
 	fence = _fence()
 	pines = [_pine(3, 60), _pine(5, 44)]
 	lamp_post = _lamp_post()
-	town = _town()
 	turf = _turf()
 	hatch = _hatch()
 
@@ -122,6 +94,22 @@ func _sun() -> ImageTexture:
 			var glow: float = 1.0 - (far - 15.0) / 58.0
 			if glow > 0.0 and glow * glow * 0.8 > PixelCanvas.threshold(x, y):
 				canvas.dot(x, y, Color(1.0, 0.74, 0.4, 0.30 if far < 32.0 else 0.17))
+	return canvas.texture()
+
+
+## A full moon with its seas, and a thin ring of light.
+func _moon() -> ImageTexture:
+	var canvas: PixelCanvas = PixelCanvas.new(60, 60)
+	var middle: Vector2 = Vector2(30.0, 30.0)
+	for y: int in 60:
+		for x: int in 60:
+			var glow: float = 1.0 - (Vector2(x, y).distance_to(middle) - 9.0) / 20.0
+			if glow > 0.0 and glow * glow * 0.7 > PixelCanvas.threshold(x, y):
+				canvas.dot(x, y, Color(0.7, 0.8, 1.0, 0.16))
+	canvas.disc(middle, 9.2, Color("b9c4dc"))
+	canvas.disc(middle - Vector2(1.0, 1.0), 8.0, Color("e8eefc"))
+	for sea: Vector3 in [Vector3(27, 28, 2.4), Vector3(33, 32, 1.8), Vector3(29, 34, 1.3)]:
+		canvas.disc(Vector2(sea.x, sea.y), sea.z, Color("c3cde4"))
 	return canvas.texture()
 
 
@@ -375,61 +363,6 @@ func _wheel(angle: float) -> ImageTexture:
 	return canvas.texture()
 
 
-## An ore cart on a short piece of track.
-func _cart() -> ImageTexture:
-	var canvas: PixelCanvas = PixelCanvas.new(62, 30, 4)
-	for tie: int in 8:
-		canvas.rect(2 + tie * 8, 27, 4, 3, WOOD_OLD[1])
-	canvas.rect(0, 26, 62, 1, IRON[2])
-	canvas.rect(0, 27, 62, 1, IRON[0])
-	var ores: PackedColorArray = [Color("e08a4a"), Color("ffc48a"), Color("8a4a34")]
-	for lump: int in 26:
-		var at: Vector2i = Vector2i(canvas.rng.randi_range(17, 43), canvas.rng.randi_range(4, 10))
-		if absi(at.x - 30) > 15 - (10 - at.y):
-			continue
-		canvas.rect(at.x, at.y, 3, 3, ores[2])
-		canvas.rect(at.x, at.y, 2, 2, ores[0])
-		canvas.dot(at.x, at.y, ores[1])
-	for row: int in 12:
-		var inset: int = row / 4
-		canvas.rect(14 + inset, 10 + row, 33 - inset * 2, 1, IRON[1])
-		canvas.dot(14 + inset, 10 + row, IRON[2])
-		canvas.rect(45 - inset, 10 + row, 2, 1, IRON[0])
-	canvas.rect(13, 9, 35, 2, IRON[2])
-	canvas.rect(13, 11, 35, 1, IRON[0])
-	for rivet: int in 5:
-		canvas.dot(18 + rivet * 6, 14, IRON[2])
-		canvas.dot(18 + rivet * 6, 19, IRON[0])
-	for x: int in [21, 40]:
-		canvas.disc(Vector2(x, 23), 3.6, IRON[0])
-		canvas.disc(Vector2(x, 23), 1.4, IRON[2])
-	canvas.outline()
-	return canvas.texture()
-
-
-func _crates() -> ImageTexture:
-	var canvas: PixelCanvas = PixelCanvas.new(52, 36, 8)
-	for crate: int in 3:
-		var x: int = [1, 19, 10][crate]
-		var y: int = [18, 18, 1][crate]
-		for row: int in 4:
-			canvas.board(x, y + row * 4, 17, 4, WOOD)
-		canvas.beam(Vector2i(x + 2, y + 12), Vector2i(x + 13, y + 2), 3, WOOD)
-		canvas.post(x, y, 3, 17, WOOD)
-		canvas.post(x + 14, y, 3, 17, WOOD)
-		canvas.rect(x, y, 17, 2, WOOD[2])
-		canvas.rect(x, y + 15, 17, 2, WOOD[0])
-	# A barrel beside them.
-	for x: int in 12:
-		var tone: Color = WOOD_OLD[2 if x < 3 else (1 if x < 9 else 0)]
-		canvas.rect(38 + x, 19, 1, 16, tone)
-	for row: int in [21, 31]:
-		canvas.rect(38, row, 12, 2, IRON[1])
-		canvas.rect(38, row, 4, 1, IRON[2])
-	canvas.outline()
-	return canvas.texture()
-
-
 func _fence() -> ImageTexture:
 	var canvas: PixelCanvas = PixelCanvas.new(120, 20, 6)
 	canvas.beam(Vector2i(1, 6), Vector2i(60, 7), 3, WOOD_OLD)
@@ -463,95 +396,6 @@ func _pine(seed_value: int, height: int) -> ImageTexture:
 				canvas.dot(22 + side, top + row, PixelCanvas.blend(tones, light, side + 40, row))
 	canvas.outline(Color("0d1418"))
 	return canvas.texture()
-
-
-## The mining town behind the yard, in the blue of the evening: houses with lit windows, a
-## chapel, a water tower and a smoke stack, in a row that joins itself at both ends.
-func _town() -> ImageTexture:
-	var canvas: PixelCanvas = PixelCanvas.new(TOWN_SIZE.x, TOWN_SIZE.y, 21)
-	var ground: int = TOWN_SIZE.y
-	var specials: Dictionary[int, String] = {2: "chapel", 6: "tower", 10: "stack", 14: "tower"}
-	var x: int = 4
-	var count: int = 0
-	while x < TOWN_SIZE.x - 40:
-		var kind: String = specials.get(count, "house")
-		if kind == "chapel":
-			x += _chapel(canvas, x, ground)
-		elif kind == "tower":
-			x += _water_tower(canvas, x, ground)
-		elif kind == "stack":
-			x += _stack(canvas, x, ground)
-		else:
-			x += _town_house(canvas, x, ground)
-		x += canvas.rng.randi_range(1, 7)
-		count += 1
-	return canvas.texture()
-
-
-func _town_house(canvas: PixelCanvas, x: int, ground: int) -> int:
-	var wide: int = canvas.rng.randi_range(16, 28)
-	var high: int = canvas.rng.randi_range(14, 26)
-	var top: int = ground - high
-	canvas.rect(x, top, wide, high, TOWN[0])
-	canvas.rect(x, top, 2, high, TOWN[1])
-	var rows: int = wide / 2 + 1
-	for row: int in rows / 2 + 1:
-		var inset: int = row * 2
-		canvas.rect(x - 1 + inset, top - 1 - row, wide + 2 - inset * 2, 1, TOWN[2])
-	canvas.rect(x - 1, top - 1, wide + 2, 1, TOWN[3])
-	_lit_windows(canvas, x + 3, top + 3, wide - 6, high - 6)
-	return wide
-
-
-func _lit_windows(canvas: PixelCanvas, x: int, y: int, wide: int, high: int) -> void:
-	for row: int in range(y, y + high - 2, 6):
-		for column: int in range(x, x + wide - 2, 5):
-			if canvas.rng.randf() < 0.45:
-				canvas.rect(column, row, 2, 3, GLASS[0])
-				canvas.dot(column, row + 1, GLASS[1])
-
-
-func _chapel(canvas: PixelCanvas, x: int, ground: int) -> int:
-	var top: int = ground - 16
-	canvas.rect(x, top, 22, 16, TOWN[0])
-	canvas.rect(x, top, 2, 16, TOWN[1])
-	for row: int in 6:
-		canvas.rect(x - 1 + row * 2, top - 1 - row, 24 - row * 4, 1, TOWN[2])
-	# The steeple with its bell lit from inside.
-	canvas.rect(x + 7, top - 22, 8, 16, TOWN[0])
-	canvas.rect(x + 7, top - 22, 1, 16, TOWN[1])
-	canvas.rect(x + 9, top - 18, 4, 4, GLASS[0])
-	canvas.dot(x + 10, top - 17, GLASS[2])
-	for row: int in 8:
-		canvas.rect(x + 7 + row / 2, top - 23 - row, 8 - (row / 2) * 2, 1, TOWN[2])
-	canvas.rect(x + 10, top - 34, 2, 4, TOWN[3])
-	canvas.rect(x + 9, top - 33, 4, 1, TOWN[3])
-	canvas.rect(x + 9, top + 6, 4, 6, GLASS[0])
-	canvas.rect(x + 10, top + 7, 2, 4, GLASS[1])
-	return 22
-
-
-func _water_tower(canvas: PixelCanvas, x: int, ground: int) -> int:
-	var bottom: int = ground - 20
-	for leg: int in [1, 6, 11, 16]:
-		canvas.rect(x + leg, bottom, 1, 20, TOWN[1])
-	canvas.beam(Vector2i(x + 1, bottom + 2), Vector2i(x + 16, bottom + 12), 1, TOWN)
-	canvas.beam(Vector2i(x + 16, bottom + 2), Vector2i(x + 1, bottom + 12), 1, TOWN)
-	canvas.rect(x, bottom - 12, 18, 12, TOWN[0])
-	canvas.rect(x, bottom - 12, 3, 12, TOWN[1])
-	for band: int in [bottom - 10, bottom - 4]:
-		canvas.rect(x, band, 18, 1, TOWN[3])
-	for row: int in 6:
-		canvas.rect(x - 1 + row * 2, bottom - 13 - row, 20 - row * 4, 1, TOWN[2])
-	return 18
-
-
-func _stack(canvas: PixelCanvas, x: int, ground: int) -> int:
-	var wide: int = _town_house(canvas, x, ground)
-	canvas.rect(x + wide - 8, ground - 44, 5, 30, TOWN[0])
-	canvas.rect(x + wide - 8, ground - 44, 1, 30, TOWN[1])
-	canvas.rect(x + wide - 9, ground - 45, 7, 2, TOWN[3])
-	return wide
 
 
 func _lamp_post() -> ImageTexture:
