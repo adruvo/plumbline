@@ -50,7 +50,7 @@ Order in `project.godot` matters (later ones use earlier ones).
 | `Audio` | `src/autoload/audio.gd` | Pooled SFX and UI players, music player, automatic button sounds. |
 | `InputHints` | `src/autoload/input_hints.gd` | Tracks the last used device for glyph hints. |
 | `Mobile` | `src/autoload/mobile.gd` | Android back button, safe area changes, phone UI switch. See `docs/mobile.md`. |
-| `SceneRouter` | `src/autoload/scene_router.gd` | Scene changes with a fade, global toast, dev tools hook. |
+| `SceneRouter` | `src/autoload/scene_router.gd` | Scene changes behind the cage door (`LiftDoors`, a plain fade with reduced motion), global toast, dev tools hook. |
 
 None of them contain game rules. Each keeps its logic in a plain class that is unit tested
 (`SettingsData`, `SaveStore`, `SaveMigrations`, `InputGlyphs`, `PlatformFactory`, ...).
@@ -131,7 +131,7 @@ To change the format: bump `CURRENT_VERSION`, add one migration step, add
 
 `SettingsData` holds the values; `Settings` applies them: master / music / SFX volume (the
 UI bus follows SFX), window mode, vsync, UI scale (`content_scale_factor`), language,
-reduced motion, screen shake amount, color-safe palette flag (also the hazard signs), fewer
+reduced motion, screen shake amount, color-safe palette flag (also the hazard signs), simple effects (`Juice.simple_effects`, for weak machines), fewer
 flashes, whether the first launch screen was answered, and input bindings. The first launch
 screen is `SettingsScreen` with `first_launch` set: language, size and the comfort options. Bindings
 are stored as `InputEvent` objects in the config file, only for actions the player changed.
@@ -147,6 +147,13 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - `ThemeBuilder` builds the theme in code from `Palette`; `tools/build_theme.cmd` saves it
   to `src/ui/theme/main_theme.tres`, the project default theme. Fonts: Big Shoulders for
   titles, buttons and numbers, Outfit for text (both OFL).
+- The UI is made of things from the winch house. `MaterialBox` is a `StyleBox` with a painted
+  nine-patch: plank (button), enamel (main action), iron plate (page), crate board (card), paper
+  and note (charts). On paper use its inks, never the light text colors. One page has one enamel
+  button.
+- `Emblem` holds a picture for every relic, cable and shop part, as short recipes on a 24 px
+  grid. A new relic, cable or part needs a recipe; `look_test.gd` counts them and compares them.
+- `UiArt` runs the painter of all these pictures on a worker thread when the menu opens.
 - Every screen works with keyboard, gamepad, mouse and touch: a first focus is set on
   open, focus states are visible, `UiOverlay` locks the screen below a modal and gives the
   focus back on close.
@@ -252,6 +259,12 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `HeartEnding` | The ending: the ride up with the heart and the words that fit the run |
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
+| `RockShader` | The canvas shader of the rock and back wall. A role per tile kind (`role_of`) says how loud it may be: plain rock is calm inside and detailed at its edge, ore and danger keep their full color, the back wall is cool and dark with two cave depths that move slower than the camera |
+| `BoulderArt`, `LavaArt` | Faceted boulders, gravel and gems; four frames of liquid rock |
+| `MineDebris` | Pieces cut from the tile that broke, which bounce and lie on the floor, sparks and dust clouds, in fixed buffers |
+| `EndPicture` | The picture over the results: the fallen miner, the heart, the ride home |
+| `WorkshopView` | The room of the winch house behind the shop (drum wound with the cable of the miner, owned parts on the wall, the part in focus on the bench), and the wall and table behind the cable and chart choice |
+| `MenuPost` | The hanging board and the post behind the buttons of the main menu |
 | `MineProps` | Station, water, lava, steam, items, the cut cable end |
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, the mining town with its lit windows, chapel, water towers and stack, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch and the waiting miner lie in front |
@@ -281,7 +294,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
-| `MenuWorld` | The live mine behind the main menu |
+| `MenuWorld` | The live mine behind the main menu: it opens on the headframe in the evening and rides down to the miner |
 
 Lighting: `MineView` copies the sim's light and explored arrays into a 31 by 232 RGBA
 texture each frame (eased, so light glides): R lamp light, G explored, B scanner range,
@@ -296,7 +309,13 @@ channel (ore winks faintly even outside the light).
 Scale: a tile is 16 world units and 28 art pixels. The game runs at zoom 7, so one art
 pixel is 4 screen pixels at 1920x1080. The miner, the heart and everything on the surface are
 painted on the same 28 px grid.
-`MineChunk` tints tiles with `TileAtlas.strata_tint` so wavy strata run through the mine.
+Wavy strata are laid over plain rock per pixel in `RockShader`; where two kinds of plain rock
+meet, `MineChunk` draws teeth of one into the other so a vein has a grown edge.
+
+Motion: `MineActors` presses the miner down on a landing, stretches him when the winch pulls and
+sets the cable humming (`pluck`); `MineView.push` nudges the picture on a spring, scaled by the
+screen shake setting. All of it is off or small with reduced motion. `GameMood.lamp_power` dims
+the headlamp while the air runs out; it stutters only when flashes are allowed.
 
 ### Saving
 

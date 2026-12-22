@@ -2,6 +2,34 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.10.0, the look of a top game
+
+Views only: no rule, number or save changed. Compared with Dome Keeper, SteamWorld Dig 2, Wall
+World and Spelunky 2, and with our own shots of 0.9.7 at the same moments (`tools\autoplay.cmd WxH
+look`) at 1920x1080, 1280x800 and 1600x720.
+
+1. **Every layer reads in one glance.** Plain rock is calm inside and detailed at its edge, the
+   tunnels are dark and cool with two depths of caves behind them, ore and danger keep the strong
+   colors. Veins have grown borders instead of squares, boulders are faceted pixel stones, lava
+   flows and heaves, the miner has a light edge.
+2. **Digging has weight.** Pieces of the very tile fly, bounce and lie on the floor; sparks on
+   hard rock, dust in the beam, a press of the body on landing, a cable that hums when the winch
+   pulls, a headlamp that fails with the air. All of it follows reduced motion, screen shake and
+   fewer flashes.
+3. **The menus are the mine.** A hanging board over the yard in the evening, the workshop with
+   the drum and the parts you own, paper charts on a table, iron plates and planks, one enamel
+   button for the main action, cage doors between scenes, a picture over the results.
+4. **Every relic, cable and part has its own picture** (`Emblem`).
+5. **Simple effects** in the settings, for weak machines and phones: no debris or dust clouds,
+   a plain back wall, fewer motes.
+
+- Bench at 1600x900 (900 frames, four runs each, in turns, on a busy PC), 0.9.7 / 0.10.0 / simple
+  effects: average 3.58 / 3.66 / 3.23 ms, p95 5.34 / 4.92 / 4.52 ms.
+- A long best list hides the picture of the results, and its two buttons share one line.
+- Open: hard rock and coal still have square seams; layer 5 is loud red on red; the panels of the
+  HUD are plain dark glass beside the wood and iron of the menus. Not seen on a real phone yet.
+- Version 0.10.0.
+
 ## Done: 0.9.7, pages for a phone and the demo's way to the store
 
 The two things 0.9.6 left open. Before and after shots of the same tours at a phone (1600x720,

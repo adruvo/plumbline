@@ -13,6 +13,7 @@ without signing and was never started on a device.
 | Controls stay clear of notches and system bars, backgrounds fill the screen | `src/core/safe_area.gd` |
 | A wooden wheel under the left thumb, a cable drum and tool lids under the right one, every finger followed on its own | `src/game/touch_controls.gd`, `touch_key.gd`, `touch_art.gd` |
 | Vibration with a switch in the settings | `src/core/haptics.gd` |
+| "Simple effects" switch for weak phones: no debris or dust clouds, plain back wall, fewer motes | `Juice.simple_effects`, `rock_shader.gd`, `mine_debris.gd` |
 | No keyboard hints, no focus frames, no window or key settings on touch; larger rows | `input_glyphs.gd`, `ui_overlay.gd`, `settings_screen.gd` |
 | Pages and overlays fill the screen and are drawn up to 1.4 times larger, lists take the height, back sits beside the title, buttons are at least 48 dp, the main menu has them two by two; cable and chart cards: tap to choose, tap again or the button to take | `src/ui/widgets/phone_page.gd` |
 | One purchase that unlocks the full game, restore, pending payments | `src/store/play_billing_iap.gd` |

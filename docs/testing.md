@@ -141,6 +141,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `charts` | the choice of chart in both languages, other charts for money, one dive in every nature |
 | `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
 | `walls` | the miner along both walls: he may never lie under a panel |
+| `look` | the same moments at the same depths on every run, for before and after shots: every layer, dig, reel and landing as contact sheets, low air, then every menu. `look_mines` and `look_menus` are its halves. Not part of `smoke` |
 | `poses` | every pose of the miner, large |
 | `modes` | the choice of shift and start, a paid start on shift 6, the weekly dig twice with its list |
 | `extras` | the contract board, one contract to its end, the daily dig, the demo end screen, the ledger, the credits, the first launch screen |

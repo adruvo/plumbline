@@ -35,7 +35,7 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
-tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, look
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
 tools\balance.cmd [careers] [cable] [style] [shift] [goal]  bot careers: time to first sale, blackouts per layer
@@ -142,9 +142,9 @@ tools\steam_check.cmd                check the Steam adapter against the running
   `Game._play`. A script that presses them from a timer must send a real `InputEvent`
   (see `tools/autoplay.gd`), `Input.action_press` from a timer is missed.
 - A canvas shader's `COLOR` already holds texture times vertex color in `fragment()`.
-  Do not multiply by `texture(TEXTURE, UV)` again (see `MineView.SHADER_CODE`).
+  Do not multiply by `texture(TEXTURE, UV)` again (see `RockShader.CODE`).
 - While `GameConfig.STEAM_APP_ID` is 480 the game writes no stats, achievements or
   scores to Steam (`GameConfig.may_write_to_platform`). Keep every new platform write
   behind `game.platform_writes()`.
-- All art and sound is made in code (`TileAtlas`, `MineActors`, `SurfaceView`, `HudIcon`,
+- All art and sound is made in code (`TileAtlas`, `MineActors`, `SurfaceView`, `HudIcon`, `Emblem`,
   `MineSounds`). No image or audio files.
