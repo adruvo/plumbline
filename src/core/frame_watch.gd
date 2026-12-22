@@ -13,6 +13,8 @@ const SCENE: String = "scene change"
 const EXCUSE: String = "~"
 ## Spans shorter than this are not worth a note.
 const SPAN_MSEC: float = 3.0
+const REFRESH_MSEC: float = 17.5
+const LATE_KEPT: int = 60
 
 ## Where the tour is, for the report: the last screenshot or part.
 static var place: String = ""
@@ -20,6 +22,8 @@ static var place: String = ""
 static var _active: FrameWatch
 
 var hitches: PackedStringArray = PackedStringArray()
+## Every frame of play that missed one refresh of a 60 Hz screen, up to LATE_KEPT of them.
+var late: PackedStringArray = PackedStringArray()
 var excused: int = 0
 var frames: int = 0
 var total_msec: float = 0.0
@@ -31,6 +35,8 @@ var slowest_scene: String = ""
 ## Notes and place of the slowest frame that was not a change of scene.
 var slowest_frame: String = ""
 
+## Frames since the last change of scene: the first ones are still behind the black screen.
+var _settled: int = 0
 var _notes: PackedStringArray = PackedStringArray()
 var _last_usec: int = 0
 var _excluded: int = 0
@@ -111,6 +117,7 @@ func take(msec: float, notes: PackedStringArray) -> void:
 			return
 	for text: String in notes:
 		if text.begins_with(SCENE):
+			_settled = 0
 			if msec > slowest_scene_msec:
 				slowest_scene_msec = msec
 				slowest_scene = ", ".join(notes) + _parts()
@@ -118,12 +125,15 @@ func take(msec: float, notes: PackedStringArray) -> void:
 				_remember(msec, notes)
 			return
 	frames += 1
+	_settled += 1
 	total_msec += msec
 	if msec > slowest_msec:
 		slowest_msec = msec
 		slowest_frame = ", ".join(notes) + _parts()
-	if msec > 17.5:
+	if msec > REFRESH_MSEC:
 		over_vsync += 1
+		if late.size() < LATE_KEPT:
+			late.append(_told(msec, notes))
 	# On a machine that is slow all the time, like software rendering, a hitch is a frame
 	# far over its own average.
 	if msec > maxf(BUDGET_MSEC, total_msec / float(frames) * 5.0):
@@ -131,9 +141,15 @@ func take(msec: float, notes: PackedStringArray) -> void:
 
 
 func _remember(msec: float, notes: PackedStringArray) -> void:
+	hitches.append(_told(msec, notes))
+
+
+func _told(msec: float, notes: PackedStringArray) -> String:
 	var why: String = ", ".join(notes) if not notes.is_empty() else "no note"
-	why += _parts()
-	hitches.append("%.0f ms at %.1f s: %s" % [msec, float(_last_usec) / 1000000.0, why])
+	return (
+		"%.0f ms at %.1f s, frame %d of the scene: %s"
+		% [msec, float(_last_usec) / 1000000.0, _settled, why + _parts()]
+	)
 
 
 ## Where the time of the last frame went and where the tour was.

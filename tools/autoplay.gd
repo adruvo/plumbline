@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_moments.gd"
+extends "res://tools/autoplay_pages.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -23,6 +23,8 @@ extends "res://tools/autoplay_moments.gd"
 ##           look_mines and look_menus are its halves
 ##   moments the first descent, a relic, a new layer, a cut, the blackout, the heart and the
 ##           ending as sheets of whole screens; moments_cut and the like are one of them
+##   miner   every state of the miner as strips of frames; miner_walk,hang are some of them
+##   pages   what the longest frame costs when each page opens, the first and the second time
 ##   surface only the first picture of the mine, to work on its looks
 ##   pad     a pad alone: menu, two dives, the shop and the pause menu, pad names in every hint
 ##   smoke   all of it except the three above
@@ -63,6 +65,8 @@ func _ready() -> void:
 	# "--color-safe" shows the signs over the hazards in every shot.
 	if not DevTools.argument(DevTools.user_arguments(), "--color-safe").is_empty():
 		Settings.set_color_safe_palette(true)
+	# "--no-shots" plays the tour without a camera, to see which hitches are the game's own.
+	blind = not DevTools.argument(DevTools.user_arguments(), "--no-shots").is_empty()
 	Save.use_path(save_path)
 	Game.forced_seed = 4
 	_watch = FrameWatch.new()
@@ -71,6 +75,8 @@ func _ready() -> void:
 	print("AUTOPLAY WATCH: %s" % _watch.report())
 	print("AUTOPLAY WATCH: slowest scene change: %s" % _watch.slowest_scene)
 	print("AUTOPLAY WATCH: slowest frame: %s" % _watch.slowest_frame)
+	for late: String in _watch.late:
+		print("AUTOPLAY LATE: %s" % late)
 	for hitch: String in _watch.hitches:
 		_fail("hitch, %s" % hitch)
 	_release_all()
@@ -125,6 +131,10 @@ func _tour() -> void:
 		await _look(argument.trim_prefix("look_"))
 	if argument.begins_with("moments"):
 		await _moments(argument.trim_prefix("moments").trim_prefix("_"))
+	if argument.begins_with("miner"):
+		await _miner(argument.trim_prefix("miner").trim_prefix("_"))
+	if argument == "pages":
+		await _pages()
 	if argument == "pad":
 		await _pad_tour()
 	if all or argument == "modes":
@@ -468,46 +478,6 @@ func _kiln_shots(game: Game, shots: Dictionary[String, bool], label: String) -> 
 			wanted = "kiln_room_%d_" % event.w
 	if not wanted.is_empty():
 		_want(wanted + label, shots)
-
-
-## The ledger of a profile half way, the credits, and the screen of the first launch.
-func _ledger_credits_first_launch() -> void:
-	await _expect_scene("MainMenu")
-	var profile: Profile = Profile.new()
-	profile.deepest_layer = 5
-	profile.hearts = 4
-	profile.total_sold = 30000
-	profile.cables_owned = PackedInt32Array([0, 1, 2, 3])
-	profile.record_heart(CableTable.LINE, 3, NatureTable.PLAIN)
-	profile.record_heart(CableTable.HEMP, 1, NatureTable.IRON)
-	profile.record_heart(CableTable.SPRING, 0, NatureTable.DROWNED)
-	AchievementRules.grant(profile)
-	Save.data["mine"] = profile.to_dict()
-	await _focus_menu("Ledger")
-	await _key(KEY_ENTER)
-	await _wait(0.6)
-	_expect_node("LedgerScreen")
-	await _shot("ledger")
-	Settings.set_language("sk")
-	await _wait(0.4)
-	await _shot("ledger_slovak")
-	Settings.set_language("en")
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	await _focus_menu("Credits")
-	await _key(KEY_ENTER)
-	await _wait(3.0)
-	_expect_node("CreditsScreen")
-	await _shot("credits")
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	var menu: Node = get_tree().current_scene
-	menu.call("_open_first_launch")
-	await _wait(0.6)
-	_expect_node("SettingsScreen")
-	await _shot("first_launch")
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
 
 
 ## The board with every contract open, then one contract played by the bot to its end.

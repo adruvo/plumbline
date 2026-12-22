@@ -204,6 +204,8 @@ func _poses() -> void:
 ## Cuts the miner out of the screen.
 func _pose_shot(game: Game) -> void:
 	await RenderingServer.frame_post_draw
+	if blind:
+		return
 	FrameWatch.note("~contact sheet")
 	var image: Image = get_viewport().get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
@@ -213,14 +215,18 @@ func _pose_shot(game: Game) -> void:
 	_sheet.append(image.get_region(Rect2i(corner, SHEET_CELL)))
 
 
-func _save_sheet(label: String) -> void:
+func _save_sheet(label: String, columns: int = SHEET_COLUMNS) -> void:
+	if blind:
+		_shot_index += 1
+		FrameWatch.place = label
+		return
 	FrameWatch.note("~contact sheet")
-	var rows: int = ceili(float(_sheet.size()) / float(SHEET_COLUMNS))
+	var rows: int = ceili(float(_sheet.size()) / float(columns))
 	var all: Image = Image.create_empty(
-		SHEET_CELL.x * SHEET_COLUMNS, SHEET_CELL.y * rows, false, Image.FORMAT_RGBA8
+		SHEET_CELL.x * columns, SHEET_CELL.y * rows, false, Image.FORMAT_RGBA8
 	)
 	for at: int in _sheet.size():
-		var spot: Vector2i = Vector2i(at % SHEET_COLUMNS, at / SHEET_COLUMNS) * SHEET_CELL
+		var spot: Vector2i = Vector2i(at % columns, at / columns) * SHEET_CELL
 		all.blit_rect(_sheet[at], Rect2i(Vector2i.ZERO, SHEET_CELL), spot)
 	_shot_index += 1
 	var file: String = "%s/%s%02d_%s.png" % [_out_dir, _prefix, _shot_index, label]

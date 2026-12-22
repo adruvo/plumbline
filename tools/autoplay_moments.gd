@@ -13,29 +13,39 @@ var _film_frames: Array[Image] = []
 func _moments(only: String) -> void:
 	await _expect_scene("MainMenu")
 	await _wait(0.8)
-	for name: String in ["first", "relic", "layer", "deep", "cut", "blackout", "heart"]:
+	for name: String in [
+		"first", "sale", "relic", "water", "layer", "deep", "cut", "blackout", "heart"
+	]:
 		if only.is_empty() or only.split(",").has(name):
 			print("AUTOPLAY: moment %s" % name)
 			await call("_moment_%s" % name)
 
 
-## Whole screens, one every step seconds of real time, into one sheet.
+## Whole screens, one every step seconds of play, into one sheet.
 func _screens(label: String, count: int, step: float) -> void:
 	_film_frames.clear()
 	var next: float = 0.0
-	var began: int = Time.get_ticks_msec()
+	var played: float = 0.0
 	while _film_frames.size() < count:
-		if float(Time.get_ticks_msec() - began) / 1000.0 < next:
+		if played < next:
 			await get_tree().process_frame
+			played += get_process_delta_time()
 			continue
 		next += step
 		await RenderingServer.frame_post_draw
+		if blind:
+			_film_frames.append(null)
+			continue
 		FrameWatch.note("~contact sheet")
 		var image: Image = get_viewport().get_texture().get_image()
 		image.convert(Image.FORMAT_RGBA8)
 		var tall: int = image.get_height() * FILM_WIDE / image.get_width()
 		image.resize(FILM_WIDE, tall, Image.INTERPOLATE_BILINEAR)
 		_film_frames.append(image)
+	if blind:
+		_shot_index += 1
+		FrameWatch.place = label
+		return
 	var size: Vector2i = _film_frames[0].get_size()
 	var rows: int = ceili(float(count) / float(FILM_COLUMNS))
 	var all: Image = Image.create_empty(
@@ -87,6 +97,48 @@ func _moment_relic() -> void:
 	await _leave_to_menu()
 
 
+## Home with a full bag: the ore goes into the cart and comes back as coins.
+func _moment_sale() -> void:
+	var sim: MineSim = _played(4, 0, 16)
+	for y: int in 5:
+		sim.world.set_tile(MineWorld.SHAFT_X, y, Tiles.EMPTY)
+	sim.cell = Vector2i(MineWorld.SHAFT_X, 3)
+	sim.prev_cell = sim.cell
+	sim.cargo.fill(0)
+	sim.cargo[0] = 6
+	sim.cargo[1] = 4
+	sim.cargo[2] = 3
+	MineCable.restring(sim, sim.anchor)
+	if await _continue_with(sim, _look_profile(CableTable.LINE)) == null:
+		return
+	Input.action_press(&"action_primary")
+	await _screens("sale", 16, 0.11)
+	Input.action_release(&"action_primary")
+	await _leave_to_menu()
+
+
+## A flooded room with a step, a deep end and an open side the water runs down from.
+func _moment_water() -> void:
+	var sim: MineSim = _played(7, 0, 40)
+	var from: Vector2i = sim.cell
+	for x: int in range(-1, 9):
+		for y: int in range(0, 5):
+			var at: Vector2i = from + Vector2i(x, y)
+			var open: bool = y == 0 or (x > 1 and x < 8 and y < (3 if x < 5 else 5))
+			sim.world.set_tile(at.x, at.y, Tiles.EMPTY if open else Tiles.SHALE)
+			if open and y > 0:
+				sim.water[MineWorld.index(at.x, at.y)] = 1
+	MineCable.restring(sim, sim.anchor)
+	var game: Game = await _continue_with(sim, _look_profile(CableTable.LINE))
+	if game == null:
+		return
+	await _screens("water", 4, 0.3)
+	await _shot("water_shore")
+	await _hold(&"move_right", 1.3)
+	await _shot("water_in")
+	await _leave_to_menu()
+
+
 ## Through the border of the shale, and later into the Living Rock.
 func _moment_layer() -> void:
 	await _cross("layer", _played(4, 0, 16), MineWorld.LAYER2_ROW - 3)
@@ -127,6 +179,13 @@ func _moment_cut() -> void:
 	await _screens("cut", 12, 0.12)
 	await _wait(1.0)
 	await _shot("cut_after")
+	# Away from the broken end, and back to it.
+	Input.action_press(&"move_down")
+	await _screens("cut_away", 3, 0.4)
+	Input.action_release(&"move_down")
+	Input.action_press(&"move_up")
+	await _screens("cut_back", 6, 0.3)
+	Input.action_release(&"move_up")
 	await _leave_to_menu()
 
 

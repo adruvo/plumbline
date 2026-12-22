@@ -17,6 +17,10 @@ const PAD_ACTIONS: Dictionary[StringName, JoyButton] = {
 	&"use_dynamite": JOY_BUTTON_Y,
 }
 
+## Plays the same tour without taking a single picture, to tell the hitches of the game from
+## those of the camera ("--no-shots").
+var blind: bool = false
+
 var _out_dir: String = "res://out/autoplay"
 var _prefix: String = ""
 var _shot_index: int = 0
@@ -277,6 +281,10 @@ func _press(action: StringName) -> void:
 
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
+	if blind:
+		_shot_index += 1
+		FrameWatch.place = label
+		return
 	FrameWatch.note("~screenshot")
 	var image: Image = get_viewport().get_texture().get_image()
 	_shot_index += 1
