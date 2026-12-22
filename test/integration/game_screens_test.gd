@@ -135,6 +135,33 @@ func test_the_shop_offers_a_new_mine_when_this_one_gives_nothing() -> void:
 	assert_bool(shop.new_mine_button().visible).is_true()
 
 
+## More lines for sale make the cards of the waiting shop smaller, exactly as if it was built now.
+func test_the_shop_fits_new_lines_without_being_built_anew() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.open_shop()
+	var shop: ShopScreen = game.overlay()
+	await runner.simulate_frames(3)
+	var before: Vector2 = shop.card(UpgradeTable.TANK).size
+	shop.close()
+	await runner.simulate_frames(3)
+	game.profile.earn(100000)
+	game.open_shop()
+	assert_object(game.overlay()).is_same(shop)
+	await runner.simulate_frames(4)
+	assert_float(shop.card(UpgradeTable.TANK).size.y).is_less(before.y)
+	var built_now: ShopScreen = ShopScreen.shelved(game.profile)
+	game.add_child(built_now)
+	built_now.appear()
+	await runner.simulate_frames(4)
+	for id: StringName in UpgradeTable.IDS:
+		var card: Button = shop.card(id)
+		assert_vector(card.get_global_rect().position).is_equal_approx(
+			built_now.card(id).get_global_rect().position, Vector2.ONE
+		)
+		assert_vector(card.size).is_equal_approx(built_now.card(id).size, Vector2.ONE)
+
+
 ## A full list, a record and a next goal: the buttons stay on the screen at every shape.
 func test_the_results_with_a_full_list_fit_every_screen() -> void:
 	var source: NullBackend = NullBackend.new()

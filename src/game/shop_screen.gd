@@ -125,9 +125,19 @@ func _ready() -> void:
 		appear()
 
 
-## True when the wall has other cards by now than it was built for.
-func is_outdated() -> bool:
-	return _built_roomy != _is_roomy()
+## More lines are for sale by now than the wall was built for: the same cards, only smaller.
+## Building the shop anew for that stopped the game for 25 to 50 ms in the middle of a career.
+func _fit_cards() -> void:
+	if _built_roomy == _is_roomy():
+		return
+	_built_roomy = _is_roomy()
+	for id: StringName in _cards:
+		_cards[id].custom_minimum_size = _card_size()
+		var icon: Emblem = _cards[id].find_child("Icon", true, false)
+		icon.custom_minimum_size = Vector2.ONE * _icon_size()
+	for demo: PartDemo in [_now, _next]:
+		if demo != null:
+			demo.custom_minimum_size = _demo_size()
 
 
 ## Opens for a visit, on top of everything.
@@ -137,6 +147,7 @@ func appear() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	visible = true
 	_new_mine.visible = offer_new_mine or suggest_new_mine
+	_fit_cards()
 	refresh()
 	focus_first()
 	Juice.fade_in(self, 0.14)
@@ -295,7 +306,7 @@ func _demo(row: HBoxContainer) -> PartDemo:
 	)
 	row.add_child(frame)
 	var demo: PartDemo = PartDemo.new()
-	demo.custom_minimum_size = Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
+	demo.custom_minimum_size = _demo_size()
 	frame.add_child(demo)
 	return demo
 
@@ -347,6 +358,16 @@ func _card_size() -> Vector2:
 	return CARD_ROOMY if _is_roomy() else CARD
 
 
+func _icon_size() -> float:
+	if PhonePage.active():
+		return ICON_PHONE
+	return ICON_ROOMY if _is_roomy() else ICON
+
+
+func _demo_size() -> Vector2:
+	return Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
+
+
 func _build_card(id: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "Card_%s" % id
@@ -371,8 +392,7 @@ func _build_card(id: StringName) -> Button:
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(middle)
 	# The part itself, so the card reads before its words.
-	var side: float = ICON_ROOMY if _is_roomy() else ICON
-	var icon: Emblem = Emblem.create(Emblem.part(id), ICON_PHONE if PhonePage.active() else side)
+	var icon: Emblem = Emblem.create(Emblem.part(id), _icon_size())
 	icon.name = "Icon"
 	middle.add_child(icon)
 	var facts: VBoxContainer = VBoxContainer.new()

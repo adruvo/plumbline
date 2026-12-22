@@ -274,7 +274,7 @@ func open_shop() -> void:
 		return
 	if daily or contract >= 0:
 		return
-	if _shop == null or _shop.is_outdated():
+	if _shop == null:
 		_shelve_shop()
 	_shop.suggest_new_mine = sim.empty_dives >= 2
 	_shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
