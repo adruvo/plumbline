@@ -42,7 +42,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.55))
+	# A slot in a brass frame.
+	draw_rect(Rect2(Vector2(-3.0, -3.0), size + Vector2(6.0, 6.0)), MaterialBox.BRASS[1])
+	draw_rect(Rect2(Vector2(-3.0, -3.0), Vector2(size.x + 6.0, 1.5)), MaterialBox.BRASS[2])
+	draw_rect(Rect2(Vector2.ZERO, size), Color("0b0b0c"))
 	var gap: float = 3.0
 	var count: int = maxi(segments, 1)
 	var width: float = (size.x - gap * float(count + 1)) / float(count)

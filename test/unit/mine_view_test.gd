@@ -277,11 +277,8 @@ func test_every_gauge_says_what_it_counts_and_explains_itself_once() -> void:
 	assert_int(hud.blockers().size()).is_equal(before + 1)
 	hud.refresh(GameHud.HELP_SECONDS + 0.1)
 	assert_bool(hud.gauge_help_shown()).is_false()
-	var box: VBoxContainer = auto_free(VBoxContainer.new())
-	var row: Array = HudGauges.row(box, HudIcon.Kind.AIR, Color.WHITE, 4, "GAUGE_AIR")
-	assert_object(row[0]).is_instanceof(GaugeBar)
-	var word: Label = row[2]
-	assert_str(word.text).is_equal("GAUGE_AIR")
+	var dial: HudDial = auto_free(HudDial.create(HudDial.Face.AIR, Color.WHITE, "GAUGE_AIR"))
+	assert_str(dial.word.text).is_equal("GAUGE_AIR")
 
 
 func test_pulse_rings_are_not_drawn_under_a_panel() -> void:

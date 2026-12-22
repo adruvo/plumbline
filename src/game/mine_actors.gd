@@ -70,7 +70,7 @@ func _draw() -> void:
 		_draw_rope(at)
 	_draw_rocks()
 	_draw_miner(at)
-	if show_gauges and not sim.at_base():
+	if show_gauges and not sim.at_base() and sim.state != MineSim.State.LOST:
 		_draw_gauges(at)
 
 
@@ -104,6 +104,11 @@ func rope_color() -> Color:
 ## In a hall, level with the winch or above it, the cable comes straight off the drum.
 static func runs_off_the_drum(mine: MineSim) -> bool:
 	return mine.anchor.y > 0 and mine.rope.points.size() == 1 and mine.cell.y <= mine.anchor.y
+
+
+## The cable as it was drawn last, from the winch to the miner.
+func last_line() -> PackedVector2Array:
+	return _rope_points.duplicate()
 
 
 func _draw_rope(at_miner: Vector2) -> void:
@@ -211,7 +216,9 @@ func _draw_rocks() -> void:
 		draw_texture_rect_region(
 			atlas,
 			Rect2(at, Vector2(CELL, CELL)),
-			TileAtlas.region(rock.z * TileAtlas.VARIANTS),
+			TileAtlas.region(
+				TileAtlas.SCREE_CELL if rock.z == Tiles.GRAVEL else rock.z * TileAtlas.VARIANTS
+			),
 			tint
 		)
 	for wobble: Vector3i in sim.wobbles:
@@ -383,11 +390,52 @@ func _draw_gauges(at: Vector2) -> void:
 	var air_color: Color = Color("6fd3ff").lerp(Color("ff5340"), air_alarm)
 	air_color.a = 0.65 + 0.35 * maxf(air_alarm * pulse, 0.3)
 	var air_end: float = PI * (1.28 - 0.56 * air)
-	draw_arc(center, radius, air_end, PI * 1.28, 16, air_color, 1.2, true)
+	draw_arc(center, radius, air_end, PI * 1.28, 16, air_color, 1.2 + 1.3 * air_alarm, true)
+	_draw_call(center, radius, PI, air_alarm, air_color)
 	draw_circle(center + Vector2.RIGHT.rotated(air_end) * radius, 1.0, air_color)
 	var cable_color: Color = rope_color()
 	cable_color.a = 0.65 + 0.35 * maxf(cable_alarm * pulse, 0.3)
 	if not sim.cable_cut:
 		var cable_end: float = PI * (0.28 - 0.56 * cable)
-		draw_arc(center, radius, cable_end, PI * 0.28, 16, cable_color, 1.2, true)
+		var thick: float = 1.2 + 0.8 * cable_alarm
+		draw_arc(center, radius, cable_end, PI * 0.28, 16, cable_color, thick, true)
 		draw_circle(center + Vector2.RIGHT.rotated(cable_end) * radius, 1.0, cable_color)
+	if sim.heat > MineCable.WARM and not sim.cable_cut:
+		_draw_flames(center + Vector2(0.0, -radius - 1.0), sim.heat)
+
+
+## Arcs that run outward from a gauge near the miner while it is in danger, like a shout.
+func _draw_call(
+	center: Vector2, radius: float, toward: float, strength: float, color: Color
+) -> void:
+	if strength < 0.25 or Juice.reduced_motion:
+		return
+	for ring: int in 2:
+		var age: float = fposmod(clock * 1.1 + float(ring) * 0.5, 1.0)
+		var tone: Color = Color(color, (1.0 - age) * strength)
+		var wide: float = PI * (0.24 - 0.08 * age)
+		draw_arc(
+			center, radius + 2.0 + age * 9.0, toward - wide, toward + wide, 12, tone, 1.4, true
+		)
+
+
+## Fire over the head of the miner while his cable is hot enough to burn, higher with the heat.
+func _draw_flames(foot: Vector2, heat: float) -> void:
+	var strength: float = clampf((heat - MineCable.WARM) / (1.0 - MineCable.WARM), 0.0, 1.0)
+	for tongue: int in 7:
+		var lean: float = float(tongue) - 3.0
+		var flicker: float = (
+			0.0 if Juice.reduced_motion else sin(clock * 13.0 + float(tongue) * 2.3)
+		)
+		var high: float = (5.0 + 9.0 * strength) * (1.0 - absf(lean) * 0.2) + flicker * 1.8
+		var base: Vector2 = foot + Vector2(lean * 1.8, absf(lean) * 0.9)
+		for layer: int in 3:
+			var tone: Color = [Color("d8401a"), Color("ff9a2e"), Color("fff2b0")][layer]
+			var part: float = high * (1.0 - 0.32 * float(layer))
+			var wide: float = 2.0 if layer < 2 else 1.0
+			_block(base - Vector2(0.0, part), Vector2(wide, part / ART), tone)
+
+
+## A block of art pixels on their grid, from its upper left corner.
+func _block(at: Vector2, block: Vector2, color: Color) -> void:
+	draw_rect(Rect2((at / ART).round() * ART, block.round() * ART), color)

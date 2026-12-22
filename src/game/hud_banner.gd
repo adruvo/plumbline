@@ -11,6 +11,11 @@ const BAND_BOTTOM: float = 6.0
 var _title: Label
 var _sub: Label
 var _tween: Tween
+## How far the brass lines over and under the words have run out, 0 to 1.
+var _drawn: float = 1.0:
+	set(value):
+		_drawn = value
+		queue_redraw()
 
 
 func _init() -> void:
@@ -32,7 +37,15 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
+	_drawn = 1.0 if Juice.reduced_motion else 0.0
 	_tween.tween_property(self, "modulate:a", 1.0, 0.15)
+	(
+		_tween
+		. parallel()
+		. tween_property(self, "_drawn", 1.0, 0.7)
+		. set_trans(Tween.TRANS_CUBIC)
+		. set_ease(Tween.EASE_OUT)
+	)
 	_tween.tween_interval(SECONDS)
 	# It folds shut instead of fading: a see-through ghost of the words would look as if it
 	# lay behind the cable and the rock.
@@ -91,3 +104,12 @@ func _draw() -> void:
 			],
 			[from, to, to, from]
 		)
+	# Two brass lines run out from the middle, with a rivet at each end.
+	var half: float = (size.x * 0.5 + 90.0) * _drawn
+	var middle: float = size.x * 0.5
+	for y: float in [area.position.y, area.end.y - 3.0]:
+		draw_rect(Rect2(middle - half, y, half * 2.0, 3.0), MaterialBox.BRASS[1])
+		draw_rect(Rect2(middle - half, y, half * 2.0, 1.0), MaterialBox.BRASS[2])
+		for side: float in [-1.0, 1.0]:
+			draw_rect(Rect2(middle + half * side - 6.0, y - 4.0, 12.0, 11.0), MaterialBox.BRASS[0])
+			draw_rect(Rect2(middle + half * side - 4.0, y - 2.0, 8.0, 7.0), MaterialBox.BRASS[2])

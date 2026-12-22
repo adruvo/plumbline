@@ -4,7 +4,7 @@ extends StyleBox
 ## The pictures are painted once in code, on the pixel grid of the mine, and stretched by
 ## tiling their middle, so every button and page of the UI is a thing from the winch house.
 
-enum Kind { PLANK, ENAMEL, PLATE, BOARD, BOARD_LIT, PAPER, PAPER_LIT, NOTE }
+enum Kind { PLANK, ENAMEL, PLATE, BOARD, BOARD_LIT, PAPER, PAPER_LIT, NOTE, BRASS }
 
 ## Screen units per painted pixel.
 const PIXEL: int = 3
@@ -13,6 +13,9 @@ const RUST: Color = Color("5a2f1c")
 const WOOD: PackedColorArray = [Color("22150f"), Color("49301f"), Color("7a5537")]
 const CRATE: PackedColorArray = [Color("17110e"), Color("2c211b"), Color("463528")]
 const IRON: PackedColorArray = [Color("14161a"), Color("3d434c"), Color("7d8791")]
+const BRASS: PackedColorArray = [Color("3d2310"), Color("99652a"), Color("f0c566")]
+## The dark enamel of the instruments.
+const BOTTLE: Color = Color("12221f")
 const SOOT: Color = Color("1d1815")
 const PAPER: Color = Color("cdb68b")
 const NOTE: Color = Color("e2d2ae")
@@ -45,6 +48,8 @@ static func edge(of: Kind) -> int:
 			return 7
 		Kind.PLATE:
 			return 9
+		Kind.BRASS:
+			return 5
 	return 8
 
 
@@ -79,6 +84,8 @@ static func picture_of(of: Kind) -> ImageTexture:
 				_plate(canvas)
 			Kind.BOARD, Kind.BOARD_LIT:
 				_board(canvas, of == Kind.BOARD_LIT)
+			Kind.BRASS:
+				_brass(canvas)
 			_:
 				_paper(canvas, of)
 		var side: int = SIDE * PIXEL
@@ -149,6 +156,23 @@ static func _enamel(canvas: PixelCanvas) -> void:
 	canvas.dot(4, 1, RUST)
 	canvas.dot(1, 4, RUST)
 	canvas.dot(SIDE - 2, SIDE - 6, RUST)
+	_round(canvas)
+
+
+## A plate of the instruments: dark enamel in a brass rim with a screw in every corner.
+static func _brass(canvas: PixelCanvas) -> void:
+	canvas.rect(0, 0, SIDE, SIDE, Color("0b0706"))
+	canvas.rect(1, 1, SIDE - 2, SIDE - 2, BRASS[1])
+	_frame(canvas, 1, BRASS[2], BRASS[1].darkened(0.3))
+	_frame(canvas, 2, BRASS[1], BRASS[0])
+	canvas.rect(3, 3, SIDE - 6, SIDE - 6, BOTTLE.darkened(0.55))
+	canvas.rect(4, 4, SIDE - 7, SIDE - 7, BOTTLE)
+	canvas.rect(4, 4, SIDE - 8, 1, BOTTLE.lightened(0.1))
+	for x: int in [2, SIDE - 4]:
+		for y: int in [2, SIDE - 4]:
+			canvas.rect(x, y, 2, 2, BRASS[1])
+			canvas.dot(x, y, Color("fff0b8"))
+			canvas.dot(x + 1, y + 1, BRASS[0])
 	_round(canvas)
 
 

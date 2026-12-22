@@ -1,20 +1,16 @@
 class_name GameHud
 extends MarginContainer
-## Everything the player reads while digging: depth, money, the three gauges, items,
+## Everything the player reads while digging: the instruments (HudGauges), money, tools, the
 ## next goal, tips and banners. Only shows what the sim and the profile say.
 
 signal pause_pressed
 
 const TIP_SECONDS: float = 7.0
-## How long the first look at the gauges explains them.
-const HELP_SECONDS: float = 9.0
+## How long the first look at the gauges explains them, one after the other.
+const HELP_SECONDS: float = HudGauges.LEGEND_STEP * 3.0
 const HELP_HINT: String = "HELP_GAUGES"
 ## Trips after which the keys at the bottom are gone.
 const HINT_DIVES: int = 3
-const AIR_COLOR: Color = Color("6fd3ff")
-const CABLE_COLOR: Color = Color("9be8d6")
-const BAG_COLOR: Color = Color("f0a25a")
-const HEAT_COLOR: Color = Color("ff9a3d")
 
 var sim: MineSim
 var profile: Profile
@@ -24,38 +20,19 @@ var counts_on_buttons: bool = false
 ## The contract being played, -1 for none.
 var contract: int = -1
 
-var _depth: Label
-var _record: Label
-var _shift: Label
+var _gauges: HudGauges
 var _money: Label
 var _money_panel: PanelContainer
 var _shown_money: float = -1.0
-var _air_bar: GaugeBar
-var _air_text: Label
-var _cable_bar: GaugeBar
-var _cable_text: Label
-var _bag_bar: GaugeBar
-var _bag_text: Label
-var _heat_row: Control
-var _heat_bar: GaugeBar
-var _heat_text: Label
-var _fray_row: Control
-var _fray_bar: GaugeBar
-var _fray_text: Label
-var _cable_word: Label
-var _fray_word: Label
-var _gauge_help: PanelContainer
-var _help_left: float = 0.0
 var _goal_panel: PanelContainer
 var _goal_name: Label
 var _goal_bar: GaugeBar
 var _goal_cost: Label
+var _goal_coin: HudIcon
 var _goal_limit: Label
 var _items: HBoxContainer
-var _piton_box: PanelContainer
-var _piton_count: Label
-var _bomb_box: PanelContainer
-var _bomb_count: Label
+var _pitons: HudDial
+var _bombs: HudDial
 var _hints: HintBar
 var _banner: HudBanner
 var _tip_panel: PanelContainer
@@ -74,9 +51,9 @@ func _ready() -> void:
 	SafeArea.keep(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
-		add_theme_constant_override("margin_" + side, 40)
-	add_theme_constant_override("margin_top", 30)
-	add_theme_constant_override("margin_bottom", 30)
+		add_theme_constant_override("margin_" + side, 34)
+	add_theme_constant_override("margin_top", 22)
+	add_theme_constant_override("margin_bottom", 24)
 	_build_left()
 	_build_right()
 	_build_bottom()
@@ -87,58 +64,61 @@ func _ready() -> void:
 func refresh(delta: float) -> void:
 	if sim == null:
 		return
-	_show(_depth, &"depth", "%d m" % sim.depth())
 	var best: int = maxi(profile.best_depth, sim.max_depth)
-	_show(_record, &"record", tr("GAME_RECORD").format({"depth": best}) if best > 0 else "")
 	var endless: bool = EndlessRules.runs(sim)
-	_shift.visible = sim.shift > 0 or endless
-	var mode: String = tr(ShiftTable.name_key(sim.shift))
+	var mode: String = tr(ShiftTable.name_key(sim.shift)) if sim.shift > 0 else ""
 	if endless:
 		mode = tr("GAME_ROUND").format({"round": sim.round_number + 1})
-	_show(_shift, &"shift", mode)
+	_gauges.refresh(sim, best, mode, profile.descents == 0)
+	_gauges.advance(delta, _banner.visible)
 	_refresh_money(delta)
-	_refresh_gauges()
 	_refresh_goal()
 	# Whoever has come up a few times knows the keys.
 	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES and not counts_on_buttons
 	_items.visible = not counts_on_buttons
-	_piton_box.visible = sim.gear.pitons > 0
-	_show(_piton_count, &"pitons", str(sim.pitons_left))
-	_bomb_box.visible = sim.gear.dynamite > 0
-	_show(_bomb_count, &"bombs", str(sim.dynamite_left))
+	_pitons.visible = sim.gear.pitons > 0
+	_bombs.visible = sim.gear.dynamite > 0
+	_refresh_tool(_pitons, &"pitons", sim.pitons_left)
+	_refresh_tool(_bombs, &"bombs", sim.dynamite_left)
 	if _tip_left > 0.0:
 		_tip_left -= delta
 		if _tip_left <= 0.0:
 			# Hidden when gone, so a toast may stand where it was.
 			Juice.fade_out(_tip_panel, 0.4).tween_callback(_hide_old_tip)
 	_explain_gauges()
-	if _help_left > 0.0:
-		_help_left -= delta
-		if _help_left <= 0.0:
-			# Hidden at once: a panel that is fading still keeps the camera away.
-			_gauge_help.visible = false
 
 
 ## A few metres into the very first dive the gauges are explained once, under them.
 func _explain_gauges() -> void:
 	if daily or contract >= 0 or sim.depth() < 3 or profile.hints_seen.has(HELP_HINT):
 		return
+	# The big words first: the notes would lie under them.
+	if _banner.visible:
+		return
 	if show_gauge_help():
 		profile.claim_hint(HELP_HINT)
 
 
-## Says what each gauge counts, under the gauges. False when it is already up.
+## The instruments come on one after the other, for the first look at a mine.
+func arrive() -> void:
+	_gauges.arrive()
+
+
+## Holds every toast back while the lamp goes out: nothing is to be read in the dark.
+func hush(quiet: bool) -> void:
+	if quiet and not is_in_group(Toast.AVOID):
+		add_to_group(Toast.AVOID)
+	elif not quiet and is_in_group(Toast.AVOID):
+		remove_from_group(Toast.AVOID)
+
+
+## Says what each gauge counts, one after the other. False when it is already at it.
 func show_gauge_help() -> bool:
-	if _help_left > 0.0:
-		return false
-	_help_left = HELP_SECONDS
-	_gauge_help.visible = true
-	Juice.fade_in(_gauge_help, 0.25)
-	return true
+	return _gauges.start_legend()
 
 
 func gauge_help_shown() -> bool:
-	return _gauge_help.visible
+	return _gauges.is_explaining()
 
 
 ## A one line tip at the bottom. text is already translated.
@@ -203,8 +183,14 @@ func punch_money() -> void:
 
 
 func punch_bag() -> void:
-	_bag_text.pivot_offset = _bag_text.size * 0.5
-	Juice.punch(_bag_text, 0.25, 0.2)
+	if not Juice.reduced_motion:
+		_gauges.bag.nudge()
+
+
+## The count of a tool; the last one gone leaves an empty ring.
+func _refresh_tool(tool: HudDial, key: StringName, left: int) -> void:
+	_show(tool.number, key, str(left))
+	tool.modulate = Color.WHITE if left > 0 else Color(0.6, 0.6, 0.62)
 
 
 func _show(label: Label, key: StringName, text: String) -> void:
@@ -221,77 +207,6 @@ func _refresh_money(delta: float) -> void:
 	var speed: float = maxf(absf(target - _shown_money) * 5.0, 40.0)
 	_shown_money = move_toward(_shown_money, target, speed * delta)
 	_show(_money, &"money", str(roundi(_shown_money)))
-
-
-func _refresh_gauges() -> void:
-	var air: float = sim.air_fraction()
-	_air_bar.value = air
-	# The mark is the air the winch needs to bring him home from here.
-	var home: float = MineAir.way_home(sim) * 60.0 / float(maxi(sim.gear.air_ticks, 1))
-	_air_bar.mark = home
-	_air_bar.alarm = (air < 0.3 or air < home * 1.15) and not sim.at_base()
-	_air_bar.color = AIR_COLOR.lerp(Palette.negative(), clampf((0.35 - air) / 0.25, 0.0, 1.0))
-	_show(_air_text, &"air", "%d s" % ceili(sim.air / float(Loadout.TICKS_PER_SECOND)))
-	if sim.carries_heart:
-		# Not how much is left but how much it still bears.
-		_cable_bar.value = sim.tension
-		_cable_bar.alarm = sim.tension > MineHeart.STRAIN_WARN
-		_cable_bar.color = Palette.gold().lerp(Palette.negative(), sim.tension)
-		_cable_word.text = "GAUGE_STRAIN"
-		_show(_cable_text, &"cable", "%d%%" % roundi(sim.tension * 100.0))
-	elif sim.cable_cut:
-		_cable_word.text = "GAUGE_CABLE"
-		_cable_bar.value = 0.0
-		_cable_bar.alarm = false
-		_show(_cable_text, &"cable", tr("GAME_CABLE_CUT"))
-	else:
-		var left: float = sim.cable_left() / MineCable.limit(sim)
-		var strain: float = MineCable.strain(sim, sim.cable_used())
-		_cable_bar.value = left
-		_cable_bar.alarm = left < 0.2
-		_cable_bar.color = CABLE_COLOR.lerp(
-			Palette.negative(), clampf((0.3 - left) / 0.2, 0.0, 1.0)
-		)
-		if strain > 0.0:
-			# A stretched spring line: the bar fills again, in the color of danger.
-			_cable_bar.value = strain
-			_cable_bar.color = Palette.negative()
-			_cable_word.text = "GAUGE_STRETCH"
-			_show(_cable_text, &"cable", "+%d m" % ceili(sim.cable_used() - MineCable.limit(sim)))
-		else:
-			_cable_word.text = "GAUGE_CABLE"
-			_show(_cable_text, &"cable", "%d m" % floori(sim.cable_left()))
-	var load_share: float = float(sim.cargo_count()) / float(maxi(sim.gear.bag_size, 1))
-	_bag_bar.value = load_share
-	_bag_bar.segments = mini(sim.gear.bag_size, 15)
-	_bag_bar.color = BAG_COLOR if load_share < 1.0 else Palette.gold()
-	_show(_bag_text, &"bag", "%d / %d" % [sim.cargo_count(), sim.gear.bag_size])
-
-	_heat_row.visible = sim.deepest_layer >= 3 or sim.heat > 0.01
-	_heat_bar.value = sim.heat
-	_heat_bar.alarm = sim.heat > MineCable.WARM
-	_heat_bar.color = HEAT_COLOR.lerp(Palette.negative(), clampf(sim.heat * 1.4 - 0.4, 0.0, 1.0))
-	_show(_heat_text, &"heat", "%d%%" % roundi(sim.heat * 100.0))
-	_fray_row.visible = sim.gear.fray > 0.0 or sim.gear.brittle > 0
-	if sim.gear.brittle > 0:
-		_fray_word.text = "GAUGE_BENDS"
-		_refresh_bends()
-		return
-	_fray_word.text = "GAUGE_FRAY"
-	_fray_bar.value = sim.fray
-	_fray_bar.alarm = sim.fray > MineCable.FRAY_WARN
-	_show(_fray_text, &"fray", "%d%%" % roundi(sim.fray * 100.0))
-
-
-## A brittle cable: how many bends hang on it, and how near it is to cracking.
-func _refresh_bends() -> void:
-	var most: int = sim.gear.brittle
-	var bends: int = 0 if sim.cable_cut else sim.rope.corner_count()
-	var over: bool = bends > most
-	_fray_bar.value = sim.strand.stress if over else float(bends) / float(most)
-	_fray_bar.alarm = over or sim.strand.stress > MineStrand.CRACK_WARN
-	_fray_bar.color = Palette.negative() if over else MineActors.cable_color(sim.cable)
-	_show(_fray_text, &"fray", "%d / %d" % [bends, most])
 
 
 ## The goal panel of a contract: what is asked for, how far it is, and what may go wrong.
@@ -332,6 +247,7 @@ func _refresh_order() -> bool:
 	_show(_goal_name, &"goal", tr("ORDER_TITLE").format({"name": title}))
 	_show(_goal_cost, &"goal_cost", "%d / %d" % [done.x, done.y])
 	_goal_bar.visible = true
+	_goal_coin.visible = false
 	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
 	_goal_bar.color = Palette.lamp()
 	if cap.x >= 0:
@@ -378,6 +294,7 @@ func _refresh_goal() -> void:
 	_show(_goal_name, &"goal", tr(title).format({"name": what}))
 	_show(_goal_cost, &"goal_cost", progress)
 	_goal_bar.visible = goal.kind != GoalRules.Kind.BUY
+	_goal_coin.visible = not _goal_bar.visible
 	_goal_bar.value = goal.share()
 	_goal_bar.color = Palette.gold() if goal.share() >= 1.0 else Palette.TEXT_DIM
 
@@ -412,52 +329,12 @@ func _column(horizontal: int, vertical: int) -> VBoxContainer:
 
 
 func _build_left() -> void:
-	var column: VBoxContainer = _column(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
-	var depth_box: VBoxContainer = VBoxContainer.new()
-	depth_box.add_theme_constant_override("separation", -14)
-	var depth_panel: PanelContainer = _panel(column)
-	depth_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	depth_panel.add_child(depth_box)
-	_label(depth_box, &"SectionLabel", "GAME_DEPTH").uppercase = true
-	_depth = _label(depth_box, &"ScoreLabel")
-	_record = _label(depth_box, &"DimLabel")
-	var gap: Control = Control.new()
-	gap.custom_minimum_size = Vector2(0.0, 30.0)
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	depth_box.add_child(gap)
-	_shift = _label(depth_box, &"DimLabel")
-	gap.visible = false
-	_shift.visible = false
-	_shift.visibility_changed.connect(func() -> void: gap.visible = _shift.visible)
-	_shift.add_theme_color_override("font_color", Palette.lamp())
-	var gauges: VBoxContainer = VBoxContainer.new()
-	gauges.add_theme_constant_override("separation", 2)
-	var gauge_panel: PanelContainer = _panel(column)
-	gauge_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	gauge_panel.add_child(gauges)
-	_solid.append_array([depth_panel, gauge_panel])
-	var air: Array = HudGauges.row(gauges, HudIcon.Kind.AIR, AIR_COLOR, 10, "GAUGE_AIR")
-	_air_bar = air[0]
-	_air_text = air[1]
-	var cable: Array = HudGauges.row(gauges, HudIcon.Kind.CABLE, CABLE_COLOR, 10, "GAUGE_CABLE")
-	_cable_bar = cable[0]
-	_cable_text = cable[1]
-	_cable_word = cable[2]
-	var bag: Array = HudGauges.row(gauges, HudIcon.Kind.BAG, BAG_COLOR, 6, "GAUGE_BAG")
-	_bag_bar = bag[0]
-	_bag_text = bag[1]
-	var heat: Array = HudGauges.row(gauges, HudIcon.Kind.HEAT, HEAT_COLOR, 10, "GAUGE_HEAT")
-	_heat_bar = heat[0]
-	_heat_text = heat[1]
-	_heat_row = heat[3]
-	var fray_color: Color = MineActors.cable_color(3)
-	var fray: Array = HudGauges.row(gauges, HudIcon.Kind.FRAY, fray_color, 10, "GAUGE_FRAY")
-	_fray_bar = fray[0]
-	_fray_text = fray[1]
-	_fray_word = fray[2]
-	_fray_row = fray[3]
-	_gauge_help = HudGauges.help_panel(column)
-	_solid.append(_gauge_help)
+	_gauges = HudGauges.new()
+	_gauges.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_gauges.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	add_child(_gauges)
+	_solid.append_array([_gauges, _gauges.legend])
+	_gauges.add_to_group(Toast.AVOID)
 
 
 func _build_right() -> void:
@@ -467,6 +344,7 @@ func _build_right() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(top)
 	_money_panel = _panel(top)
+	column.add_to_group(Toast.AVOID)
 	var money_row: HBoxContainer = HBoxContainer.new()
 	money_row.add_theme_constant_override("separation", 10)
 	_money_panel.add_child(money_row)
@@ -494,6 +372,9 @@ func _build_right() -> void:
 	_goal_bar = GaugeBar.create(Palette.gold(), 10, 200.0)
 	_goal_bar.custom_minimum_size.y = 16.0
 	goal_row.add_child(_goal_bar)
+	_goal_coin = HudIcon.create(HudIcon.Kind.COIN, 30.0)
+	goal_row.add_child(_goal_coin)
+	_goal_coin.visible = false
 	_goal_cost = _label(goal_row, &"DimLabel")
 	_goal_cost.add_theme_color_override("font_color", Palette.gold())
 	_goal_limit = _label(goal_box, &"DimLabel")
@@ -515,31 +396,31 @@ func _build_bottom() -> void:
 	_items.size_flags_vertical = Control.SIZE_SHRINK_END
 	_items.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_items)
-	var piton: Array = _item_box(HudIcon.Kind.PITON, &"action_secondary")
-	_piton_box = piton[0]
-	_piton_count = piton[1]
-	var bomb: Array = _item_box(HudIcon.Kind.DYNAMITE, &"use_dynamite")
-	_bomb_box = bomb[0]
-	_bomb_count = bomb[1]
+	_pitons = _tool(HudIcon.Kind.PITON, &"action_secondary")
+	_bombs = _tool(HudIcon.Kind.DYNAMITE, &"use_dynamite")
 
 
-func _item_box(icon: HudIcon.Kind, action: StringName) -> Array:
-	var panel: PanelContainer = _panel(_items)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	panel.add_child(row)
+## A ring with the tool in it, how many are left on its plate and the key that uses it above.
+func _tool(icon: HudIcon.Kind, action: StringName) -> HudDial:
+	var ring: HudDial = HudDial.create(HudDial.Face.BLANK, Color.WHITE, "")
+	_items.add_child(ring)
+	var picture: HudIcon = HudIcon.create(icon, 56.0)
+	picture.position = Vector2(HudDial.PLATE.x - 50.0, HudDial.SIDE - 60.0) * 0.5
+	picture.size = Vector2(56.0, 56.0)
+	ring.add_child(picture)
 	var keys: HintBar = HintBar.new()
 	keys.set_hints([action], [""])
-	row.add_child(keys)
-	row.add_child(HudIcon.create(icon, 42.0))
-	var count: Label = _label(row, &"NumberLabel")
-	return [panel, count]
+	keys.alignment = BoxContainer.ALIGNMENT_CENTER
+	keys.position = Vector2(-40.0, -34.0)
+	keys.size = Vector2(HudDial.PLATE.x + 80.0, 40.0)
+	ring.add_child(keys)
+	return ring
 
 
 func _build_center() -> void:
 	var top: VBoxContainer = _column(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
 	var spacer: Control = Control.new()
-	spacer.custom_minimum_size = Vector2(0.0, 120.0)
+	spacer.custom_minimum_size = Vector2(0.0, 136.0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(spacer)
 	_banner = HudBanner.new()

@@ -57,6 +57,11 @@ static func _labels(theme: Theme, medium: Font, display: Font, heavy: Font) -> v
 	_label_variation(theme, "GoldLabel", display, 44, Palette.gold())
 	_label_variation(theme, "BannerLabel", heavy, 96, Palette.TEXT)
 	_label_variation(theme, "TipLabel", medium, 30, Palette.TEXT)
+	_label_variation(theme, "DepthLabel", heavy, 66, Color(0.0, 0.0, 0.0, 0.0))
+	_label_variation(theme, "DialNumber", display, 32, Palette.TEXT)
+	_label_variation(theme, "DialWord", display, 24, Color("e9c98a"))
+	theme.set_color("font_outline_color", "DialWord", Color(0.03, 0.02, 0.02, 0.92))
+	theme.set_constant("outline_size", "DialWord", 9)
 	for outlined: String in ["ScoreLabel", "NumberLabel", "GoldLabel", "BannerLabel", "TipLabel"]:
 		theme.set_color("font_outline_color", outlined, Color(0.0, 0.0, 0.0, 0.85))
 		theme.set_constant("outline_size", outlined, 10)
@@ -140,16 +145,10 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("KeycapPanel", "PanelContainer")
 	theme.set_stylebox("panel", "KeycapPanel", keycap)
 
-	var toast: StyleBoxFlat = _box(Palette.SURFACE_RAISED, Palette.ACCENT, 2)
-	toast.set_corner_radius_all(8)
-	toast.content_margin_left = 36.0
-	toast.content_margin_right = 36.0
-	toast.content_margin_top = 18.0
-	toast.content_margin_bottom = 18.0
-	toast.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
-	toast.shadow_size = 20
 	theme.set_type_variation("ToastPanel", "PanelContainer")
-	theme.set_stylebox("panel", "ToastPanel", toast)
+	theme.set_stylebox(
+		"panel", "ToastPanel", MaterialBox.create(MaterialBox.Kind.BRASS, 34.0, 16.0)
+	)
 
 	var badge: StyleBoxFlat = _box(Color(Palette.ACCENT, 0.16), Palette.ACCENT, 2)
 	badge.set_corner_radius_all(4)
@@ -160,15 +159,11 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("BadgePanel", "PanelContainer")
 	theme.set_stylebox("panel", "BadgePanel", badge)
 
-	var hud: StyleBoxFlat = _box(
-		Color(Palette.BACKGROUND_DEEP, 0.72), Color(Palette.OUTLINE, 0.9), 2
-	)
-	hud.content_margin_left = 22.0
-	hud.content_margin_right = 22.0
-	hud.content_margin_top = 12.0
-	hud.content_margin_bottom = 12.0
+	var brass: MaterialBox.Kind = MaterialBox.Kind.BRASS
 	theme.set_type_variation("HudPanel", "PanelContainer")
-	theme.set_stylebox("panel", "HudPanel", hud)
+	theme.set_stylebox("panel", "HudPanel", MaterialBox.create(brass, 22.0, 12.0))
+	theme.set_type_variation("DialPlate", "Panel")
+	theme.set_stylebox("panel", "DialPlate", MaterialBox.create(brass, 6.0, 0.0))
 
 	theme.set_type_variation("CardButton", "Button")
 	theme.set_type_variation("PaperButton", "Button")

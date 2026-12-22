@@ -6,7 +6,7 @@ func test_hud_shows_gauges_goal_and_prompt() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
 	await runner.simulate_frames(3)
-	assert_array(_hud_labels(game)).contains(["0 m", "50 s", "20 m", "0 / 6"])
+	assert_array(_hud_labels(game)).contains(["0 m", "50 s", "20 m", "0/6"])
 	# Nothing to save for and nothing to sell yet: no goal, no way into the shop.
 	assert_array(_hud_labels(game)).not_contains(["0 / 40", "Next: Air tank"])
 	var hints: Array[Node] = game.hud.find_children("*", "HintBar", true, false)

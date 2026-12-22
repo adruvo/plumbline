@@ -694,6 +694,6 @@ GAUGE_BAG,Bag,Vak
 GAUGE_HEAT,Cable heat,Teplo lana
 GAUGE_FRAY,Fraying,Strapkanie
 GAUGE_BENDS,Bends,Ohyby
-HELP_GAUGE_AIR,Seconds of air. The white mark is what the way up costs.,Sekundy vzduchu. Biela značka je cena cesty hore.
-HELP_GAUGE_CABLE,"Metres of cable still on the drum, not the depth.","Metre lana, ktoré ešte ostávajú na bubne, nie hĺbka."
-HELP_GAUGE_BAG,Ore in the bag and how much fits in it.,"Ruda vo vaku a koľko sa doň zmestí."
+HELP_GAUGE_AIR,Air. The white hand is the way home.,Vzduch. Biela ručička je cesta domov.
+HELP_GAUGE_CABLE,Cable still on the drum.,"Lano, ktoré ostáva na bubne."
+HELP_GAUGE_BAG,Ore in the bag. Bring it up to sell it.,"Ruda vo vaku. Hore ju predáš."
