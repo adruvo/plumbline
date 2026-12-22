@@ -14,6 +14,7 @@ const VISIBLE: float = 72.0 / 108.0
 var _frame: int = 0
 var _back: SubViewport
 var _front: SubViewport
+var _first: SubViewport
 
 
 func _init() -> void:
@@ -21,6 +22,8 @@ func _init() -> void:
 	var art: Object = script.new()
 	_back = _layer(art.call("background", LAYER), false)
 	_front = _layer(art.call("foreground", LAYER), true)
+	if art.has_method("splash"):
+		_first = _layer(art.call("splash", LAYER), true)
 
 
 func _process(_delta: float) -> bool:
@@ -43,7 +46,8 @@ func _process(_delta: float) -> bool:
 	var ios: Image = icon.duplicate()
 	ios.convert(Image.FORMAT_RGB8)
 	_save(ios, 1024, "ios_1024")
-	_save(front, 768, "splash")
+	# The first screen may have a picture of its own; else it is the front layer.
+	_save(front if _first == null else _read(_first), 768, "splash")
 	print("Icons written to %s" % OUT)
 	return true
 
