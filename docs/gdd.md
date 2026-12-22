@@ -361,9 +361,10 @@ the sim's light field (`MineView`). The cable is a smooth polyline with sag and 
 tightens and turns from mint to amber to red as it runs out. Dust on every hit, crack
 stages on tiles, rising pitch on ore streaks, shake and hit-stop on cave-ins and blasts,
 a red edge and a beeping tank when the air is low. Two diegetic gauges arc around the
-miner (air left, cable right); the same numbers are in the HUD, each under a small word
-(air, cable left, bag, cable heat) with its unit, and a few metres into the first dive a
-short note under the gauges says what each one counts. The bends that slow the winch grind
+miner (air left, cable right); the same numbers are in the HUD on brass
+instruments (an air clock with a white hand for the way home, a drum of cable, a bag behind
+glass, a flame for the heat), which grow, ring and shake when they alarm. On the first descent
+each has its word below, and short notes explain them one after the other. The bends that slow the winch grind
 while it pulls, louder with every bend.
 
 Each layer has its own ambience loop, back wall and tint. The back wall lies deeper than

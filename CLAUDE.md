@@ -35,7 +35,7 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
-tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, look
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, look, moments
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
 tools\balance.cmd [careers] [cable] [style] [shift] [goal]  bot careers: time to first sale, blackouts per layer
@@ -121,6 +121,8 @@ tools\steam_check.cmd                check the Steam adapter against the running
 - `mine_sim.gd` is close to the 600 line lint limit. Put new rules in `MineCable`,
   `MineStrand`, `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`, `MineItems`,
   `MineAir` or a new static helper.
+- Staging of a moment (light, camera, whip, wave) goes into `MineMoments`; a new HUD instrument is a
+  `HudDial.Face`; a new part for sale needs a `_show_<part>` in `PartDemo` (`moments_test.gd`).
 - No upgrade, relic or cable may let the player ignore the cable (length, bends, heat, cuts).
 - Layer 4 belongs to `VaultGenerator` with its own random numbers. Its magnet ribs must keep
   a free lane (`mine_vault_test.gd`).

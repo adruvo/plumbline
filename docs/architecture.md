@@ -281,7 +281,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
 | `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area, off the HUD panels (`MineFx.off_panels`, toward the middle) and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
 | `MineFeedback` | Event to particles, sound, shake, hit-stop, banner, tip |
-| `GameHud`, `HudGauges`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD; every gauge has a small word over its bar and a unit after its number (`HudGauges.row`), and once, a few metres into the first dive, a note under the gauges says what each counts (`GameHud.show_gauge_help`, a blocker like every panel); `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
+| `GameHud`, `HudGauges`, `HudDial`, `DepthCounter`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD as instruments of brass and enamel. `HudDial` draws every round one in a single canvas shader (`Face`: air clock, drum of cable, ore behind glass, flame, strands, strain) with a number plate; `alarm` makes it grow, turn red, ring and shake (it only grows with reduced motion). `DepthCounter` rolls its digits. `HudGauges.start_legend` hangs one short note at a time under the gauge it explains and waits while a banner is up; its rect is a blocker like every panel. `GameHud.hush` holds toasts back while the lamp goes out; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
+| `MineMoments` | Stages the great moments over the mine: the wave of light at a new layer, a parted cable that whips away, a chest that opens, the heart torn loose, the push and pull of the camera, breath in front of the mouth. `handle` gets every sim event after `MineFeedback`; it never decides anything |
+| `PartDemo` | The moving pictures of the shop: what a part does now and what it does one level up |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each; the shift and start buttons step on when pressed and show where they stand ("2 / 9", "Change") |
 | `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game. "No heart from such a mine yet" wraps beside "Dig here", a test keeps every card's words inside the card in both languages |
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
@@ -291,7 +293,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
-| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
+| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu: it opens on the headframe in the evening and rides down to the miner |
@@ -316,6 +318,10 @@ Motion: `MineActors` presses the miner down on a landing, stretches him when the
 sets the cable humming (`pluck`); `MineView.push` nudges the picture on a spring, scaled by the
 screen shake setting. All of it is off or small with reduced motion. `GameMood.lamp_power` dims
 the headlamp while the air runs out; it stutters only when flashes are allowed.
+
+Long work never shares a frame: `Game.do_later` runs one queued step per frame. Taking a chart
+uses it (keep the chart, begin the mine and bind the view, open the cable screen), because the
+three together were one frame of 32 to 57 ms.
 
 ### Saving
 

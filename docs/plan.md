@@ -2,6 +2,39 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.11.0, instruments, moments and the shop window
+
+Views only again: no rule, number or save changed. Before and after shots at the same moments
+(`look`, and the new `moments`) at 1920x1080, 1280x800 and a phone (1600x720, 1680x720), also in
+Slovak and with simple effects, beside Dome Keeper, SteamWorld Dig 2 and Spelunky 2.
+
+1. **The HUD is brass and enamel** (`HudDial`, `DepthCounter`). Air is a clock with a white hand
+   for the way home, the cable a drum that empties, the bag fills with ore behind glass, heat is a
+   flame, depth rolls on drums. Low air and a hot cable make their dial grow, turn red, ring and
+   shake, and red arcs beat around the miner. The notes of the first dive come one at a time under
+   their own dial, 2.2 s each, and never over a banner.
+2. **Layer 5 lives without shouting.** Wine colored flesh, bone colored rock and dark blue green
+   tunnels; the blood runs in thin vessels with the beat. Coal and hard rock lost their square
+   seams.
+3. **The shop shows what a part does.** Larger cards while there is little for sale, and two moving
+   pictures of the selected part, now and one level up (`PartDemo`). Contracts show their cable;
+   contracts, ledger and credits lie on the table of the winch house.
+4. **Moments** (`MineMoments`): the yard opens up at the first arrival and the instruments come on
+   one by one; every new layer sends a wave of light through the rock; a chest opens with rays; a
+   cut cable whips away and its end dangles from the harness; short of air he pants and the camera
+   closes in; at a blackout the lamp flares twice and dies, instruments and messages go dark
+   first; the heart tears from its vessels; after the ride the meadow blooms.
+5. **The frame of 55 ms before the cable screen** was three jobs in the one frame that handled the
+   press on a chart: the new mine and its view (7 ms), the cable screen with twelve wrapped
+   texts (10 ms) and its first layout. Now one job a frame (`Game.do_later`). The slowest frame of
+   whole tours fell from 57 to 80 ms to 25 to 36 ms.
+
+- Bench (900 frames, three runs each in turns), 0.10.0 / 0.11.0: average 2.93 / 3.25 ms, p95
+  3.57 / 3.97 ms, worst frame 19.0 / 21.5 ms.
+- Open: a dial is small on a phone; the sounds of the moments were made by numbers and never heard
+  by a person; the last seconds of air on a phone were never seen on a real screen.
+- Version 0.11.0.
+
 ## Done: 0.10.0, the look of a top game
 
 Views only: no rule, number or save changed. Compared with Dome Keeper, SteamWorld Dig 2, Wall

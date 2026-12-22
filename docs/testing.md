@@ -142,10 +142,12 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
 | `walls` | the miner along both walls: he may never lie under a panel |
 | `look` | the same moments at the same depths on every run, for before and after shots: every layer, dig, reel and landing as contact sheets, low air, then every menu. `look_mines` and `look_menus` are its halves. Not part of `smoke` |
+| `moments` | the staged moments as contact sheets: first arrival and descent, a relic, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `poses` | every pose of the miner, large |
 | `modes` | the choice of shift and start, a paid start on shift 6, the weekly dig twice with its list |
 | `extras` | the contract board, one contract to its end, the daily dig, the demo end screen, the ledger, the credits, the first launch screen |
 
+`--simple-effects` and `--language=sk` after the part play it with that setting.
 `--color-safe` after the part turns on the color-safe palette with the hazard signs for every
 shot. The long parts run at four times speed. `tools/autoplay_driver.gd` holds the input,
 screenshot and bot helpers.
