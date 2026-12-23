@@ -4,6 +4,9 @@ extends RefCounted
 ## VALUES[id][level] is the stat at that level, COSTS[id][level] the price to reach
 ## level + 1. Level 0 is what a new miner owns.
 
+## The groups of the wall, by what a part is for.
+enum Group { ROPE, DIG, AIR, HAUL, SIGHT }
+
 const CABLE: StringName = &"cable"
 const DRILL: StringName = &"drill"
 const TANK: StringName = &"tank"
@@ -20,6 +23,16 @@ const JACKET: StringName = &"jacket"
 const BEACON: StringName = &"beacon"
 const SURVEY: StringName = &"survey"
 
+const GROUPS: Array[Array] = [
+	[CABLE, GREASE, SHEATH],
+	[DRILL, PITONS, DYNAMITE],
+	[TANK, JACKET, BEACON],
+	[BAG, WINCH, BOOTS],
+	[LAMP, SCANNER, SURVEY],
+]
+const GROUP_KEYS: PackedStringArray = [
+	"SHOP_GROUP_ROPE", "SHOP_GROUP_DIG", "SHOP_GROUP_AIR", "SHOP_GROUP_HAUL", "SHOP_GROUP_SIGHT"
+]
 const IDS: Array[StringName] = [
 	CABLE,
 	DRILL,
@@ -119,6 +132,13 @@ const ROW_OPENS: PackedInt32Array = [0, 60, 300]
 
 static func opens_at(id: StringName) -> int:
 	return ROW_OPENS[clampi(IDS.find(id) / ROW, 0, ROW_OPENS.size() - 1)]
+
+
+static func group(id: StringName) -> int:
+	for at: int in GROUPS.size():
+		if GROUPS[at].has(id):
+			return at
+	return Group.ROPE
 
 
 static func max_level(id: StringName) -> int:

@@ -1,8 +1,8 @@
 class_name GoalRules
 extends RefCounted
-## What is worth wanting right now, for the goal panel of the HUD. Something the purse and
-## the bag already pay for comes first, then the nearest thing to save for, then the heart, a cable,
-## and for a miner who owns everything the next depth. Never something long affordable
+## What is worth wanting right now, for the goal panel of the HUD: the part ShopAdvice names,
+## with the ore in the bag as money, then the heart, a cable, and for a miner who owns
+## everything the next depth. Never something long affordable
 ## dressed up as a goal.
 
 enum Kind { BUY, SAVE, CABLE, DEPTH, HEART }
@@ -20,25 +20,11 @@ var need: int = 1
 static func next(profile: Profile, bag: int, depth: int, full_game: bool = true) -> GoalRules:
 	var goal: GoalRules = GoalRules.new()
 	goal.have = profile.money + bag
-	var dearest: int = -1
-	var nearest: int = -1
-	for id: StringName in UpgradeTable.IDS:
-		var price: int = profile.next_cost(id)
-		if price < 0 or not profile.sells(id):
-			continue
-		if price <= goal.have:
-			if price > dearest:
-				dearest = price
-				goal.kind = Kind.BUY
-				goal.upgrade = id
-				goal.need = price
-		elif dearest < 0 and (nearest < 0 or price < nearest):
-			nearest = price
-			goal.upgrade = id
-			goal.need = price
-	if dearest >= 0:
-		return goal
-	if nearest >= 0:
+	var advice: ShopAdvice = ShopAdvice.of(profile, goal.have)
+	if not advice.id.is_empty():
+		goal.kind = Kind.BUY if advice.buy else Kind.SAVE
+		goal.upgrade = advice.id
+		goal.need = advice.price
 		return goal
 	if profile.best_depth > MineWorld.LAYER5_ROW and profile.hearts == 0 and full_game:
 		goal.kind = Kind.HEART

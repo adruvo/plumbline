@@ -86,6 +86,7 @@ func _exit_tree() -> void:
 static func _paint_pages() -> void:
 	for kind: MaterialBox.Kind in MaterialBox.Kind.values():
 		MaterialBox.picture_of(kind)
+	ShelfBox.prepare()
 	for id: StringName in UpgradeTable.IDS:
 		Emblem.part(id)
 	for cable: int in CableTable.COUNT:

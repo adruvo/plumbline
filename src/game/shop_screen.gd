@@ -26,17 +26,10 @@ const UNITS: Dictionary[StringName, String] = {
 	&"beacon": "%d%%",
 	&"survey": "%d",
 }
-## The more rows are for sale, the lower a card, so the wall fills the page either way.
-const CARD: Vector2 = Vector2(252.0, 212.0)
-const CARD_ROOMY: Vector2 = Vector2(252.0, 268.0)
-const CARD_PHONE: Vector2 = Vector2(252.0, 200.0)
-const ICON: float = 104.0
-const ICON_ROOMY: float = 130.0
 ## Height of the moving pictures of the part, now and one level on.
 const DEMO: float = 176.0
 const DEMO_ROOMY: float = 236.0
 const DEMO_WIDE: float = 344.0
-const ICON_PHONE: float = 78.0
 ## The part of the screen where the workshop shows, with the sign and the ways out.
 const STAGE: float = 432.0
 const STAGE_PHONE: float = 420.0
@@ -63,7 +56,9 @@ var _next: PartDemo
 var _now_text: Label
 var _next_text: Label
 var _next_side: Control
-var _cards: Dictionary[StringName, Button] = {}
+var _cards: Dictionary[StringName, ShopCard] = {}
+## What is worth having most right now, and why.
+var _advice: ShopAdvice = ShopAdvice.new()
 var _close: Button
 var _mend: Button
 var _new_mine: Button
@@ -107,15 +102,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 14)
 	wall.add_child(column)
 	_build_header(left)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = UpgradeTable.ROW
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	column.add_child(grid)
-	for id: StringName in UpgradeTable.IDS:
-		var card: Button = _build_card(id)
-		grid.add_child(card)
-		_cards[id] = card
+	_build_wall(column)
 	_build_detail(column)
 	_build_ways_out(left)
 	refresh()
@@ -132,9 +119,7 @@ func _fit_cards() -> void:
 		return
 	_built_roomy = _is_roomy()
 	for id: StringName in _cards:
-		_cards[id].custom_minimum_size = _card_size()
-		var icon: Emblem = _cards[id].find_child("Icon", true, false)
-		icon.custom_minimum_size = Vector2.ONE * _icon_size()
+		_cards[id].fit(_built_roomy)
 	for demo: PartDemo in [_now, _next]:
 		if demo != null:
 			demo.custom_minimum_size = _demo_size()
@@ -182,12 +167,8 @@ func focus_first() -> void:
 		first = _new_mine
 	else:
 		# The card the goal panel of the HUD names, so the shop opens where the player looks.
-		var goal: GoalRules = GoalRules.next(profile, 0, 0)
-		var wanted: StringName = profile.next_goal()
-		if goal.kind == GoalRules.Kind.BUY or goal.kind == GoalRules.Kind.SAVE:
-			wanted = goal.upgrade
-		if _cards.has(wanted):
-			first = _cards[wanted]
+		if _cards.has(_advice.id):
+			first = _cards[_advice.id]
 	UiOverlay.focus(first)
 
 
@@ -201,7 +182,7 @@ func close() -> void:
 	closed.emit()
 
 
-func card(id: StringName) -> Button:
+func card(id: StringName) -> ShopCard:
 	return _cards[id]
 
 
@@ -220,9 +201,10 @@ func refresh() -> void:
 	_mend.text = tr("SHOP_MEND").format({"count": metres_lost, "price": mend_price})
 	var rich: bool = profile.money >= mend_price
 	_mend.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
+	_advice = ShopAdvice.of(profile, profile.money)
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
-		_fill_card(id)
+		_cards[id].fill(profile, _change_of(id), _advice)
 
 
 ## Shakes a card the player cannot pay for.
@@ -239,6 +221,30 @@ func celebrate(id: StringName) -> void:
 	button.pivot_offset = button.size * 0.5
 	Juice.punch(button, 0.07, 0.25)
 	_room.fit(id)
+
+
+## Five groups side by side, each on its own boards under its own sign.
+func _build_wall(column: VBoxContainer) -> void:
+	var wall: HBoxContainer = HBoxContainer.new()
+	wall.add_theme_constant_override("separation", 10)
+	column.add_child(wall)
+	for group: int in UpgradeTable.GROUPS.size():
+		var shelf: VBoxContainer = VBoxContainer.new()
+		shelf.add_theme_constant_override("separation", 8)
+		wall.add_child(shelf)
+		var title: Label = Parts.label(shelf, &"DialWord", UpgradeTable.GROUP_KEYS[group])
+		title.uppercase = true
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size", 27)
+		title.add_theme_color_override("font_color", ShelfBox.light_of(group))
+		for id: StringName in UpgradeTable.GROUPS[group]:
+			var card: ShopCard = ShopCard.create(id)
+			card.fit(_built_roomy)
+			card.pressed.connect(buy_requested.emit.bind(id))
+			card.focus_entered.connect(_show_detail.bind(id))
+			card.mouse_entered.connect(_show_detail.bind(id))
+			shelf.add_child(card)
+			_cards[id] = card
 
 
 ## The name of the house on an enamel sign, the purse under it, then the room itself.
@@ -325,12 +331,12 @@ func _demo_text(demo: PartDemo) -> Label:
 	return label
 
 
-## Two rows for sale leave room for larger cards.
+## Groups of two parts at most leave room for larger cards.
 func _is_roomy() -> bool:
-	var sold: int = 0
-	for id: StringName in UpgradeTable.IDS:
-		sold += 1 if profile.sells(id) else 0
-	return sold <= UpgradeTable.ROW * 2
+	for group: Array in UpgradeTable.GROUPS:
+		if group.all(func(id: StringName) -> bool: return profile.sells(id)):
+			return false
+	return true
 
 
 func _build_ways_out(left: VBoxContainer) -> void:
@@ -352,80 +358,8 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	left.add_child(hints)
 
 
-func _card_size() -> Vector2:
-	if PhonePage.active():
-		return CARD_PHONE
-	return CARD_ROOMY if _is_roomy() else CARD
-
-
-func _icon_size() -> float:
-	if PhonePage.active():
-		return ICON_PHONE
-	return ICON_ROOMY if _is_roomy() else ICON
-
-
 func _demo_size() -> Vector2:
 	return Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
-
-
-func _build_card(id: StringName) -> Button:
-	var button: Button = Button.new()
-	button.name = "Card_%s" % id
-	button.theme_type_variation = &"CardButton"
-	button.custom_minimum_size = _card_size()
-	button.pressed.connect(buy_requested.emit.bind(id))
-	button.focus_entered.connect(_show_detail.bind(id))
-	button.mouse_entered.connect(_show_detail.bind(id))
-	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 2)
-	button.add_child(box)
-	var title: Label = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
-	title.name = "Title"
-	title.uppercase = true
-	title.add_theme_font_size_override("font_size", 32)
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var middle: HBoxContainer = HBoxContainer.new()
-	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.add_theme_constant_override("separation", 14)
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(middle)
-	# The part itself, so the card reads before its words.
-	var icon: Emblem = Emblem.create(Emblem.part(id), _icon_size())
-	icon.name = "Icon"
-	middle.add_child(icon)
-	var facts: VBoxContainer = VBoxContainer.new()
-	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	facts.alignment = BoxContainer.ALIGNMENT_CENTER
-	facts.add_theme_constant_override("separation", 4)
-	middle.add_child(facts)
-	var level: Label = Parts.label(facts, &"DimLabel", "")
-	level.name = "Level"
-	level.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var pips: GaugeBar = GaugeBar.create(Palette.ACCENT, UpgradeTable.max_level(id), 140.0)
-	pips.name = "Pips"
-	pips.custom_minimum_size = Vector2(17.0 * float(UpgradeTable.max_level(id)), 14.0)
-	pips.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	facts.add_child(pips)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
-	facts.add_child(row)
-	var coin: HudIcon = HudIcon.create(HudIcon.Kind.COIN, 28.0)
-	coin.name = "Coin"
-	row.add_child(coin)
-	var cost: Label = Parts.label(row, &"GoldLabel", "")
-	cost.name = "Cost"
-	cost.add_theme_font_size_override("font_size", 36)
-	var change: Label = Parts.label(box, &"", "")
-	change.name = "Change"
-	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	change.add_theme_font_size_override("font_size", 27)
-	change.clip_text = true
-	change.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	return button
 
 
 ## "18 m/s > 23 m/s" says the unit once: "18 > 23 m/s", so it fits on the card.
@@ -436,40 +370,12 @@ static func change_text(now: String, next: String) -> String:
 	return "%s > %s" % [now, next]
 
 
-func _fill_card(id: StringName) -> void:
-	var button: Button = _cards[id]
+## What the next level brings, or what the last one stands for.
+func _change_of(id: StringName) -> String:
 	var level: int = profile.level(id)
-	var top: int = UpgradeTable.max_level(id)
-	var pips: GaugeBar = button.find_child("Pips", true, false)
-	pips.value = float(level) / float(maxi(top, 1))
-	var level_text: Label = button.find_child("Level", true, false)
-	level_text.text = "%d / %d" % [level, top]
-	var change: Label = button.find_child("Change", true, false)
-	var cost: Label = button.find_child("Cost", true, false)
-	var coin: HudIcon = button.find_child("Coin", true, false)
-	var icon: Emblem = button.find_child("Icon", true, false)
-	var title: Label = button.find_child("Title", true, false)
-	var maxed: bool = profile.is_maxed(id)
-	coin.visible = not maxed
-	if maxed:
-		change.text = _stat_text(id, level)
-		change.add_theme_color_override("font_color", Palette.TEXT)
-		cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
-		cost.text = "SHOP_MAX"
-		cost.add_theme_color_override("font_color", Palette.ACCENT)
-		title.add_theme_color_override("font_color", Palette.TEXT)
-		icon.modulate = Color.WHITE
-		return
-	change.text = ShopScreen.change_text(_stat_text(id, level), _stat_text(id, level + 1))
-	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	cost.text = str(profile.next_cost(id))
-	# What can be bought now stands out; the rest waits, readable but quiet.
-	var affordable: bool = profile.can_buy(id)
-	cost.add_theme_color_override("font_color", Palette.gold() if affordable else Palette.TEXT_DIM)
-	change.add_theme_color_override("font_color", Palette.TEXT if affordable else Palette.TEXT_DIM)
-	title.add_theme_color_override("font_color", Palette.TEXT if affordable else Palette.TEXT_DIM)
-	coin.modulate.a = 1.0 if affordable else 0.4
-	icon.modulate = Color.WHITE if affordable else Color(0.62, 0.6, 0.62)
+	if profile.is_maxed(id):
+		return _stat_text(id, level)
+	return ShopScreen.change_text(_stat_text(id, level), _stat_text(id, level + 1))
 
 
 ## The number an upgrade level stands for, in words a player understands.
@@ -498,20 +404,16 @@ func _show_detail(id: StringName) -> void:
 	_detail_name.text = UpgradeTable.name_key(id)
 	if _now != null:
 		_play(id)
-	_detail_text.text = UpgradeTable.text_key(id)
+	var words: PackedStringArray = PackedStringArray([tr(UpgradeTable.text_key(id))])
+	if id == _advice.id:
+		# First why this one: it is what the last trip asked for.
+		words.insert(0, tr(_advice.text_key()))
 	var price: int = profile.next_cost(id)
 	if price > profile.money and not profile.is_maxed(id):
 		# Says how far away it is, so a player who cannot buy yet knows what one more dive is for.
-		_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		_detail_text.text = (
-			"%s %s"
-			% [
-				tr(UpgradeTable.text_key(id)),
-				tr("SHOP_MISSING").format({"count": price - profile.money})
-			]
-		)
-	else:
-		_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+		words.append(tr("SHOP_MISSING").format({"count": price - profile.money}))
+	_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_detail_text.text = " ".join(words)
 
 
 ## The part at work now, and beside it what the next level changes.

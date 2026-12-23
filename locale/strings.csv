@@ -118,6 +118,27 @@ SHOP_NEW_MINE_TITLE,Leave this mine?,Opustiť túto baňu?
 SHOP_NEW_MINE_TEXT,A fresh mine is dug. Your money and upgrades stay.,Začneš v novej bani. Peniaze aj vylepšenia ti ostanú.
 SHOP_NEW_MINE_CONFIRM,New mine,Nová baňa
 SHOP_MEND,Mend the cable: {count} m for {price},Opraviť lano: {count} m za {price}
+SHOP_GROUP_ROPE,Cable,Lano
+SHOP_GROUP_DIG,Digging,Kopanie
+SHOP_GROUP_AIR,Survival,Prežitie
+SHOP_GROUP_HAUL,Hauling,Náklad
+SHOP_GROUP_SIGHT,Finding,Hľadanie
+SHOP_TAG_AIR,Air ran low,Málo vzduchu
+SHOP_TAG_BAG,Bag was full,Vak bol plný
+SHOP_TAG_CABLE,Cable ran out,Krátke lano
+SHOP_TAG_ROCK,Rock too hard,Tvrdá skala
+SHOP_TAG_HEAT,Cable too hot,Horúce lano
+SHOP_TAG_BENDS,Many bends,Veľa ohybov
+SHOP_TAG_VALUE,Best for you,Oplatí sa
+SHOP_TAG_NEXT,Save for this,Šetri na toto
+SHOP_WHY_AIR,Your air nearly ran out on the last trip.,Na poslednej ceste ti takmer došiel vzduch.
+SHOP_WHY_BAG,Your bag was full on the last trip.,Na poslednej ceste bol vak plný.
+SHOP_WHY_CABLE,Your cable ended before the ore did.,Lano sa skončilo skôr než ruda.
+SHOP_WHY_ROCK,Your drill bounced off the rock.,Vrták sa od skaly len odrážal.
+SHOP_WHY_HEAT,Your cable nearly burnt through.,Lano sa takmer prepálilo.
+SHOP_WHY_BENDS,Every bend slowed your winch down.,Každý ohyb ti brzdil navijak.
+SHOP_WHY_VALUE,The biggest step your money pays for.,"Najväčší krok, na ktorý máš."
+SHOP_WHY_NEXT,The part you are nearest to.,Na toto ti chýba najmenej.
 TOAST_MENDED,The cable is whole again,Lano je opäť celé
 SHOP_BOUGHT,Bought: {name},Kúpené: {name}
 UPGRADE_CABLE,Longer cable,Dlhšie lano

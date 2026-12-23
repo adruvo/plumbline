@@ -24,7 +24,8 @@ func test_what_can_be_bought_is_said_and_the_best_of_it_named() -> void:
 	profile.money = 15450
 	var goal: GoalRules = GoalRules.next(profile, 0, 4)
 	assert_int(goal.kind).is_equal(GoalRules.Kind.BUY)
-	assert_str(String(goal.upgrade)).is_equal("jacket")
+	# What every trip needs comes before the dearest thing on the wall.
+	assert_str(String(goal.upgrade)).is_equal("winch")
 	# Boots for 60 are no goal for somebody with 15450 coins, they are a purchase.
 	goal = GoalRules.next(_rich(&"boots"), 0, 4)
 	assert_int(goal.kind).is_equal(GoalRules.Kind.BUY)

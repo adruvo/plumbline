@@ -188,16 +188,22 @@ func _look_menus() -> void:
 	await _key(KEY_ENTER)
 	await _wait(1.0)
 	await _shot("surface")
-	for stage: int in 2:
+	for stage: int in 3:
 		if stage == 0:
 			game.profile.levels = {"cable": 1, "drill": 1}
 			game.profile.money = 150
+		elif stage == 1:
+			game.profile.levels = {
+				"cable": 2, "drill": 2, "tank": 2, "winch": 1, "bag": 2, "lamp": 1
+			}
+			game.profile.money = 420
+			game.profile.stops = PackedInt32Array([TripLog.Stop.AIR])
 		else:
 			game.profile.levels = LOOK_LEVELS.duplicate()
 			game.profile.money = 9000
 		game.open_shop()
 		await _wait(0.8)
-		await _shot("shop_%s" % ["early", "late"][stage])
+		await _shot("shop_%s" % ["early", "middle", "late"][stage])
 		await _key(KEY_ESCAPE)
 		await _wait(0.5)
 	await _look_relics(game)
