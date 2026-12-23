@@ -12,6 +12,12 @@ const BOARD: String = "endless_depth"
 ## Share of soft rock that turns into a stranger per round, and the most it can be.
 const MIX_SHARE: float = 0.012
 const MIX_MOST: float = 0.05
+## Counters of a descent: what the last bag of this miner is worth, and that he found it.
+const PACK: String = "pack"
+const PACK_FOUND: String = "pack_found"
+## Paid for the pack at least: it holds his good lamp.
+const PACK_LEAST: int = 400
+const PACK_ROWS: int = 7
 
 
 ## The first round, right under the place where the heart was. It starts in the Ember Hall.
@@ -63,7 +69,45 @@ static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	deeper.restock()
 	deeper.air = float(deeper.gear.air_ticks)
 	MineItems.sell(deeper)
+	deeper.banked += sim.tales.deliver()
+	if sim.tales.open:
+		MineTales.fall(sim, deeper)
 	return deeper
+
+
+## Where the last descent of this miner ended lies what he had with him: his lamp, his pack and
+## the ore of that bag. Laid into the round that goes as deep as that.
+static func lay_pack(sim: MineSim, pack: Vector2i) -> bool:
+	var row: int = pack.x - 1 - sim.depth_offset
+	if pack.y <= 0 or row < MineWorld.KILN_ROW or row >= MineWorld.HEART_ROW:
+		return false
+	if sim.tally.has(PACK_FOUND):
+		return false
+	var rng: SimRng = SimRng.new(sim.world.seed_value ^ 0x1A57)
+	var size: Vector2i = RoomTable.size(RoomTable.LAST_LAMP)
+	var low: int = clampi(row, MineWorld.KILN_ROW + 5 + PACK_ROWS, MineWorld.LOCK_ROW - 4)
+	for reach: int in [PACK_ROWS, PACK_ROWS * 2, PACK_ROWS * 4]:
+		var rows: Vector2i = Vector2i(maxi(low - reach, MineWorld.KILN_ROW + 5), low + 2)
+		var at: Vector2i = RoomSpot.find(sim.world, rng, size, rows)
+		if at.x >= 0:
+			LateRoom.build(sim, RoomTable.LAST_LAMP, at, MineWorld.layer_of(at.y))
+			sim.tally[PACK] = pack.y
+			return true
+	return false
+
+
+## What a descent that ended here leaves behind: metres and copper. A pack nobody has fetched
+## yet stays where it is unless this one is worth more.
+static func leave_pack(profile: Profile, sim: MineSim) -> void:
+	fetch_pack(profile, sim)
+	var worth: int = maxi(sim.cargo_value() + sim.tales.purse, PACK_LEAST)
+	if worth >= profile.pack.y:
+		profile.pack = Vector2i(sim.cell.y + 1 + sim.depth_offset, worth)
+
+
+static func fetch_pack(profile: Profile, sim: MineSim) -> void:
+	if sim.tally.has(PACK_FOUND):
+		profile.pack = Vector2i.ZERO
 
 
 ## The mine of round number, under the one with this seed. Takes a frame or two, so the game

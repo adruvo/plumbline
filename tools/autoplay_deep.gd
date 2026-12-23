@@ -165,6 +165,7 @@ func _endless() -> void:
 	game.sim.cell = Vector2i(MineWorld.SHAFT_X, MineWorld.HEART_ROW + 1)
 	game.sim.prev_cell = game.sim.cell
 	game.sim.move_left = 0
+	game.profile.pack = Vector2i(game.sim.depth_offset + MineWorld.HEIGHT + 12, 1240)
 	await _wait(0.8)
 	_check(game.sim.round_number == 1, "the second round begins")
 	await _shot("endless_round_2")

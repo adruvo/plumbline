@@ -91,6 +91,7 @@ func _finish_endless(screen: RunEndScreen) -> void:
 	screen.mode = RunEndScreen.Mode.ENDLESS
 	screen.round_number = game.sim.round_number + 1
 	screen.is_record = keep_depth(screen)
+	EndlessRules.leave_pack(game.profile, game.sim)
 	record(false)
 
 

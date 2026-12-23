@@ -13,6 +13,8 @@ const BOTH_PRICE: int = 1500
 const MEND_PRICE: int = 250
 ## Three other charts, twice as much every time before the same mine.
 const REDRAW_PRICE: int = 1000
+## A look into the keeper's own chest, in the mine under the heart: one relic of two.
+const RELIC_PRICE: int = 3000
 const MOST_DOUBLINGS: int = 10
 
 
@@ -50,3 +52,25 @@ static func mend(sim: MineSim, profile: Profile) -> bool:
 
 static func redraw_price(times: int) -> int:
 	return REDRAW_PRICE << clampi(times, 0, MOST_DOUBLINGS)
+
+
+## What a relic of the keeper costs in this mine, 0 where he sells none.
+static func relic_price(sim: MineSim) -> int:
+	if not EndlessRules.runs(sim) or _in_the_chest(sim).size() < 2:
+		return 0
+	var before: int = sim.tally.get("bought", 0)
+	return RELIC_PRICE << mini(before, MOST_DOUBLINGS)
+
+
+static func _in_the_chest(sim: MineSim) -> Array[int]:
+	return MineItems.relics_on_offer(sim, MineWorld.layer_of(sim.cell.y + 1))
+
+
+## Pays, and lays two of them out. The player picks as he does at a chest.
+static func buy_relic(sim: MineSim, profile: Profile) -> bool:
+	var price: int = relic_price(sim)
+	if price <= 0 or not sim.at_base() or not sim.offer.is_empty() or not profile.pay(price):
+		return false
+	sim.count("bought")
+	MineItems.lay_out_relics(sim, sim.cell, _in_the_chest(sim))
+	return true

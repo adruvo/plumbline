@@ -269,6 +269,7 @@ func open_shop() -> void:
 	_shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
 	_shop.metres_lost = PaidHelp.metres_lost(sim)
 	_shop.mend_price = PaidHelp.mend_price(sim)
+	_shop.relic_price = PaidHelp.relic_price(sim)
 	open_overlay(_shop)
 	_shop.appear()
 	Audio.play_ui(&"ui_confirm")
@@ -281,6 +282,7 @@ func _shelve_shop() -> void:
 	_shop = ShopScreen.shelved(profile)
 	_shop.buy_requested.connect(_on_buy.bind(_shop))
 	_shop.mend_requested.connect(_on_mend.bind(_shop))
+	_shop.relic_requested.connect(_on_relic_wish.bind(_shop))
 	_shop.new_mine_requested.connect(_on_new_mine)
 	_shop.closed.connect(close_overlay)
 	add_child(_shop)
@@ -372,8 +374,19 @@ func _next_round() -> void:
 	sim = _start.next_round(sim)
 	FrameWatch.span("next round", began)
 	profile.earn(sim.banked - before)
+	do_later(_enter_round)
+	do_later(_greet_round)
+
+
+func _enter_round() -> void:
+	var began: int = Time.get_ticks_usec()
+	EndlessRules.lay_pack(sim, profile.pack)
 	_bind_sim()
 	_ticker.reset()
+	FrameWatch.span("round bind", began)
+
+
+func _greet_round() -> void:
 	var less: int = int(EndlessRules.cable_loss(sim.round_number))
 	hud.show_banner(
 		tr("GAME_ROUND").format({"round": sim.round_number + 1}),
@@ -489,6 +502,18 @@ func _on_mend(shop: ShopScreen) -> void:
 	shop.refresh()
 	shop.focus_first()
 	Events.toast_requested.emit("TOAST_MENDED")
+	store_progress()
+	Save.save_soon()
+
+
+## Two relics of the keeper lie on the table once the shop is closed.
+func _on_relic_wish(shop: ShopScreen) -> void:
+	if not PaidHelp.buy_relic(sim, profile):
+		Audio.play_ui(&"ui_error")
+		return
+	Audio.play_sfx(&"buy")
+	shop.close()
+	do_later(_choices.reopen_chest)
 	store_progress()
 	Save.save_soon()
 

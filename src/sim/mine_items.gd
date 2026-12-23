@@ -158,6 +158,11 @@ static func _use(sim: MineSim, item: int) -> void:
 			FirstDives.read_map(sim)
 		RoomTable.Item.VEIN:
 			FirstDives.cut_vein(sim)
+		RoomTable.Item.CURIO:
+			_keep_curio(sim)
+		RoomTable.Item.PACK:
+			sim.tales.purse += sim.tally.get(EndlessRules.PACK, 0)
+			sim.count(EndlessRules.PACK_FOUND)
 		_:
 			TaleRules.use(sim, item)
 	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
@@ -189,7 +194,10 @@ static func relics_on_offer(sim: MineSim, layer: int) -> Array[int]:
 ## A chest is open: two relics lie in it, and the miner can take one. He gets the only one
 ## there is at once.
 static func open_chest(sim: MineSim, at: Vector2i) -> void:
-	var missing: Array[int] = relics_on_offer(sim, MineWorld.layer_of(at.y))
+	lay_out_relics(sim, at, relics_on_offer(sim, MineWorld.layer_of(at.y)))
+
+
+static func lay_out_relics(sim: MineSim, at: Vector2i, missing: Array[int]) -> void:
 	if missing.is_empty():
 		return
 	sim.rng.shuffle(missing)

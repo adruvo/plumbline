@@ -26,6 +26,8 @@ var deepest_layer: int = 1
 ## How often the heart was brought up, and the deepest endless mine.
 var hearts: int = 0
 var best_endless: int = 0
+## Metre his last endless descent ended at and what lies there, see EndlessRules.leave_pack.
+var pack: Vector2i = Vector2i.ZERO
 ## Highest shift that may be picked, and the one picked last (see ShiftTable).
 var shifts_open: int = 0
 var shift: int = 0
@@ -90,6 +92,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.deepest_layer = clampi(Loose.whole(data.get("deepest_layer", 1)), 1, 5)
 	profile.hearts = maxi(Loose.whole(data.get("hearts", 0)), 0)
 	profile.best_endless = maxi(Loose.whole(data.get("best_endless", 0)), 0)
+	profile.pack = Loose.pair(data.get("pack", []))
 	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
 	profile.shift = clampi(Loose.whole(data.get("shift", 0)), 0, profile.shifts_open)
 	profile.orders_done = maxi(Loose.whole(data.get("orders_done", 0)), 0)
@@ -162,6 +165,7 @@ func to_dict() -> Dictionary:
 		"deepest_layer": deepest_layer,
 		"hearts": hearts,
 		"best_endless": best_endless,
+		"pack": [pack.x, pack.y],
 		"shifts_open": shifts_open,
 		"shift": shift,
 		"orders_done": orders_done,

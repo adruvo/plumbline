@@ -21,3 +21,12 @@ static func number(value: Variant) -> float:
 ## JSON knows only floats, so whole numbers come back as 3.0.
 static func whole(value: Variant) -> int:
 	return roundi(number(value))
+
+
+## Two whole numbers, none of them under zero.
+static func pair(value: Variant) -> Vector2i:
+	if value is Array:
+		var list: Array = value
+		if list.size() == 2:
+			return Vector2i(maxi(whole(list[0]), 0), maxi(whole(list[1]), 0))
+	return Vector2i.ZERO

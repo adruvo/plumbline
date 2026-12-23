@@ -32,6 +32,9 @@ func handle(event: Vector4i, to: MineFeedback) -> bool:
 			if event.w == RoomTable.Item.CURIO:
 				_on_curio(Vector2i(event.y, event.z), center, to)
 				return true
+			if event.w == RoomTable.Item.PACK:
+				_on_pack(center, to)
+				return true
 			if event.w == RoomTable.Item.RUNNER:
 				to.tip.call("TIP_RUNNER", MinerHands.SEND)
 			elif event.w == RoomTable.Item.FORK:
@@ -40,6 +43,15 @@ func handle(event: Vector4i, to: MineFeedback) -> bool:
 			if event.w == RoomTable.BUNKER and to.sim.gear.runner > 0:
 				to.tip.call("TIP_BUNKER", MinerHands.SEND)
 	return false
+
+
+func _on_pack(center: Vector2, to: MineFeedback) -> void:
+	Audio.play_sfx(&"curio")
+	to.view.actors.cheer(0.9)
+	to.view.moments.wave(center, Palette.gold(), 1.0, 1.4)
+	var worth: int = to.sim.tally.get(EndlessRules.PACK, 0)
+	var about: String = tr("GAME_PACK_TEXT").format({"count": worth})
+	to.hud.show_banner(tr("GAME_PACK"), about, Palette.gold())
 
 
 func _on_runner(sign_of: int, center: Vector2, to: MineFeedback) -> void:

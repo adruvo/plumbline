@@ -168,6 +168,9 @@ static func keys_for(
 		elif sim.banked - banked > maxi(RICH, banked):
 			keys.append("KEEPER_RICH")
 	if TaleTable.is_valid(tales.now):
+		if tales.deeper and tales.known.has(tales.now):
+			keys.append(TaleTable.deeper_key(tales.now))
+			return keys
 		var again: bool = not tales.is_new and not tales.known.has(tales.now)
 		keys.append(TaleTable.again_key(tales.now) if again else TaleTable.before_key(tales.now))
 	elif keys.is_empty() and tales.trip > 0:
@@ -179,9 +182,10 @@ func _facts(sim: MineSim) -> Dictionary:
 	var tales: MineTales = sim.tales
 	var left: bool = tales.spot.x < sim.anchor.x
 	return {
-		"depth": tales.depth_told(),
+		"depth": tales.depth_told(sim.depth_offset),
 		"side": tr("KEEPER_LEFT" if left else "KEEPER_RIGHT"),
-		"goal": tales.goal + 1,
+		"goal": tales.goal + 1 + sim.depth_offset,
+		"pack": sim.tally.get(EndlessRules.PACK, 0),
 		"pay": TaleTable.BET_PAY[MineTales.layer_of_trip(sim) - 1],
 		"bends": TaleRules.BET_BENDS,
 	}

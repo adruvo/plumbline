@@ -48,6 +48,8 @@ var offer_new_mine: bool = true
 ## Metres the cable has lost for more than this dive, and what it costs to get them back.
 var metres_lost: int = 0
 var mend_price: int = 0
+## Price of a relic of the keeper, 0 where he sells none.
+var relic_price: int = 0
 
 var _content: Container
 var _panel: HBoxContainer
@@ -211,6 +213,10 @@ func refresh() -> void:
 	_mend.text = tr("SHOP_MEND").format({"count": metres_lost, "price": mend_price})
 	var rich: bool = profile.money >= mend_price
 	_mend.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
+	_relic.visible = relic_price > 0
+	_relic.text = tr("SHOP_RELIC").format({"price": relic_price})
+	rich = profile.money >= relic_price
+	_relic.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
 	_advice = ShopAdvice.of(profile, profile.money)
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)

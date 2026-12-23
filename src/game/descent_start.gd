@@ -87,6 +87,8 @@ static func _deeper_mine(profile: Profile) -> MineSim:
 		deeper_seed, profile.levels, profile.cable, profile.shift, deeper_relics
 	)
 	below.relics_open = profile.relics_open()
+	EndlessRules.lay_pack(below, profile.pack)
+	MineTales.begin(below, profile)
 	return below
 
 

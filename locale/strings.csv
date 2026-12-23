@@ -1010,3 +1010,11 @@ KEEPER_RUNNER,"The old crew had a hook that carried the bag up by itself. Last s
 KEEPER_RUNNER_AFTER,"That's it! Hang the bag on it and let it run. I will be up here, counting.",To je on! Zaves naň batoh a pusti ho. Ja budem hore počítať.
 KEEPER_FORK,"Somebody rings bells down there, {depth} m, {side}. Nobody hung any. Find what they strike them with.","Dolu niekto zvoní, {depth} m, {side}. Nikto tam zvony nevešal. Zisti, čím na ne udierajú."
 KEEPER_FORK_AFTER,"A hammer for the cable. When you struck it, my tea shook up here.","Kladivko na lano. Keď si udrel, mne sa tu hore triasol čaj."
+KEEPER_DEEPER_PERSON,"Somebody lives down there, {depth} m deep, {side}. Nobody I ever sent.","V hĺbke {depth} m, {side}, niekto žije. Ja som ho tam neposlal."
+KEEPER_DEEPER_ROOM,"There is a hollow at {depth} m, {side}. It is on no map of mine.","V hĺbke {depth} m, {side}, je dutina. Na žiadnej mojej mape nie je."
+KEEPER_PACK,"Your own lamp still burns down there, where you fell last time. Your pack lies beside it.","Dole ešte stále svieti tvoja lampa, tam, kde si naposledy padol. Pri nej leží tvoj batoh."
+ROOM_LAST_LAMP,Your last lamp,Tvoja posledná lampa
+ROOM_LAST_LAMP_TEXT,You have been here before,Tu si už raz bol
+GAME_PACK,Your own pack,Tvoj vlastný batoh
+GAME_PACK_TEXT,+{count} at the winch,+{count} pri navijaku
+SHOP_RELIC,A relic from the keeper: {price},Relikvia od starého baníka: {price}

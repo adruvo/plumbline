@@ -78,6 +78,8 @@ func was_narrow() -> bool:
 static func note(profile: Profile, sim: MineSim) -> void:
 	FirstDives.note(profile, sim)
 	MineTales.note(profile, sim)
+	CurioTable.note(profile, sim.tally)
+	EndlessRules.fetch_pack(profile, sim)
 	profile.stops = sim.log.stops.duplicate()
 
 

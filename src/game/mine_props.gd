@@ -160,6 +160,17 @@ func _draw_item(item: int, at: Vector2, dark: float) -> void:
 			_stand(art.spool, top, dark, MineActors.cable_color(sim.cable))
 		RoomTable.Item.STRONGBOX, RoomTable.Item.CHEST:
 			_stand(art.strongbox, at, dark)
+		RoomTable.Item.RUNNER:
+			_hang(UpgradeTable.RUNNER, at, dark)
+		RoomTable.Item.PACK:
+			_stand(GroundArt.pack(), at, dark)
+		RoomTable.Item.FORK:
+			_hang(UpgradeTable.FORK, at, dark)
+
+
+## A tool as it is painted for the shop, on a nail at the height of his chest.
+func _hang(id: StringName, at: Vector2, dark: float) -> void:
+	_stand(Emblem.part(id), at - Vector2(0.0, 1.0), dark)
 
 
 ## Draws a picture on the floor, on the grid of the tiles. at is the middle of its lower edge.

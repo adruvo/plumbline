@@ -2,8 +2,8 @@ class_name MineTales
 extends RefCounted
 ## What this trip has to tell, from the sixth one on: one tale of TaleTable at a time, dealt
 ## while the miner stands at a winch. Every one is dealt once before any comes again, then the
-## hunters, the bets and the moods of the rock go on. Only mines of a career have tales:
-## contracts, the digs of the day and the week and the endless mine stay as they were made.
+## hunters, the bets and the moods of the rock go on. In the endless mine all of them do, so a
+## round never runs out of tales. Contracts and the digs of the day and the week have none.
 ## TaleRules has what each of them does. MineSim.tales holds the state.
 
 ## How the last trip ended for its tale.
@@ -20,8 +20,10 @@ const SHALE_REACH: int = 40
 const AGAIN_CHANCE: float = 0.75
 const HUNTER_CHANCE: float = 0.22
 
-## True in a mine of a career.
+## True in a mine of a career, and in the mine without a bottom.
 var open: bool = false
+## The mine without a bottom: there every tale may come again, whoever knows them all by now.
+var deeper: bool = false
 ## Tales dealt so far and the ones the miner met, over his whole career.
 var told: PackedInt32Array = PackedInt32Array()
 var known: PackedInt32Array = PackedInt32Array()
@@ -68,6 +70,7 @@ var hunter: MineHunter = MineHunter.new()
 func save() -> Dictionary:
 	return {
 		"open": open,
+		"deeper": deeper,
 		"told": ids_of(told),
 		"known": ids_of(known),
 		"now": id_of(now),
@@ -98,6 +101,7 @@ func save() -> Dictionary:
 
 func restore(data: Dictionary) -> void:
 	open = data.get("open", false) == true
+	deeper = data.get("deeper", false) == true
 	told = numbers_of(data.get("told", []))
 	known = numbers_of(data.get("known", []))
 	now = TaleTable.IDS.find(str(data.get("now", "")))
@@ -168,6 +172,7 @@ static func begin(sim: MineSim, profile: Profile) -> void:
 ## A mine that was begun before there were any tales goes on with them from the next trip.
 static func join(sim: MineSim, profile: Profile) -> void:
 	sim.tales.open = true
+	sim.tales.deeper = EndlessRules.runs(sim)
 	for tale: int in profile.tales_told:
 		if not sim.tales.told.has(tale):
 			sim.tales.told.append(tale)
@@ -185,6 +190,7 @@ static func note(profile: Profile, sim: MineSim) -> void:
 		var waits: bool = ahead and sim.away == 0 and not tales.known.has(tale)
 		if not waits and not profile.tales_told.has(tale):
 			profile.tales_told.append(tale)
+	TaleRules.keep_tools(profile, sim)
 	for tale: int in sim.tales.known:
 		if not profile.tales_known.has(tale):
 			profile.tales_known.append(tale)
@@ -195,6 +201,14 @@ static func layer_of_trip(sim: MineSim) -> int:
 	if sim.anchor != MineSim.ANCHOR:
 		return MineWorld.layer_of(sim.anchor.y)
 	return 2 if int(MineCable.limit(sim)) >= SHALE_REACH else 1
+
+
+## Through the bottom into the next round: he takes along what he knows, and what he was told
+## up there is over.
+static func fall(from: MineSim, to: MineSim) -> void:
+	to.tales.restore(from.tales.save())
+	to.tales.engine = Vector3i(-1, -1, 0)
+	next(to)
 
 
 ## The miner is back at a winch: how the trip ended, and what the next one brings.
@@ -227,7 +241,7 @@ func _deal(sim: MineSim) -> void:
 	var layer: int = layer_of_trip(sim)
 	var rng: SimRng = SimRng.new(sim.world.seed_value ^ (SALT * (told.size() + 1)) ^ (trip * 7919))
 	is_new = false
-	for tale: int in _deck(layer, rng):
+	for tale: int in _deck(sim, layer, rng):
 		if not _waits_already(sim, tale) and not TaleRules.lay_out(sim, tale, layer, rng):
 			continue
 		now = tale
@@ -247,7 +261,7 @@ func _deal(sim: MineSim) -> void:
 func _deal_more(sim: MineSim, layer: int, rng: SimRng) -> void:
 	var place: Vector2i = spot
 	var clock: int = left
-	for tale: int in _deck(layer, rng, true):
+	for tale: int in _deck(sim, layer, rng, true):
 		if more.size() >= TaleTable.MORE[layer - 1]:
 			break
 		# What runs on the clock of the trip has it for itself.
@@ -296,6 +310,9 @@ func _close() -> void:
 		# He missed the one he heard about and found another.
 		last = seen[seen.size() - 1]
 		last_end = End.MET
+	if deeper and TaleTable.is_place(last) and not is_new:
+		# Another smith, another crypt: what the keeper said about the first one is said.
+		last = TaleTable.NONE
 	trip += 1
 	now = TaleTable.NONE
 	met = false
@@ -318,7 +335,7 @@ func _close() -> void:
 
 ## What may be dealt from this winch, in order: first what was never told, then what he went
 ## past, then what may come again. only_new leaves the last ones out.
-func _deck(layer: int, rng: SimRng, only_new: bool = false) -> PackedInt32Array:
+func _deck(sim: MineSim, layer: int, rng: SimRng, only_new: bool = false) -> PackedInt32Array:
 	var fresh: PackedInt32Array = PackedInt32Array()
 	var past: Array[int] = []
 	var old: Array[int] = []
@@ -326,6 +343,11 @@ func _deck(layer: int, rng: SimRng, only_new: bool = false) -> PackedInt32Array:
 		var fits: bool = (
 			TaleTable.LAYER[tale] == layer or (layer == 2 and TaleTable.LAYER[tale] == 1)
 		)
+		if TaleTable.FIRST.has(tale):
+			# He hears of a tool until he has it.
+			if fits and tale != last and not TaleRules.has_tool(sim, tale):
+				fresh.insert(0, tale)
+			continue
 		if fits and not told.has(tale):
 			fresh.append(tale)
 			continue
@@ -333,11 +355,11 @@ func _deck(layer: int, rng: SimRng, only_new: bool = false) -> PackedInt32Array:
 			continue
 		if fits and not known.has(tale):
 			past.append(tale)
-		elif TaleTable.AGAIN.has(tale) and (fits or TaleTable.is_bet(tale)):
+		elif (deeper or TaleTable.AGAIN.has(tale)) and (fits or TaleTable.is_bet(tale)):
 			old.append(tale)
 	rng.shuffle(past)
 	fresh.append_array(PackedInt32Array(past))
-	if only_new or (fresh.is_empty() and not rng.chance(AGAIN_CHANCE)):
+	if not deeper and (only_new or (fresh.is_empty() and not rng.chance(AGAIN_CHANCE))):
 		return fresh
 	rng.shuffle(old)
 	fresh.append_array(PackedInt32Array(old))
@@ -365,5 +387,5 @@ func deliver() -> int:
 
 
 ## Metres to the place the keeper speaks of, 0 when he speaks of none.
-func depth_told() -> int:
-	return maxi(spot.y + 1, 0)
+func depth_told(offset: int = 0) -> int:
+	return spot.y + 1 + offset if spot.y >= 0 else 0
