@@ -7,6 +7,8 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
 const BUS_UI: StringName = &"UI"
+## Smaller than this the words of the panels run into each other.
+const SMALLEST_WINDOW: Vector2i = Vector2i(960, 540)
 ## Actions the player may rebind. ui_* actions stay fixed so menus always work.
 const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"move_up",
@@ -30,8 +32,29 @@ func _ready() -> void:
 	for action: StringName in REMAPPABLE_ACTIONS:
 		if InputMap.has_action(action):
 			_default_bindings[action] = InputMap.action_get_events(action)
-	data.load_from(_path)
+	var known: bool = data.load_from(_path) == OK
+	if not known and not DevTools.is_automated():
+		# A new player gets the whole screen; the first page asks whether that is right.
+		data.window_mode = SettingsData.WindowMode.BORDERLESS_FULLSCREEN
 	apply_all()
+
+
+## F11 and Alt+Enter, as everywhere else. Here, before a focused button takes the Enter.
+func _input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	var enter: bool = key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER
+	if key.keycode == KEY_F11 or (enter and key.alt_pressed):
+		get_viewport().set_input_as_handled()
+		toggle_fullscreen()
+
+
+func toggle_fullscreen() -> void:
+	var mode: SettingsData.WindowMode = SettingsData.WindowMode.WINDOWED
+	if data.window_mode == mode:
+		mode = SettingsData.WindowMode.BORDERLESS_FULLSCREEN
+	set_window_mode(mode)
 
 
 func _notification(what: int) -> void:
@@ -228,6 +251,7 @@ func _apply_window() -> void:
 		return
 	if _window_is_embedded():
 		return
+	DisplayServer.window_set_min_size(SMALLEST_WINDOW)
 	var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_WINDOWED
 	match data.window_mode:
 		SettingsData.WindowMode.BORDERLESS_FULLSCREEN:
@@ -242,11 +266,27 @@ func _apply_window() -> void:
 	# Leave maximized / user sized windows alone when the setting says windowed.
 	if mode != current and (mode != DisplayServer.WINDOW_MODE_WINDOWED or is_full):
 		DisplayServer.window_set_mode(mode)
+	if mode == DisplayServer.WINDOW_MODE_WINDOWED and not DevTools.is_automated():
+		_fit_window()
 	var vsync: DisplayServer.VSyncMode = (
 		DisplayServer.VSYNC_ENABLED if data.vsync else DisplayServer.VSYNC_DISABLED
 	)
 	if DisplayServer.window_get_vsync_mode() != vsync:
 		DisplayServer.window_set_vsync_mode(vsync)
+
+
+## A window larger than a small screen would hide its own title bar and the lower buttons.
+func _fit_window() -> void:
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var screen: int = DisplayServer.window_get_current_screen()
+	var free: Rect2i = DisplayServer.screen_get_usable_rect(screen)
+	var now: Vector2i = DisplayServer.window_get_size()
+	if now.x <= free.size.x and now.y <= free.size.y:
+		return
+	var fit: Vector2i = Vector2i(Vector2(free.size) * 0.85)
+	DisplayServer.window_set_size(fit)
+	DisplayServer.window_set_position(free.position + (free.size - fit) / 2)
 
 
 func _window_is_embedded() -> bool:

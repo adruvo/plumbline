@@ -19,6 +19,7 @@ const BLOCKS: PackedStringArray = [
 
 var _scroll: ScrollContainer
 var _back: Button
+var _page: Container
 var _idle: float = ROLL_AGAIN - 1.5
 var _rolled: float = 0.0
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.table(self)
 	var center: Container = PhonePage.frame(self, true)
+	_page = center
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	center.add_child(column)
@@ -69,6 +71,13 @@ func _ready() -> void:
 	hints.set_hints([&"ui_up", &"ui_cancel"], ["HINT_SCROLL", "HINT_BACK"])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(hints)
+	var licences: Button = Button.new()
+	licences.name = "Licences"
+	licences.text = "LICENCES_TITLE"
+	licences.custom_minimum_size = Vector2(220.0, 72.0)
+	PhonePage.touch(licences)
+	licences.pressed.connect(_on_licences)
+	footer.add_child(licences)
 	_back = Button.new()
 	_back.name = "Back"
 	_back.text = "COMMON_BACK"
@@ -102,6 +111,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+
+
+func _on_licences() -> void:
+	Audio.play_ui(&"ui_confirm")
+	UiOverlay.open(_page, LicencesScreen.new(), self)
 
 
 func close() -> void:

@@ -624,6 +624,7 @@ CREDITS_FONTS,Fonts,Písma
 CREDITS_FONTS_TEXT,"Big Shoulders, The Big Shoulders Project Authors. Outfit, The Outfit Project Authors. Both under the SIL Open Font License 1.1.","Big Shoulders, autori projektu Big Shoulders. Outfit, autori projektu Outfit. Obe pod licenciou SIL Open Font License 1.1."
 CREDITS_TOOLS,Libraries,Knižnice
 CREDITS_TOOLS_TEXT,"GodotSteam, MIT license, GP Garcia, Chris Ridenour and contributors. FreeType, HarfBuzz and the other libraries inside Godot under their own licenses.","GodotSteam, licencia MIT, GP Garcia, Chris Ridenour a prispievatelia. FreeType, HarfBuzz a ďalšie knižnice v Godote pod vlastnými licenciami."
+LICENCES_TITLE,Licences,Licencie
 CREDITS_THANKS,Thank you,Ďakujeme
 CREDITS_THANKS_TEXT,To everybody who goes down on a cable and comes back up.,"Každému, kto zíde dolu na lane a vráti sa hore."
 SETTINGS_SIMPLE_EFFECTS,"Simple effects (faster)","Jednoduché efekty (rýchlejšie)"

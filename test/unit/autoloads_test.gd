@@ -79,6 +79,21 @@ func test_simple_settings_apply() -> void:
 	assert_int(Settings.data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
 
 
+func test_f11_and_alt_enter_switch_the_window() -> void:
+	assert_int(Settings.data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
+	var key: InputEventKey = InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_F11
+	Settings._input(key)
+	assert_int(Settings.data.window_mode).is_equal(SettingsData.WindowMode.BORDERLESS_FULLSCREEN)
+	key.keycode = KEY_ENTER
+	Settings._input(key)
+	assert_int(Settings.data.window_mode).is_equal(SettingsData.WindowMode.BORDERLESS_FULLSCREEN)
+	key.alt_pressed = true
+	Settings._input(key)
+	assert_int(Settings.data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
+
+
 func test_language_setting_changes_locale() -> void:
 	Settings.set_language("sk")
 	assert_str(TranslationServer.get_locale()).is_equal("sk")

@@ -199,6 +199,8 @@ func _build_first_rows() -> void:
 	_rows.add_child(intro)
 	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
 	_first_control = _cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
+	if not Mobile.is_phone():
+		_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
 	_cycle("SETTINGS_UI_SCALE", _scale_names(), _nearest_scale(data.ui_scale), _on_ui_scale)
 	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)

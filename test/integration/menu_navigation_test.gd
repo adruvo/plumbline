@@ -166,7 +166,7 @@ func test_language_cycle_switches_texts_live() -> void:
 	await runner.simulate_frames(3)
 	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
-	for step: int in 6:
+	for step: int in 7:
 		await _key(runner, KEY_DOWN)
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
@@ -185,7 +185,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 11:
+	for step: int in 12:
 		await _key(runner, KEY_DOWN)
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")
@@ -313,6 +313,15 @@ func test_ledger_and_credits_open_and_close_with_the_pad() -> void:
 	var made: Label = credits.find_child("CREDITS_MADE_TEXT", true, false)
 	assert_object(made).is_not_null()
 	assert_float(made.size.y).is_greater(10.0)
+	# The full licences are one press to the left of the way back.
+	await _key(runner, KEY_LEFT)
+	assert_str(_focused()).is_equal("Licences")
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(5)
+	assert_object(runner.find_child("LicencesScreen", true, false)).is_not_null()
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Licences")
 	await _key(runner, KEY_ESCAPE)
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Credits")
@@ -420,5 +429,5 @@ func test_keys_reach_every_row_of_the_phone_settings() -> void:
 		rows += 1
 		await _key(runner, KEY_DOWN)
 		await runner.simulate_frames(2)
-	# Two volumes, size, language, motion, shake, flashes, colors, vibration.
-	assert_int(rows).is_equal(10)
+	# Three volumes, size, language, motion, shake, flashes, colors, vibration.
+	assert_int(rows).is_equal(11)
