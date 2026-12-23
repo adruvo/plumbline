@@ -271,12 +271,17 @@ func _draw_shards() -> void:
 	var places: PackedVector2Array = PackedVector2Array()
 	var rims: PackedColorArray = PackedColorArray()
 	var tones: PackedColorArray = PackedColorArray()
+	# Pieces lie together: whoever is in the cell of the one before has the same light.
+	var lit: Vector2i = Vector2i.MIN
+	var light: float = 1.0
 	for slot: int in MAX_SHARDS:
 		var life: float = _shard_life[slot]
 		if life <= 0.0:
 			continue
-		var at: Vector2 = _shard_at[slot]
-		var light: float = _light(at)
+		var cell: Vector2i = Vector2i((_shard_at[slot] / CELL).floor())
+		if cell != lit:
+			lit = cell
+			light = _light(_shard_at[slot])
 		var fade: float = minf(life / FADES_AT, 1.0)
 		var rock: Color = Color(light, light * 0.94, light * 0.84, fade)
 		var rim: Color = Color(0.05, 0.035, 0.05, fade)

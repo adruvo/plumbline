@@ -38,6 +38,9 @@ var _bad: Label
 var _seal: Label
 var _picture: Emblem
 var _take: Button
+## Cards whose insides are still to be built, one a frame while the page fades in: all six at
+## once were the longest frame of a career.
+var _empty_cards: Array[int] = []
 
 
 func _ready() -> void:
@@ -73,6 +76,15 @@ func _ready() -> void:
 	var shown: Array[Control] = []
 	shown.assign(_cards)
 	Parts.cascade(shown, 0.05)
+
+
+func _process(_delta: float) -> void:
+	if _empty_cards.is_empty():
+		set_process(false)
+		return
+	var cable: int = _empty_cards[0]
+	_empty_cards.remove_at(0)
+	_fill_card(cable)
 
 
 ## Back keeps the cable of the last mine.
@@ -248,14 +260,20 @@ func _build_card(cable: int) -> Button:
 	button.name = "Cable_%s" % CableTable.IDS[cable]
 	button.theme_type_variation = &"CardButton"
 	button.custom_minimum_size = CARD
-	var phone: bool = PhonePage.active()
-	if phone:
+	if PhonePage.active():
 		button.custom_minimum_size = CARD_PHONE
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_on_phone_pressed.bind(cable))
 		button.focus_entered.connect(_on_focus.bind(cable))
 	else:
 		button.pressed.connect(pick.bind(cable))
+	_empty_cards.append(cable)
+	return button
+
+
+func _fill_card(cable: int) -> void:
+	var button: Button = _cards[cable]
+	var phone: bool = PhonePage.active()
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -301,7 +319,6 @@ func _build_card(cable: int) -> Button:
 	if not profile.owns_cable(cable) and profile.money < CableTable.PRICE[cable]:
 		# What he cannot have today is quiet, so the few he can choose from stand out.
 		box.modulate.a = QUIET
-	return button
 
 
 func _build_price(box: VBoxContainer, cable: int) -> void:

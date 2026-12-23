@@ -119,13 +119,16 @@ func _jagged(from: Vector2, to: Vector2, seed_value: int, swing: float) -> void:
 	var side: Vector2 = (to - from).orthogonal().normalized()
 	var steps: int = clampi(int(from.distance_to(to) / 2.5), 2, 60)
 	var last: Vector2 = from
+	var line: PackedVector2Array = PackedVector2Array()
 	for step: int in range(1, steps + 1):
 		var wave: float = float(posmod(seed_value * (step + 3) * 17, 11) - 5) / 5.0
 		var next: Vector2 = from.lerp(to, float(step) / float(steps))
 		if step < steps:
 			next += side * wave * swing
-		draw_line(last, next, Color(ARC, 0.9), 0.9)
+		line.append(last)
+		line.append(next)
 		last = next
+	draw_multiline(line, Color(ARC, 0.9), 0.9)
 
 
 func _draw_shock() -> void:
@@ -147,8 +150,12 @@ func under_panel(stone: Vector2i) -> bool:
 	return false
 
 
-## Humming: rings run inwards, faster and faster. Pulling: streaks race to the stone.
+## Humming: rings run inwards, faster and faster. Pulling: streaks race to the stone. The streaks of
+## all stones go out in one call: line by line they were the
+## dearest thing on the screen.
 func _draw_pulses(middle: Vector2i) -> void:
+	var streaks: PackedVector2Array = PackedVector2Array()
+	var tones: PackedColorArray = PackedColorArray()
 	for stone: Vector2i in sim.pulses:
 		if not _near(middle, stone):
 			continue
@@ -167,13 +174,17 @@ func _draw_pulses(middle: Vector2i) -> void:
 				var t: float = fposmod(clock * speed + float(ring) / 3.0, 1.0)
 				var radius: float = lerpf(RING_REACH, 7.0, t)
 				draw_arc(center, radius, 0.0, TAU, 24, Color(PULL, 0.75 * t), 1.1, true)
+		var color: Color = Color(PULL, 0.3 if phase == 1 else 0.85)
 		for cell: Vector2i in MineMagnets.pull_cells(sim, stone):
-			var at: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
 			var toward: Vector2 = Vector2((stone - cell).sign())
-			var side: Vector2 = toward.orthogonal()
+			var side: Vector2 = toward.orthogonal() * 4.5
+			var start: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * CELL - toward * 8.0 - side
+			var long: Vector2 = toward * (3.0 if phase == 1 else 6.0)
 			for streak: int in 3:
 				var run: float = fposmod(clock * speed * 1.3 + float(streak) * 0.37, 1.0)
-				var from: Vector2 = at + toward * (run * CELL - 8.0)
-				from += side * (float(streak) - 1.0) * 4.5
-				var color: Color = Color(PULL, 0.3 if phase == 1 else 0.85)
-				draw_line(from, from + toward * (3.0 if phase == 1 else 6.0), color, 0.9)
+				var from: Vector2 = start + toward * (run * CELL) + side * float(streak)
+				streaks.append(from)
+				streaks.append(from + long)
+				tones.append(color)
+	if not streaks.is_empty():
+		draw_multiline_colors(streaks, tones, 0.9)

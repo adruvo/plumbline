@@ -81,8 +81,9 @@ func test_the_words_fit_on_every_cable_card() -> void:
 		screen.profile = Profile.new()
 		screen.full_game = true
 		add_child(screen)
-		await get_tree().process_frame
-		await get_tree().process_frame
+		# The insides of the cards come one a frame.
+		for frame: int in CableTable.COUNT + 2:
+			await get_tree().process_frame
 		for cable: int in CableTable.COUNT:
 			var card: Button = screen.card(cable)
 			var content: Control = card.get_child(0)
@@ -159,8 +160,9 @@ func test_phone_cable_cards_choose_then_take() -> void:
 		var screen: CableScreen = auto_free(CableScreen.new())
 		screen.profile = rich
 		add_child(screen)
-		await get_tree().process_frame
-		await get_tree().process_frame
+		# The insides of the cards come one a frame.
+		for frame: int in CableTable.COUNT + 2:
+			await get_tree().process_frame
 		for cable: int in CableTable.COUNT:
 			var content: Control = screen.card(cable).get_child(0)
 			(
