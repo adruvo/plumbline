@@ -62,6 +62,7 @@ var _wet: float = 0.0
 ## 0 while the lamp burns, 1 when a blackout has closed in.
 var _lamp_out: float = 0.0
 var _keeper: KeeperSays
+var _music: MineMusic = MineMusic.new()
 
 
 func _ready() -> void:
@@ -84,7 +85,7 @@ func _ready() -> void:
 	_reel_player = _player(&"reel", Settings.BUS_SFX, -9.0)
 	_grind_player = _player(&"grind", Settings.BUS_SFX, SILENT_DB)
 	for loop: StringName in LOOPS:
-		var player: AudioStreamPlayer = _player(loop, Settings.BUS_MUSIC, SILENT_DB)
+		var player: AudioStreamPlayer = _player(loop, Settings.BUS_SFX, SILENT_DB)
 		player.play()
 		_loops.append(player)
 
@@ -103,6 +104,10 @@ func update(delta: float, playing: bool) -> void:
 		_feet.listen()
 	_update_yard()
 	_keeper.refresh(delta, feedback.view, feedback.hud, not playing)
+	if sim.state == MineSim.State.PLAYING:
+		_music.listen(delta, sim, feedback.view.heart_room.is_near(), playing)
+	else:
+		_music.end(delta, sim.state == MineSim.State.WON)
 	if feedback.view.heart_room.take_first_look():
 		feedback.see_the_heart()
 	var air: float = sim.air_fraction()
@@ -198,7 +203,7 @@ func _update_loops(delta: float) -> void:
 	var layer: int = clampi(MineWorld.layer_of(sim.cell.y), 1, LOOPS.size()) - 1
 	var deep: float = clampf(float(sim.depth()) / 12.0, 0.0, 1.0)
 	for loop: int in _loops.size():
-		var wanted: float = lerpf(-34.0, -15.0, deep) if loop == layer else SILENT_DB
+		var wanted: float = lerpf(-36.0, -17.0, deep) if loop == layer else SILENT_DB
 		var speed: float = 30.0 if loop == layer else 18.0
 		_loops[loop].volume_db = move_toward(_loops[loop].volume_db, wanted, delta * speed)
 

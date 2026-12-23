@@ -53,6 +53,11 @@ func is_alive() -> bool:
 	return sim.items.get(key, -1) == RoomTable.Item.HEART
 
 
+## True while somebody who has seen the heart is in or beside its chamber.
+func is_near() -> bool:
+	return visible and shown > 0.0 and is_alive()
+
+
 ## Where the middle of the heart is, in the world.
 func heart_spot() -> Vector2:
 	return _corner() + HeartRoomArt.HEART * ART

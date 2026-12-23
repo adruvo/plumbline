@@ -1,5 +1,5 @@
 extends Node
-## Plays sounds through pooled players on the SFX and UI buses and one music player.
+## Plays sounds through pooled players on the SFX and UI buses; music is a MusicPlayer.
 ## Buttons get hover and click sounds automatically. No game rules here.
 
 ## What a phone does with its vibrator next to a sound.
@@ -17,14 +17,30 @@ const HAPTICS: Dictionary[StringName, Haptics.Kind] = {
 }
 const SFX_PLAYERS: int = 12
 const UI_PLAYERS: int = 4
-const MUSIC_FADE_SECONDS: float = 0.6
+## Loud sounds that push the music down: how far (0..1) and for how many seconds.
+const DUCKS: Dictionary[StringName, Vector2] = {
+	&"boom": Vector2(0.6, 0.7),
+	&"cut": Vector2(0.75, 1.2),
+	&"rift": Vector2(0.6, 1.0),
+	&"rumble": Vector2(0.4, 1.6),
+	&"torn": Vector2(0.7, 1.0),
+	&"blackout": Vector2(0.9, 1.6),
+	&"win": Vector2(0.8, 1.4),
+	&"relic": Vector2(0.6, 1.0),
+	&"chest": Vector2(0.5, 1.2),
+	&"station": Vector2(0.6, 1.2),
+	&"layer": Vector2(0.4, 0.8),
+	&"morning": Vector2(0.4, 1.5),
+	&"low_air": Vector2(0.25, 0.15),
+}
+
+var music: MusicPlayer = MusicPlayer.new()
 
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _ui_players: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
 var _next_ui: int = 0
-var _music: AudioStreamPlayer
 var _ui_quiet_until_msec: int = 0
 
 
@@ -37,7 +53,11 @@ func _ready() -> void:
 		_sfx_players.append(_make_player(&"SFX"))
 	for index: int in UI_PLAYERS:
 		_ui_players.append(_make_player(&"UI"))
-	_music = _make_player(&"Music")
+	music.name = "Music"
+	add_child(music)
+	# Without a sound device (servers, CI) nobody hears it, so nothing is rendered.
+	if AudioServer.get_driver_name() != "Dummy":
+		music.setup(MusicBook.themes())
 	# Placeholder sounds generated in code. Register real streams over the same names.
 	register(&"ui_hover", SfxSynth.hover())
 	register(&"ui_click", SfxSynth.click())
@@ -66,6 +86,7 @@ func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, pitch_variation)
 	if HAPTICS.has(sound):
 		Haptics.play(HAPTICS[sound])
+	_make_room(sound)
 
 
 ## Plays at an exact pitch (ore streaks climb a scale) and volume.
@@ -78,6 +99,7 @@ func play_sfx_pitched(sound: StringName, pitch: float, volume_db: float = 0.0) -
 	player.volume_db = volume_db
 	player.play()
 	_next_sfx = (_next_sfx + 1) % _sfx_players.size()
+	_make_room(sound)
 
 
 ## Registers a whole set of streams, for example MineSounds.all().
@@ -101,19 +123,9 @@ func quiet_ui(seconds: float = 0.15) -> void:
 	_ui_quiet_until_msec = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
-func play_music(stream: AudioStream) -> void:
-	if _music.stream == stream and _music.playing:
-		return
-	_music.stream = stream
-	_music.volume_db = -40.0
-	_music.play()
-	create_tween().tween_property(_music, "volume_db", 0.0, MUSIC_FADE_SECONDS)
-
-
-func stop_music() -> void:
-	var tween: Tween = create_tween()
-	tween.tween_property(_music, "volume_db", -40.0, MUSIC_FADE_SECONDS)
-	tween.tween_callback(_music.stop)
+func _make_room(sound: StringName) -> void:
+	if DUCKS.has(sound):
+		music.duck(DUCKS[sound].x, DUCKS[sound].y)
 
 
 func _play(

@@ -18,6 +18,9 @@ const PLAY_DESK: Vector2 = Vector2(480.0, 92.0)
 const PLANK: Vector2 = Vector2(440.0, 66.0)
 const SMALL: Vector2 = Vector2(154.0, 58.0)
 
+var _clock: float = 0.0
+var _warming: bool = true
+
 @onready var _content: MarginContainer = %Content
 @onready var _column: VBoxContainer = %Column
 @onready var _title: Label = %Title
@@ -74,8 +77,11 @@ func _ready() -> void:
 		_open_first_launch.call_deferred()
 
 
-func _process(_delta: float) -> void:
-	set_process(UiArt.warm_words(self))
+func _process(delta: float) -> void:
+	_clock += delta
+	if _warming:
+		_warming = UiArt.warm_words(self)
+	MineMusic.rest(MusicBook.MENU, _clock)
 
 
 func _exit_tree() -> void:

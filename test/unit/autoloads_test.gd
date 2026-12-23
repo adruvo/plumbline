@@ -212,8 +212,24 @@ func test_audio_has_placeholder_sounds_and_plays() -> void:
 	assert_object(Audio.stream_of(&"nothing")).is_null()
 	Audio.play_sfx_pitched(&"ore", MineSounds.streak_pitch(3), -3.0)
 	Audio.play_sfx_pitched(&"nothing", 1.0)
-	Audio.play_music(SfxSynth.confirm())
-	Audio.stop_music()
+
+
+func test_music_is_only_rendered_when_there_is_a_sound_device() -> void:
+	var before: StringName = Audio.music.current()
+	Audio.music.play(MusicBook.MENU)
+	var silent: bool = AudioServer.get_driver_name() == "Dummy"
+	assert_bool(Audio.music.current() == &"").is_equal(silent)
+	if not silent and before == &"":
+		Audio.music.stop(0.0)
+
+
+func test_loud_sounds_push_the_music_down() -> void:
+	Audio.play_sfx(&"boom")
+	Audio.music.advance(0.2)
+	assert_float(Audio.music.loudness()).is_less(0.5)
+	for step: int in 30:
+		Audio.music.advance(0.1)
+	assert_float(Audio.music.loudness()).is_equal_approx(1.0, 0.001)
 
 
 func test_buttons_get_ui_sounds_automatically() -> void:

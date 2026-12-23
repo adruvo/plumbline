@@ -5,7 +5,7 @@ extends Node
 
 const SILENT_DB: float = -60.0
 ## How loud the loops are when nothing dims them, in the order of MineSounds.YARD.
-const LOUD_DB: PackedFloat32Array = [-19.0, -21.0, -17.0]
+const LOUD_DB: PackedFloat32Array = [-21.0, -23.0, -19.0]
 ## World units under the ground at which nothing of the yard is heard any more.
 const REACH: float = 150.0
 ## Decibels per second.
@@ -34,7 +34,7 @@ func _begin() -> bool:
 	for loop: StringName in MineSounds.YARD:
 		var player: AudioStreamPlayer = AudioStreamPlayer.new()
 		player.stream = MineSounds.yard()[loop]
-		player.bus = Settings.BUS_MUSIC
+		player.bus = Settings.BUS_SFX
 		player.volume_db = SILENT_DB
 		add_child(player)
 		player.play()

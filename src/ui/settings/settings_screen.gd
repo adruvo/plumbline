@@ -124,7 +124,7 @@ func _build_rows() -> void:
 	_first_control = _slider("SETTINGS_MASTER", data.master_volume, Settings.set_master_volume)
 	# The rest comes while the page fades in.
 	set_process(true)
-	# The game has no music yet, so there is nothing for a music slider to change.
+	_later(_slider.bind("SETTINGS_MUSIC", data.music_volume, Settings.set_music_volume))
 	_later(_slider.bind("SETTINGS_SFX", data.sfx_volume, Settings.set_sfx_volume))
 
 	# Phones have no window, no vsync choice and no keys to rebind.

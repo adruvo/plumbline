@@ -59,6 +59,7 @@ func _ready() -> void:
 	_caption.offset_top = -BAR
 	_caption.offset_left = 220.0
 	_caption.offset_right = -220.0
+	MineMusic.rest(MusicBook.ENDING, 0.0, 1.5)
 	view.open_lift(true)
 	# It is night up there until the heart arrives.
 	view.surface.set_hour(float(YardPlan.NIGHT))
