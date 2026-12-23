@@ -7,6 +7,8 @@ extends RefCounted
 const WAIT: float = 2.1
 ## A win only takes a breath before the ride up.
 const WIN_WAIT: float = 1.1
+## Between the date and what was reached in the label of an attempt.
+const LABEL_GAP: String = "   "
 
 var game: Game
 
@@ -98,7 +100,7 @@ func keep_depth(screen: RunEndScreen = null) -> bool:
 	if not EndlessRules.runs(sim):
 		return false
 	var shown: RunEndScreen = screen if screen != null else RunEndScreen.new()
-	var about: String = tr_cable(sim.cable)
+	var about: String = CableTable.name_key(sim.cable)
 	_list_attempt(shown, EndlessRules.BOARD, sim.max_depth, about)
 	if screen == null:
 		shown.free()
@@ -108,10 +110,6 @@ func keep_depth(screen: RunEndScreen = null) -> bool:
 	var deeper: bool = sim.max_depth > game.profile.best_endless
 	game.profile.best_endless = maxi(game.profile.best_endless, sim.max_depth)
 	return deeper
-
-
-static func tr_cable(cable: int) -> String:
-	return TranslationServer.translate(CableTable.name_key(cable))
 
 
 func _finish_contract(screen: RunEndScreen) -> void:
@@ -153,7 +151,7 @@ func _list_attempt(screen: RunEndScreen, board: String, score: int, about: Strin
 	screen.board_name = board
 	screen.board_source = Platform.local_boards
 	var now: String = Time.get_datetime_string_from_system(false, true).left(16)
-	var label: String = "%s   %s" % [now, about]
+	var label: String = now + LABEL_GAP + about
 	# An id of its own for every attempt, so the list keeps all of them.
 	screen.own_row = "try_%d" % int(Time.get_unix_time_from_system() * 100.0)
 	Platform.local_boards.add_local_score(board, screen.own_row, label, score)

@@ -8,8 +8,10 @@ const CARD: Vector2 = Vector2(252.0, 196.0)
 const CARD_ROOMY: Vector2 = Vector2(252.0, 262.0)
 const CARD_PHONE: Vector2 = Vector2(252.0, 188.0)
 const ICON: float = 96.0
-const ICON_ROOMY: float = 130.0
+const ICON_ROOMY: float = 118.0
 const ICON_PHONE: float = 76.0
+## The bar of savings. Beside the large picture of a first shop it has no more room than this.
+const BAR: Vector2 = Vector2(88.0, 10.0)
 const HOVER: Color = Color(1.16, 1.14, 1.1)
 
 var id: StringName = &""
@@ -81,8 +83,8 @@ func _build() -> void:
 	_cost = Parts.label(row, &"GoldLabel", "")
 	_cost.name = "Cost"
 	_cost.add_theme_font_size_override("font_size", 38)
-	_saved = GaugeBar.create(Palette.gold(), 1, 96.0)
-	_saved.custom_minimum_size = Vector2(96.0, 10.0)
+	_saved = GaugeBar.create(Palette.gold(), 1, BAR.x)
+	_saved.custom_minimum_size = BAR
 	_saved.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	facts.add_child(_saved)
 	_change = Parts.label(box, &"", "")

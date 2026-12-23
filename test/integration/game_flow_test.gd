@@ -329,6 +329,9 @@ func test_an_endless_mine_goes_on_until_the_air_is_gone() -> void:
 	assert_bool(EndlessRules.runs(again)).is_true()
 	assert_int(again.depth_offset).is_equal(game.sim.depth_offset)
 	var deepest: int = game.sim.max_depth
+	# A list of its own: the one of this device may be full of attempts just as deep.
+	var lists: NullBackend = Platform.local_boards
+	Platform.local_boards = NullBackend.new("")
 	game.ending.finish(RunEndScreen.Mode.LOSS)
 	await runner.simulate_frames(5)
 	var screen: RunEndScreen = runner.find_child("RunEndScreen")
@@ -337,6 +340,18 @@ func test_an_endless_mine_goes_on_until_the_air_is_gone() -> void:
 	assert_str(screen.board_name).is_equal(EndlessRules.BOARD)
 	assert_int(game.profile.best_endless).is_equal(deepest)
 	assert_int(screen.board_rows()).is_greater(0)
+	# Kept by key, shown in the language of today.
+	var list: NullBackend = Platform.local_boards
+	Platform.local_boards = lists
+	var kept: Array[LeaderboardEntry] = list._entries(EndlessRules.BOARD, 0, 1000)
+	var own: Array[LeaderboardEntry] = kept.filter(
+		func(entry: LeaderboardEntry) -> bool: return entry.player_id == screen.own_row
+	)
+	assert_str(own[0].player_name).contains("CABLE_LINE")
+	assert_str(RunEndScreen.row_text("2026-12-23 14:31   CABLE_LINE")).is_equal(
+		"2026-12-23 14:31   %s" % tr("CABLE_LINE")
+	)
+	assert_str(RunEndScreen.row_text("Anna")).is_equal("Anna")
 
 
 ## The weekly dig is nobody's career: lent kit, own list, no money.

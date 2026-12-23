@@ -8,7 +8,7 @@ func test_hud_shows_gauges_goal_and_prompt() -> void:
 	await runner.simulate_frames(3)
 	assert_array(_hud_labels(game)).contains(["0 m", "50 s", "20 m", "0/6"])
 	# Nothing to save for and nothing to sell yet: no goal, no way into the shop.
-	assert_array(_hud_labels(game)).not_contains(["0 / 40", "Next: Air tank"])
+	assert_array(_hud_labels(game)).not_contains(["0 / 50", "Next: Longer cable"])
 	var hints: Array[Node] = game.hud.find_children("*", "HintBar", true, false)
 	var glyphs: PackedStringArray = PackedStringArray()
 	for bar: Node in hints:
@@ -31,7 +31,7 @@ func test_hud_shows_gauges_goal_and_prompt() -> void:
 	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 	game.profile.earn(12)
 	game.hud.refresh(0.1)
-	assert_array(_hud_labels(game)).contains(["12 / 40", "Next: Air tank"])
+	assert_array(_hud_labels(game)).contains(["12 / 50", "Next: Longer cable"])
 	game.hud.show_banner("Shale Deeps", "Layer 2")
 	assert_str(game.hud.banner_text()).is_equal("Shale Deeps")
 
@@ -65,6 +65,28 @@ func test_every_price_stays_on_its_shop_card_on_a_phone() -> void:
 	Mobile.pretend_phone(true)
 	await _check_shop_prices()
 	Mobile.pretend_phone(false)
+
+
+## The very first shop has large cards and an empty purse: the bars stuck out of them.
+func test_everything_stays_on_the_cards_of_the_first_shop() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.open_shop()
+	await runner.simulate_frames(4)
+	var shop: ShopScreen = game.overlay()
+	for id: StringName in UpgradeTable.IDS:
+		var card: Button = shop.card(id)
+		if not card.is_visible_in_tree():
+			continue
+		var inside: Rect2 = card.get_global_rect().grow(1.0)
+		for node: Node in card.find_children("*", "Control", true, false):
+			var part: Control = node
+			if part.is_visible_in_tree():
+				(
+					assert_bool(inside.encloses(part.get_global_rect()))
+					. override_failure_message("%s %s" % [id, part.name])
+					. is_true()
+				)
 
 
 ## What an upgrade changes is never cut on a phone, at no level.

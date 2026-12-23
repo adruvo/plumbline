@@ -45,6 +45,8 @@ func after() -> void:
 	Game.forced_seed = -1
 	Settings.set_reduced_motion(false)
 	Save.data = SaveMigrations.defaults()
+	# Nobody waits for the toasts here, and only a few fit into the queue of the next suite.
+	SceneRouter._toast._queue.clear()
 
 
 func _start() -> GdUnitSceneRunner:

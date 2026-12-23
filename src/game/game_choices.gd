@@ -48,7 +48,8 @@ func introduce() -> void:
 func _first_tip() -> void:
 	if game.daily:
 		game.show_tip("TIP_DAILY", &"")
-	elif InputHints.glyph(&"move_down").is_empty():
+	elif InputHints.device != InputGlyphs.Device.KEYBOARD:
+		# On a pad the glyph would name the d-pad, while the thumb lies on the stick.
 		game.show_tip("TIP_START_TOUCH", &"")
 	else:
 		game.show_tip("TIP_START", &"move_down")

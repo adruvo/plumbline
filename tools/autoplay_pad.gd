@@ -45,14 +45,18 @@ func _pad_dive(game: Game, dive: int) -> void:
 	_check_pad_hints(shop, "the shop")
 	var focused: Control = shop.get_viewport().gui_get_focus_owner()
 	_check(focused != null, "the shop has a focus for the pad")
-	# The d-pad walks the cards: every visible card can be reached.
+	# The d-pad walks the cards from the one that is recommended, wherever that is: to the right
+	# end, to the left end and down.
+	var walk: Array[JoyButton] = [
+		JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN
+	]
 	var seen: Dictionary[Control, bool] = {}
-	for step: int in 12:
+	for step: int in 15:
 		var focus_now: Control = shop.get_viewport().gui_get_focus_owner()
 		if focus_now != null:
 			seen[focus_now] = true
-		await _pad(JOY_BUTTON_DPAD_RIGHT if step < 6 else JOY_BUTTON_DPAD_DOWN)
-	_check(seen.size() >= 4, "the d-pad moves through the shop")
+		await _pad(walk[step / 5])
+	_check(seen.size() >= 5, "the d-pad moves through the shop")
 	await _shot("shop_%d" % dive)
 	var money: int = game.profile.money
 	var copy: Profile = Profile.from_dict(game.profile.to_dict())

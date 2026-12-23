@@ -324,7 +324,12 @@ func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -
 		panel.add_child(row)
 		var who: Label = Label.new()
 		who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		var player: String = tr("DAILY_YOU") if entry.is_local_player else entry.player_name
+		# On a list of this device the rows are attempts, elsewhere they are people.
+		var player: String = entry.player_name
+		if entry.is_local_player:
+			player = tr("DAILY_YOU")
+		elif board_source != null:
+			player = row_text(entry.player_name)
 		who.text = "%d.  %s" % [entry.rank, player]
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if entry.is_local_player or (entry.player_id == own_row and own_row != ""):
@@ -335,6 +340,14 @@ func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -
 		points.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		points.text = "%d m" % entry.score if mode == Mode.ENDLESS else str(entry.score)
 		row.add_child(points)
+
+
+## An attempt is kept with the key of its cable, so the list speaks the language of today.
+static func row_text(name: String) -> String:
+	var parts: PackedStringArray = name.split(DescentEnd.LABEL_GAP)
+	for at: int in parts.size():
+		parts[at] = str(TranslationServer.translate(parts[at]))
+	return DescentEnd.LABEL_GAP.join(parts)
 
 
 func _build_buttons(column: VBoxContainer) -> void:
