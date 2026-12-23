@@ -13,7 +13,9 @@ const TALE_ROWS: Dictionary[int, int] = {
 	TaleTable.Tale.FLOOD: MineWorld.LAYER2_ROW - 1,
 	TaleTable.Tale.ERUPTION: MineWorld.KILN_ROW + 3,
 	TaleTable.Tale.STILL: MineWorld.VAULT_ROW,
+	TaleTable.Tale.DRIFT: MineWorld.VAULT_ROW + TaleRules.DRIFT_ROWS - 2,
 	TaleTable.Tale.GUIDE: MineWorld.LIVING_ROW + 3,
+	TaleTable.Tale.BREATH: MineWorld.LIVING_ROW + TaleRules.BREATH_ROWS - 2,
 }
 
 

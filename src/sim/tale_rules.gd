@@ -5,7 +5,7 @@ extends RefCounted
 ## state is in MineSim.tales.
 
 ## Value of the event TALE.
-enum Sign { MET, WARN, DONE, LOST, SING }
+enum Sign { MET, WARN, DONE, LOST, SING, STILL, DRIFT, GUIDE, BREATH }
 
 ## Drill power the smith lends, and how much slower a cable in wet felt gets hot.
 const EDGE: int = 2
@@ -37,6 +37,22 @@ const GUIDE_REACH: int = 13
 const LETTER_ORE: int = 4
 const HERMIT_CABLE: float = 8.0
 const RELIC_REACH: int = 2
+## Rows into the Vault and the Living Rock at which ore loses its weight and the rock breathes
+## out, the air that comes with it, ticks without breathing, and how far an orrery shows.
+const DRIFT_ROWS: int = 4
+const BREATH_ROWS: int = 9
+const BREATH_AIR: float = 0.45
+const HUSH_TICKS: int = 1500
+const ORRERY_REACH: int = 12
+## What the picture and the words follow when the ground changes.
+const SIGNS_OF: Dictionary[int, int] = {
+	TaleTable.Tale.STILL: Sign.STILL,
+	TaleTable.Tale.DRIFT: Sign.DRIFT,
+	TaleTable.Tale.GUIDE: Sign.GUIDE,
+	TaleTable.Tale.BREATH: Sign.BREATH
+}
+## Tales that count on MineTales.left.
+const TIMED: PackedInt32Array = [TaleTable.Tale.STAR, TaleTable.Tale.FLOOD, TaleTable.Tale.ERUPTION]
 
 
 ## Prepares a tale. False when the mine has no room for it.
@@ -75,10 +91,14 @@ static func update(sim: MineSim) -> void:
 			sim.emit(MineSim.Ev.TALE, sim.cell, Sign.SING)
 	if tales.engine.z > 0 and sim.ticks % ENGINE_TICKS == 0:
 		_drill(sim)
-	if tales.now < 0 or sim.at_base():
+	if sim.at_base():
+		return
+	tales.hush = maxi(tales.hush - 1, 0)
+	_watch_hunter(sim)
+	_change_the_ground(sim)
+	if tales.now < 0:
 		return
 	tales.deep = maxi(tales.deep, sim.cell.y)
-	_watch_hunter(sim)
 	match tales.now:
 		TaleTable.Tale.STAR, TaleTable.Tale.BET_FAST:
 			tales.left = maxi(tales.left - 1, 0)
@@ -86,27 +106,38 @@ static func update(sim: MineSim) -> void:
 				sim.emit(MineSim.Ev.TALE, sim.cell, Sign.LOST)
 		TaleTable.Tale.FLOOD, TaleTable.Tale.ERUPTION:
 			_stir(sim)
-		TaleTable.Tale.STILL:
-			if not tales.met and sim.cell.y >= MineWorld.VAULT_ROW + 1:
-				tales.still = true
-				_tell(sim)
-		TaleTable.Tale.GUIDE:
-			if not tales.met and sim.cell.y >= MineWorld.LIVING_ROW + EVENT_ROWS:
-				_tell(sim)
-				LateRoom.chart_around(sim, sim.cell, GUIDE_REACH, [Tiles.PEARL, Tiles.ICHOR])
+
+
+## What happens to him once he is deep enough, whether it is the tale of the trip or not.
+static func _change_the_ground(sim: MineSim) -> void:
+	var tales: MineTales = sim.tales
+	if sim.cell.y <= MineWorld.VAULT_ROW:
+		return
+	if _comes(sim, TaleTable.Tale.STILL, MineWorld.VAULT_ROW + 1):
+		tales.still = true
+	elif _comes(sim, TaleTable.Tale.DRIFT, MineWorld.VAULT_ROW + DRIFT_ROWS):
+		tales.light = true
+	elif _comes(sim, TaleTable.Tale.GUIDE, MineWorld.LIVING_ROW + EVENT_ROWS):
+		LateRoom.chart_around(sim, sim.cell, GUIDE_REACH, [Tiles.PEARL, Tiles.ICHOR])
+	elif _comes(sim, TaleTable.Tale.BREATH, MineWorld.LIVING_ROW + BREATH_ROWS):
+		MineAir.gain(sim, BREATH_AIR)
+
+
+static func _comes(sim: MineSim, tale: int, row: int) -> bool:
+	if sim.cell.y < row or not sim.tales.has(tale) or sim.tales.seen.has(tale):
+		return false
+	sim.tales.meet(tale)
+	sim.emit(MineSim.Ev.TALE, sim.cell, SIGNS_OF[tale])
+	return true
 
 
 ## A hunter is met with the first sign of it.
 static func _watch_hunter(sim: MineSim) -> void:
-	var tales: MineTales = sim.tales
-	if TaleTable.is_hunter(tales.now) and not tales.met:
-		if tales.hunter.mood > MineHunter.Mood.SLEEP:
-			tales.meet()
-
-
-static func _tell(sim: MineSim) -> void:
-	sim.tales.meet()
-	sim.emit(MineSim.Ev.TALE, sim.cell, Sign.MET)
+	var hunter: MineHunter = sim.tales.hunter
+	if hunter.mood > MineHunter.Mood.SLEEP:
+		var tale: int = TaleTable.hunter_of(hunter.kind)
+		if not sim.tales.seen.has(tale):
+			sim.tales.meet(tale)
 
 
 ## Water over his head or lava in the walls: it warns, then it comes.
@@ -213,14 +244,23 @@ static func use(sim: MineSim, item: int) -> void:
 		RoomTable.Item.HERMIT:
 			sim.spare_cable += HERMIT_CABLE
 			sim.dynamite_left += 1
-	tales.meet()
+		RoomTable.Item.CLOCK:
+			tales.hush = HUSH_TICKS
+		RoomTable.Item.GARDENER:
+			tales.calm = true
+	tales.meet(TaleTable.of_item(item))
 
 
 ## A room whose only secret is what stands in it.
 static func enter(sim: MineSim, room: int) -> void:
-	if sim.tales.now >= 0 and TaleTable.ROOM[sim.tales.now] == room:
-		if TaleTable.KIND[sim.tales.now] == TaleTable.Kind.ROOM and room != RoomTable.FOUNDRY:
-			sim.tales.meet()
+	var tale: int = TaleTable.of_room(room)
+	if tale < 0 or TaleTable.KIND[tale] != TaleTable.Kind.ROOM or room == RoomTable.FOUNDRY:
+		return
+	if room == RoomTable.ORRERY:
+		var layer: int = clampi(layer_here(sim), 1, 5) - 1
+		var ores: PackedInt32Array = [RoomTable.GOOD_ORE[layer], RoomTable.BEST_ORE[layer]]
+		LateRoom.chart_around(sim, sim.cell, ORRERY_REACH, ores)
+	sim.tales.meet(tale)
 
 
 ## What the star is worth right now: it cools.

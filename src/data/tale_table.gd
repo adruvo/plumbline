@@ -32,10 +32,16 @@ enum Tale {
 	WARDEN,
 	GUIDE,
 	CYST,
+	CLOCK,
+	ORRERY,
+	DRIFT,
+	GARDENER,
+	MURAL,
+	BREATH,
 }
 enum Kind { PERSON, HUNTER, ROOM, EVENT, BET }
 
-const COUNT: int = 26
+const COUNT: int = 32
 const NONE: int = -1
 const IDS: PackedStringArray = [
 	"smith",
@@ -64,10 +70,16 @@ const IDS: PackedStringArray = [
 	"warden",
 	"guide",
 	"cyst",
+	"clock",
+	"orrery",
+	"drift",
+	"gardener",
+	"mural",
+	"breath",
 ]
 ## The layer a tale belongs to.
 const LAYER: PackedInt32Array = [
-	1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5
+	1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 4, 4, 4, 5, 5, 5
 ]
 const KIND: PackedInt32Array = [
 	Kind.PERSON,
@@ -96,6 +108,12 @@ const KIND: PackedInt32Array = [
 	Kind.HUNTER,
 	Kind.EVENT,
 	Kind.ROOM,
+	Kind.PERSON,
+	Kind.ROOM,
+	Kind.EVENT,
+	Kind.PERSON,
+	Kind.ROOM,
+	Kind.EVENT,
 ]
 ## The room it brings along, -1 for none.
 const ROOM: PackedInt32Array = [
@@ -125,6 +143,12 @@ const ROOM: PackedInt32Array = [
 	-1,
 	-1,
 	RoomTable.CYST,
+	RoomTable.CLOCKWORK,
+	RoomTable.ORRERY,
+	-1,
+	RoomTable.ARBOR,
+	RoomTable.GALLERY,
+	-1,
 ]
 ## What may come again once everything of a layer was told.
 const AGAIN: PackedInt32Array = [
@@ -141,7 +165,12 @@ const AGAIN: PackedInt32Array = [
 	Tale.STILL,
 	Tale.WARDEN,
 	Tale.GUIDE,
+	Tale.DRIFT,
+	Tale.BREATH,
 ]
+## What a trip brings besides its own tale, by layer: nobody goes down there often, so there is
+## more on the way.
+const MORE: PackedInt32Array = [0, 1, 1, 2, 2]
 ## Rows a room of a layer may lie in.
 const ROWS: Array[Vector2i] = [
 	Vector2i(7, 26),
@@ -158,6 +187,20 @@ static func is_valid(tale: int) -> bool:
 	return tale >= 0 and tale < COUNT
 
 
+## The tale a room or a thing in a room belongs to, NONE for the others.
+static func of_room(room: int) -> int:
+	return ROOM.find(room) if room >= RoomTable.SMITHY else NONE
+
+
+static func of_item(item: int) -> int:
+	if item < RoomTable.Item.SMITH:
+		return NONE
+	for tale: int in COUNT:
+		if ROOM[tale] >= 0 and RoomTable.ITEMS[ROOM[tale]].x == item:
+			return tale
+	return NONE
+
+
 static func is_bet(tale: int) -> bool:
 	return is_valid(tale) and KIND[tale] == Kind.BET
 
@@ -169,6 +212,16 @@ static func is_hunter(tale: int) -> bool:
 ## The hunter of a layer, 1 to 5.
 static func hunter_of(layer: int) -> int:
 	return [Tale.MOLE, Tale.EEL, Tale.SALAMANDER, Tale.CRAB, Tale.WARDEN][clampi(layer, 1, 5) - 1]
+
+
+## What he says when it is still down there and nobody has been to see it.
+static func again_key(tale: int) -> String:
+	match KIND[tale]:
+		Kind.PERSON:
+			return "KEEPER_AGAIN_PERSON"
+		Kind.ROOM:
+			return "KEEPER_AGAIN_ROOM"
+	return before_key(tale)
 
 
 ## What the keeper says before the trip, and when the miner is back from it.

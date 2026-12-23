@@ -12,7 +12,7 @@ enum End { MISSED, MET, LOST }
 const SALT: int = 0x7A1E
 ## Rows over the end of the cable in which a room may lie, and tiles beside the way down.
 const NEAR_END: int = 16
-const GAPS: Vector2i = Vector2i(2, 9)
+const GAPS: Vector2i = Vector2i(2, 6)
 ## Row the cable has to reach before the tales of the shale are told.
 const SHALE_REACH: int = 40
 ## Chance of a tale once all of a layer are told, and of a hunter that is known already on a
@@ -30,6 +30,11 @@ var now: int = TaleTable.NONE
 var met: bool = false
 ## This trip tells it for the first time.
 var is_new: bool = false
+## What else this trip has on the way, and everything it brought that he met by now.
+var more: PackedInt32Array = PackedInt32Array()
+var seen: PackedInt32Array = PackedInt32Array()
+## Those of them that lie in the mine for the first time.
+var unheard: PackedInt32Array = PackedInt32Array()
 ## Where it lies, (-1, -1) for nowhere in particular.
 var spot: Vector2i = Vector2i(-1, -1)
 ## The tale of the trip before, how that ended, and how many trips this mine has seen.
@@ -43,10 +48,14 @@ var left: int = 0
 var goal: int = 0
 ## Deepest row and most bends of this trip.
 var deep: int = 0
-## Presents that last until he is home: a sharp drill, wet felt on the cable, magnets asleep.
+## Presents that last until he is home: a sharp drill, wet felt on the cable, magnets asleep,
+## ore without weight, a rock that holds still, and ticks without breathing.
 var edge: int = 0
 var felt: bool = false
 var still: bool = false
+var light: bool = false
+var calm: bool = false
+var hush: int = 0
 ## A bird that knows gas, for the rest of the mine.
 var canary: bool = false
 ## Rock that is about to crack.
@@ -64,6 +73,9 @@ func save() -> Dictionary:
 		"now": id_of(now),
 		"met": met,
 		"is_new": is_new,
+		"more": ids_of(more),
+		"unheard": ids_of(unheard),
+		"seen": ids_of(seen),
 		"spot": [spot.x, spot.y],
 		"last": id_of(last),
 		"last_end": int(last_end),
@@ -75,6 +87,9 @@ func save() -> Dictionary:
 		"edge": edge,
 		"felt": felt,
 		"still": still,
+		"light": light,
+		"calm": calm,
+		"hush": hush,
 		"canary": canary,
 		"engine": [engine.x, engine.y, engine.z],
 		"hunter": hunter.save(),
@@ -88,6 +103,9 @@ func restore(data: Dictionary) -> void:
 	now = TaleTable.IDS.find(str(data.get("now", "")))
 	met = data.get("met", false) == true
 	is_new = data.get("is_new", false) == true
+	more = numbers_of(data.get("more", []))
+	unheard = numbers_of(data.get("unheard", []))
+	seen = numbers_of(data.get("seen", []))
 	var place: Array = _list(data.get("spot", []))
 	if place.size() == 2:
 		spot = Vector2i(Loose.whole(place[0]), Loose.whole(place[1]))
@@ -101,6 +119,9 @@ func restore(data: Dictionary) -> void:
 	edge = clampi(Loose.whole(data.get("edge", 0)), 0, TaleRules.EDGE)
 	felt = data.get("felt", false) == true
 	still = data.get("still", false) == true
+	light = data.get("light", false) == true
+	calm = data.get("calm", false) == true
+	hush = clampi(Loose.whole(data.get("hush", 0)), 0, TaleRules.HUSH_TICKS)
 	canary = data.get("canary", false) == true
 	var machine: Array = _list(data.get("engine", []))
 	if machine.size() == 3:
@@ -160,7 +181,8 @@ static func join(sim: MineSim, profile: Profile) -> void:
 static func note(profile: Profile, sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	for tale: int in tales.told:
-		var waits: bool = tale == tales.now and tales.is_new and sim.away == 0 and not tales.met
+		var ahead: bool = (tale == tales.now and tales.is_new) or tales.unheard.has(tale)
+		var waits: bool = ahead and sim.away == 0 and not tales.known.has(tale)
 		if not waits and not profile.tales_told.has(tale):
 			profile.tales_told.append(tale)
 	for tale: int in sim.tales.known:
@@ -189,8 +211,12 @@ static func move(sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	if tales.trip == 0:
 		return
+	var waiting: PackedInt32Array = tales.unheard.duplicate()
 	if tales.is_new:
-		tales.told.remove_at(tales.told.size() - 1)
+		waiting.append(tales.now)
+	for tale: int in waiting:
+		if not tales.known.has(tale):
+			tales.told.remove_at(tales.told.find(tale))
 	tales._close()
 	tales.last = TaleTable.NONE
 	tales.trip = 1
@@ -202,17 +228,63 @@ func _deal(sim: MineSim) -> void:
 	var rng: SimRng = SimRng.new(sim.world.seed_value ^ (SALT * (told.size() + 1)) ^ (trip * 7919))
 	is_new = false
 	for tale: int in _deck(layer, rng):
-		if not TaleRules.lay_out(sim, tale, layer, rng):
+		if not _waits_already(sim, tale) and not TaleRules.lay_out(sim, tale, layer, rng):
 			continue
 		now = tale
 		is_new = not told.has(tale)
 		if is_new:
 			told.append(tale)
 		break
+	_deal_more(sim, layer, rng)
 	var known_hunter: bool = known.has(TaleTable.hunter_of(layer))
-	if known_hunter and hunter.mood == MineHunter.Mood.NONE:
+	if known_hunter and more.is_empty() and hunter.mood == MineHunter.Mood.NONE:
 		if not TaleTable.is_bet(now) and rng.chance(HUNTER_CHANCE):
 			hunter.settle(sim, layer, rng)
+
+
+## Rooms, people and hunters he may come across besides. The keeper keeps them to himself:
+## their light is seen through the rock.
+func _deal_more(sim: MineSim, layer: int, rng: SimRng) -> void:
+	var place: Vector2i = spot
+	var clock: int = left
+	for tale: int in _deck(layer, rng, true):
+		if more.size() >= TaleTable.MORE[layer - 1]:
+			break
+		# What runs on the clock of the trip has it for itself.
+		var alone: bool = TaleTable.is_bet(tale) or TaleRules.TIMED.has(tale)
+		var second: bool = TaleTable.is_hunter(tale) and hunter.mood != MineHunter.Mood.NONE
+		if tale == now or alone or second:
+			continue
+		if not _waits_already(sim, tale) and not TaleRules.lay_out(sim, tale, layer, rng):
+			continue
+		more.append(tale)
+		if not told.has(tale):
+			told.append(tale)
+			unheard.append(tale)
+	spot = place
+	left = clock
+
+
+## A room of an earlier trip that nobody has looked into yet and that this cable reaches.
+func _waits_already(sim: MineSim, tale: int) -> bool:
+	var kind: int = TaleTable.ROOM[tale]
+	if kind < 0 or known.has(tale) or tale == TaleTable.Tale.STAR:
+		return false
+	var rows: Vector2i = MineWorld.range_below(sim.anchor)
+	for room: Vector4i in sim.rooms:
+		var middle: Vector2i = Vector2i(room.y, room.z) + RoomTable.size(room.x) / 2
+		var way: Vector2i = (middle - sim.anchor).abs()
+		if room.x != kind or room.w != 0 or middle.y < rows.x or middle.y > rows.y:
+			continue
+		if float(way.x + way.y + LateRoom.SPARE) <= MineCable.limit(sim):
+			spot = middle
+			return true
+	return false
+
+
+## This trip has it, as its own tale or besides.
+func has(tale: int) -> bool:
+	return tale == now or more.has(tale)
 
 
 func _close() -> void:
@@ -220,9 +292,16 @@ func _close() -> void:
 	last_end = End.MET if met else End.MISSED
 	if TaleTable.is_bet(now) and not met:
 		last_end = End.LOST
+	elif not met and not seen.is_empty():
+		# He missed the one he heard about and found another.
+		last = seen[seen.size() - 1]
+		last_end = End.MET
 	trip += 1
 	now = TaleTable.NONE
 	met = false
+	more.clear()
+	unheard.clear()
+	seen.clear()
 	spot = Vector2i(-1, -1)
 	left = 0
 	goal = 0
@@ -230,14 +309,18 @@ func _close() -> void:
 	edge = 0
 	felt = false
 	still = false
+	light = false
+	calm = false
+	hush = 0
 	cracks.clear()
 	hunter.leave()
 
 
-## What may be dealt from this winch, in order: first what was never told, then what may come
-## again, in case the ground has no room for the new.
-func _deck(layer: int, rng: SimRng) -> PackedInt32Array:
+## What may be dealt from this winch, in order: first what was never told, then what he went
+## past, then what may come again. only_new leaves the last ones out.
+func _deck(layer: int, rng: SimRng, only_new: bool = false) -> PackedInt32Array:
 	var fresh: PackedInt32Array = PackedInt32Array()
+	var past: Array[int] = []
 	var old: Array[int] = []
 	for tale: int in TaleTable.COUNT:
 		var fits: bool = (
@@ -246,21 +329,32 @@ func _deck(layer: int, rng: SimRng) -> PackedInt32Array:
 		if fits and not told.has(tale):
 			fresh.append(tale)
 			continue
-		var again: bool = TaleTable.AGAIN.has(tale) and (fits or TaleTable.is_bet(tale))
-		if tale != last and (again or (fits and not known.has(tale))):
+		if tale == last:
+			continue
+		if fits and not known.has(tale):
+			past.append(tale)
+		elif TaleTable.AGAIN.has(tale) and (fits or TaleTable.is_bet(tale)):
 			old.append(tale)
-	if fresh.is_empty() and not rng.chance(AGAIN_CHANCE):
+	rng.shuffle(past)
+	fresh.append_array(PackedInt32Array(past))
+	if only_new or (fresh.is_empty() and not rng.chance(AGAIN_CHANCE)):
 		return fresh
 	rng.shuffle(old)
 	fresh.append_array(PackedInt32Array(old))
 	return fresh
 
 
-## He met what this trip had to tell.
-func meet() -> void:
-	met = true
-	if TaleTable.is_valid(now) and not known.has(now):
-		known.append(now)
+## He met what this trip had to tell, or something else on the way: rooms of earlier trips are
+## still there.
+func meet(tale: int = now) -> void:
+	if tale == now:
+		met = true
+	if not TaleTable.is_valid(tale):
+		return
+	if not seen.has(tale):
+		seen.append(tale)
+	if not known.has(tale):
+		known.append(tale)
 
 
 ## At a winch: what no bag holds changes hands.

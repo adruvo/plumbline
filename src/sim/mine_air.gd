@@ -33,6 +33,8 @@ static func update(sim: MineSim) -> void:
 static func drain(sim: MineSim) -> float:
 	if sim.gear.has_relic(RelicTable.AIRPIN) and near_piton(sim):
 		return 0.0
+	if sim.tales.hush > 0:
+		return 0.0
 	if sim.in_gas() and sim.gear.gas_proof:
 		return 0.0
 	var amount: float = sim.gear.air_drain * MineShift.drain(sim)

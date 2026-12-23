@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 
 const X: int = MineWorld.SHAFT_X
 const SEEDS: int = 12
+const LATE: Dictionary = {"cable": 5, "drill": 4, "tank": 4}
 
 
 func _mine(world_seed: int = 4, station: int = 0, levels: Dictionary = {"cable": 3}) -> MineSim:
@@ -119,6 +120,10 @@ func test_all_tales_of_a_layer_are_told_before_any_comes_again() -> void:
 			if sim.tales.is_new:
 				assert_bool(heard.has(sim.tales.now)).is_false()
 				heard.append(sim.tales.now)
+			for tale: int in sim.tales.more:
+				# Untold ones first, then those he went past.
+				if not heard.has(tale):
+					heard.append(tale)
 			MineTales.next(sim)
 		var waiting: int = sim.tales.now if sim.tales.is_new else TaleTable.NONE
 		MineTales.note(profile, sim)
@@ -145,6 +150,12 @@ func test_a_tale_survives_saving() -> void:
 	assert_bool(_tell(sim, TaleTable.Tale.CANARY)).is_true()
 	sim.tales.told.append(TaleTable.Tale.CANARY)
 	sim.tales.canary = true
+	sim.tales.more = PackedInt32Array([TaleTable.Tale.EEL])
+	sim.tales.unheard = PackedInt32Array([TaleTable.Tale.EEL])
+	sim.tales.seen = PackedInt32Array([TaleTable.Tale.SMITH])
+	sim.tales.light = true
+	sim.tales.calm = true
+	sim.tales.hush = 40
 	sim.tales.engine = Vector3i(3, 20, 5)
 	sim.tales.purse = 33
 	var again: MineSim = MineSnapshot.restore(MineSnapshot.save(sim))
@@ -279,3 +290,108 @@ func test_the_canary_points_at_gas() -> void:
 		sang = sang or sim.events.has(Vector4i(MineSim.Ev.TALE, X, 10, TaleRules.Sign.SING))
 	assert_bool(sang).is_true()
 	assert_bool(sim.light.is_explored(X + 4, 10)).is_true()
+
+
+func test_the_deep_has_as_much_to_tell_as_the_top() -> void:
+	var by_layer: PackedInt32Array = [0, 0, 0, 0, 0]
+	for tale: int in TaleTable.COUNT:
+		by_layer[TaleTable.LAYER[tale] - 1] += 1
+	assert_int(by_layer[3]).is_greater_equal(by_layer[0])
+	assert_int(by_layer[4]).is_greater_equal(by_layer[0])
+	var more: int = 0
+	for world_seed: int in SEEDS:
+		var profile: Profile = Profile.new()
+		profile.first_dives = FirstDives.COUNT
+		var sim: MineSim = MineSim.new(world_seed + 1, LATE, null, CableTable.LINE)
+		sim.goal_layer = 9
+		MineTales.begin(sim, profile)
+		sim.begin_at_station(3)
+		more += sim.tales.more.size()
+		for tale: int in sim.tales.more:
+			assert_int(tale).is_not_equal(sim.tales.now)
+			assert_int(TaleTable.LAYER[tale]).is_equal(5)
+			assert_bool(sim.tales.told.has(tale)).is_true()
+	assert_int(more).is_greater_equal(SEEDS)
+
+
+func test_what_he_finds_on_the_way_counts_and_the_keeper_speaks_of_it() -> void:
+	var sim: MineSim = _mine(4, 3)
+	sim.tales.now = TaleTable.Tale.CYST
+	TaleRules.use(sim, RoomTable.Item.GARDENER)
+	assert_bool(sim.tales.met).is_false()
+	assert_bool(sim.tales.known.has(TaleTable.Tale.GARDENER)).is_true()
+	assert_bool(sim.tales.calm).is_true()
+	MineTales.next(sim)
+	assert_int(sim.tales.last).is_equal(TaleTable.Tale.GARDENER)
+	assert_int(sim.tales.last_end).is_equal(MineTales.End.MET)
+	assert_bool(sim.tales.calm).is_false()
+
+
+## A room nobody has looked into is not built twice: the keeper speaks of it again.
+func test_a_room_he_went_past_is_still_there() -> void:
+	var sim: MineSim = _mine()
+	assert_bool(_tell(sim, TaleTable.Tale.SMITH)).is_true()
+	for tale: int in TaleTable.COUNT:
+		if tale != TaleTable.Tale.SMITH:
+			sim.tales.known.append(tale)
+		sim.tales.told.append(tale)
+	var place: Vector2i = sim.tales.spot
+	var rooms: int = sim.rooms.size()
+	sim.tales.now = TaleTable.NONE
+	MineTales.next(sim)
+	assert_int(sim.tales.now).is_equal(TaleTable.Tale.SMITH)
+	assert_bool(sim.tales.is_new).is_false()
+	assert_object(sim.tales.spot).is_equal(place)
+	assert_int(sim.rooms.size()).is_equal(rooms)
+	var words: String = KeeperSays.keys_for(sim, 0, 0)[0]
+	assert_str(words).is_equal("KEEPER_AGAIN_PERSON")
+	assert_str(tr(words)).is_not_equal(words)
+	assert_str(tr(TaleTable.again_key(TaleTable.Tale.RAILS))).is_not_equal("KEEPER_AGAIN_ROOM")
+	assert_str(TaleTable.again_key(TaleTable.Tale.EEL)).is_equal("KEEPER_EEL")
+
+
+func test_the_clock_the_drift_and_the_breath_help_for_one_trip() -> void:
+	var sim: MineSim = _mine(4, 2)
+	_dive(sim, MineWorld.VAULT_ROW + 1)
+	TaleRules.use(sim, RoomTable.Item.CLOCK)
+	var air: float = sim.air
+	for tick: int in 60:
+		sim.step(Vector2i.ZERO, false, false, false)
+	assert_float(sim.air).is_equal(air)
+	sim.cargo[0] = 5
+	assert_float(MineCable.load_share(sim)).is_greater(0.0)
+	_tell(sim, TaleTable.Tale.DRIFT)
+	_dive(sim, MineWorld.VAULT_ROW + TaleRules.DRIFT_ROWS)
+	assert_float(MineCable.load_share(sim)).is_equal(0.0)
+	sim = _mine(4, 3)
+	_tell(sim, TaleTable.Tale.BREATH)
+	_dive(sim, MineWorld.LIVING_ROW + TaleRules.BREATH_ROWS - 1)
+	sim.world.set_tile(X, sim.cell.y + 1, Tiles.EMPTY)
+	sim.air = float(sim.gear.air_ticks) * 0.3
+	for tick: int in 60:
+		sim.step(Vector2i.DOWN, false, false, false)
+	assert_float(sim.air_fraction()).is_greater(0.6)
+
+
+func test_the_brass_sky_points_at_ore() -> void:
+	var sim: MineSim = _mine(4, 2)
+	_dive(sim, MineWorld.VAULT_ROW + 6)
+	sim.world.set_tile(X + 6, sim.cell.y, Tiles.AURORITE)
+	TaleRules.enter(sim, RoomTable.ORRERY)
+	assert_bool(sim.light.is_explored(X + 6, sim.cell.y)).is_true()
+	assert_bool(sim.tales.known.has(TaleTable.Tale.ORRERY)).is_true()
+
+
+## Somebody who hears of a place and sees a light goes and looks.
+func test_the_bot_goes_to_what_the_keeper_told_it_about() -> void:
+	var sim: MineSim = _mine()
+	assert_bool(_tell(sim, TaleTable.Tale.RAILS)).is_true()
+	assert_int(BotCraft.lights(sim).size()).is_greater(0)
+	sim.cell = sim.tales.spot - Vector2i(6, 6)
+	assert_object(BotCraft.wonder(sim)).is_equal(sim.tales.spot)
+	sim.air = 1.0
+	assert_int(BotCraft.wonder(sim).x).is_equal(-1)
+	sim.air = float(sim.gear.air_ticks)
+	TaleRules.enter(sim, RoomTable.RAILS)
+	assert_int(BotCraft.wonder(sim).x).is_equal(-1)
+	assert_int(BotCraft.lights(sim).size()).is_equal(0)

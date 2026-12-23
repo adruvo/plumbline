@@ -186,7 +186,7 @@ func test_the_bot_finishes_the_contracts_it_understands() -> void:
 	var results: PackedInt32Array = PackedInt32Array()
 	results.resize(goals.size())
 	var lock: Mutex = Mutex.new()
-	var group: int = WorkerThreadPool.add_group_task(
+	BalancePool.run(
 		func(at: int) -> void:
 			var status: ContractRules.Status = _try(goals[at])
 			lock.lock()
@@ -194,7 +194,6 @@ func test_the_bot_finishes_the_contracts_it_understands() -> void:
 			lock.unlock(),
 		goals.size()
 	)
-	WorkerThreadPool.wait_for_group_task_completion(group)
 	for at: int in goals.size():
 		assert_int(results[at]).override_failure_message(goals[at]).is_equal(
 			ContractRules.Status.DONE

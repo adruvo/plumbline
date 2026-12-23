@@ -68,6 +68,12 @@ static func _furnish(canvas: PixelCanvas, kind: int) -> void:
 			_foundry(canvas)
 		RoomTable.HERMITAGE:
 			_hermitage(canvas)
+		RoomTable.CLOCKWORK:
+			_clockwork(canvas)
+		RoomTable.ARBOR:
+			_arbor(canvas)
+		RoomTable.GALLERY:
+			_gallery(canvas)
 
 
 ## An anvil on its block, a hood over the fire and tools on the wall.
@@ -269,6 +275,86 @@ static func _hermitage(canvas: PixelCanvas) -> void:
 	canvas.rect(30, ground - 11, 8, 5, PAPER[2])
 
 
+## A clock as tall as the room, its wheels and three small ones that are all wrong.
+static func _clockwork(canvas: PixelCanvas) -> void:
+	var middle: Vector2 = Vector2(133.0, 48.0)
+	for wheel: int in 2:
+		var at: Vector2 = Vector2(108.0, 40.0 + float(wheel) * 24.0)
+		canvas.disc(at, 8.0, BRASS[0])
+		for tooth: int in 10:
+			var way: Vector2 = Vector2.from_angle(float(tooth) * TAU / 10.0) * 9.0
+			canvas.rect(roundi(at.x + way.x) - 1, roundi(at.y + way.y) - 1, 3, 3, BRASS[1])
+		canvas.disc(at, 5.0, BRASS[1])
+		canvas.disc(at, 2.0, IRON[0])
+	canvas.disc(middle, 18.0, WOOD[1])
+	canvas.disc(middle, 16.0, BRASS[1])
+	canvas.disc(middle, 14.0, PAPER[2])
+	for hour: int in 12:
+		var way: Vector2 = Vector2.from_angle(float(hour) * TAU / 12.0) * 12.0
+		canvas.rect(roundi(middle.x + way.x), roundi(middle.y + way.y), 1, 1, WOOD[0])
+	for small: int in 3:
+		var at: Vector2 = Vector2(38.0 + float(small) * 14.0, 40.0)
+		canvas.disc(at, 5.0, WOOD[1])
+		canvas.disc(at, 3.6, PAPER[1])
+		canvas.rect(roundi(at.x), 37 + small, 1, 4, WOOD[0])
+	canvas.board(30, 72, 24, 3, WOOD)
+	canvas.post(32, 75, 3, 8, WOOD)
+	canvas.post(48, 75, 3, 8, WOOD)
+	canvas.rect(36, 69, 5, 3, BRASS[2])
+
+
+## Pots, a vine with lamps for fruit and mushrooms that light up the bench.
+static func _arbor(canvas: PixelCanvas) -> void:
+	var ground: int = TILE * 3 - 1
+	var green: PackedColorArray = [Color("1f5a44"), Color("3f9a68"), Color("8fe0a0")]
+	for step: int in 84:
+		var x: int = 34 + step
+		var y: int = 33 + roundi(sin(float(step) * 0.16) * 3.0)
+		canvas.rect(x, y, 2, 2, green[1])
+		if step % 9 == 4:
+			canvas.rect(x - 1, y + 2, 3, 4, green[2])
+		if step % 18 == 10:
+			canvas.rect(x, y + 2, 1, 4, green[0])
+			canvas.disc(Vector2(float(x), float(y) + 8.0), 2.6, Color("ffd45c"))
+			canvas.rect(x - 1, y + 7, 1, 1, Color("fff6d0"))
+	for pot: int in 3:
+		var x: int = 98 + pot * 13
+		canvas.rect(x, ground - 8, 9, 8, CLOTH[1])
+		canvas.rect(x - 1, ground - 9, 11, 2, CLOTH[2])
+		for leaf: int in 4:
+			var lean: int = [-3, -1, 1, 3][leaf]
+			var root: Vector2i = Vector2i(x + 4, ground - 10)
+			canvas.beam(root, root + Vector2i(lean * 2, -9 - pot * 2), 1, green)
+		canvas.disc(Vector2(float(x) + 4.0, float(ground) - 22.0), 2.4, Color("ff8ab0"))
+	for shroom: int in 3:
+		var x: int = 34 + shroom * 8
+		var tall: int = 7 + (shroom * 5) % 6
+		canvas.rect(x, ground - tall, 2, tall, PAPER[2])
+		canvas.rect(x - 3, ground - tall - 2, 8, 3, Color("7af0b0"))
+		canvas.rect(x - 2, ground - tall - 3, 6, 1, Color("d8ffe8"))
+
+
+## Somebody painted the wall: a tower, a cable, and a small man on it with a yellow helmet.
+static func _gallery(canvas: PixelCanvas) -> void:
+	var red: Color = Color("c4505e")
+	var white: Color = Color("f6dfd2")
+	for picture: int in 5:
+		var x: int = 14 + picture * 42
+		canvas.rect(x, 33, 1, 14 + picture * 5, red)
+		canvas.beam(Vector2i(x - 6, 34), Vector2i(x, 30), 1, CLOTH)
+		canvas.beam(Vector2i(x + 6, 34), Vector2i(x, 30), 1, CLOTH)
+		var foot: int = 47 + picture * 5
+		canvas.rect(x - 2, foot, 5, 3, Color("ffca3c"))
+		canvas.rect(x - 2, foot + 3, 5, 5, white)
+		canvas.rect(x - 4, foot + 4, 2, 1, white)
+		canvas.rect(x + 3, foot + 4, 2, 1, white)
+		canvas.rect(x - 2, foot + 8, 1, 3, white)
+		canvas.rect(x + 2, foot + 8, 1, 3, white)
+	# The last one has what he carries: it is beating.
+	canvas.disc(Vector2(188.0, 78.0), 4.0, Color("ff5a5a"))
+	canvas.rect(186, 76, 2, 2, Color("ffc8b8"))
+
+
 ## heat: 0 cold to 3 white hot.
 static func star(heat: int) -> ImageTexture:
 	if _star.is_empty():
@@ -337,15 +423,17 @@ static func bird(step: int) -> ImageTexture:
 			"y": Color("ffd23c"), "l": Color("fff0a0"), "o": Color("ff8a2e"), "d": Color("c98a1e")
 		}
 		inks["k"] = PixelCanvas.OUTLINE
-		for rows: PackedStringArray in [
-			PackedStringArray(
-				["....yy..", "...ylky.", "...yyyoo", "ddyyyy..", ".dyyyl..", "..dyy..."]
-			),
-			PackedStringArray(
-				["....yy..", "...ylkoo", "...yyy..", "ddyyyyoo", ".dyyll..", "..dyy..."]
-			)
+		for beak: PackedStringArray in [
+			PackedStringArray(["..yyylky....", "..yyyyyooo..", "..yyyyyy...."]),
+			PackedStringArray(["..yyylkooo..", "..yyyyyy....", "..yyyyyooo.."])
 		]:
-			var canvas: PixelCanvas = PixelCanvas.new(10, 8)
+			var rows: PackedStringArray = PackedStringArray(["...yyyy.....", "..yylyyy...."])
+			rows.append_array(beak)
+			for low: String in [
+				".ddyyyyyl...", "dddyyyylll..", ".dddyyylll..", "...yyyyll...", "....o.o....."
+			]:
+				rows.append(low)
+			var canvas: PixelCanvas = PixelCanvas.new(14, 12)
 			YardArt.stamp(canvas, rows, inks, Vector2i.ONE)
 			canvas.outline()
 			_bird.append(canvas.texture())

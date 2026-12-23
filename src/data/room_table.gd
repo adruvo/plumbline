@@ -33,6 +33,8 @@ enum Item {
 	STOKER,
 	CRUCIBLE,
 	HERMIT,
+	CLOCK,
+	GARDENER,
 }
 
 const CAMP: int = 0
@@ -81,7 +83,11 @@ const STOKEHOLE: int = 39
 const FOUNDRY: int = 40
 const HERMITAGE: int = 41
 const CYST: int = 42
-const COUNT: int = 43
+const CLOCKWORK: int = 43
+const ORRERY: int = 44
+const ARBOR: int = 45
+const GALLERY: int = 46
+const COUNT: int = 47
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -126,7 +132,11 @@ const IDS: PackedStringArray = [
 	"stokehole",
 	"foundry",
 	"hermitage",
-	"cyst"
+	"cyst",
+	"clockwork",
+	"orrery",
+	"arbor",
+	"gallery"
 ]
 
 const SHAPES: Array[Array] = [
@@ -190,6 +200,10 @@ const SHAPES: Array[Array] = [
 	["BBB.BBB", "B.....B", "...x...", "B.....B", "BBB.BBB"],
 	["MWWWWM", "W....W", "..x...", "WWWWWW"],
 	["#NNNNN#", "NN.b.NN", "N.....N", ".......", "N.....N", "NNa.aNN", "#NNNNN#"],
+	["BWWWWB", "W....W", "..x...", "WWWWWW"],
+	["#MMMMM#", "M.....M", ".......", ".......", "M.....M", "#MabaM#"],
+	["#NNNN#", "N....N", "..x...", "#N##N#"],
+	["KKKKKKKK", "........", "........", "KKaKKbKK"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -252,6 +266,10 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.STOKER, -1),
 	Vector2i(Item.CRUCIBLE, -1),
 	Vector2i(Item.HERMIT, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.CLOCK, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.GARDENER, -1),
 	Vector2i(-1, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
@@ -322,6 +340,8 @@ static func item_key(item: int) -> String:
 		"ITEM_LETTER",
 		"ITEM_STOKER",
 		"ITEM_CRUCIBLE",
-		"ITEM_HERMIT"
+		"ITEM_HERMIT",
+		"ITEM_CLOCK",
+		"ITEM_GARDENER"
 	]
 	return keys[item]

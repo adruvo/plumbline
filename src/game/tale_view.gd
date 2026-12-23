@@ -12,9 +12,27 @@ const COLD: Color = Color(0.62, 0.84, 1.0)
 const ROSE: Color = Color(1.0, 0.62, 0.62)
 const WATER: Color = Color("5fb8e0")
 const HOT: Color = Color(1.0, 0.42, 0.12)
+const MOSS: Color = Color(0.55, 1.0, 0.66)
 ## The light of every room from SMITHY on.
 const LIGHTS: PackedColorArray = [
-	WARM, WARM, COLD, WARM, WARM, COLD, WARM, WARM, WARM, COLD, HOT, HOT, WARM, ROSE
+	WARM,
+	WARM,
+	COLD,
+	WARM,
+	WARM,
+	COLD,
+	WARM,
+	WARM,
+	WARM,
+	COLD,
+	HOT,
+	HOT,
+	WARM,
+	ROSE,
+	WARM,
+	COLD,
+	MOSS,
+	ROSE
 ]
 ## Who stands in a room, and what he does before and after the miner came: FolkArt.
 const FOLK: Dictionary[int, Array] = {
@@ -22,6 +40,8 @@ const FOLK: Dictionary[int, Array] = {
 	RoomTable.STUDY: [FolkArt.Who.SCHOLAR, FolkArt.Pose.READ, FolkArt.Pose.WAVE],
 	RoomTable.STOKEHOLE: [FolkArt.Who.STOKER, FolkArt.Pose.WORK, FolkArt.Pose.STAND],
 	RoomTable.HERMITAGE: [FolkArt.Who.HERMIT, FolkArt.Pose.SIT, FolkArt.Pose.WAVE],
+	RoomTable.CLOCKWORK: [FolkArt.Who.CLOCKMAKER, FolkArt.Pose.STAND, FolkArt.Pose.WAVE],
+	RoomTable.ARBOR: [FolkArt.Who.GARDENER, FolkArt.Pose.STAND, FolkArt.Pose.WAVE],
 }
 const SOUNDS: Dictionary[int, StringName] = {
 	RoomTable.Item.SMITH: &"anvil",
@@ -33,7 +53,12 @@ const SOUNDS: Dictionary[int, StringName] = {
 	RoomTable.Item.STOKER: &"hiss",
 	RoomTable.Item.CRUCIBLE: &"melt",
 	RoomTable.Item.HERMIT: &"splice",
+	RoomTable.Item.CLOCK: &"clock",
+	RoomTable.Item.GARDENER: &"order",
 }
+## What the ground does on its own, in the order of TaleRules.Sign from STILL on.
+const CHANGES: PackedStringArray = ["STILL", "DRIFT", "GUIDE", "BREATH"]
+const CHANGE_TONES: PackedColorArray = [COLD, Color("c4b4ff"), ROSE, MOSS]
 const SMALL_LIGHTS: int = 14
 const LIGHTS_SECONDS: float = 16.0
 
@@ -75,6 +100,12 @@ func _on_item(item: int, center: Vector2, feedback: MineFeedback) -> void:
 			feedback.tip.call("TIP_CANARY", &"")
 		RoomTable.Item.ENGINE:
 			feedback.tip.call("TIP_ENGINE", &"")
+		RoomTable.Item.CLOCK:
+			feedback.tip.call("TIP_CLOCK", &"")
+			view.moments.wave(center, WARM, 1.0, 1.4)
+		RoomTable.Item.GARDENER:
+			feedback.tip.call("TIP_GARDENER", &"")
+			view.moments.wave(center, MOSS, 1.0, 1.4)
 		RoomTable.Item.STAR:
 			view.moments.wave(center, COLD, 1.0, 1.4)
 			_pays(center)
@@ -105,13 +136,15 @@ func _on_tale(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 			Audio.play_sfx(&"rumble")
 			_announce(feedback, "GAME_FLOOD" if flood else "GAME_ERUPTION", WATER if flood else HOT)
 			feedback.tip.call("TIP_FLOOD" if flood else "TIP_ERUPTION", &"")
-		TaleRules.Sign.MET:
-			var still: bool = tale == TaleTable.Tale.STILL
-			Audio.play_sfx(&"lights")
-			_announce(feedback, "GAME_STILL" if still else "GAME_GUIDE", COLD if still else ROSE)
-			feedback.tip.call("TIP_STILL" if still else "TIP_GUIDE", &"")
-			if not still:
+		TaleRules.Sign.STILL, TaleRules.Sign.DRIFT, TaleRules.Sign.GUIDE, TaleRules.Sign.BREATH:
+			var at: int = sign - TaleRules.Sign.STILL
+			Audio.play_sfx(&"breath" if sign == TaleRules.Sign.BREATH else &"lights")
+			_announce(feedback, "GAME_%s" % CHANGES[at], CHANGE_TONES[at])
+			feedback.tip.call("TIP_%s" % CHANGES[at], &"")
+			if sign == TaleRules.Sign.GUIDE:
 				_send_lights(center)
+			else:
+				view.moments.wave(center, CHANGE_TONES[at], 1.2, 1.8)
 		TaleRules.Sign.DONE:
 			if TaleTable.is_bet(tale):
 				Audio.play_sfx(&"order")
@@ -260,7 +293,15 @@ func _draw_room(room: Vector4i) -> void:
 			if waits:
 				_block(floor_at + Vector2(-3.0, -4.0), Vector2(9.0, 7.0), PixelCanvas.OUTLINE)
 				_block(floor_at + Vector2(-2.4, -3.4), Vector2(7.0, 5.0), Color("f4e8c0"))
-		RoomTable.CHOIR, RoomTable.CYST, RoomTable.SKULL:
+		RoomTable.CLOCKWORK:
+			_draw_clock(corner + Vector2(76.0, 27.0), tint)
+		RoomTable.ORRERY:
+			_draw_orrery(middle, seen)
+			_draw_motes(middle, size, light, seen)
+		RoomTable.ARBOR:
+			LampGlow.draw(self, corner + Vector2(66.0, 36.0), 26.0, Color(MOSS, 0.4 * seen))
+			_draw_motes(middle, size, light, seen)
+		RoomTable.CHOIR, RoomTable.CYST, RoomTable.SKULL, RoomTable.GALLERY:
 			_draw_motes(middle, size, light, seen)
 
 
@@ -272,17 +313,58 @@ func _draw_person(room: int, floor_at: Vector2, waits: bool, tint: Color) -> voi
 	# He makes room for the miner, and looks at him.
 	var place: Vector2 = floor_at + Vector2(0.0 if waits else 11.0, 0.0)
 	var side: float = 1.0 if waits or view.miner_position().x * CELL > place.x else -1.0
+	# Somebody who lives down here has a light of his own: his face is never lost in the dark.
+	var own: Color = tint.lerp(Color.WHITE, 0.7)
+	LampGlow.draw(self, place - Vector2(0.0, 9.0), 19.0, Color(WARM, 0.34 * own.v))
 	draw_set_transform((place / ART).round() * ART, 0.0, Vector2(ART * side, ART))
 	draw_texture(
-		FolkArt.person(who, pose, step), Vector2(-float(FolkArt.MIDDLE), -float(FolkArt.FEET)), tint
+		FolkArt.person(who, pose, step), Vector2(-float(FolkArt.MIDDLE), -float(FolkArt.FEET)), own
 	)
 	draw_set_transform(Vector2.ZERO)
+
+
+## The hands of the great clock. They stand still for as long as he need not breathe.
+func _draw_clock(middle: Vector2, tint: Color) -> void:
+	var time: float = 0.0 if sim.tales.hush > 0 else floorf(clock * 2.0) * 0.5
+	for hand: int in 2:
+		var way: Vector2 = Vector2.UP.rotated(time * (TAU / 60.0 if hand == 0 else TAU / 720.0))
+		for step: int in 11 if hand == 0 else 7:
+			_block(middle + way * float(step) * ART, Vector2.ONE, Color("3a2018") * tint)
+	_block(middle - Vector2.ONE * ART, Vector2(2.0, 2.0), Color("ffdf82") * tint)
+
+
+## Brass worlds on slow rings around a lamp.
+func _draw_orrery(middle: Vector2, seen: float) -> void:
+	LampGlow.draw(self, middle, 20.0, Color(WARM, 0.7 * seen))
+	_block(
+		middle - Vector2(2.0, 2.0) * ART, Vector2(5.0, 5.0), Color("ffe9a8").darkened(1.0 - seen)
+	)
+	for world: int in 4:
+		var far: Vector2 = Vector2(13.0 + 9.0 * float(world), 5.0 + 5.0 * float(world))
+		draw_set_transform(middle, 0.0, Vector2(1.0, far.y / far.x))
+		draw_arc(Vector2.ZERO, far.x, 0.0, TAU, 48, Color("d9982f", 0.4 * seen), ART)
+		draw_set_transform(Vector2.ZERO)
+		var turn: float = clock * (0.5 - 0.09 * float(world)) + float(world) * 1.9
+		var at: Vector2 = middle + Vector2(cos(turn), sin(turn)) * far
+		var side: float = [3.0, 5.0, 4.0, 6.0][world]
+		var tone: Color = [Color("ff9a5c"), Color("8fc4ff"), Color("ffdf82"), Color("c4b4ff")][world]
+		_block(
+			at - Vector2(side + 2.0, side + 2.0) * 0.5 * ART,
+			Vector2(side + 2.0, side + 2.0),
+			PixelCanvas.OUTLINE
+		)
+		_block(
+			at - Vector2(side, side) * 0.5 * ART,
+			Vector2(side, side),
+			tone.darkened(0.7 * (1.0 - seen))
+		)
+		_block(at - Vector2(side, side) * 0.5 * ART, Vector2(2.0, 2.0), Color(1.0, 1.0, 1.0, seen))
 
 
 func _draw_cage(at: Vector2, tint: Color) -> void:
 	LampGlow.draw(self, at, 16.0, Color(1.0, 0.9, 0.5, 0.35))
 	var step: int = 1 if fposmod(clock, 2.4) < 0.5 else 0
-	_stand(TaleArt.bird(step), at + Vector2(0.0, 5.0), tint)
+	_stand(TaleArt.bird(step), at + Vector2(0.0, 5.0), tint.lerp(Color.WHITE, 0.7))
 	for bar: int in 6:
 		_block(at + Vector2(-5.0 + float(bar) * 2.0, -5.0), Vector2(1.0, 19.0), Color("c08a34"))
 	_block(at + Vector2(-5.6, -5.6), Vector2(21.0, 1.0), Color("ffd980"))
@@ -320,7 +402,7 @@ func _draw_canary() -> void:
 	var at: Vector2 = view.miner_position() * CELL + Vector2(-5.0 * flip, -6.0)
 	var step: int = 1 if _song > 0.0 and fposmod(_song * 4.0, 1.0) > 0.5 else 0
 	draw_set_transform((at / ART).round() * ART, 0.0, Vector2(ART * flip, ART))
-	draw_texture(TaleArt.bird(step), Vector2(-5.0, -8.0))
+	draw_texture(TaleArt.bird(step), Vector2(-8.0, -12.0))
 	draw_set_transform(Vector2.ZERO)
 	if _song <= 0.0:
 		return

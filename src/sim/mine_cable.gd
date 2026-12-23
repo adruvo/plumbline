@@ -95,6 +95,8 @@ static func reel_ticks(sim: MineSim) -> int:
 
 ## 0 empty bag .. 1 full bag, and more with ore on the cable.
 static func load_share(sim: MineSim) -> float:
+	if sim.tales.light:
+		return 0.0
 	var load: int = sim.cargo_count() + sim.strand.trolley_count()
 	return float(load) / float(maxi(sim.gear.bag_size, 1))
 

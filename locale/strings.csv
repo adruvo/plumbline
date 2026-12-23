@@ -884,3 +884,33 @@ BET_FAST_GOAL,Bet: {goal} m and back,Stávka: {goal} m a späť
 BET_BAG_GOAL,Bet: a full bag,Stávka: plný vak
 BET_PLUMB_GOAL,"Bet: {goal} m, few bends","Stávka: {goal} m, málo ohybov"
 BET_PLUMB_LEFT,Bends left: {count},Zostáva ohybov: {count}
+KEEPER_AGAIN_PERSON,"You went right past somebody last time. {depth} m, {side}. They would be glad of a visit.","Minule si niekoho obišiel. {depth} m, {side}. Potešil by sa návšteve."
+KEEPER_AGAIN_ROOM,"It is still down there, {depth} m, {side}, and nobody has had a look at it.","Stále je to tam, {depth} m, {side}, a ešte sa na to nikto nepozrel."
+KEEPER_CLOCK,"All the clocks in the yard stopped at noon. The clockmaker is down there. {depth} m, {side}.","Na poludnie zastali na dvore všetky hodiny. Hodinárka je dolu. {depth} m, {side}."
+KEEPER_ORRERY,"They hung up the whole sky at {depth} m, {side}, out of brass. It still turns.","V {depth} m, {side}, zavesili celú oblohu z mosadze. Ešte sa točí."
+KEEPER_DRIFT,"My purse floated off the table this morning. Take all you can carry, it will not weigh a thing.","Ráno sa mi mešec vzniesol zo stola. Naber, koľko unesieš, nebude to nič vážiť."
+KEEPER_GARDENER,"Something is in bloom down there, {depth} m, {side}. Rock does not bloom. Somebody waters it.","Dolu niečo kvitne, {depth} m, {side}. Skala nekvitne. Niekto ju polieva."
+KEEPER_MURAL,"There are pictures on a wall at {depth} m, {side}. Older than the mine. Tell me who is on them.","V {depth} m, {side}, sú na stene obrázky. Staršie než baňa. Povedz mi, kto na nich je."
+KEEPER_BREATH,Put your hand on the shaft. Feel it? It breathes in. Be deep down when it breathes out.,"Polož ruku na šachtu. Cítiš? Nadychuje sa. Buď hlboko, keď vydýchne."
+KEEPER_CLOCK_AFTER,"Twenty-five seconds, for nothing? She charged me a year for my watch.","Dvadsaťpäť sekúnd, a zadarmo? Za hodinky odo mňa chcela rok."
+KEEPER_ORRERY_AFTER,Was there one world missing? I have it here. It holds my papers down.,Chýbala tam jedna planéta? Mám ju tu. Ťažkám si ňou papiere.
+KEEPER_DRIFT_AFTER,Everything is heavy again. My back noticed first.,Všetko je zase ťažké. Prvý to zbadal môj chrbát.
+KEEPER_GARDENER_AFTER,"He talks to the rock, and it listens. It never listened to me.",Rozpráva sa so skalou a ona počúva. Mňa nepočúvala nikdy.
+KEEPER_MURAL_AFTER,A yellow helmet? On a wall that old? ... Drink your tea.,Žltá prilba? Na takej starej stene? ... Vypi si čaj.
+KEEPER_BREATH_AFTER,The curtains moved up here. It smelled of rain and iron.,Hore sa pohli záclony. Voňalo to dažďom a železom.
+ROOM_CLOCKWORK,The clockmaker,Hodinárka
+ROOM_CLOCKWORK_TEXT,"Hold your breath, dear. I hold the time.","„Zadrž dych, zlatko. Ja podržím čas.“"
+ROOM_ORRERY,The brass sky,Mosadzná obloha
+ROOM_ORRERY_TEXT,Every world points at ore,Každá planéta ukazuje na rudu
+ROOM_ARBOR,The gardener,Záhradník
+ROOM_ARBOR_TEXT,"Hush. If you ask nicely, it holds still.","„Pst. Keď pekne poprosíš, nehýbe sa.“"
+ROOM_GALLERY,The painted wall,Maľovaná stena
+ROOM_GALLERY_TEXT,Somebody knew that you would come,"Niekto vedel, že prídeš"
+ITEM_CLOCK,25 s without breathing,25 s bez dýchania
+ITEM_GARDENER,The rock holds still,Skala sa nehýbe
+TIP_CLOCK,The time stands still: your air does not go down.,Čas stojí: vzduchu ti neubúda.
+TIP_DRIFT,Your ore weighs nothing on this trip. The winch stays fast.,Ruda na tejto ceste nič neváži. Navijak ostane rýchly.
+TIP_BREATH,The rock breathes out. Your tank fills up.,Skala vydychuje. Nádrž sa ti plní.
+TIP_GARDENER,No valve and no gland harms your cable on this trip.,Na tejto ceste ti lanu neublíži chlopňa ani žľaza.
+GAME_DRIFT,Nothing weighs anything,Nič nič neváži
+GAME_BREATH,The rock breathes out,Skala vydychuje

@@ -18,6 +18,11 @@ const DOOR_ROWS: int = 6
 const KNOT_FROM: float = 10.0
 ## The share of the cable that has to be left before the bot knots a piton from it.
 const KNOT_SHARE: float = 0.3
+## What somebody unmet, or a light behind the rock, is worth going to, how far off he goes for
+## what the keeper told him about, and the air he wants to have for it.
+const WONDER: float = 420.0
+const WONDER_REACH: Vector2i = Vector2i(13, 15)
+const WONDER_AIR: float = 0.4
 const DOOR_AIR: float = 0.25
 const DOOR_HEAT: float = 0.88
 
@@ -155,4 +160,33 @@ static func worth_of(sim: MineSim, item: int) -> float:
 			return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0
 		RoomTable.Item.CRUCIBLE:
 			return 0.5 * float(sim.cargo_value())
-	return 120.0
+	var tale: int = TaleTable.of_item(item)
+	return WONDER if tale >= 0 and not sim.tales.known.has(tale) else 120.0
+
+
+## The place the keeper spoke of, when it is near by now and he has not been there: (-1, -1)
+## for none.
+static func wonder(sim: MineSim) -> Vector2i:
+	var tales: MineTales = sim.tales
+	if tales.met or tales.now < 0 or TaleTable.ROOM[tales.now] < 0 or tales.spot.x < 0:
+		return Vector2i(-1, -1)
+	var gap: Vector2i = tales.spot - sim.cell
+	var near: bool = absi(gap.x) <= WONDER_REACH.x and gap.y >= -3 and gap.y <= WONDER_REACH.y
+	return tales.spot if near and sim.air_fraction() > WONDER_AIR else Vector2i(-1, -1)
+
+
+## Rooms with a light in them that nobody has looked into: the cells of their middles.
+static func lights(sim: MineSim) -> Dictionary[int, float]:
+	var found: Dictionary[int, float] = {}
+	for room: Vector4i in sim.rooms:
+		if room.x < RoomTable.SMITHY or room.w != 0:
+			continue
+		var tale: int = TaleTable.of_room(room.x)
+		if tale < 0 or sim.tales.known.has(tale) or RoomTable.ITEMS[room.x].x >= 0:
+			continue
+		var size: Vector2i = RoomTable.size(room.x)
+		for y: int in size.y:
+			for x: int in size.x:
+				if RoomTable.mark(room.x, x, y) == ".":
+					found[MineWorld.index(room.y + x, room.z + y)] = WONDER
+	return found

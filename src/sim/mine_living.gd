@@ -116,7 +116,7 @@ static func _hold(held: Dictionary[int, bool], cell: Vector2i, reach: int) -> vo
 
 ## One beat for every hole: it closes a little, and in the end the rock is whole again.
 static func heal(sim: MineSim) -> void:
-	if sim.scars.is_empty():
+	if sim.scars.is_empty() or sim.tales.calm:
 		return
 	var held: Dictionary[int, bool] = held_open(sim)
 	for key: int in sim.scars.keys():
@@ -144,6 +144,8 @@ static func heal(sim: MineSim) -> void:
 ## Where a valve stands in its beat: 0 open, 1 about to shut, 2 shut.
 static func valve_phase(sim: MineSim, valve: Vector2i) -> int:
 	var beat: int = _beat(sim, valve)
+	if sim.tales.calm:
+		return 0
 	if beat >= VALVE_PERIOD - VALVE_SHUT:
 		return 2
 	return 1 if beat >= VALVE_PERIOD - VALVE_SHUT - VALVE_WARN else 0
@@ -155,10 +157,13 @@ static func _beat(sim: MineSim, valve: Vector2i) -> int:
 
 ## True when a shut valve is in the way.
 static func blocks(sim: MineSim, target: Vector2i) -> bool:
-	return sim.valves.has(target) and valve_phase(sim, target) == 2
+	return not sim.tales.calm and sim.valves.has(target) and valve_phase(sim, target) == 2
 
 
 static func _update_valves(sim: MineSim) -> void:
+	# The gardener has asked them to hold still.
+	if sim.tales.calm:
+		return
 	for valve: Vector2i in sim.valves:
 		if absi(valve.y - sim.cell.y) > REACH:
 			continue
@@ -178,7 +183,7 @@ static func _update_valves(sim: MineSim) -> void:
 
 
 static func _update_glands(sim: MineSim) -> void:
-	if sim.glands.is_empty():
+	if sim.glands.is_empty() or sim.tales.calm:
 		return
 	var touched: Dictionary[int, Vector2i] = {}
 	if not sim.cable_cut:

@@ -168,7 +168,8 @@ static func keys_for(
 		elif sim.banked - banked > maxi(RICH, banked):
 			keys.append("KEEPER_RICH")
 	if TaleTable.is_valid(tales.now):
-		keys.append(TaleTable.before_key(tales.now))
+		var again: bool = not tales.is_new and not tales.known.has(tales.now)
+		keys.append(TaleTable.again_key(tales.now) if again else TaleTable.before_key(tales.now))
 	elif keys.is_empty() and tales.trip > 0:
 		keys.append("KEEPER_TALK_%d" % (1 + posmod(tales.trip + sim.world.seed_value, TALK)))
 	return keys

@@ -93,6 +93,8 @@ var _steps: PackedInt32Array = PackedInt32Array()
 ## What it costs to get into a cell, asked once per plan, and the cells waiting in the flood.
 var _prices: PackedInt32Array = PackedInt32Array()
 var _waiting: PackedByteArray = PackedByteArray()
+## Cells of rooms he has not looked into, and what a look is worth to him.
+var _lights: Dictionary[int, float] = {}
 
 
 func _init() -> void:
@@ -294,6 +296,11 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		high = Vector2i(
 			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2), mini(sim.cell.y + WINDOW_DOWN, bottom)
 		)
+		var wonder: Vector2i = BotCraft.wonder(sim)
+		if wonder.x >= 0:
+			low = low.min(wonder - Vector2i.ONE).max(Vector2i(1, top))
+			high = high.max(wonder + Vector2i.ONE).min(Vector2i(MineWorld.WIDTH - 2, bottom))
+	_lights = BotCraft.lights(sim)
 	var rush: bool = not to_surface and BotCraft.is_at_the_door(sim)
 	if rush:
 		low = Vector2i(1, top)
@@ -462,6 +469,8 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 	if kind == Tiles.RELIC:
 		return 80.0
 	var key: int = y * MineWorld.WIDTH + x
+	if _lights.has(key):
+		return _lights[key]
 	if sim.items.has(key):
 		return BotCraft.worth_of(sim, sim.items[key])
 	if sim.drops.has(key):
