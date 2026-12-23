@@ -157,11 +157,21 @@ func _build_rows() -> void:
 	_later(_section.bind("SETTINGS_CONTROLS"))
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
 		_later(_binding.bind(action))
+	_later(_mouse_row)
 	_later(_reset_row)
 
 
 func _later(step: Callable) -> void:
 	_steps.append(step)
+
+
+## The mouse needs no keys: it says here what it can do.
+func _mouse_row() -> void:
+	var words: Label = Label.new()
+	words.theme_type_variation = &"DimLabel"
+	words.text = "SETTINGS_MOUSE"
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(words)
 
 
 func _reset_row() -> void:

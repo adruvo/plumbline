@@ -348,6 +348,7 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_new_mine = Parts.button(left, "SHOP_NEW_MINE", false)
 	_new_mine.pressed.connect(_on_new_mine)
 	_close = Parts.button(left, "SHOP_CLOSE", true)
+	_close.name = "Close"
 	_close.pressed.connect(close)
 	for button: Button in [_mend, _new_mine, _close]:
 		button.custom_minimum_size = Vector2(0.0, 72.0)

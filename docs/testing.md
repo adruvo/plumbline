@@ -133,6 +133,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `first_en`, `first_sk` | the first ten minutes of a new player in one language, a picture every few seconds. Not part of `smoke`: for looking at the game with fresh eyes |
 | `surface` | the surface in the evening and at dawn. Not part of `smoke` |
 | `pad` | a pad and nothing else: the menu, two whole dives (the bot holds the left stick and the face buttons), the shop walked with the d-pad and bought from, the pause menu. Every hint on the way must name a pad button. Not part of `smoke` |
+| `mouse` | a mouse and nothing else: from the menu into two dives (left leads, right reels), the shop by click, the pause menu. Not part of `smoke` |
 | `career` | dive after dive with the bot and the shop until the lower winch in the Ember Hall runs |
 | `kiln` | layer 3 on three cables from a saved descent at the lower winch, to the gate |
 | `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |

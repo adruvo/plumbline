@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_pad.gd"
+extends "res://tools/autoplay_mouse.gd"
 ## The same moments every time, to compare how the game looks before and after a change: the
 ## bot plays each mine ahead without drawing, tick by tick, so the picture is the same mine at
 ## the same depth on every run. Then the motion as contact sheets, then every menu.

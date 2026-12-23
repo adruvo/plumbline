@@ -147,6 +147,8 @@ func _tour() -> void:
 		await _pages()
 	if argument == "pad":
 		await _pad_tour()
+	if argument == "mouse":
+		await _mouse_tour()
 	if all or argument == "modes":
 		print("AUTOPLAY: shifts, deeper starts, the weekly dig")
 		await _choices()
@@ -190,8 +192,7 @@ func _menu_and_settings() -> void:
 	await _wait(0.5)
 	_expect_node("SettingsScreen")
 	await _shot("settings")
-	for step: int in 3 if phone else 5:
-		await _key(KEY_DOWN)
+	await _down_to_the_language()
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
 	await _shot("settings_slovak")
@@ -206,6 +207,15 @@ func _menu_and_settings() -> void:
 		await _key(KEY_UP)
 	if phone:
 		await _focus_menu("Play")
+
+
+func _down_to_the_language() -> void:
+	for step: int in 12:
+		var cycle: OptionCycle = get_viewport().gui_get_focus_owner() as OptionCycle
+		if cycle != null and cycle.current_text() == "English":
+			return
+		await _key(KEY_DOWN)
+	_fail("the settings have a language")
 
 
 ## The first minutes as a new player: dig by hand, find ore, reel back, sell, shop.

@@ -209,6 +209,18 @@ func prompt_label() -> String:
 	return _prompt_label
 
 
+## The action a click on this point of the screen stands for: a tool, or what the panel over
+## the winch offers. Empty for none.
+func action_at(point: Vector2) -> StringName:
+	var ways: Dictionary[Control, StringName] = {
+		_pitons: &"action_secondary", _bombs: &"use_dynamite", _prompt: &"open_shop"
+	}
+	for part: Control in ways:
+		if part.is_visible_in_tree() and part.get_global_rect().has_point(point):
+			return ways[part]
+	return &""
+
+
 ## Panels that could cover the miner, in canvas units. The camera keeps him clear of them.
 func blockers() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
@@ -522,6 +534,7 @@ func _build_center() -> void:
 	)
 	low.alignment = BoxContainer.ALIGNMENT_END
 	_prompt = _panel(low)
+	_prompt.name = "Prompt"
 	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_prompt.visible = false
 	_prompt.add_to_group(Toast.AVOID)

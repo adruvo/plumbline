@@ -34,6 +34,9 @@ var _watch: FrameWatch
 ## True while the tour plays with a pad alone: every action goes in as a pad event.
 var _pad_only: bool = false
 var _pad_held: Dictionary[StringName, bool] = {}
+## True while it plays with a mouse alone, and the actions that are held through it.
+var _mouse_only: bool = false
+var _mouse_held: Dictionary[StringName, bool] = {}
 
 
 ## The bot heads straight out again after selling; this reels the miner back and stops him.
@@ -153,6 +156,9 @@ func _set_action(action: StringName, pressed: bool) -> void:
 	if _pad_only:
 		_pad_action(action, pressed)
 		return
+	if _mouse_only:
+		_mouse_action(action, pressed)
+		return
 	if pressed and not Input.is_action_pressed(action):
 		Input.action_press(action)
 	elif not pressed and Input.is_action_pressed(action):
@@ -178,6 +184,43 @@ func _pad_action(action: StringName, pressed: bool) -> void:
 		motion.axis = axis
 		motion.axis_value = stick.x if axis == JOY_AXIS_LEFT_X else stick.y
 		Input.parse_input_event(motion)
+
+
+## The left button beside the miner for the four ways, the right one for the winch, the middle
+## one for a piton. Dynamite is a click on its dial.
+func _mouse_action(action: StringName, pressed: bool) -> void:
+	if _mouse_held.get(action, false) == pressed:
+		return
+	_mouse_held[action] = pressed
+	var game: Game = get_tree().current_scene as Game
+	if game == null:
+		return
+	var at: Vector2 = game.view.to_screen(game.view.miner_position())
+	if action == &"action_primary":
+		_mouse_button(MOUSE_BUTTON_RIGHT, at, pressed)
+	elif action == &"action_secondary":
+		_mouse_button(MOUSE_BUTTON_MIDDLE, at, pressed)
+	for way: Vector2i in DIRECTIONS:
+		if DIRECTIONS[way] == action:
+			at += Vector2(way) * MineView.CELL * game.view.zoom * 2.5
+			_mouse_move(at)
+			_mouse_button(MOUSE_BUTTON_LEFT, at, pressed)
+
+
+func _mouse_move(at: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = get_viewport().get_screen_transform() * at
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+
+
+func _mouse_button(button: MouseButton, at: Vector2, pressed: bool) -> void:
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = button
+	click.pressed = pressed
+	click.position = get_viewport().get_screen_transform() * at
+	click.global_position = click.position
+	Input.parse_input_event(click)
 
 
 func _held(action: StringName) -> float:

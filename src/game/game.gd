@@ -342,6 +342,7 @@ func _build_scene() -> void:
 	_touch = TouchControls.new()
 	add_child(_touch)
 	hud.counts_on_buttons = _touch.visible
+	_touch.mouse.serve(view, hud)
 
 
 func _play(delta: float) -> void:

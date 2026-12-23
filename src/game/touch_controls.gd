@@ -31,8 +31,12 @@ static var force_visible: bool = false
 var listens: bool = true:
 	set(value):
 		listens = value
+		mouse.listens = value
 		if not value:
 			release_all()
+
+## Somebody without a touch screen may dig with the mouse. The game gives it its eyes.
+var mouse: MouseHand = MouseHand.new()
 
 var _keys: Array[TouchKey] = []
 var _pad: TouchKey
@@ -46,6 +50,8 @@ func _ready() -> void:
 	SafeArea.keep(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = force_visible or DisplayServer.is_touchscreen_available()
+	if not visible:
+		add_child(mouse)
 	_pad = TouchKey.create(TouchKey.Look.PAD, PAD)
 	_place(_pad, 0.0, Vector2(EDGE + PAD * 0.5, -EDGE - PAD * 0.5))
 	_drum = TouchKey.create(TouchKey.Look.DRUM, DRUM, &"action_primary")
@@ -73,6 +79,8 @@ func _appear() -> void:
 
 func _exit_tree() -> void:
 	release_all()
+	if mouse.get_parent() == null:
+		mouse.free()
 
 
 ## What there is nothing to do with is not there: no tools before the first one is bought,
