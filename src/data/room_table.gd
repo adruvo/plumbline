@@ -6,7 +6,7 @@ extends RefCounted
 ## O  boulder   C  crystal   H  hot rock   V  steam vent   R  relic chest
 ## a  good ore of the layer   b  best ore of the layer   L  a pile of ore on the floor
 ## M  magnet rock   S  spark vein   P  pulse stone   N  sinew   G  gland   v  valve
-## E  nest of grubs   K  old bone
+## E  nest of grubs   K  old bone   D  skin over a hole, see MineFork
 ## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
 
 ## Things lying in rooms that the miner picks up by walking over them.
@@ -35,6 +35,10 @@ enum Item {
 	HERMIT,
 	CLOCK,
 	GARDENER,
+	CURIO,
+	RUNNER,
+	FORK,
+	PACK,
 }
 
 const CAMP: int = 0
@@ -87,7 +91,24 @@ const CLOCKWORK: int = 43
 const ORRERY: int = 44
 const ARBOR: int = 45
 const GALLERY: int = 46
-const COUNT: int = 47
+## The rooms TopsoilGenerator lays into the first two layers.
+const SPRING: int = 47
+const HEADING: int = 48
+const GEODE: int = 49
+const MUSHROOMS: int = 50
+const WELL: int = 51
+const HULL: int = 52
+const GLOWWORMS: int = 53
+const WHALE: int = 54
+## More ore than a bag holds, and ore behind a drumskin: made for the runner and for the tuning
+## fork, see VerbGenerator. The other two are where the miner finds them, see MineTales.
+const BUNKER: int = 55
+const DRUM: int = 56
+const HOIST: int = 57
+const BELFRY: int = 58
+## Where the last endless descent of this miner ended, see EndlessRules.
+const LAST_LAMP: int = 59
+const COUNT: int = 60
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -136,7 +157,20 @@ const IDS: PackedStringArray = [
 	"clockwork",
 	"orrery",
 	"arbor",
-	"gallery"
+	"gallery",
+	"spring",
+	"heading",
+	"geode",
+	"mushrooms",
+	"well",
+	"hull",
+	"glowworms",
+	"whale",
+	"bunker",
+	"drum",
+	"hoist",
+	"belfry",
+	"last_lamp"
 ]
 
 const SHAPES: Array[Array] = [
@@ -204,6 +238,19 @@ const SHAPES: Array[Array] = [
 	["#MMMMM#", "M.....M", ".......", ".......", "M.....M", "#MabaM#"],
 	["#NNNN#", "N....N", "..x...", "#N##N#"],
 	["KKKKKKKK", "........", "........", "KKaKKbKK"],
+	["##...##", ".......", "#wwwww#", "##www##"],
+	["WWWWWWWWW", ".........", "...L.....", "#########"],
+	["#CCCC#", "C....C", "C....C", "Ca..aC", "#CCCC#"],
+	["##....##", "........", "........", "#..##..#"],
+	["#...#", "#...#", "#...#", "#...#", "#www#", "#www#"],
+	["W.......W", "WW.....WW", "#W..L..W#", "##WWWWW##"],
+	["##.....##", ".........", ".........", "#wwwwwww#", "##wwwww##"],
+	["..........", "..........", "..........", "..........", "##a####a##"],
+	["WWWWWWWW", "WLLLLLLW", "WLLLLLL.", "WWWWWWWW"],
+	["#NDDDN#", "N.....N", "N.LLL.N", "NbbbbbN", "#NNNNN#"],
+	["WWWWWWW", "WLLLL.W", "WLL.x..", "WWWWWWW"],
+	["#NNNNN#", "N.....N", "...x...", "NNNNNNN"],
+	["##OOO##", "......#", "...x..#", "#######"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -221,6 +268,7 @@ const MARKS: Dictionary[String, int] = {
 	"G": Tiles.GLAND,
 	"E": Tiles.NEST,
 	"K": Tiles.BONE,
+	"D": Tiles.SKIN,
 }
 ## Item of the x and y marks, -1 for none.
 const ITEMS: Array[Vector2i] = [
@@ -271,6 +319,19 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(Item.GARDENER, -1),
 	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.RUNNER, -1),
+	Vector2i(Item.FORK, -1),
+	Vector2i(Item.PACK, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.
@@ -342,6 +403,9 @@ static func item_key(item: int) -> String:
 		"ITEM_CRUCIBLE",
 		"ITEM_HERMIT",
 		"ITEM_CLOCK",
-		"ITEM_GARDENER"
+		"ITEM_GARDENER",
+		"ITEM_CURIO",
+		"ITEM_RUNNER",
+		"ITEM_FORK"
 	]
 	return keys[item]

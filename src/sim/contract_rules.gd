@@ -17,7 +17,7 @@ static func start(contract: int) -> MineSim:
 	var world: MineWorld = (
 		MineWorld.generate(world_seed, wanted, strongbox)
 		if nature < 0
-		else MineWorld.generate_charted(world_seed, nature, wanted)
+		else MineWorld.generate_charted(world_seed, nature, wanted, true)
 	)
 	var cable: int = ContractTable.number(contract, "cable")
 	var kit: Dictionary = ContractTable.table(contract, "kit")

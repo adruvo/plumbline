@@ -6,7 +6,7 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 18
+const ROWS: int = 21
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
 ## Rock behind the tunnels: dirt, shale, the Ember Hall, the Kiln, the Vault, living rock.
@@ -23,10 +23,15 @@ const DROP_CELL: int = CRACK_FIRST + 3
 ## Things on the rock behind the tunnels, BackDecor.KINDS per layer.
 const DECOR_FIRST: int = DROP_CELL + 1
 ## Rounded outer corners of rock toward a tunnel, then the joint between two kinds of rock.
-const CORNER_FIRST: int = DECOR_FIRST + BACK_LAYERS * BackDecor.KINDS
+const CORNER_FIRST: int = DECOR_FIRST + BackDecor.SETS * BackDecor.KINDS
 const SEAM_FIRST: int = CORNER_FIRST + 4
 ## A load of gravel on its way down, loose stones without the dirt between them.
 const SCREE_CELL: int = SEAM_FIRST + 4
+## Ore without the rock around it, for the beds of the topsoil: there the ground of the bed is
+## painted first. The first GEMS ores in VARIANTS shapes, then the chest of a relic.
+const GEMS: int = 3
+const GEM_FIRST: int = SCREE_CELL + 1
+const CHEST_CELL: int = GEM_FIRST + GEMS * VARIANTS
 ## Stones of a heap of gravel that lie across the border of its tile, the same on every
 ## variant, so a heap has no grid. The rest of the stones lie inside.
 const SCREE_RIM: Array[Vector3] = [
@@ -68,6 +73,13 @@ func _init() -> void:
 		at += Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
 		BoulderArt.block(self, SCREE_CELL, at, rng.randf_range(4.2, 5.4), 5)
 	_finish(SCREE_CELL)
+	for gem: int in GEMS * VARIANTS:
+		_begin()
+		_paint_gems(GEM_FIRST + gem, gem / VARIANTS, gem % VARIANTS)
+		_finish(GEM_FIRST + gem)
+	_begin()
+	_paint_chest(CHEST_CELL)
+	_finish(CHEST_CELL)
 	TileOverlays.paint(self)
 	BackDecor.paint(self)
 
@@ -248,13 +260,7 @@ func _paint_kind(kind: int, variant: int) -> void:
 	var ore: int = Tiles.ore_index(kind)
 	if ore >= 0:
 		paint_rock(cell, TilePalette.ORE_HOSTS[ore], variant)
-		# A few big gems in dark sockets read from far away, many small ones were only noise.
-		var turn: float = float(variant) * 1.7 + float(ore)
-		for nugget: int in 3:
-			var way: Vector2 = Vector2.from_angle(turn + float(nugget) * TAU / 3.0)
-			var at: Vector2i = Vector2i((Vector2(13.5, 13.5) + way * 7.4).round())
-			var colors: Array = TilePalette.ORE_COLORS[ore]
-			BoulderArt.gem(self, cell, colors, at, 4 if nugget == variant % 3 else 3)
+		_paint_gems(cell, ore, variant)
 		return
 	match kind:
 		Tiles.DIRT, Tiles.STONE, Tiles.HARDROCK, Tiles.SHALE, Tiles.BASALT, Tiles.OBSIDIAN:
@@ -306,10 +312,22 @@ func _paint_kind(kind: int, variant: int) -> void:
 			paint_rock(cell, Tiles.BASALT, variant)
 			_paint_magma(cell)
 		_:
-			if kind >= Tiles.BONE:
+			if kind >= Tiles.CLAY:
+				SoilTiles.paint(self, cell, kind, variant)
+			elif kind >= Tiles.BONE:
 				LivingTiles.paint(self, cell, kind, variant)
 			else:
 				VaultTiles.paint(self, cell, kind, variant)
+
+
+## A few big gems in dark sockets read from far away, many small ones were only noise.
+func _paint_gems(cell: int, ore: int, variant: int) -> void:
+	var turn: float = float(variant) * 1.7 + float(ore)
+	for nugget: int in 3:
+		var way: Vector2 = Vector2.from_angle(turn + float(nugget) * TAU / 3.0)
+		var at: Vector2i = Vector2i((Vector2(13.5, 13.5) + way * 7.4).round())
+		var colors: Array = TilePalette.ORE_COLORS[ore]
+		BoulderArt.gem(self, cell, colors, at, 4 if nugget == variant % 3 else 3)
 
 
 ## A heap of rubble: dirt with stones of all sizes in it, some of them across the border.

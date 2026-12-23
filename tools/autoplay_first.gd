@@ -1,17 +1,25 @@
-extends "res://tools/autoplay_charts.gd"
+extends "res://tools/autoplay_ground.gd"
 ## The first ten minutes as a new player sees them, from an empty save: a picture on every
 ## screen and every few seconds of game time. For reading like a comic, in both languages.
-## "--minutes=N" plays N minutes of game time instead of ten.
+## "--minutes=N" plays N minutes of game time instead of ten. "--strip" takes a picture every
+## twenty seconds of diving and none of the pages: one of each minute is the strip of a first game.
 
 const FIRST_STEP: float = 12.0
 const FIRST_MINUTES: float = 10.0
+const STRIP_STEP: float = 20.0
 
 var _first_next: float = 0.0
 var _dives_before: int = 0
+var _minutes_only: bool = false
+## Seconds of diving before the dive that runs, and the next one a picture is due at.
+var _strip_before: float = 0.0
+var _strip_next: float = STRIP_STEP
+var _strip_ticks: int = 0
 
 
 func _first_minutes(language: String) -> void:
 	Settings.set_language(language)
+	_minutes_only = not DevTools.argument(DevTools.user_arguments(), "--strip").is_empty()
 	await _wait(0.4)
 	await _expect_scene("MainMenu")
 	await _shot("menu")
@@ -47,6 +55,8 @@ func _first_minutes(language: String) -> void:
 		var began: int = game.sim.ticks
 		_dives_before = game.sim.dives
 		_first_next = 0.0
+		_strip_before = played
+		_strip_ticks = began
 		Engine.time_scale = FAST
 		await _bot_play(func() -> bool: return _first_stop(game), 60.0, _first_look.bind(game))
 		Engine.time_scale = 1.0
@@ -62,6 +72,7 @@ func _first_minutes(language: String) -> void:
 			await _shot("blackout")
 			await _wait(1.9)
 			await _shot("run_end")
+			Game.forced_seed += 1
 			await _key(KEY_ENTER)
 			await _wait(1.5)
 			continue
@@ -76,9 +87,12 @@ func _first_minutes(language: String) -> void:
 		await _shot("shop")
 		await _buy_what_the_bot_would(game)
 		await _shot("shop_bought")
-		if visits == 6:
-			# A new mine on purpose: this is where the cable is chosen for the first time.
-			var shop: ShopScreen = game.overlay()
+		var shop: ShopScreen = game.overlay()
+		if visits == 6 or shop.suggest_new_mine:
+			# On purpose the first time, this is where the cable is chosen. Later when the shop
+			# says that nothing is left in reach, as a player would.
+			# Another mine than the one before, as it is for everybody.
+			Game.forced_seed += 1
 			shop.new_mine_button().grab_focus()
 			await _key(KEY_ENTER)
 			await _wait(0.4)
@@ -96,6 +110,12 @@ func _first_stop(game: Game) -> bool:
 
 
 func _first_look(game: Game) -> void:
+	if _minutes_only:
+		var now: float = _strip_before + float(game.sim.ticks - _strip_ticks) / 60.0
+		if now >= _strip_next and not game.sim.at_base():
+			_pending_shot = "strip_%03d_row%d" % [int(_strip_next), game.sim.depth()]
+			_strip_next += STRIP_STEP
+		return
 	_first_next -= get_process_delta_time()
 	if _first_next <= 0.0:
 		_first_next = FIRST_STEP

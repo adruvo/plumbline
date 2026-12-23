@@ -9,6 +9,8 @@ extends RefCounted
 enum Rest { FREE, CEILING, FLOOR, BOTH }
 
 const KINDS: int = 3
+## One set of pictures per layer and one per bed over the Kiln, see set_of.
+const SETS: int = 14
 ## Layer by layer (TileAtlas.BACKS), what each of the three pictures needs around it.
 const RESTS: PackedInt32Array = [
 	Rest.BOTH,
@@ -29,27 +31,62 @@ const RESTS: PackedInt32Array = [
 	Rest.FREE,
 	Rest.FREE,
 	Rest.CEILING,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FREE,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FLOOR,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FLOOR,
+	Rest.CEILING,
+	Rest.FREE,
 ]
 ## One open cell in this many gets a picture, if it fits there.
 const EVERY: int = 5
+## The same in the beds near the surface, where a player sees the mine for the first time.
+const EVERY_IN_BED: int = 3
 
 const WOOD: Array[Color] = [Color("2c1c12"), Color("4a3020"), Color("664330"), Color("80573a")]
 const SOOT: Array[Color] = [Color("1a1412"), Color("2c2220"), Color("3f302a"), Color("553f33")]
 const GREY_WOOD: Array[Color] = [Color("1e1c1c"), Color("34302c"), Color("4b453e"), Color("615950")]
 
 
+## The set of pictures for a layer of the wall (TileAtlas.BACKS) or, near the surface, its bed.
+static func set_of(layer: int, bed: int) -> int:
+	if bed == BedTable.NONE or bed == BedTable.Bed.HUMUS or bed == BedTable.Bed.SLATE:
+		return clampi(layer, 0, TileAtlas.BACK_LAYERS - 1)
+	var number: int = bed - 1 if bed < BedTable.Bed.SLATE else bed - 2
+	return TileAtlas.BACK_LAYERS + number
+
+
 ## Cell of the picture for an open cell, or -1. above and below: rock over and under it.
-static func pick(layer: int, x: int, y: int, above: bool, below: bool) -> int:
+static func pick(wall_set: int, x: int, y: int, above: bool, below: bool) -> int:
 	var roll: int = absi((x * 92837111) ^ (y * 689287499) ^ 0x5bd1e995)
-	if roll % EVERY != 0:
+	var every: int = EVERY if wall_set >= 1 and wall_set < TileAtlas.BACK_LAYERS else EVERY_IN_BED
+	if roll % every != 0:
 		return -1
-	var kind: int = (roll / EVERY) % KINDS
-	var needs: int = RESTS[clampi(layer, 0, TileAtlas.BACK_LAYERS - 1) * KINDS + kind]
+	var kind: int = (roll / every) % KINDS
+	var needs: int = RESTS[clampi(wall_set, 0, SETS - 1) * KINDS + kind]
 	if (needs == Rest.CEILING or needs == Rest.BOTH) and not above:
 		return -1
 	if (needs == Rest.FLOOR or needs == Rest.BOTH) and not below:
 		return -1
-	return TileAtlas.DECOR_FIRST + layer * KINDS + kind
+	return TileAtlas.DECOR_FIRST + wall_set * KINDS + kind
 
 
 static func paint(atlas: TileAtlas) -> void:
@@ -57,16 +94,16 @@ static func paint(atlas: TileAtlas) -> void:
 	rng.seed = 1789
 	var first: int = TileAtlas.DECOR_FIRST
 	_post(atlas, first + 0, WOOD, false)
-	_roots(atlas, first + 1, rng, Color("3c2a1c"), Color("5c4128"))
-	_lantern(atlas, first + 2)
+	roots(atlas, first + 1, rng, Color("3c2a1c"), Color("5c4128"))
+	lantern(atlas, first + 2)
 	_fossil(atlas, first + 3)
-	_drips(atlas, first + 4, rng, Color("4a5a5c"), Color("7d9496"), 0.0)
+	drips(atlas, first + 4, rng, Color("4a5a5c"), Color("7d9496"), 0.0)
 	_post(atlas, first + 5, GREY_WOOD, false)
-	_cracks(atlas, first + 6, rng, Color("ff7a2a"), 4, 0.9)
-	_lantern(atlas, first + 7)
+	cracks(atlas, first + 6, rng, Color("ff7a2a"), 4, 0.9)
+	lantern(atlas, first + 7)
 	_post(atlas, first + 8, SOOT, true)
-	_cracks(atlas, first + 9, rng, Color("ff9a3d"), 3, 1.0)
-	_drips(atlas, first + 10, rng, Color("120e14"), Color("4a3a5a"), 0.15)
+	cracks(atlas, first + 9, rng, Color("ff9a3d"), 3, 1.0)
+	drips(atlas, first + 10, rng, Color("120e14"), Color("4a3a5a"), 0.15)
 	_stumps(atlas, first + 11)
 	_plate(atlas, first + 12)
 	_rune(atlas, first + 13)
@@ -74,6 +111,7 @@ static func paint(atlas: TileAtlas) -> void:
 	_veins(atlas, first + 15, rng)
 	_pores(atlas, first + 16, rng)
 	_tendrils(atlas, first + 17, rng)
+	SoilDecor.paint(atlas, first + TileAtlas.BACK_LAYERS * KINDS, rng)
 
 
 ## A mine prop: a cap beam under the ceiling on two posts. charred: burnt black in spots.
@@ -105,7 +143,7 @@ static func _post(atlas: TileAtlas, cell: int, ramp: Array[Color], charred: bool
 
 
 ## Roots that hang from the ceiling, with short side hairs.
-static func _roots(
+static func roots(
 	atlas: TileAtlas, cell: int, rng: RandomNumberGenerator, dark: Color, light: Color
 ) -> void:
 	for root: int in 4:
@@ -121,7 +159,7 @@ static func _roots(
 
 
 ## A miner's lamp on a hook: the glass glows and twinkles in the shader.
-static func _lantern(atlas: TileAtlas, cell: int) -> void:
+static func lantern(atlas: TileAtlas, cell: int) -> void:
 	var metal: Color = Color("24242a")
 	for y: int in 6:
 		atlas.put_glow(cell, Vector2i(13, y), metal, 0.0)
@@ -164,7 +202,7 @@ static func _fossil(atlas: TileAtlas, cell: int) -> void:
 
 
 ## Stains run down from the ceiling and end in small stalactites. glow: for a glossy rock.
-static func _drips(
+static func drips(
 	atlas: TileAtlas, cell: int, rng: RandomNumberGenerator, dark: Color, light: Color, glow: float
 ) -> void:
 	for drip: int in 5:
@@ -180,7 +218,7 @@ static func _drips(
 
 
 ## Glowing cracks in hot rock.
-static func _cracks(
+static func cracks(
 	atlas: TileAtlas, cell: int, rng: RandomNumberGenerator, color: Color, count: int, glow: float
 ) -> void:
 	for crack: int in count:

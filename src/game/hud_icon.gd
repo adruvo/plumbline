@@ -29,7 +29,9 @@ enum Kind {
 	SCANNER,
 	SHEATH,
 	BEACON,
-	SURVEY
+	SURVEY,
+	RUNNER,
+	FORK
 }
 
 const ROWS: Dictionary[int, Array] = {
@@ -319,6 +321,28 @@ const ROWS: Dictionary[int, Array] = {
 		"........",
 		"........"
 	],
+	Kind.RUNNER:
+	[
+		"...b....",
+		"..bbb...",
+		".b.b.b..",
+		"aaaaaaa.",
+		"abaaaba.",
+		"aaaaaaa.",
+		".aaaaa..",
+		"........"
+	],
+	Kind.FORK:
+	[
+		".a...a..",
+		".a...ab.",
+		".a...a.b",
+		".aa.aab.",
+		"..aaa...",
+		"...a....",
+		"...a....",
+		"........"
+	],
 }
 const COLORS: Dictionary[int, Array] = {
 	Kind.COIN: ["ffd66b", "b8862b"],
@@ -347,6 +371,8 @@ const COLORS: Dictionary[int, Array] = {
 	Kind.SHEATH: ["a9b4bf", "66707e"],
 	Kind.BEACON: ["d8383c", "ffe38a"],
 	Kind.SURVEY: ["dfb574", "d8383c"],
+	Kind.RUNNER: ["b0703c", "9be8d6"],
+	Kind.FORK: ["d6dee6", "7fd0ff"],
 }
 
 ## The picture of each upgrade in the shop.
@@ -366,6 +392,8 @@ const UPGRADES: Dictionary[StringName, Kind] = {
 	&"jacket": Kind.HEAT,
 	&"beacon": Kind.BEACON,
 	&"survey": Kind.SURVEY,
+	&"runner": Kind.RUNNER,
+	&"fork": Kind.FORK,
 }
 
 var kind: Kind = Kind.COIN

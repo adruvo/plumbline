@@ -32,6 +32,7 @@ static func prepare() -> void:
 	machine()
 	bird(0)
 	tube()
+	GroundArt.curio(0)
 
 
 static func room(kind: int) -> ImageTexture:
@@ -74,6 +75,8 @@ static func _furnish(canvas: PixelCanvas, kind: int) -> void:
 			_arbor(canvas)
 		RoomTable.GALLERY:
 			_gallery(canvas)
+		_:
+			GroundArt.furnish(canvas, kind)
 
 
 ## An anvil on its block, a hood over the fire and tools on the wall.

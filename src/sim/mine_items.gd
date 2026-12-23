@@ -29,6 +29,18 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 	sim.cargo.fill(0)
 
 
+## Ore that came up without the miner is paid like his own.
+static func pay(sim: MineSim, ores: PackedInt32Array, at: Vector2i) -> void:
+	var value: int = value_of(sim, ores)
+	sim.banked += value
+	sim.count("sold", value)
+	for ore: int in Tiles.ORE_COUNT:
+		if ores[ore] > 0:
+			sim.count("ore_%d" % ore, ores[ore])
+	if value > 0:
+		sim.emit(MineSim.Ev.SOLD, at, value)
+
+
 static func add_drop(sim: MineSim, at: Vector2i, ore: int, amount: int) -> void:
 	if amount <= 0:
 		return
@@ -149,6 +161,18 @@ static func _use(sim: MineSim, item: int) -> void:
 		_:
 			TaleRules.use(sim, item)
 	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
+
+
+## A small find: paid at the winch, and counted by its name for the shelf at home.
+static func _keep_curio(sim: MineSim) -> void:
+	var curio: int = curio_at(sim, sim.cell)
+	if curio >= 0:
+		sim.tales.purse += CurioTable.VALUE[curio]
+		sim.count(CurioTable.TALLY + CurioTable.IDS[curio])
+
+
+static func curio_at(sim: MineSim, cell: Vector2i) -> int:
+	return CurioTable.at(sim.world.seed_value, sim.world.beds().at(cell.x, cell.y), cell)
 
 
 ## Relics still to be found in a chest of this layer.

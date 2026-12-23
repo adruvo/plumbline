@@ -13,6 +13,9 @@ const ROSE: Color = Color(1.0, 0.62, 0.62)
 const WATER: Color = Color("5fb8e0")
 const HOT: Color = Color(1.0, 0.42, 0.12)
 const MOSS: Color = Color(0.55, 1.0, 0.66)
+const GEM: Color = Color(0.66, 0.6, 1.0)
+const GLOW: Color = Color(0.45, 1.0, 0.92)
+const DAY: Color = Color(0.86, 0.93, 1.0)
 ## The light of every room from SMITHY on.
 const LIGHTS: PackedColorArray = [
 	WARM,
@@ -32,7 +35,20 @@ const LIGHTS: PackedColorArray = [
 	WARM,
 	COLD,
 	MOSS,
-	ROSE
+	ROSE,
+	COLD,
+	WARM,
+	GEM,
+	GLOW,
+	DAY,
+	WARM,
+	GLOW,
+	COLD,
+	WARM,
+	ROSE,
+	WARM,
+	ROSE,
+	WARM,
 ]
 ## Who stands in a room, and what he does before and after the miner came: FolkArt.
 const FOLK: Dictionary[int, Array] = {
@@ -303,6 +319,37 @@ func _draw_room(room: Vector4i) -> void:
 			_draw_motes(middle, size, light, seen)
 		RoomTable.CHOIR, RoomTable.CYST, RoomTable.SKULL, RoomTable.GALLERY:
 			_draw_motes(middle, size, light, seen)
+		RoomTable.HEADING:
+			LampGlow.draw(self, corner + Vector2(28.0, 25.0), 40.0, Color(WARM, 0.5 * seen))
+			_draw_motes(middle, size, light, seen)
+		RoomTable.LAST_LAMP:
+			# The lamp still burns, whoever left it here.
+			LampGlow.draw(self, corner + Vector2(56.0, 38.0), 46.0, Color(WARM, 0.6 * seen))
+			_draw_motes(middle, size, light, seen)
+		RoomTable.HULL:
+			LampGlow.draw(self, corner + Vector2(85.0, 9.0), 42.0, Color(WARM, 0.5 * seen))
+		RoomTable.WELL:
+			# The day comes down from far above, and lies on the water.
+			LampGlow.draw_wide(
+				self,
+				Rect2(corner + Vector2(12.0, -30.0), Vector2(56.0, 130.0)),
+				Color(DAY, 0.42 * seen)
+			)
+			_draw_motes(middle, size, light, seen)
+		RoomTable.GLOWWORMS:
+			_draw_worms(corner, seen)
+		RoomTable.SPRING, RoomTable.GEODE, RoomTable.MUSHROOMS, RoomTable.WHALE, RoomTable.DRUM:
+			LampGlow.draw(self, middle, size.x * 0.42, Color(light, 0.2 * seen))
+			_draw_motes(middle, size, light, seen)
+
+
+## A sky of small lights over the lake. Each breathes slowly on its own.
+func _draw_worms(corner: Vector2, seen: float) -> void:
+	for thread: Vector3i in GroundArt.worm_threads():
+		var at: Vector2 = corner + Vector2(thread.x, thread.z) * ART
+		var breath: float = 0.75 + 0.25 * sin(clock * 0.8 + float(thread.x))
+		LampGlow.draw(self, at, 9.0, Color(GLOW, 0.5 * breath * seen))
+		_block(at, Vector2(2.0, 2.0), Color(0.85, 1.0, 0.97, seen))
 
 
 func _draw_person(room: int, floor_at: Vector2, waits: bool, tint: Color) -> void:

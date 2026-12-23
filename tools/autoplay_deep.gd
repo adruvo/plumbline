@@ -168,6 +168,21 @@ func _endless() -> void:
 	await _wait(0.8)
 	_check(game.sim.round_number == 1, "the second round begins")
 	await _shot("endless_round_2")
+	game.profile.money = 5000
+	game.open_shop()
+	await _wait(0.6)
+	await _shot("endless_shop")
+	var shop: ShopScreen = game.overlay() as ShopScreen
+	_check(shop != null and shop.relic_button().visible, "the keeper sells a relic")
+	if shop != null:
+		shop.relic_button().pressed.emit()
+	await _wait(1.2)
+	await _shot("endless_relic")
+	var popup: RelicPopup = game.overlay() as RelicPopup
+	_check(popup != null, "two relics lie on the table")
+	if popup != null:
+		popup.pick(0)
+	await _wait(0.6)
 	Engine.time_scale = FAST
 	await _bot_play(
 		func() -> bool: return game.sim.cell.y > MineWorld.KILN_ROW + 10 or game.sim.dives > 3, 40.0

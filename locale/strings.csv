@@ -916,3 +916,56 @@ TIP_BREATH,The rock breathes out. Your tank fills up.,Skala vydychuje. Nádrž s
 TIP_GARDENER,No valve and no gland harms your cable on this trip.,Na tejto ceste ti lanu neublíži chlopňa ani žľaza.
 GAME_DRIFT,Nothing weighs anything,Nič nič neváži
 GAME_BREATH,The rock breathes out,Skala vydychuje
+ROOM_SPRING,The spring,Prameň
+ROOM_SPRING_TEXT,Water that never saw the sun,"Voda, ktorá nikdy nevidela slnko"
+ROOM_HEADING,Old heading,Stará štôlňa
+ROOM_HEADING_TEXT,They left the lantern burning,Nechali tu svietiť lampáš
+ROOM_GEODE,The hollow stone,Dutý kameň
+ROOM_GEODE_TEXT,Silver among the crystals,Striebro medzi kryštálmi
+ROOM_MUSHROOMS,Lantern caps,Svetlé klobúky
+ROOM_MUSHROOMS_TEXT,They grow where nobody walks,"Rastú tam, kde nikto nechodí"
+ROOM_WELL,The dry year well,Studňa suchého roka
+ROOM_WELL_TEXT,Daylight at the bottom,Denné svetlo až na dne
+ROOM_HULL,A boat in the sand,Loď v piesku
+ROOM_HULL_TEXT,There was a river here once,Kedysi tu tiekla rieka
+ROOM_GLOWWORMS,Sky below,Nebo pod zemou
+ROOM_GLOWWORMS_TEXT,Every star is a worm,Každá hviezda je červík
+ROOM_WHALE,The old sea,Staré more
+ROOM_WHALE_TEXT,It swam here before the hills,"Plávala tu skôr, než boli kopce"
+CURIO_HORSESHOE,A horseshoe,Podkova
+CURIO_HORSESHOE_TEXT,"Luck, a little rusty","Šťastie, trochu hrdzavé"
+CURIO_MARBLE,A glass marble,Sklená guľôčka
+CURIO_MARBLE_TEXT,Somebody searched for it for days,Niekto ju hľadal celé dni
+CURIO_PIPE,A clay pipe,Hlinená fajka
+CURIO_PIPE_TEXT,Still smells of cherry,Ešte vonia po čerešni
+CURIO_JUG,A little jug,Džbánok
+CURIO_JUG_TEXT,Not even chipped,Ani neodštiepený
+CURIO_BOTTLE,A bottle with a letter,Fľaša s listom
+CURIO_BOTTLE_TEXT,The ink has run. It ends with 'soon',Atrament sa rozpil. Končí sa slovom 'čoskoro'
+CURIO_SHELL,A river shell,Riečna mušľa
+CURIO_SHELL_TEXT,You can still hear the river,Ešte v nej počuť rieku
+CURIO_AMMONITE,An ammonite,Amonit
+CURIO_AMMONITE_TEXT,It turns the way the winch does,Točí sa rovnako ako navijak
+CURIO_TOOTH,A shark tooth,Žraločí zub
+CURIO_TOOTH_TEXT,Forty meters under a meadow,Štyridsať metrov pod lúkou
+CURIO_FERN,A fern in coal,Papraď v uhlí
+CURIO_FERN_TEXT,The first summer of all,Úplne prvé leto
+CURIO_TAG,A miner's tag,Banícka známka
+CURIO_TAG_TEXT,Number 17. His hook was empty,Číslo 17. Jeho háčik bol prázdny
+CURIO_AMBER,Amber with a fly,Jantár s muchou
+CURIO_AMBER_TEXT,It only sat down for a moment,Sadla si len na chvíľu
+CURIO_KEY,A brass key,Mosadzný kľúč
+CURIO_KEY_TEXT,Fits nothing up there,Hore nesedí do ničoho
+CURIO_TRILOBITE,A trilobite,Trilobit
+CURIO_TRILOBITE_TEXT,Older than the word for old,Starší než slovo starý
+CURIO_LODESTONE,A lodestone,Magnetovec
+CURIO_LODESTONE_TEXT,It points down,Ukazuje nadol
+CURIO_RING,A copper ring,Medený prsteň
+CURIO_RING_TEXT,Turned green waiting,Čakaním ozelenel
+CURIO_TEAR,A violet tear,Fialová slza
+CURIO_TEAR_TEXT,Warm in the hand,V ruke hreje
+ITEM_CURIO,A small find,Malý nález
+GAME_CURIO_NEW,New on the shelf,Nové na poličke
+LEDGER_SHELF,The shelf,Polička
+LEDGER_SHELF_NONE,Small finds stick in the ground near the surface.,Malé nálezy trčia v zemi blízko povrchu.
+TIP_CURIO,Small things stick in the ground. The keeper pays a little for each and puts one on the shelf.,V zemi trčia malé veci. Starý baník za každú niečo zaplatí a jednu dá na poličku.

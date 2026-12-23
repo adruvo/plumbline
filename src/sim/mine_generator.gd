@@ -218,12 +218,12 @@ func try_room(kind: int, layer: int, rows: Vector2i) -> void:
 			free = free and not here.grow(1).intersects(other)
 		if not free:
 			continue
-		_stamp(kind, layer, Vector2i(x, y))
+		stamp(kind, layer, Vector2i(x, y))
 		world.rooms.append(Vector4i(kind, x, y, 0))
 		return
 
 
-func _stamp(kind: int, layer: int, origin: Vector2i) -> void:
+func stamp(kind: int, layer: int, origin: Vector2i) -> void:
 	var size: Vector2i = RoomTable.size(kind)
 	var pair: Vector2i = RoomTable.ITEMS[kind]
 	for dy: int in size.y:

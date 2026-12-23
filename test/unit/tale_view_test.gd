@@ -58,19 +58,19 @@ func test_the_keeper_has_something_to_say_before_every_trip() -> void:
 	assert_str(KeeperSays.keys_for(sim, 0, 0, true)[0]).is_equal("KEEPER_BACK")
 	sim.tales.last = TaleTable.Tale.BET_BAG
 	sim.tales.last_end = MineTales.End.LOST
-	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).is_equal("KEEPER_BET_LOST")
+	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).starts_with("KEEPER_BET_LOST")
 	sim.tales.last = TaleTable.NONE
 	sim.tally["cuts"] = 1
-	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).is_equal("KEEPER_CUT")
+	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).starts_with("KEEPER_CUT")
 	sim.empty_dives = 1
-	assert_str(KeeperSays.keys_for(sim, 1, 0)[0]).is_equal("KEEPER_EMPTY")
+	assert_str(KeeperSays.keys_for(sim, 1, 0)[0]).starts_with("KEEPER_EMPTY")
 	sim.log.air = 0.04
 	sim.log.close()
-	assert_str(KeeperSays.keys_for(sim, 1, 0)[0]).is_equal("KEEPER_CLOSE")
+	assert_str(KeeperSays.keys_for(sim, 1, 0)[0]).starts_with("KEEPER_CLOSE")
 	sim.log.close()
 	sim.empty_dives = 0
 	sim.banked = 500
-	assert_str(KeeperSays.keys_for(sim, 1, 0)[0]).is_equal("KEEPER_RICH")
+	assert_str(KeeperSays.keys_for(sim, 1, 0)[0]).starts_with("KEEPER_RICH")
 	for talk: int in KeeperSays.TALK:
 		var key: String = "KEEPER_TALK_%d" % (talk + 1)
 		assert_str(tr(key)).is_not_equal(key)

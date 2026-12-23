@@ -23,6 +23,7 @@ const METAL: Color = Color("c3ccd6")
 const METAL_DARK: Color = Color("6f7a86")
 ## World units per art pixel: the miner is painted on the same 28 px grid as the tiles.
 const ART: float = MinerPainter.ART
+const KNOCK_SECONDS: float = 0.3
 ## Seconds the hurt pose stays after a hit.
 const HURT_SECONDS: float = 0.45
 ## A drill that rests this long is put away, and a last bite is seen for this long on the way on.
@@ -68,6 +69,7 @@ var _trail: float = 0.0
 var _bite_age: float = INF
 var _bite_way: Vector2i = Vector2i.ZERO
 var _joy: float = 0.0
+var _knocks: float = 0.0
 var _gauges: Node2D = Node2D.new()
 var _gauges_show: Vector3 = Vector3.INF
 var _gauges_cut: bool = false
@@ -102,6 +104,13 @@ func pluck(strength: float) -> void:
 func bite() -> void:
 	_bite_age = 0.0
 	_bite_way = sim.facing
+
+
+## He knocks at the cable over his head.
+func knock() -> void:
+	_bite_age = 0.0
+	_bite_way = Vector2i.UP
+	_knocks = KNOCK_SECONDS
 
 
 ## He is glad for a while.
@@ -361,6 +370,9 @@ func _take_pose(delta: float) -> void:
 		if _bite_age < LUNGE_SECONDS and _bite_way == sim.facing:
 			# Through soft ground in one bite: the thrust is still seen on the way in.
 			pose = MinerPainter.dig_pose(_bite_way)
+	_knocks = maxf(_knocks - delta, 0.0)
+	if _knocks > 0.0:
+		pose = MinerPainter.dig_pose(Vector2i.UP)
 	miner.look = Vector2.ZERO
 	miner.face = MinerRig.Face.CALM
 	if danger != Vector2i.ZERO:

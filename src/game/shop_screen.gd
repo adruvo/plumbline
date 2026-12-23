@@ -7,6 +7,7 @@ extends Control
 signal buy_requested(id: StringName)
 signal new_mine_requested
 signal mend_requested
+signal relic_requested
 signal closed
 
 const UNITS: Dictionary[StringName, String] = {
@@ -28,6 +29,7 @@ const UNITS: Dictionary[StringName, String] = {
 }
 ## Height of the moving pictures of the part, now and one level on.
 const DEMO: float = 176.0
+const DEMO_FULL: float = 144.0
 const DEMO_ROOMY: float = 236.0
 const DEMO_WIDE: float = 344.0
 ## The part of the screen where the workshop shows, with the sign and the ways out.
@@ -61,6 +63,7 @@ var _cards: Dictionary[StringName, ShopCard] = {}
 var _advice: ShopAdvice = ShopAdvice.new()
 var _close: Button
 var _mend: Button
+var _relic: Button
 var _new_mine: Button
 var _accepts_input: bool = false
 ## Built and laid out, but waiting out of sight for the next visit.
@@ -115,7 +118,7 @@ func _ready() -> void:
 ## More lines are for sale by now than the wall was built for: the same cards, only smaller.
 ## Building the shop anew for that stopped the game for 25 to 50 ms in the middle of a career.
 func _fit_cards() -> void:
-	if _built_roomy == _is_roomy():
+	if _built_roomy == _is_roomy() and (_now == null or _now.custom_minimum_size == _demo_size()):
 		return
 	_built_roomy = _is_roomy()
 	for id: StringName in _cards:
@@ -188,6 +191,10 @@ func card(id: StringName) -> ShopCard:
 
 func mend_button() -> Button:
 	return _mend
+
+
+func relic_button() -> Button:
+	return _relic
 
 
 func new_mine_button() -> Button:
@@ -345,12 +352,17 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_mend.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_mend.theme_type_variation = &"SmallButton"
 	_mend.pressed.connect(mend_requested.emit)
+	_relic = Parts.button(left, "", false)
+	_relic.name = "Relic"
+	_relic.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_relic.theme_type_variation = &"SmallButton"
+	_relic.pressed.connect(relic_requested.emit)
 	_new_mine = Parts.button(left, "SHOP_NEW_MINE", false)
 	_new_mine.pressed.connect(_on_new_mine)
 	_close = Parts.button(left, "SHOP_CLOSE", true)
 	_close.name = "Close"
 	_close.pressed.connect(close)
-	for button: Button in [_mend, _new_mine, _close]:
+	for button: Button in [_mend, _relic, _new_mine, _close]:
 		button.custom_minimum_size = Vector2(0.0, 72.0)
 		PhonePage.touch(button)
 	var hints: HintBar = HintBar.new()

@@ -1,8 +1,9 @@
 class_name PaidHelp
 extends RefCounted
 ## What late money is good for: the second relic of a chest, a cable made whole again at a
-## winch, other charts. Every one of them costs twice as much the next time or more the
-## longer it was put off, so the purse stays a question until the heart. Static functions.
+## winch, other charts, and relics of the keeper in the endless mine. Every one of them costs
+## twice as much the next time or more the longer it was put off, so the purse stays a question
+## until the heart. Static functions.
 
 ## The pick that means both relics of a chest, see MineSim.offer_pick.
 const BOTH: int = 2

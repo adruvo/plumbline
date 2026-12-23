@@ -71,6 +71,7 @@ func _ledger_credits_first_launch() -> void:
 	profile.hearts = 4
 	profile.total_sold = 30000
 	profile.cables_owned = PackedInt32Array([0, 1, 2, 3])
+	profile.curios = PackedInt32Array([0, 2, 5, 6, 9, 11, 12, 4])
 	profile.record_heart(CableTable.LINE, 3, NatureTable.PLAIN)
 	profile.record_heart(CableTable.HEMP, 1, NatureTable.IRON)
 	profile.record_heart(CableTable.SPRING, 0, NatureTable.DROWNED)

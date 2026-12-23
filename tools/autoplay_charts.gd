@@ -120,8 +120,8 @@ func _nature_shots(game: Game, shots: Dictionary[String, bool], id: String, firs
 
 
 ## Every newer room, seen from its upper edge by a miner with a good lamp.
-func _rooms() -> void:
-	for kind: int in range(16, RoomTable.COUNT):
+func _rooms(kinds: Array = range(RoomTable.SHAFT, RoomTable.KEEPSAKE)) -> void:
+	for kind: int in kinds:
 		var sim: MineSim = _at_room(kind)
 		if sim == null:
 			_fail("no mine holds the room %s" % RoomTable.name_key(kind))

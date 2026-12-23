@@ -5,13 +5,17 @@ extends Control
 ## earned or not. Mastery goals the player can read at a glance.
 
 const ROW: Vector2 = Vector2(960.0, 92.0)
-const SEAL: float = 44.0
+const SEAL: float = 36.0
 ## A seal on a phone, where the page is drawn larger.
 const SEAL_PHONE: float = 34.0
 ## Rows built at once when the ledger opens, and per frame after that, with one cable of the
 ## seals: laying out the words of all of them in one frame would be a visible stop.
 const FIRST_ROWS: int = 1
 const ROWS_PER_FRAME: int = 2
+const SHELF_COLUMNS: int = 16
+const SIDE_PHONE: int = 48
+const TOY: Vector2 = Vector2(33.0, 40.0)
+const TOY_PHONE: Vector2 = Vector2(32.0, 28.0)
 const NATURE_ICONS: Array[HudIcon.Kind] = [
 	HudIcon.Kind.CHECK,
 	HudIcon.Kind.CAVERN,
@@ -29,6 +33,7 @@ var _rows: Array[Button] = []
 var _steps: Array[Callable] = []
 var _list: VBoxContainer
 var _sub: Label
+var _shelf_words: Label
 
 
 func _ready() -> void:
@@ -36,6 +41,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Parts.table(self)
 	var center: Container = PhonePage.frame(self, true)
+	if PhonePage.active():
+		# The two columns are as wide as the screen: without it they would touch its edges.
+		for side: String in ["margin_left", "margin_right"]:
+			center.add_theme_constant_override(side, SIDE_PHONE)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	center.add_child(column)
@@ -61,6 +70,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _sub != null:
 		_count()
+		if _shelf_words != null:
+			_say_the_last()
 
 
 func _process(_delta: float) -> void:
@@ -112,14 +123,14 @@ func _build_seals(body: HBoxContainer) -> void:
 		panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	body.add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10 if PhonePage.active() else 16)
+	box.add_theme_constant_override("separation", 3 if PhonePage.active() else 11)
 	panel.add_child(box)
 	Parts.label(box, &"SectionLabel", "LEDGER_SEALS").uppercase = true
 	Parts.label(box, &"DimLabel", "LEDGER_SEALS_TEXT")
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = ShiftTable.LAST + 2
 	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8 if PhonePage.active() else 12)
+	grid.add_theme_constant_override("v_separation", 4 if PhonePage.active() else 9)
 	box.add_child(grid)
 	Parts.label(grid, &"DimLabel", "")
 	for shift: int in ShiftTable.LAST + 1:
@@ -129,6 +140,7 @@ func _build_seals(body: HBoxContainer) -> void:
 	for cable: int in CableTable.COUNT:
 		_steps.append(_build_cable.bind(grid, cable))
 	_steps.append(_build_natures.bind(box))
+	_steps.append(_build_shelf.bind(box))
 
 
 func _build_cable(grid: GridContainer, cable: int) -> void:
@@ -155,6 +167,52 @@ func _build_natures(box: VBoxContainer) -> void:
 		natures.add_child(item)
 		item.add_child(HudIcon.create(NATURE_ICONS[nature], 30.0))
 		Parts.label(item, &"", NatureTable.name_key(nature))
+
+
+## The small finds of the upper layers, a dark shape for each that is still down there.
+func _build_shelf(box: VBoxContainer) -> void:
+	# On the low page of a phone the words stand beside the heading.
+	var phone: bool = PhonePage.active()
+	var head: BoxContainer = BoxContainer.new()
+	head.vertical = not phone
+	head.add_theme_constant_override("separation", 14)
+	Parts.label(head, &"SectionLabel", "LEDGER_SHELF").uppercase = true
+	box.add_child(head)
+	var shelf: GridContainer = GridContainer.new()
+	shelf.columns = SHELF_COLUMNS
+	shelf.add_theme_constant_override("h_separation", 3)
+	shelf.add_theme_constant_override("v_separation", 6)
+	box.add_child(shelf)
+	for curio: int in CurioTable.COUNT:
+		var found: bool = profile.curios.has(curio)
+		var toy: TextureRect = TextureRect.new()
+		toy.texture = GroundArt.curio(curio)
+		toy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		toy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		toy.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		toy.custom_minimum_size = TOY_PHONE if phone else TOY
+		toy.modulate = Color.WHITE if found else Color(0.0, 0.0, 0.0, 0.45)
+		toy.tooltip_text = CurioTable.name_key(curio) if found else ""
+		shelf.add_child(toy)
+	_shelf_words = Parts.label(head if phone else box, &"DimLabel", "")
+	_shelf_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A long sentence may not push the page wider.
+	if phone:
+		_shelf_words.clip_text = true
+		_shelf_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	else:
+		_shelf_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shelf_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_say_the_last()
+
+
+## About the thing that came up last.
+func _say_the_last() -> void:
+	if profile.curios.is_empty():
+		_shelf_words.text = tr("LEDGER_SHELF_NONE")
+		return
+	var last: int = profile.curios[profile.curios.size() - 1]
+	_shelf_words.text = "%s. %s." % [tr(CurioTable.name_key(last)), tr(CurioTable.text_key(last))]
 
 
 ## A filled seal, or an empty ring with a dot, so the two differ by shape and not by color.

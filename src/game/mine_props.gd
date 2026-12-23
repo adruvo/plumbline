@@ -120,11 +120,26 @@ func _draw_items(middle: Vector2i) -> void:
 		var seen: float = _seen(key)
 		if seen < 0.05 or sim.items[key] == RoomTable.Item.HEART:
 			continue
+		if sim.items[key] == RoomTable.Item.CURIO:
+			_draw_curio(cell, seen)
+			continue
 		var at: Vector2 = Vector2(cell) * CELL + Vector2(8.0, 15.0)
 		LampGlow.draw(self, at - Vector2(0.0, 5.0), 13.0, Color(1.0, 0.85, 0.5, 0.25 * seen))
 		_draw_item(sim.items[key], at, 0.6 * (1.0 - seen))
 		var blink: float = maxf(sin(clock * 3.0 + float(cell.x)), 0.0)
 		draw_rect(Rect2(at + Vector2(3.0, -11.0), Vector2(1.0, 1.0)), Color(1, 1, 1, blink * seen))
+
+
+## It sticks in the ground until he digs there, a corner of it in the light.
+func _draw_curio(cell: Vector2i, seen: float) -> void:
+	var middle: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
+	var picture: ImageTexture = GroundArt.curio(MineItems.curio_at(sim, cell))
+	var wide: Vector2 = picture.get_size() * ART
+	var corner: Vector2 = ((middle - wide * 0.5) / ART).round() * ART
+	LampGlow.draw(self, middle, 11.0, Color(1.0, 0.92, 0.7, 0.22 * seen))
+	draw_texture_rect(
+		picture, Rect2(corner, wide), false, Color.WHITE.darkened(0.55 * (1.0 - seen))
+	)
 
 
 ## at is the middle of the floor under the item.

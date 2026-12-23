@@ -50,6 +50,8 @@ var rescued: bool = false
 ## Tales of the later trips that were told, and the ones the miner met, see TaleTable.
 var tales_told: PackedInt32Array = PackedInt32Array()
 var tales_known: PackedInt32Array = PackedInt32Array()
+## Small finds on the shelf at home, see CurioTable.
+var curios: PackedInt32Array = PackedInt32Array()
 ## What held him back on his last trip, see TripLog.
 var stops: PackedInt32Array = PackedInt32Array()
 
@@ -98,6 +100,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.rescued = data.get("rescued", false) == true
 	profile.tales_told = MineTales.numbers_of(data.get("tales_told", []))
 	profile.tales_known = MineTales.numbers_of(data.get("tales_known", []))
+	profile.curios = CurioTable.numbers_of(data.get("curios", []))
 	profile.stops = TripLog.numbers_of(data.get("stops", []))
 	profile._read_cables(data)
 	profile._read_ledger(data)
@@ -173,6 +176,7 @@ func to_dict() -> Dictionary:
 		"rescued": rescued,
 		"tales_told": MineTales.ids_of(tales_told),
 		"tales_known": MineTales.ids_of(tales_known),
+		"curios": CurioTable.ids_of(curios),
 		"stops": TripLog.ids_of(stops),
 		"money": money,
 		"levels": levels.duplicate(),
@@ -229,6 +233,8 @@ func next_cost(id: StringName) -> int:
 
 ## The shop starts small: a row of cards comes out once the miner has earned enough for it.
 func sells(id: StringName) -> bool:
+	if UpgradeTable.FOUND.has(id):
+		return level(id) > 0 or hearts > 0 or deepest_layer > UpgradeTable.FOUND[id]
 	var earned: int = maxi(total_sold, money)
 	return level(id) > 0 or earned >= UpgradeTable.opens_at(id)
 

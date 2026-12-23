@@ -11,6 +11,8 @@ const LID: float = 152.0
 ## From the corner of the safe area to the wheel and to the drum.
 const EDGE: float = 48.0
 const ARC: float = 252.0
+## The second row of tools, behind the first.
+const FAR_ARC: float = 414.0
 ## Share of the wheel around its middle where a thumb rests without steering.
 const REST: float = 0.16
 ## How much stronger the other axis has to be pushed before the wheel turns to it.
@@ -212,14 +214,19 @@ func _point(way: Vector2i) -> void:
 
 
 func _tool(
-	action: StringName, caption: String, icon: HudIcon.Kind, hub: Vector2, degrees: float
+	action: StringName,
+	caption: String,
+	icon: HudIcon.Kind,
+	hub: Vector2,
+	degrees: float,
+	arc: float = ARC
 ) -> void:
 	var key: TouchKey = TouchKey.create(TouchKey.Look.LID, LID, action)
 	key.caption = caption
 	key.icon = icon
 	key.visible = false
 	key.add_to_group(Toast.AVOID)
-	_place(key, 1.0, hub + Vector2.from_angle(deg_to_rad(degrees)) * ARC)
+	_place(key, 1.0, hub + Vector2.from_angle(deg_to_rad(degrees)) * arc)
 
 
 func _place(key: TouchKey, side: float, center: Vector2) -> void:

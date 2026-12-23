@@ -19,6 +19,10 @@ const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vect
 var sim: MineSim
 var atlas: Texture2D
 var origin: Vector2i = Vector2i.ZERO
+## The bed of every tile over the Kiln, and the ground around ore that lies in one, see
+## MineView.bind. Shared by all chunks.
+var beds: PackedInt32Array = PackedInt32Array()
+var hosts: PackedByteArray = PackedByteArray()
 ## Last row of the lift shaft the heart rides up in, drawn open. -1 for none.
 var lift_row: int = -1
 
@@ -36,9 +40,15 @@ func _draw() -> void:
 			if kind == Tiles.EMPTY:
 				_draw_open(x, y, rect)
 				continue
-			_tile(rect, kind * TileAtlas.VARIANTS + variant)
+			var host: int = _host(x, y)
+			if host == 0:
+				_tile(rect, kind * TileAtlas.VARIANTS + variant)
+			else:
+				_tile(rect, host * TileAtlas.VARIANTS + variant)
 			if kind != Tiles.BOULDER:
 				_draw_rims(x, y, kind, rect)
+			if host != 0:
+				_tile(rect, _gem(kind, variant))
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
 			if health < 1.0:
 				_tile(rect, TileAtlas.CRACK_FIRST + clampi(int((1.0 - health) * 3.0), 0, 2))
@@ -52,7 +62,7 @@ func _draw_open(x: int, y: int, rect: Rect2) -> void:
 		var next: Vector2i = Vector2i(x, y) + SIDES[side]
 		open.append(_is_open(next.x, next.y))
 	if y > 0:
-		var decor: int = BackDecor.pick(back_of(y), x, y, not open[0], not open[2])
+		var decor: int = BackDecor.pick(_decor_set(x, y), x, y, not open[0], not open[2])
 		if decor >= 0:
 			_tile(rect, decor)
 	for side: int in 4:
@@ -64,7 +74,7 @@ func _draw_open(x: int, y: int, rect: Rect2) -> void:
 ## The rims of a rock toward open cells, its worn corners and the joints to other rock.
 func _draw_rims(x: int, y: int, kind: int, rect: Rect2) -> void:
 	var open: Array[bool] = []
-	var own: int = material(kind)
+	var own: int = _material_at(x, y)
 	# The rock that can bite into this one from each side, -1 for none.
 	var foreign: Array[int] = []
 	for side: int in 4:
@@ -76,13 +86,16 @@ func _draw_rims(x: int, y: int, kind: int, rect: Rect2) -> void:
 		if is_open:
 			var shape: int = TileAtlas.variant_at(x * 3 + side, y * 5)
 			_tile(rect, TileAtlas.EDGE_FIRST + side * TileAtlas.VARIANTS + shape)
-		elif material(beside) != own:
-			if is_built(beside) or is_built(kind):
-				_tile(rect, TileAtlas.SEAM_FIRST + side)
-			elif material(beside) > own:
-				_draw_teeth(x, y, side, material(beside), rect)
-			else:
-				foreign[side] = material(beside)
+			continue
+		var other: int = _material_at(next.x, next.y)
+		if other == own:
+			continue
+		if is_built(beside) or is_built(kind):
+			_tile(rect, TileAtlas.SEAM_FIRST + side)
+		elif other > own:
+			_draw_teeth(x, y, side, other, rect)
+		else:
+			foreign[side] = other
 	for corner: int in 4:
 		var before: int = (corner + 3) % 4
 		if open[corner] and open[before]:
@@ -168,6 +181,61 @@ static func material(kind: int) -> int:
 		return HOSTS[kind]
 	var ore: int = Tiles.ore_index(kind)
 	return TilePalette.ORE_HOSTS[ore] if ore >= 0 else kind
+
+
+func _material_at(x: int, y: int) -> int:
+	var host: int = _host(x, y)
+	return host if host != 0 else material(_kind(x, y))
+
+
+## The bed ore or a chest lies in, 0 for what is painted with its own rock around it.
+func _host(x: int, y: int) -> int:
+	if y < 0 or x < 0 or x >= MineWorld.WIDTH:
+		return 0
+	var at: int = y * MineWorld.WIDTH + x
+	if at >= hosts.size() or hosts[at] == 0:
+		return 0
+	return hosts[at] if _gem(_kind(x, y), 0) >= 0 else 0
+
+
+## The cell of what lies in a bed, -1 for anything that is not ore of the topsoil or a chest.
+static func _gem(kind: int, variant: int) -> int:
+	if kind == Tiles.RELIC:
+		return TileAtlas.CHEST_CELL
+	var ore: int = Tiles.ore_index(kind)
+	if ore < 0 or ore >= TileAtlas.GEMS:
+		return -1
+	return TileAtlas.GEM_FIRST + ore * TileAtlas.VARIANTS + variant
+
+
+## The ground around every piece of ore over the Kiln: what most of its neighbours are.
+static func hosts_of(world: MineWorld) -> PackedByteArray:
+	var hosts: PackedByteArray = PackedByteArray()
+	hosts.resize(MineWorld.WIDTH * MineBeds.ROWS)
+	for at: int in hosts.size():
+		if _gem(world.tiles[at], 0) < 0:
+			continue
+		var votes: Dictionary[int, int] = {}
+		var best: int = 0
+		var cell: Vector2i = MineWorld.cell_of(at)
+		var deep: bool = cell.y >= MineWorld.LAYER2_ROW
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				var kind: int = world.tile(cell.x + dx, cell.y + dy)
+				if not (kind == Tiles.SHALE if deep else BedTable.is_soil(kind)):
+					continue
+				var before: int = votes.get(kind, 0)
+				votes[kind] = before + (3 if absi(dx) + absi(dy) == 1 else 1)
+				if best == 0 or votes[kind] > votes[best]:
+					best = kind
+		hosts[at] = best
+	return hosts
+
+
+func _decor_set(x: int, y: int) -> int:
+	var at: int = y * MineWorld.WIDTH + clampi(x, 0, MineWorld.WIDTH - 1)
+	var bed: int = beds[at] if at < beds.size() else BedTable.NONE
+	return BackDecor.set_of(back_of(y), bed)
 
 
 func _is_open(x: int, y: int) -> bool:

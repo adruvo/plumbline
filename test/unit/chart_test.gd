@@ -218,8 +218,9 @@ func test_the_newer_rooms_are_in_every_mine_of_a_career() -> void:
 				var next: Vector4i = world.rooms[other]
 				var beside: Rect2i = Rect2i(Vector2i(next.y, next.z), RoomTable.size(next.x))
 				assert_bool(area.intersects(beside)).is_false()
-	# All but the rooms of the first trips, which FirstDives lays out later.
-	assert_int(kinds.size()).is_equal(RoomTable.KEEPSAKE)
+	# All but the rooms of the first trips and of the tales, which are laid out later.
+	var wanted: Array = range(RoomTable.KEEPSAKE) + range(RoomTable.SPRING, RoomTable.DRUM + 1)
+	assert_array(kinds.keys()).contains_exactly_in_any_order(wanted)
 
 
 func test_a_lift_below_the_ember_hall_opens_no_shift() -> void:

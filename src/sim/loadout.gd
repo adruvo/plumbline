@@ -39,6 +39,9 @@ var brittle: int = 0
 var rescue_share: float = 0.0
 ## Set-piece rooms known from the start of a mine, from the top.
 var survey: int = 0
+## Bags the runner takes up on one trip, and tiles the tone of the tuning hammer carries.
+var runner: int = 0
+var fork: float = 0.0
 var relics: PackedInt32Array = PackedInt32Array()
 
 
@@ -63,6 +66,8 @@ static func from_levels(
 	gear.heat_rate = _stat(levels, UpgradeTable.JACKET) * CableTable.HEAT[cable_type]
 	gear.rescue_share = _stat(levels, UpgradeTable.BEACON)
 	gear.survey = int(_stat(levels, UpgradeTable.SURVEY))
+	gear.runner = int(_stat(levels, UpgradeTable.RUNNER))
+	gear.fork = _stat(levels, UpgradeTable.FORK)
 	gear.corner_friction *= CableTable.BEND[cable_type]
 	gear.stretch = CableTable.STRETCH[cable_type]
 	gear.saw_power = CableTable.SAW[cable_type]

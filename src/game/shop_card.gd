@@ -7,6 +7,9 @@ extends Button
 const CARD: Vector2 = Vector2(252.0, 196.0)
 const CARD_ROOMY: Vector2 = Vector2(252.0, 262.0)
 const CARD_PHONE: Vector2 = Vector2(252.0, 188.0)
+## A board that is as wide as half the wall, for the tools of the cable.
+const CARD_WIDE: Vector2 = Vector2(400.0, 92.0)
+const ICON_WIDE: float = 70.0
 const ICON: float = 96.0
 const ICON_ROOMY: float = 118.0
 const ICON_PHONE: float = 76.0
@@ -16,6 +19,7 @@ const HOVER: Color = Color(1.16, 1.14, 1.1)
 
 var id: StringName = &""
 
+var _wide: bool = false
 var _icon: Emblem
 var _title: Label
 var _pips: GaugeBar
@@ -28,8 +32,9 @@ var _tag: PanelContainer
 var _tag_text: Label
 
 
-static func create(part: StringName) -> ShopCard:
+static func create(part: StringName, wide: bool = false) -> ShopCard:
 	var card: ShopCard = ShopCard.new()
+	card._wide = wide
 	card.id = part
 	card.name = "Card_%s" % part
 	card.theme_type_variation = &"CardButton"
@@ -38,6 +43,9 @@ static func create(part: StringName) -> ShopCard:
 
 
 func fit(roomy: bool) -> void:
+	if _wide:
+		custom_minimum_size = CARD_WIDE
+		return
 	if PhonePage.active():
 		custom_minimum_size = CARD_PHONE
 		_icon.custom_minimum_size = Vector2.ONE * ICON_PHONE
@@ -47,25 +55,38 @@ func fit(roomy: bool) -> void:
 
 
 func _build() -> void:
+	var margin: int = 10 if _wide else 16
 	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 0)
-	add_child(box)
-	_title = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
-	_title.uppercase = true
-	_title.add_theme_font_size_override("font_size", 31)
-	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var middle: HBoxContainer = HBoxContainer.new()
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.add_theme_constant_override("separation", 12)
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(middle)
-	_icon = Emblem.create(Emblem.part(id), ICON)
+	_icon = Emblem.create(Emblem.part(id), ICON_WIDE if _wide else ICON)
 	middle.add_child(_icon)
+	# The picture beside the words, or under the name.
+	var outer: BoxContainer = box
+	if _wide:
+		outer = middle
+	add_child(outer)
+	outer.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, margin
+	)
+	if _wide:
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		middle.add_child(box)
+	_title = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
+	_title.uppercase = true
+	_title.add_theme_font_size_override("font_size", 31)
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if not _wide:
+		box.add_child(middle)
 	var facts: VBoxContainer = VBoxContainer.new()
 	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.size_flags_horizontal = Control.SIZE_FILL if _wide else Control.SIZE_EXPAND_FILL
+	facts.custom_minimum_size.x = 150.0 if _wide else 0.0
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	facts.add_theme_constant_override("separation", 5)
 	middle.add_child(facts)

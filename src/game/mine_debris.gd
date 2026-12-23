@@ -31,6 +31,7 @@ var _shard_side: PackedFloat32Array = PackedFloat32Array()
 var _shard_turn: PackedFloat32Array = PackedFloat32Array()
 var _shard_spin: PackedFloat32Array = PackedFloat32Array()
 var _shard_life: PackedFloat32Array = PackedFloat32Array()
+var _shard_tint: PackedColorArray = PackedColorArray()
 var _spark_at: PackedVector2Array = PackedVector2Array()
 var _spark_speed: PackedVector2Array = PackedVector2Array()
 var _spark_color: PackedColorArray = PackedColorArray()
@@ -76,6 +77,7 @@ func _init() -> void:
 	_shard_side.resize(MAX_SHARDS)
 	_shard_turn.resize(MAX_SHARDS)
 	_shard_spin.resize(MAX_SHARDS)
+	_shard_tint.resize(MAX_SHARDS)
 	_shard_life.resize(MAX_SHARDS)
 	_spark_at.resize(MAX_SPARKS)
 	_spark_speed.resize(MAX_SPARKS)
@@ -98,8 +100,10 @@ func shatter(at: Vector2, kind: int, count: int, way: Vector2, spread: float, sp
 	var amount: int = ceili(count * 0.4) if Juice.reduced_motion else count
 	var cell: int = kind * TileAtlas.VARIANTS + _rng.randi() % TileAtlas.VARIANTS
 	var source: Vector2 = TileAtlas.region(cell).position
+	var tint: Color = _tint_of(kind, at)
 	for piece: int in amount:
 		var slot: int = _next_shard
+		_shard_tint[slot] = tint
 		_next_shard = (_next_shard + 1) % MAX_SHARDS
 		var side: float = float(_rng.randi_range(3, 7)) if spread > 4.0 else 3.0
 		var off: Vector2 = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0))
@@ -111,6 +115,24 @@ func shatter(at: Vector2, kind: int, count: int, way: Vector2, spread: float, sp
 		_shard_turn[slot] = _rng.randf() * TAU
 		_shard_spin[slot] = _rng.randf_range(-14.0, 14.0)
 		_shard_life[slot] = REST * _rng.randf_range(0.8, 1.4)
+
+
+## The earth and the shale are dyed by their bed, and so is what breaks off them.
+func _tint_of(kind: int, at: Vector2) -> Color:
+	var plain: Color = TileAtlas.dust_color(kind)
+	var dyed: Color = color_at(sim, kind, at)
+	if plain == dyed:
+		return Color.WHITE
+	return Color(dyed.r / plain.r, dyed.g / plain.g, dyed.b / plain.b)
+
+
+## The color of the dust of a tile where it lies.
+static func color_at(mine: MineSim, kind: int, at: Vector2) -> Color:
+	var plain: Color = TileAtlas.dust_color(kind)
+	if mine == null or mine.depth_offset > 0 or not BedTable.takes_dye(kind):
+		return plain
+	var cell: Vector2i = Vector2i((at / CELL).floor())
+	return BedTable.dyed(plain, mine.world.beds().at(cell.x, cell.y), mine.world.seed_value)
 
 
 ## Sparks off hard rock or iron, away from the blow.
@@ -283,7 +305,7 @@ func _draw_shards() -> void:
 			lit = cell
 			light = _light(_shard_at[slot])
 		var fade: float = minf(life / FADES_AT, 1.0)
-		var rock: Color = Color(light, light * 0.94, light * 0.84, fade)
+		var rock: Color = Color(light, light * 0.94, light * 0.84, fade) * _shard_tint[slot]
 		var rim: Color = Color(0.05, 0.035, 0.05, fade)
 		if _lying_faces[slot].is_empty():
 			var turned: Transform2D = _placed(slot)

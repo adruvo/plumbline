@@ -1,6 +1,6 @@
 class_name UpgradeTable
 extends RefCounted
-## The shop: fifteen upgrade lines with their values and prices per level. Pure data.
+## The shop: seventeen upgrade lines with their values and prices per level. Pure data.
 ## VALUES[id][level] is the stat at that level, COSTS[id][level] the price to reach
 ## level + 1. Level 0 is what a new miner owns.
 
@@ -22,6 +22,9 @@ const SHEATH: StringName = &"sheath"
 const JACKET: StringName = &"jacket"
 const BEACON: StringName = &"beacon"
 const SURVEY: StringName = &"survey"
+## Two tools that are found in the mine before anybody sells more of them, see TaleTable.
+const RUNNER: StringName = &"runner"
+const FORK: StringName = &"fork"
 
 const GROUPS: Array[Array] = [
 	[CABLE, GREASE, SHEATH],
@@ -30,6 +33,8 @@ const GROUPS: Array[Array] = [
 	[BAG, WINCH, BOOTS],
 	[LAMP, SCANNER, SURVEY],
 ]
+## What he does with the cable itself: a shelf of their own under the wall.
+const TOOLS: Array[StringName] = [RUNNER, FORK]
 const GROUP_KEYS: PackedStringArray = [
 	"SHOP_GROUP_ROPE", "SHOP_GROUP_DIG", "SHOP_GROUP_AIR", "SHOP_GROUP_HAUL", "SHOP_GROUP_SIGHT"
 ]
@@ -48,7 +53,9 @@ const IDS: Array[StringName] = [
 	SHEATH,
 	JACKET,
 	BEACON,
-	SURVEY
+	SURVEY,
+	RUNNER,
+	FORK
 ]
 
 const VALUES: Dictionary[StringName, Array] = {
@@ -67,6 +74,8 @@ const VALUES: Dictionary[StringName, Array] = {
 	JACKET: [1.0, 0.75, 0.55],
 	BEACON: [0.0, 0.3, 0.6],
 	SURVEY: [0.0, 3.0, 9.0],
+	RUNNER: [0.0, 1.0, 2.0, 3.0],
+	FORK: [0.0, 45.0, 80.0, 130.0],
 }
 
 const COSTS: Dictionary[StringName, Array] = {
@@ -85,6 +94,8 @@ const COSTS: Dictionary[StringName, Array] = {
 	JACKET: [900, 3000],
 	BEACON: [500, 2200],
 	SURVEY: [150, 900],
+	RUNNER: [900, 2600, 7000],
+	FORK: [2500, 4500, 9000],
 }
 
 ## Fixed kit of the daily run so every player digs with the same gear.
@@ -104,6 +115,8 @@ const DAILY_LEVELS: Dictionary[StringName, int] = {
 	JACKET: 0,
 	BEACON: 0,
 	SURVEY: 1,
+	RUNNER: 0,
+	FORK: 0,
 }
 
 ## Kit of the weekly dig, which starts in the Ember Hall.
@@ -123,11 +136,15 @@ const WEEKLY_LEVELS: Dictionary[StringName, int] = {
 	JACKET: 1,
 	BEACON: 0,
 	SURVEY: 2,
+	RUNNER: 1,
+	FORK: 0,
 }
 
 ## Cards in a row of the shop, and the money a miner must have earned before a row comes out.
 const ROW: int = 5
 const ROW_OPENS: PackedInt32Array = [0, 60, 300]
+## The layer a miner has to know before a tool is sold that he did not find: nobody goes without.
+const FOUND: Dictionary[StringName, int] = {RUNNER: 4, FORK: 5}
 
 
 static func opens_at(id: StringName) -> int:
@@ -138,7 +155,7 @@ static func group(id: StringName) -> int:
 	for at: int in GROUPS.size():
 		if GROUPS[at].has(id):
 			return at
-	return Group.ROPE
+	return Group.HAUL if id == RUNNER else Group.ROPE
 
 
 static func max_level(id: StringName) -> int:

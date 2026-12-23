@@ -21,6 +21,7 @@ const CHUNKS_PER_FRAME: int = 10
 const RIDE_LIGHT: float = 9.0
 ## Keeps the cable over the heart in the picture.
 const RIDE_FOCUS: Vector2 = Vector2(0.0, -1.2)
+const NO_HOSTS: PackedByteArray = []
 const NO_RIDE: Vector2 = Vector2(-1000.0, -1000.0)
 static var _atlas_texture: ImageTexture
 static var _normal_texture: ImageTexture
@@ -75,6 +76,7 @@ var _light: MineLight = MineLight.new()
 ## Which cells are open, for the edge of the rock in the shader.
 var _open_image: Image
 var _open_texture: ImageTexture
+var _bed_texture: ImageTexture
 var _clock: float = 0.0
 var _was_up: bool = true
 var _camera_ready: bool = false
@@ -186,8 +188,14 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	show_yard(false)
 	if _chunks.is_empty():
 		_make_chunks()
+	var hosts: PackedByteArray = (
+		MineChunk.hosts_of(sim.world) if sim.depth_offset == 0 else NO_HOSTS
+	)
+	var beds: PackedInt32Array = _show_beds(hosts)
 	for chunk: MineChunk in _chunks.values():
 		chunk.sim = sim
+		chunk.beds = beds
+		chunk.hosts = hosts
 		# Drawn when the camera comes near, see _show_chunks.
 		chunk.visible = false
 		chunk.queue_redraw()
@@ -231,6 +239,20 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	_light.light_rows(sim.cell.y - FIRST_ROWS, sim.cell.y + FIRST_ROWS)
 	_row_to_light = 0
 	_light.update(1.0)
+
+
+## The colors of the ground over the Kiln. An endless mine never comes up there.
+func _show_beds(hosts: PackedByteArray) -> PackedInt32Array:
+	if sim.depth_offset > 0:
+		return PackedInt32Array()
+	var beds: PackedInt32Array = sim.world.beds().map()
+	var picture: Image = RockShader.bed_picture(beds, sim.world, hosts)
+	if _bed_texture == null:
+		_bed_texture = ImageTexture.create_from_image(picture)
+		_material.set_shader_parameter("bed_tex", _bed_texture)
+	else:
+		_bed_texture.update(picture)
+	return beds
 
 
 ## The same chunks serve every mine: all mines have the same size.

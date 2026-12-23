@@ -23,6 +23,9 @@ uniform sampler2D light_tex : filter_linear, repeat_disable;
 uniform sampler2D open_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : filter_nearest, repeat_disable;
 uniform sampler2D role_tex : filter_nearest, repeat_disable;
+// The beds over the Kiln, see MineBeds: the left third has the color of the wall, the
+// middle the dye of the shale, the right one says which tiles take it.
+uniform sampler2D bed_tex : filter_linear, repeat_disable;
 uniform sampler2D cave_tex : filter_nearest, repeat_enable;
 uniform vec2 grid_size = vec2(31.0, 68.0);
 uniform vec2 lamp_pos = vec2(0.0);
@@ -91,6 +94,28 @@ void fragment() {
 	rock *= mix(0.80, 1.14, edge) * (0.84 + 0.32 * patch_tone);
 	albedo.rgb = mix(albedo.rgb, rock, is_calm);
 
+	// Near the surface every bed has a color of its own: its shale, its wall and its air.
+	vec3 tone = vec3(1.0);
+	vec3 far_wall = role.rgb;
+	if (tile.y < 60.0) {
+		vec2 at = tile / vec2(grid_size.x * 3.0, 60.0);
+		// The border of two beds runs over pixels, not along the edge of a tile.
+		vec2 grain = floor(tile * 28.0 / 3.0);
+		vec2 loose = fract(sin(grain * mat2(vec2(12.99, 78.23), vec2(39.3, 11.1))) * 43758.5) - 0.5;
+		at += loose * 0.8 / vec2(grid_size.x * 3.0, 60.0);
+		vec3 bed_wall = texture(bed_tex, at).rgb;
+		vec4 dye = texture(bed_tex, at + vec2(1.0 / 3.0, 0.0));
+		ivec2 mask = ivec2(int(tile.x + grid_size.x * 2.0), int(max(tile.y, 0.0)));
+		float takes = texelFetch(bed_tex, mask, 0).r;
+		// Gas is no calm rock and takes a part of the dye all the same.
+		dye.a *= takes * max(is_calm, 1.0 - step(0.9, takes)) * (1.0 - is_ore);
+		float rock_luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
+		albedo.rgb = mix(albedo.rgb, dye.rgb * rock_luma * 1.9, dye.a);
+		albedo.rgb = mix(albedo.rgb, bed_wall * rock_luma * 4.4, is_back);
+		far_wall = mix(role.rgb, bed_wall * dot(role.rgb, vec3(0.3, 0.5, 0.2)) * 4.4, is_back);
+		tone = mix(vec3(1.0), bed_wall / max(dot(bed_wall, vec3(0.34)), 0.01), 0.55);
+	}
+
 	// The wall behind the tunnels: broken open to a cave, and in it the shapes of another.
 	vec2 near_cave = vec2(0.0);
 	vec2 far_cave = vec2(0.0);
@@ -99,7 +124,7 @@ void fragment() {
 		far_cave = cave(px * art - look * art * 0.45 + vec2(61.0, 97.0), 1.7 / 192.0);
 	}
 	vec3 wall = albedo.rgb * (1.0 + 0.55 * near_cave.y);
-	vec3 haze = role.rgb * mix(0.46, 0.68, far_cave.x);
+	vec3 haze = far_wall * mix(0.46, 0.68, far_cave.x);
 	wall = mix(wall, haze, near_cave.x);
 	albedo.rgb = mix(albedo.rgb, wall, is_back);
 
@@ -130,7 +155,7 @@ void fragment() {
 	vec3 air = mix(vec3(0.44, 0.44, 0.54), vec3(0.56, 0.42, 0.40), kiln);
 	air = mix(air, vec3(0.40, 0.47, 0.62), vault);
 	air = mix(air, vec3(0.52, 0.43, 0.52), living);
-	air *= mix(0.4, 1.0, lamp_power);
+	air *= tone * mix(0.4, 1.0, lamp_power);
 	// Every beat of the heart runs through the rock as a warm glow.
 	air += vec3(0.08, 0.012, 0.024) * living * beat;
 	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
@@ -219,6 +244,25 @@ static func caves() -> ImageTexture:
 	return _caves
 
 
+## The colors of the beds of a mine for the shader. Only shale is dyed, and ore that lies in it.
+static func bed_picture(beds: PackedInt32Array, world: MineWorld, hosts: PackedByteArray) -> Image:
+	var wide: int = MineWorld.WIDTH
+	var image: Image = Image.create_empty(wide * 3, MineBeds.ROWS, false, Image.FORMAT_RGBA8)
+	for at: int in beds.size():
+		var cell: Vector2i = MineWorld.cell_of(at)
+		var bed: int = beds[at]
+		if bed == BedTable.NONE:
+			continue
+		image.set_pixel(cell.x, cell.y, BedTable.WALLS[bed])
+		image.set_pixel(wide + cell.x, cell.y, BedTable.dye_of(bed, world.seed_value))
+		if BedTable.takes_dye(hosts[at]) or BedTable.takes_dye(MineChunk.material(world.tiles[at])):
+			image.set_pixel(wide * 2 + cell.x, cell.y, Color.WHITE)
+		elif world.tiles[at] == Tiles.GAS:
+			# Its pale threads stay what one sees first.
+			image.set_pixel(wide * 2 + cell.x, cell.y, Color(0.6, 0.6, 0.6))
+	return image
+
+
 ## Role of every kind of tile: what a player looks for or fears stays loud.
 static func role_of(kind: int) -> float:
 	match kind:
@@ -252,6 +296,11 @@ static func roles(color_image: Image) -> ImageTexture:
 			source = cell - cell % TileAtlas.VARIANTS
 		var mean: Color = _mean(color_image, source)
 		mean.a = role
+		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
+	# Ore and chests without their rock are lit like those that have one.
+	for cell: int in range(TileAtlas.GEM_FIRST, TileAtlas.CHEST_CELL + 1):
+		var mean: Color = _mean(color_image, Tiles.HUMUS * TileAtlas.VARIANTS)
+		mean.a = FEATURE if cell == TileAtlas.CHEST_CELL else CALM
 		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
 	return ImageTexture.create_from_image(image)
 

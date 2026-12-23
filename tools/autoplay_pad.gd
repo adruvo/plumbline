@@ -98,8 +98,9 @@ func _check_pad_hints(node: Node, where: String) -> void:
 		if not bar.is_visible_in_tree():
 			continue
 		for glyph: String in bar.shown_glyphs():
-			var on_pad: bool = pad.has(glyph) or glyph.begins_with("LS") or glyph.begins_with("RS")
-			_check(on_pad, "pad hint %s in %s" % [glyph, where])
+			# The sticks and the triggers are axes, not buttons.
+			var is_axis: bool = glyph.left(2) in ["LS", "RS", "LT", "RT"]
+			_check(pad.has(glyph) or is_axis, "pad hint %s in %s" % [glyph, where])
 
 
 func _hint_bars(node: Node, found: Array[HintBar]) -> void:

@@ -38,10 +38,12 @@ enum Tale {
 	GARDENER,
 	MURAL,
 	BREATH,
+	RUNNER,
+	FORK,
 }
 enum Kind { PERSON, HUNTER, ROOM, EVENT, BET }
 
-const COUNT: int = 32
+const COUNT: int = 34
 const NONE: int = -1
 const IDS: PackedStringArray = [
 	"smith",
@@ -76,10 +78,45 @@ const IDS: PackedStringArray = [
 	"gardener",
 	"mural",
 	"breath",
+	"runner",
+	"fork",
 ]
 ## The layer a tale belongs to.
 const LAYER: PackedInt32Array = [
-	1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 4, 4, 4, 5, 5, 5
+	1,
+	1,
+	1,
+	1,
+	1,
+	2,
+	2,
+	2,
+	2,
+	2,
+	2,
+	2,
+	2,
+	2,
+	2,
+	2,
+	3,
+	3,
+	3,
+	3,
+	4,
+	4,
+	4,
+	5,
+	5,
+	5,
+	4,
+	4,
+	4,
+	5,
+	5,
+	5,
+	3,
+	5
 ]
 const KIND: PackedInt32Array = [
 	Kind.PERSON,
@@ -114,6 +151,8 @@ const KIND: PackedInt32Array = [
 	Kind.PERSON,
 	Kind.ROOM,
 	Kind.EVENT,
+	Kind.ROOM,
+	Kind.ROOM,
 ]
 ## The room it brings along, -1 for none.
 const ROOM: PackedInt32Array = [
@@ -149,6 +188,8 @@ const ROOM: PackedInt32Array = [
 	RoomTable.ARBOR,
 	RoomTable.GALLERY,
 	-1,
+	RoomTable.HOIST,
+	RoomTable.BELFRY,
 ]
 ## What may come again once everything of a layer was told.
 const AGAIN: PackedInt32Array = [
@@ -168,6 +209,8 @@ const AGAIN: PackedInt32Array = [
 	Tale.DRIFT,
 	Tale.BREATH,
 ]
+## Told before anything else of their layer: a tool lies there that changes how he digs.
+const FIRST: PackedInt32Array = [Tale.RUNNER, Tale.FORK]
 ## What a trip brings besides its own tale, by layer: nobody goes down there often, so there is
 ## more on the way.
 const MORE: PackedInt32Array = [0, 1, 1, 2, 2]
@@ -205,6 +248,11 @@ static func is_bet(tale: int) -> bool:
 	return is_valid(tale) and KIND[tale] == Kind.BET
 
 
+## Somebody who lives down there, or a room: something that lies in one place.
+static func is_place(tale: int) -> bool:
+	return is_valid(tale) and (KIND[tale] == Kind.PERSON or KIND[tale] == Kind.ROOM)
+
+
 static func is_hunter(tale: int) -> bool:
 	return is_valid(tale) and KIND[tale] == Kind.HUNTER
 
@@ -221,6 +269,16 @@ static func again_key(tale: int) -> String:
 			return "KEEPER_AGAIN_PERSON"
 		Kind.ROOM:
 			return "KEEPER_AGAIN_ROOM"
+	return before_key(tale)
+
+
+## In the mine without a bottom he knows no names any more.
+static func deeper_key(tale: int) -> String:
+	match KIND[tale]:
+		Kind.PERSON:
+			return "KEEPER_DEEPER_PERSON"
+		Kind.ROOM:
+			return "KEEPER_DEEPER_ROOM"
 	return before_key(tale)
 
 

@@ -51,6 +51,11 @@ var valves: Array[Vector2i] = []
 ## Where the heart of the mine lies.
 var heart: Vector2i = Vector2i(SHAFT_X, HEART_ROW)
 
+## A skin is stretched over a hole somewhere, see MineFork.
+var has_skin: bool = false
+
+var _beds: MineBeds
+
 
 func _init() -> void:
 	tiles.resize(WIDTH * HEIGHT)
@@ -133,6 +138,13 @@ func beside_hot(x: int, y: int) -> bool:
 	)
 
 
+## Where its beds lie. Worked out once, when somebody asks.
+func beds() -> MineBeds:
+	if _beds == null:
+		_beds = MineBeds.new(seed_value)
+	return _beds
+
+
 func count_of(kind: int) -> int:
 	return tiles.count(kind)
 
@@ -170,11 +182,13 @@ static func generate(
 
 
 ## A mine of some nature, with the newer rooms and the nests in it: everything but the first
-## contracts, which are fixed mines of the old kind.
+## contracts, which are fixed mines of the old kind. fixed: a later contract, which has the
+## newer rooms but not the beds and rooms that came after them.
 static func generate_charted(
 	world_seed: int,
 	kind: int = NatureTable.PLAIN,
-	wanted_rooms: PackedInt32Array = PackedInt32Array()
+	wanted_rooms: PackedInt32Array = PackedInt32Array(),
+	fixed: bool = false
 ) -> MineWorld:
 	return NatureGenerator.new(generate(world_seed), kind, wanted_rooms).build()
 

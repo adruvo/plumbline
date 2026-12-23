@@ -13,7 +13,7 @@ const NEXT: int = TripLog.COUNT + 1
 ## Parts that help against a stop, the best first.
 const CURES: Dictionary[int, Array] = {
 	TripLog.Stop.AIR: [UpgradeTable.TANK, UpgradeTable.WINCH, UpgradeTable.BOOTS],
-	TripLog.Stop.BAG: [UpgradeTable.BAG],
+	TripLog.Stop.BAG: [UpgradeTable.BAG, UpgradeTable.RUNNER],
 	TripLog.Stop.CABLE: [UpgradeTable.CABLE],
 	TripLog.Stop.ROCK: [UpgradeTable.DRILL, UpgradeTable.DYNAMITE],
 	TripLog.Stop.HEAT: [UpgradeTable.JACKET, UpgradeTable.GREASE],
@@ -36,6 +36,8 @@ const WEIGHTS: Dictionary[StringName, float] = {
 	UpgradeTable.JACKET: 1.5,
 	UpgradeTable.BEACON: 6.0,
 	UpgradeTable.SURVEY: 7.0,
+	UpgradeTable.RUNNER: 2.0,
+	UpgradeTable.FORK: 4.0,
 }
 ## What a cure costs him against its price, and how much worse than the best part one may be
 ## that he can have today.

@@ -60,7 +60,17 @@ const ICHOR: int = 43
 const CAUL: int = 44
 ## Home of the grubs that gnaw at a cable lying still beside it.
 const NEST: int = 45
-const COUNT: int = 46
+## The beds of the topsoil, see BedTable: each has its own color, its own sound and its own
+## finds in it. Coal and sand are easy to dig, chalk and mossy rock take a little longer.
+const CLAY: int = 46
+const CHALK: int = 47
+const SAND: int = 48
+const COAL: int = 49
+const HUMUS: int = 50
+const MOSS: int = 51
+## Skin stretched over a hole in the Living Rock. No drill bites it, a struck cable opens it.
+const SKIN: int = 52
+const COUNT: int = 53
 
 const ORE_COUNT: int = 11
 
@@ -111,7 +121,14 @@ const HP: PackedInt32Array = [
 	38,
 	46,
 	30,
-	10
+	10,
+	4,
+	5,
+	3,
+	4,
+	3,
+	5,
+	0
 ]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
 const ARMOR: PackedInt32Array = [
@@ -160,7 +177,14 @@ const ARMOR: PackedInt32Array = [
 	4,
 	5,
 	5,
-	0
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	99
 ]
 ## What the Wire saw relic lets a cable cut besides ore.
 const ANY_ROCK: PackedInt32Array = [
@@ -178,7 +202,13 @@ const ANY_ROCK: PackedInt32Array = [
 	SINEW,
 	MARROW,
 	BUD,
-	NEST
+	NEST,
+	CLAY,
+	CHALK,
+	SAND,
+	COAL,
+	HUMUS,
+	MOSS
 ]
 ## Sale value per ore index (COPPER is ore 0).
 const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 110, 120, 160, 175, 220, 240, 320]

@@ -29,6 +29,7 @@ extends "res://tools/autoplay_tales.gd"
 ##   pages   what the longest frame costs when each page opens, the first and the second time
 ##   yard    the surface as the player gets richer, in the menu and between dives, at every
 ##           hour and in every weather; yard_rich,hours and the like are parts of it
+##   ground  the beds near the surface and the rooms in them; ground_beds, ground_rooms
 ##   surface only the first picture of the mine, to work on its looks
 ##   pad     a pad alone: menu, two dives, the shop and the pause menu, pad names in every hint
 ##   smoke   all of it except the three above
