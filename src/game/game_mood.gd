@@ -24,7 +24,8 @@ void fragment() {
 	color = mix(color, vec3(1.0, 0.38, 0.05), heat * 0.7);
 	float alpha = edge * (0.28 + 0.25 * danger + 0.3 * gas + 0.12 * wet) + rim * 0.35 * heat;
 	color = mix(color, flash_color, flash);
-	alpha = max(alpha, flash * 0.55);
+	// A blow colors the edge of the picture. The mine in the middle stays as it is.
+	alpha = max(alpha, flash * 0.45 * edge);
 	// The lamp goes out: darkness closes in on the miner in the middle of the screen.
 	float reach = mix(1.25, 0.06, lamp_out);
 	float dark = smoothstep(reach, reach + 0.3, length(offset * vec2(1.78, 1.0)) * 1.4);
@@ -119,21 +120,20 @@ func update(delta: float, playing: bool) -> void:
 			if danger > 0.4:
 				# His own heart, louder than the beeper at the end.
 				Audio.play_sfx_pitched(&"heartbeat", 1.15, lerpf(-14.0, 0.0, danger))
-	var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
 	_heat = move_toward(_heat, clampf((sim.heat - 0.35) / 0.65, 0.0, 1.0), delta)
 	var lost: bool = sim.state == MineSim.State.LOST
 	_lamp_out = move_toward(_lamp_out, 1.0 if lost else 0.0, delta / LAMP_OUT_SECONDS)
-	_material.set_shader_parameter("lamp_out", _dark(_lamp_out, Juice.fewer_flashes))
+	_material.set_shader_parameter("lamp_out", _dark(_lamp_out))
 	var moments: MineMoments = feedback.view.moments
 	moments.dread = _danger if playing else 0.0
 	moments.lost = lost
 	# The instruments go dark before he does.
 	feedback.hud.hush(lost and _lamp_out < 1.0)
 	feedback.hud.modulate.a = 1.0 - smoothstep(0.1, 0.5, _lamp_out)
-	_material.set_shader_parameter("danger", _danger * pulse)
-	_material.set_shader_parameter("gloom", _danger * (0.85 + 0.15 * pulse))
-	feedback.view.lamp_power = lamp_power(_danger, feedback.view.clock(), Juice.fewer_flashes)
-	_material.set_shader_parameter("heat", _heat * pulse)
+	_material.set_shader_parameter("danger", _danger)
+	_material.set_shader_parameter("gloom", _danger)
+	feedback.view.lamp_power = lamp_power(_danger)
+	_material.set_shader_parameter("heat", _heat)
 	_material.set_shader_parameter("gas", 1.0 if sim.in_gas() and below else 0.0)
 	_wet = move_toward(_wet, 1.0 if sim.in_water() else 0.0, delta * 3.0)
 	_material.set_shader_parameter("wet", _wet)
@@ -143,24 +143,15 @@ func update(delta: float, playing: bool) -> void:
 	_material.set_shader_parameter("flash_color", Vector3(tint.r, tint.g, tint.b))
 
 
-## How far the dark has closed in: the lamp flares up twice more before it is out.
-static func _dark(share: float, steady: bool) -> float:
-	var dark: float = smoothstep(0.0, 0.85, share)
-	if steady or Juice.reduced_motion or share <= 0.0 or share > 0.8:
-		return dark
-	var flare: float = maxf(0.0, 1.0 - absf(share - 0.42) / 0.05)
-	flare = maxf(flare, 0.7 * maxf(0.0, 1.0 - absf(share - 0.66) / 0.04))
-	return dark * (1.0 - 0.45 * flare)
+## How far the dark has closed in. It comes once, without a flicker.
+static func _dark(share: float) -> float:
+	return smoothstep(0.0, 0.85, share)
 
 
-## How strong the headlamp burns with this much danger from the air: it dims, and it
-## stutters now and then, unless the player asked for fewer flashes.
-static func lamp_power(danger: float, clock: float, steady: bool) -> float:
-	var power: float = 1.0 - 0.5 * danger
-	if steady or danger < 0.15:
-		return power
-	var beat: float = sin(clock * 5.3) + sin(clock * 12.7) * 0.7 + sin(clock * 31.0) * 0.3
-	return power * (0.55 if beat > 1.75 - danger * 0.45 else 1.0)
+## How strong the headlamp burns with this much danger from the air. It only dims: a lamp that
+## stuttered made the whole picture flicker.
+static func lamp_power(danger: float) -> float:
+	return 1.0 - 0.5 * danger
 
 
 func _update_winch(playing: bool) -> void:

@@ -132,7 +132,7 @@ void fragment() {
 	air = mix(air, vec3(0.52, 0.43, 0.52), living);
 	air *= mix(0.4, 1.0, lamp_power);
 	// Every beat of the heart runs through the rock as a warm glow.
-	air += vec3(0.20, 0.03, 0.06) * living * beat;
+	air += vec3(0.08, 0.012, 0.024) * living * beat;
 	vec3 heat = vec3(1.25, 0.50, 0.20) * (0.85 + 0.15 * sin(clock * 2.3 + px.x * 0.05));
 	// In the Vault the same channel is the field around magnet rock.
 	vec3 field = vec3(0.42, 0.34, 1.15) * (0.8 + 0.2 * sin(clock * 1.4 + px.y * 0.09));
@@ -175,7 +175,7 @@ void fragment() {
 		float thin = texture(cave_tex, px * art / 97.0).r;
 		float vessel = smoothstep(0.016, 0.004, abs(path - 0.5)) * step(0.46, thin);
 		float wave = 0.5 + 0.5 * sin(path * 9.0 + tile.y * 0.55 + tile.x * 0.3 - clock * 5.2);
-		float blood = 0.16 + 0.26 * wave * wave + 0.6 * beat * wave;
+		float blood = 0.16 + 0.26 * wave * wave + 0.35 * beat * wave;
 		vec3 red = mix(vec3(0.62, 0.05, 0.10), vec3(1.0, 0.24, 0.20), wave * beat);
 		color = mix(color, red * (0.35 + 0.65 * reveal), vessel * blood * living * (1.0 - 0.6 * light.r));
 	}

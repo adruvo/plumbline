@@ -84,15 +84,11 @@ func test_nothing_breaks_off_from_air_and_less_with_reduced_motion() -> void:
 	assert_int(debris.alive_count()).is_equal(4)
 
 
-func test_the_lamp_dims_with_the_air_and_only_stutters_when_flashes_are_allowed() -> void:
-	assert_float(GameMood.lamp_power(0.0, 3.0, false)).is_equal(1.0)
-	assert_float(GameMood.lamp_power(1.0, 3.0, true)).is_equal(0.5)
-	var lowest: float = 1.0
-	for step: int in 400:
-		var clock: float = float(step) * 0.05
-		assert_float(GameMood.lamp_power(0.8, clock, true)).is_equal_approx(0.6, 0.001)
-		lowest = minf(lowest, GameMood.lamp_power(0.8, clock, false))
-	assert_float(lowest).is_less(0.4)
+## It used to stutter as well: the whole picture flickered with it.
+func test_the_lamp_dims_with_the_air_and_never_flickers() -> void:
+	assert_float(GameMood.lamp_power(0.0)).is_equal(1.0)
+	assert_float(GameMood.lamp_power(0.8)).is_equal_approx(0.6, 0.001)
+	assert_float(GameMood.lamp_power(1.0)).is_equal(0.5)
 
 
 func test_lava_moves_and_rests_with_reduced_motion() -> void:

@@ -8,6 +8,8 @@ extends Node2D
 
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
+## Share of a wave's light that is shown.
+const CALM: float = 0.35
 ## Seconds a wave of light travels, and how far it gets, in world units.
 const WAVE_SECONDS: float = 2.4
 const WAVE_REACH: float = 460.0
@@ -128,7 +130,7 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			Audio.play_sfx(&"torn")
 		MineSim.Ev.BEAT:
 			if sim.carries_heart:
-				wave(view.miner_position() * CELL, LivingView.HEART, 0.5 + 0.5 * sim.tension, 1.0)
+				wave(view.miner_position() * CELL, LivingView.HEART, 0.3 + 0.4 * sim.tension, 1.0)
 		MineSim.Ev.STATION:
 			wave(center, Palette.lamp(), 0.9)
 		MineSim.Ev.WIN:
@@ -152,8 +154,8 @@ func _enter_hall(row: int, feedback: MineFeedback) -> void:
 
 ## Light that runs through the rock from a point and shows what lies there as it passes.
 func wave(at: Vector2, color: Color, power: float, seconds: float = WAVE_SECONDS) -> void:
-	if Juice.fewer_flashes:
-		power *= 0.3
+	# Faint: it covers most of the picture on its way.
+	power *= 0.15 if Juice.fewer_flashes else CALM
 	_wave_at = at
 	_wave_color = color
 	_wave_power = power

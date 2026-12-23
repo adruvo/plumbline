@@ -148,8 +148,7 @@ func _draw_rope(at_miner: Vector2) -> void:
 	var slack: float = 1.0 - tension()
 	var base: Color = rope_color()
 	if taut_flash > 0.0:
-		var blink: float = 0.4 if Juice.fewer_flashes else 0.5 + 0.5 * sin(clock * 50.0)
-		base = base.lerp(Color.WHITE, taut_flash * blink)
+		base = base.lerp(Color.WHITE, taut_flash * (0.4 if Juice.fewer_flashes else 0.7))
 	var hook: Vector2 = hook_point(at_miner)
 	var hot: Dictionary[Vector2i, bool] = {}
 	for cell: Vector2i in sim.hot_cells:
