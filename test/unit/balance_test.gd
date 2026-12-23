@@ -6,6 +6,14 @@ extends GdUnitTestSuite
 const LOCK_SEEDS: PackedInt32Array = [3, 4, 5]
 const CAREERS: int = 4
 const MAX_TICKS: int = 60 * 60 * 60
+## How long the Kiln and the Vault have to last on the way to the lock. Measured on ten mines with
+## every cable, 120 stays: the middle one took 129 s in the Kiln and 88 s in the Vault, one was
+## under 45 s (44.3), and no three mines of a cable came to less than 58 s in the mean. So the mean
+## of three must be 55 s, one stay of the 36 may be under 45 s, and none under what the best drill
+## needs straight down: whoever is through faster than that found a hole in the mine.
+const LAYER_MEAN: int = 55 * 60
+const LAYER_LEAST: int = 45 * 60
+const LAYER_SHORT: int = 1
 
 
 func test_bot_shop_saves_for_the_cable_first() -> void:
@@ -16,7 +24,13 @@ func test_bot_shop_saves_for_the_cable_first() -> void:
 	assert_array(bought).contains([UpgradeTable.CABLE])
 	profile.money = 1000000
 	MineBot.shop(profile)
+	# The tools for the cable are found in the mine or sold to who went past them, not for money
+	# alone.
 	for id: StringName in UpgradeTable.IDS:
+		assert_bool(profile.is_maxed(id)).is_equal(id not in UpgradeTable.TOOLS)
+	profile.hearts = 1
+	MineBot.shop(profile)
+	for id: StringName in UpgradeTable.TOOLS:
 		assert_bool(profile.is_maxed(id)).is_true()
 
 
@@ -112,6 +126,7 @@ func test_the_way_to_the_ember_hall_stays_inside_the_bounds() -> void:
 func test_every_cable_type_gets_through_the_lock() -> void:
 	var fastest: float = INF
 	var slowest: float = 0.0
+	var short: int = 0
 	var careers: Array[Career] = []
 	for at: int in CableTable.COUNT * LOCK_SEEDS.size():
 		var fresh: Career = Career.new()
@@ -124,19 +139,37 @@ func test_every_cable_type_gets_through_the_lock() -> void:
 	)
 	for cable: int in CableTable.COUNT:
 		var minutes: float = 0.0
+		var stay: PackedInt32Array = [0, 0]
 		for turn: int in LOCK_SEEDS.size():
 			var career: Career = careers[turn * CableTable.COUNT + cable]
 			var label: String = CableTable.IDS[cable]
 			assert_bool(career.won).override_failure_message(label + " did not win").is_true()
 			assert_int(career.profile.best_depth).is_greater_equal(MineWorld.LAYER5_ROW)
 			assert_int(career.first_layer4_tick).is_greater(career.first_layer2_tick)
-			# This bound was set with the first mine.
-			for layer: int in [2, 3] if turn == 0 else []:
-				assert_int(career.layer_ticks[layer]).is_greater(45 * 60)
+			for layer: int in 2:
+				var ticks: int = career.layer_ticks[layer + 2]
+				assert_int(ticks).override_failure_message(label).is_greater(_straight_down(layer))
+				short += 1 if ticks < LAYER_LEAST else 0
+				stay[layer] += ticks
 			minutes += career.minutes()
+		for ticks: int in stay:
+			assert_int(ticks / LOCK_SEEDS.size()).is_greater(LAYER_MEAN)
 		fastest = minf(fastest, minutes)
 		slowest = maxf(slowest, minutes)
+	assert_int(short).is_less_equal(LAYER_SHORT)
 	assert_float(slowest / fastest).is_less(2.5)
+
+
+## Ticks the best drill needs from the top of the Kiln (0) or the Vault (1) to its floor, through
+## the rock most of it is made of.
+func _straight_down(layer: int) -> int:
+	var rows: int = [
+		MineWorld.LAYER4_ROW - MineWorld.LAYER3_ROW, MineWorld.LAYER5_ROW - MineWorld.LAYER4_ROW
+	][layer]
+	var rock: int = [Tiles.BASALT, Tiles.FERRITE][layer]
+	var power: int = int(UpgradeTable.value(UpgradeTable.DRILL, 5))
+	var hits: int = ceili(float(Tiles.hp(rock)) / float(Tiles.hit_damage(rock, power)))
+	return rows * (hits * MineSim.HIT_TICKS + MineSim.FALL_TICKS)
 
 
 ## The finale: with late equipment the bot brings the heart up, resting the cable on the way.
