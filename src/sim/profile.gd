@@ -47,6 +47,11 @@ var seeded: int = 0
 ## First trips made, see FirstDives, and whether the man behind the rock was brought up.
 var first_dives: int = 0
 var rescued: bool = false
+## Tales of the later trips that were told, and the ones the miner met, see TaleTable.
+var tales_told: PackedInt32Array = PackedInt32Array()
+var tales_known: PackedInt32Array = PackedInt32Array()
+## What held him back on his last trip, see TripLog.
+var stops: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -91,6 +96,9 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.redraws = maxi(Loose.whole(data.get("redraws", 0)), 0)
 	profile.first_dives = clampi(Loose.whole(data.get("first_dives", 0)), 0, FirstDives.COUNT)
 	profile.rescued = data.get("rescued", false) == true
+	profile.tales_told = MineTales.numbers_of(data.get("tales_told", []))
+	profile.tales_known = MineTales.numbers_of(data.get("tales_known", []))
+	profile.stops = TripLog.numbers_of(data.get("stops", []))
 	profile._read_cables(data)
 	profile._read_ledger(data)
 	var raw_contracts: Variant = data.get("contracts_done", [])
@@ -163,6 +171,9 @@ func to_dict() -> Dictionary:
 		"seeded": seeded,
 		"first_dives": first_dives,
 		"rescued": rescued,
+		"tales_told": MineTales.ids_of(tales_told),
+		"tales_known": MineTales.ids_of(tales_known),
+		"stops": TripLog.ids_of(stops),
 		"money": money,
 		"levels": levels.duplicate(),
 		"best_depth": best_depth,

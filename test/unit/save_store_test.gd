@@ -57,11 +57,24 @@ func test_fixture_v7_is_migrated() -> void:
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
 
 
-func test_fixture_v11_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v11.json")
+func test_fixture_v12_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v12.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(profile.tales_told.size()).is_equal(3)
+	assert_array(Array(profile.tales_known)).is_equal([TaleTable.Tale.SMITH])
+	assert_array(Array(profile.stops)).is_equal([TripLog.Stop.BAG])
+	assert_int(profile.first_dives).is_equal(5)
+
+
+## Everything is kept, and nobody has been told a tale yet.
+func test_fixture_v11_has_every_tale_before_it() -> void:
+	var store: SaveStore = _store_with("v11.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_array(Array(profile.tales_told)).is_empty()
 	assert_int(profile.first_dives).is_equal(3)
 	assert_bool(profile.rescued).is_false()
 	assert_int(profile.redraws).is_equal(2)

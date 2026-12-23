@@ -129,6 +129,7 @@ static func _build() -> void:
 	_cache[&"grind"] = grind_loop()
 	_add_living_sounds()
 	var strand: Dictionary[StringName, Array] = StrandSounds.layers()
+	strand.merge(TaleSounds.layers())
 	for sound: StringName in strand:
 		_cache[sound] = _make(StrandSounds.seconds_of(strand[sound]), strand[sound])
 	for loop: StringName in AMBIENT:

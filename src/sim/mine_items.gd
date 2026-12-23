@@ -15,7 +15,7 @@ static func value_of(sim: MineSim, ores: PackedInt32Array) -> int:
 static func sell(sim: MineSim, share: float = 1.0) -> void:
 	var value: int = roundi(float(sim.cargo_value()) * share)
 	if share >= 1.0:
-		value += value_of(sim, sim.strand.trolley) + FirstDives.deliver(sim)
+		value += value_of(sim, sim.strand.trolley) + FirstDives.deliver(sim) + sim.tales.deliver()
 	if value > 0:
 		sim.banked += value
 		sim.count("sold", value)
@@ -70,7 +70,7 @@ static func _hook(sim: MineSim) -> void:
 static func arrive(sim: MineSim) -> void:
 	if sim.cell.y < 0:
 		return
-	_collect_drops(sim)
+	collect_drops(sim)
 	_hook(sim)
 	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	if sim.items.has(key):
@@ -78,6 +78,9 @@ static func arrive(sim: MineSim) -> void:
 		if FirstDives.is_heavy(item):
 			if FirstDives.hook(sim, item):
 				sim.items.erase(key)
+		elif item == RoomTable.Item.CRUCIBLE and sim.cargo_count() == 0:
+			# Nothing to melt: it waits for him.
+			pass
 		elif item != RoomTable.Item.HEART:
 			sim.items.erase(key)
 			_use(sim, item)
@@ -95,9 +98,10 @@ static func arrive(sim: MineSim) -> void:
 			if sim.gear.has_relic(RelicTable.ECHO):
 				sim.air = float(sim.gear.air_ticks)
 			sim.emit(MineSim.Ev.ROOM, sim.cell, room.x)
+			TaleRules.enter(sim, room.x)
 
 
-static func _collect_drops(sim: MineSim) -> void:
+static func collect_drops(sim: MineSim) -> void:
 	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	if not sim.drops.has(key):
 		return
@@ -142,6 +146,8 @@ static func _use(sim: MineSim, item: int) -> void:
 			FirstDives.read_map(sim)
 		RoomTable.Item.VEIN:
 			FirstDives.cut_vein(sim)
+		_:
+			TaleRules.use(sim, item)
 	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
 
 

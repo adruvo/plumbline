@@ -386,7 +386,7 @@ func test_a_descent_in_the_kiln_survives_the_save() -> void:
 	assert_object(copy).is_not_null()
 	assert_int(copy.cable).is_equal(CableTable.SPRING)
 	assert_object(copy.anchor).is_equal(MineWorld.STATION)
-	assert_bool(copy.station_open).is_true()
+	assert_int(copy.stations).is_greater(0)
 	assert_float(copy.heat).is_equal_approx(0.4, 0.0001)
 	assert_int(copy.items.size()).is_equal(sim.items.size())
 	assert_int(copy.water.size()).is_equal(sim.water.size())

@@ -729,3 +729,137 @@ GAME_CHEST_HOME,The chest is up,Truhla je hore
 GAME_CHEST_HOME_SUB,It was worth the air,Ten vzduch za to stál
 GAME_CHAMBER,The heart of the mine,Srdce bane
 GAME_CHAMBER_SUB,Others came this far,Až sem došli aj iní
+KEEPER_LEFT,to the left,vľavo
+KEEPER_RIGHT,to the right,vpravo
+KEEPER_SMITH,"My smith never came up again: too loud up here. {depth} m, {side}. Have your drill sharpened.","Kováč už hore nechodí, vraj je tu hlučno. {depth} m, {side}. Daj si nabrúsiť vrták."
+KEEPER_MOLE,Mind the big mole. It follows the drill and eats out of your bag. Stand still and it forgets you.,Pozor na veľkého krta. Ide za vrtákom a žerie ti z vaku. Stoj ticho a zabudne na teba.
+KEEPER_BET_FAST,A bet: down to {goal} m and back before my pipe is out. I put {pay} coins on it.,"Stávka: {goal} m dolu a späť, kým mi nedohorí fajka. Dávam na to {pay} mincí."
+KEEPER_CANARY,"We had a lamp room at {depth} m, {side}, and a canary in it. She always knew where the gas was.","V {depth} m, {side}, bola lampáreň a v nej kanárik. Vždy vedel, kde je plyn."
+KEEPER_STAR,"Something fell from the sky last night, straight into the ground. {depth} m, {side}. It cools fast.","V noci niečo spadlo z neba rovno do zeme. {depth} m, {side}. Rýchlo chladne."
+KEEPER_EEL,"In the shale lives a thing that eats cable. If you hear it grind, stop. Or drill at it.","V bridlici žije niečo, čo žerie laná. Keď ho začuješ škrípať, zastav. Alebo naň s vrtákom."
+KEEPER_SCHOLAR,"A map maker went down on Monday to draw where the chests lie. {depth} m, {side}.","V pondelok šla dolu mapárka, kreslí si, kde ležia truhly. {depth} m, {side}."
+KEEPER_FLOOD,"The pump stopped last night. There is a lake over the shale. If it drips, get out from under.","V noci stála pumpa. Nad bridlicou je jazero. Keď začne kvapkať, uhni spod neho."
+KEEPER_RAILS,"We had rails at {depth} m, {side}. The last cart never came up, and it was a full one.","V {depth} m, {side}, sme mali koľaje. Posledný vozík nevyšiel, a bol plný."
+KEEPER_BET_BAG,"Another bet: come home with a full bag, not one piece short, and I pay {pay} on top.","Ďalšia stávka: príď s plným vakom, nech nechýba ani kus, a priplatím {pay}."
+KEEPER_SKULL,"My father struck bone at {depth} m, {side}. He said it looked at him. Blue eyes.","Otec narazil v {depth} m, {side}, na kosť. Vraj sa naňho pozerala. Modrými očami."
+KEEPER_ENGINE,"The big digging machine still stands at {depth} m, {side}. It has one lever. I never dared.","V {depth} m, {side}, ešte stojí veľký raziaci stroj. Má jednu páku. Nikdy som sa neodvážil."
+KEEPER_LETTER,"My brother is down there. {depth} m, {side}. Take your helmet off for a moment, will you?","Je tam dolu môj brat. {depth} m, {side}. Daj si na chvíľu dolu prilbu, dobre?"
+KEEPER_BET_PLUMB,A bet for a steady hand: {goal} m down with no more than {bends} bends in the cable. {pay} coins.,Stávka na istú ruku: {goal} m dolu a na lane najviac {bends} ohyby. {pay} mincí.
+KEEPER_CELLAR,"The cook kept a cellar at {depth} m, {side}. Nobody got the good things out in time.","Kuchár mal v {depth} m, {side}, pivnicu. Dobré veci odtiaľ už nikto nestihol vyniesť."
+KEEPER_CHOIR,"Some nights the shale sings. {depth} m, {side}. Do not touch the glass if you like the song.","V niektoré noci bridlica spieva. {depth} m, {side}. Ak sa ti to páči, nechytaj sklo."
+KEEPER_SALAMANDER,"I talk through the tube now, so you get no peace. A salamander likes warm cable: keep it off.","Teraz hovorím cez rúru, pokoj mať nebudeš. Salamandra ľúbi teplé lano, nepúšťaj ju k nemu."
+KEEPER_STOKER,"The stoker never left. {depth} m, {side}. Ask for wet felt round your cable, it keeps heat out.","Kurič nikdy neodišiel. {depth} m, {side}. Vypýtaj si na lano mokrú plsť, drží teplo vonku."
+KEEPER_ERUPTION,"The kiln grumbles today. When the walls glow, keep away. What comes out has opal in it.","Pec dnes hundre. Keď sa steny rozžeravia, drž sa bokom. Čo vytečie, nesie opál."
+KEEPER_FOUNDRY,"There is a crucible at {depth} m, {side}, still hot. Bring a full bag to it: it pours bars.","V {depth} m, {side}, je tégeľ, ešte horúci. Prines k nemu plný vak, odlieva tyče."
+KEEPER_CRAB,Something clanks in the Vault. It hangs on to the cable and the winch crawls. Drill at it.,V trezore niečo cinká. Zavesí sa na lano a navijak sa vlečie. Choď naň s vrtákom.
+KEEPER_STILL,My compass points nowhere today: the magnets sleep. Go as far as you can before they wake.,"Kompas dnes neukazuje nikam, magnety spia. Choď čo najďalej, kým sa nezobudia."
+KEEPER_HERMIT,"Somebody lives down there. {depth} m, {side}. I send bread down, and cable comes back.","Niekto tam dolu býva. {depth} m, {side}. Ja posielam chlieb a späť chodí lano."
+KEEPER_WARDEN,The rock has noticed you. Something pale goes about in it and closes wounds. You are one.,Skala o tebe vie. Chodí v nej čosi bledé a zatvára rany. A ty si jedna z nich.
+KEEPER_GUIDE,"I had a dream: small lights went ahead of me, and they knew the way. Follow them if they come.","Snívalo sa mi, že predo mnou šli svetielka a poznali cestu. Ak prídu, choď za nimi."
+KEEPER_CYST,"There is a hollow at {depth} m, {side}, that the rock keeps for itself. Pearls. Be quick.","V {depth} m, {side}, je dutina, ktorú si skala necháva pre seba. Perly. Poponáhľaj sa."
+KEEPER_SMITH_AFTER,"Sharp, was it? It holds until you are up again. No smith can do more.","Ostrý, čo? Vydrží, kým nevyjdeš hore. Viac žiadny kováč nedokáže."
+KEEPER_MOLE_AFTER,You met the mole. Drill straight at its nose when it shows up. It hates that.,"Krta už poznáš. Keď vystrčí nos, vŕtaj rovno doň. To neznáša."
+KEEPER_BET_FAST_AFTER,"Down and up before the pipe was out. Take it, before I think about it.","Dolu aj hore, kým dohorela fajka. Ber, kým si to nerozmyslím."
+KEEPER_BET_LOST,The bet is mine. The next one may be yours.,Túto stávku mám ja. Ďalšia môže byť tvoja.
+KEEPER_CANARY_AFTER,She sings! Look where she looks: that is where the gas is.,"Spieva! Pozri, kam pozerá, tam je plyn."
+KEEPER_STAR_AFTER,Still warm. Other people make a wish. I make a price.,Ešte je teplá. Iní si niečo želajú. Ja určím cenu.
+KEEPER_EEL_AFTER,There are teeth marks in that cable. So you have met.,Na tom lane sú stopy zubov. Takže sa už poznáte.
+KEEPER_SCHOLAR_AFTER,"A chest on a map, for nothing? Nobody ever gave me one.","Truhla na mape, a zadarmo? Mne nikto nikdy nedal ani jednu."
+KEEPER_FLOOD_AFTER,You are dripping on my bench. At least water puts the fires out.,Kvapkáš mi na lavicu. Voda aspoň hasí ohne.
+KEEPER_RAILS_AFTER,So the cart is still there. We used to sing on that line. Badly.,Takže vozík tam ešte je. Na tej trati sme si spievali. Falošne.
+KEEPER_BET_BAG_AFTER,Full to the rim. I was never so glad to lose.,Plný po okraj. Ešte nikdy ma prehra tak nepotešila.
+KEEPER_SKULL_AFTER,Do not tell me how big it was. I want to sleep tonight.,"Nehovor mi, aká bola veľká. Chcem dnes spať."
+KEEPER_ENGINE_AFTER,"It still runs? Eleven years it dug, and nobody told it to stop.","Ešte ide? Jedenásť rokov razil a nikto mu nepovedal, že stačí."
+KEEPER_LETTER_AFTER,He wrote to me? ... Keep what he buried. And thank you.,"On mi písal? ... Čo zakopal, to si nechaj. A ďakujem."
+KEEPER_BET_PLUMB_AFTER,Straight as a plumb line. I could not have hung it better.,Rovné ako olovnica. Lepšie by som ho nezavesil ani ja.
+KEEPER_CELLAR_AFTER,Grubs in the cellar. That explains the soup.,Larvy v pivnici. To vysvetľuje tú polievku.
+KEEPER_CHOIR_AFTER,You heard it too? Good. I thought it was only me.,"Aj ty to počuješ? Dobre. Myslel som, že len ja."
+KEEPER_SALAMANDER_AFTER,Scorch marks. It only wants to be warm. Who does not.,Opálené lano. Len chce byť v teple. Ako každý.
+KEEPER_STOKER_AFTER,"Wet felt! It smells, but it works. Once, then it is dry.","Mokrá plsť! Smrdí, ale pomáha. Raz, potom vyschne."
+KEEPER_ERUPTION_AFTER,I heard that one up here. The cups danced.,To som počul až sem. Hrnčeky tancovali.
+KEEPER_FOUNDRY_AFTER,Bars! Now it looks like money.,Tyče! Teraz to vyzerá ako peniaze.
+KEEPER_CRAB_AFTER,"That was the crab. It lets go in the end, if you keep your nerve.","To bol krab. Nakoniec pustí, len nestrať nervy."
+KEEPER_STILL_AFTER,They are awake again. My spoons stick to the pot.,Už sú hore. Lyžičky sa mi lepia na hrniec.
+KEEPER_HERMIT_AFTER,"Bread down, cable up. A fair trade.","Chlieb dolu, lano hore. Férový obchod."
+KEEPER_WARDEN_AFTER,You are pale. It knows your size now.,Tvár máš ako krieda. Ono si už na teba zobralo mieru.
+KEEPER_GUIDE_AFTER,So they are real. I saw them when I was as young as you.,"Takže sú skutočné. Videl som ich, keď som mal tvoje roky."
+KEEPER_CYST_AFTER,It lets you take one thing. I am sure it counted.,Nechá ťa niečo si vziať. Určite to počítala.
+KEEPER_CUT,A cut cable is only a cable. I counted you twice to be sure.,"Prerezané lano je len lano. Teba som rátal dvakrát, pre istotu."
+KEEPER_CLOSE,I heard you gasp from up here. Next time leave when the white mark says so.,"Lapal si po dychu, až to bolo počuť hore. Nabudúce sa vráť, keď ti to povie biela ryska."
+KEEPER_EMPTY,Nothing? The rock has days like that. So do I.,Nič? Skala má také dni. Aj ja.
+KEEPER_RICH,Look at that bag. I will need a second drawer for the money.,Pozrime na ten vak. Na peniaze budem potrebovať druhú zásuvku.
+KEEPER_BACK,Your lamp went out. We pulled you up. There is tea. Go slower.,Zhasla ti lampa. Vytiahli sme ťa. Je tu čaj. Choď pomalšie.
+KEEPER_TALK_1,"A quiet trip. Those are the good ones, you will see.","Pokojná cesta. Také sú najlepšie, uvidíš."
+KEEPER_TALK_2,The drum wants grease. It squeals even in my dreams.,Bubon chce namazať. Škrípe mi už aj v snoch.
+KEEPER_TALK_3,You are the loudest thing down there. Remember who is listening.,"Si to najhlučnejšie, čo tam dolu je. Pamätaj, kto počúva."
+KEEPER_TALK_4,"Every bend you make, the winch has to pull out again.","Každý ohyb, čo spravíš, musí navijak zase vytiahnuť."
+KEEPER_TALK_5,The dog sits by the shaft until you are up. It never did that for me.,"Pes sedí pri šachte, kým nevyjdeš. Pre mňa to nerobil nikdy."
+KEEPER_TALK_6,"I was in the deep once, for one breath. It was enough for fifty years.","Raz som bol v hlbine, na jeden nádych. Stačilo na päťdesiat rokov."
+KEEPER_TALK_7,They say a heart beats at the bottom. I say: take a long cable.,Vraj na dne tlčie srdce. Ja vravím: vezmi si dlhé lano.
+KEEPER_TALK_8,The light in the yard burns for you. Come and put it out yourself.,Svetlo na dvore svieti pre teba. Príď si ho zhasnúť.
+ROOM_SMITHY,The smith below,Kováč pod zemou
+ROOM_SMITHY_TEXT,"""Hand me that drill. There. Now it bites.""",„Podaj mi ten vrták. Tak. Teraz už hryzie.“
+ROOM_LAMPROOM,The lamp room,Lampáreň
+ROOM_LAMPROOM_TEXT,"A cage, and something yellow in it",Klietka a v nej čosi žlté
+ROOM_CRATER,Where the star fell,Kam spadla hviezda
+ROOM_CRATER_TEXT,"The faster you bring it up, the more it pays","Čím skôr ju vynesieš, tým viac zaplatí"
+ROOM_STUDY,The map maker,Mapárka
+ROOM_STUDY_TEXT,"""I draw where the chests lie. Take this one.""","„Kreslím, kde ležia truhly. Túto si vezmi.“"
+ROOM_RAILS,The last cart,Posledný vozík
+ROOM_RAILS_TEXT,"It was full, and nobody came back for it",Bol plný a nikto sa preň nevrátil
+ROOM_SKULL,Old bone,Stará kosť
+ROOM_SKULL_TEXT,It lay here before there was any rock,Ležala tu skôr než skala
+ROOM_SHED,The old machine,Starý stroj
+ROOM_SHED_TEXT,One lever. It points down.,Jedna páka. Ukazuje dolu.
+ROOM_GRAVE,The brother,Brat
+ROOM_GRAVE_TEXT,"""If you read this, dig a little further.""","„Ak toto čítaš, kop ešte kúsok ďalej.“"
+ROOM_CELLAR,The cook's cellar,Kuchárova pivnica
+ROOM_CELLAR_TEXT,Something else has been eating here,Hoduje tu už niekto iný
+ROOM_CHOIR,The singing hollow,Spievajúca dutina
+ROOM_CHOIR_TEXT,Glass all round. It hums when you breathe.,"Všade sklo. Keď dýchaš, hučí."
+ROOM_STOKEHOLE,The stoker,Kurič
+ROOM_STOKEHOLE_TEXT,"""Hold still. Wet felt. It will see you home.""",„Podrž. Mokrá plsť. Domov ti vydrží.“
+ROOM_FOUNDRY,The foundry,Zlieváreň
+ROOM_FOUNDRY_TEXT,It melts what is in your bag: half as much again,"Pretaví, čo máš vo vaku: o polovicu viac"
+ROOM_HERMITAGE,Somebody lives here,Niekto tu býva
+ROOM_HERMITAGE_TEXT,"""Bread! Take this coil, I have enough.""","„Chlieb! Vezmi si tento zvitok, mám ich dosť.“"
+ROOM_CYST,The hollow,Dutina
+ROOM_CYST_TEXT,It keeps its pearls. It may close behind you.,Stráži si perly. Môže sa za tebou zavrieť.
+ITEM_SMITH,Sharp drill,Ostrý vrták
+ITEM_CANARY,Canary,Kanárik
+ITEM_STAR,A fallen star,Spadnutá hviezda
+ITEM_SCHOLAR,A chest on the map,Truhla na mape
+ITEM_ENGINE,It still runs,Ešte ide
+ITEM_LETTER,A letter,List
+ITEM_STOKER,Cool cable,Chladné lano
+ITEM_CRUCIBLE,Poured into bars,Odliate do tyčí
+ITEM_HERMIT,8 m of cable,8 m lana
+TIP_HUNTER,Something heard the drill. Stand still for a moment and it loses you.,Niečo začulo vrták. Chvíľu stoj ticho a stratí ťa.
+TIP_LUNGE,It is about to strike. Drill straight at it.,Chystá sa zaútočiť. Vŕtaj rovno doň.
+TIP_LUNGE_CABLE,"It is at your cable. Drill at it, or pull the cable away.",Je pri tvojom lane. Vŕtaj doň alebo lano odtiahni.
+TIP_ENGINE,It digs a shaft for you. Do not stand under it.,Razí ti šachtu. Nestoj pod ním.
+TIP_CANARY,The bird shows gas and fire behind the rock.,Vták ukazuje plyn a oheň za skalou.
+TIP_FLOOD,Water comes down the tunnel. Step aside.,Chodbou sa valí voda. Uhni nabok.
+TIP_ERUPTION,Lava behind the glowing rock. Keep away from it.,Za žeravou skalou je láva. Drž sa od nej.
+TIP_STILL,No magnet holds your cable on this trip.,Na tejto ceste ti lano nedrží žiadny magnet.
+TIP_GUIDE,The small lights sit on pearls. Dig for them.,Svetielka sedia na perlách. Kop k nim.
+GAME_CLOSE,"Made it, {seconds} s of air left","Stihol si to, vzduch na {seconds} s"
+GAME_HEARD,It heard you,Začulo ťa
+GAME_LOST_YOU,It lost you,Stratilo ťa
+GAME_FENDED,Driven off,Zahnané
+GAME_SLAIN,Its hoard is yours,Jeho zásoby sú tvoje
+GAME_BIT_ORE,Ore gone,Ruda je preč
+GAME_BIT_CABLE,-4 m of cable,-4 m lana
+GAME_BIT_HEAT,Cable scorched,Opálené lano
+GAME_BIT_CLAMP,The winch is slow,Navijak sa vlečie
+GAME_BIT_AIR,Air gone,Vzduch je preč
+GAME_FLOOD,Water!,Voda!
+GAME_ERUPTION,The walls glow,Steny žeravejú
+GAME_STILL,The magnets sleep,Magnety spia
+GAME_GUIDE,Small lights,Svetielka
+GAME_BET_WON,Bet won,Stávka vyhraná
+GAME_BET_LOST,Too late for the bet,Na stávku je neskoro
+BET_FAST_GOAL,Bet: {goal} m and back,Stávka: {goal} m a späť
+BET_BAG_GOAL,Bet: a full bag,Stávka: plný vak
+BET_PLUMB_GOAL,"Bet: {goal} m, few bends","Stávka: {goal} m, málo ohybov"
+BET_PLUMB_LEFT,Bends left: {count},Zostáva ohybov: {count}

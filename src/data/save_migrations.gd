@@ -22,8 +22,10 @@ extends RefCounted
 ##      seeded (daily and weekly digs finished, counted from the best lists that are there).
 ## v11: mine gains first_dives (first trips made, see FirstDives) and rescued. Who has dug
 ##      before knows them all.
+## v12: mine gains tales_told and tales_known, what the trips after the first five told so far
+##      (see TaleTable). Nobody has heard any of them yet.
 
-const CURRENT_VERSION: int = 11
+const CURRENT_VERSION: int = 12
 
 
 static func defaults() -> Dictionary:
@@ -86,6 +88,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v9_to_v10(result)
 			10:
 				result = _v10_to_v11(result)
+			11:
+				result = _v11_to_v12(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -229,6 +233,17 @@ static func _v10_to_v11(data: Dictionary) -> Dictionary:
 			mine["first_dives"] = FirstDives.COUNT
 			# The porter of their yard is that man.
 			mine["rescued"] = true
+	return result
+
+
+static func _v11_to_v12(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	if result.get("mine") is Dictionary:
+		var mine: Dictionary = result["mine"]
+		if not mine.is_empty():
+			mine["tales_told"] = []
+			mine["tales_known"] = []
+			mine["stops"] = []
 	return result
 
 

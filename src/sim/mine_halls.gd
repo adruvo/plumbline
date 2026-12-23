@@ -70,6 +70,7 @@ static func arrive(sim: MineSim) -> void:
 		sim.carries_strongbox = false
 		sim.count("strongbox")
 	var sold_before: int = sim.banked
+	sim.tales.purse += TaleRules.settle(sim)
 	MineItems.sell(sim)
 	sim.strand.reset()
 	sim.restock()
@@ -83,6 +84,11 @@ static func arrive(sim: MineSim) -> void:
 		sim.away = 0
 		sim.empty_dives = 0 if sim.banked > sold_before else sim.empty_dives + 1
 		sim.ore_streak = 0
-		if is_dive and near < 0:
-			FirstDives.next(sim)
+		if is_dive:
+			var over: bool = sim.first.opening >= FirstDives.COUNT
+			if near < 0:
+				FirstDives.next(sim)
+			if over:
+				MineTales.next(sim)
+			sim.log.close()
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)

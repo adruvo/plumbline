@@ -4,7 +4,8 @@ extends RefCounted
 ## look (who it is) and a pose (what they do), with big heads like the miner's, so they belong
 ## to him. Animals are small stamps. All of them look to the right.
 
-enum Who { KEEPER, SMITH, PORTER, SCHOLAR, GIRL, BOY }
+## STOKER and HERMIT live below and never come up into the yard.
+enum Who { KEEPER, SMITH, PORTER, SCHOLAR, GIRL, BOY, STOKER, HERMIT }
 enum Pose { STAND, WALK, WAVE, WORK, SIT, READ, NAP }
 enum Pet { DOG_WALK, DOG_SIT, DOG_NAP, HEN, HEN_PECK, CAT, CAT_NAP, CROW, CROW_FLY }
 
@@ -67,6 +68,23 @@ const LOOKS: Dictionary[Who, Dictionary] = {
 		"legs": Color("5a4030"),
 		"hair": Color("6a3a20"),
 		"small": true
+	},
+	Who.STOKER:
+	{
+		"coat": Color("6e7486"),
+		"front": Color("c8562e"),
+		"legs": Color("2a2632"),
+		"hair": Color("2c2430"),
+		"hat": Color("8a3a2c")
+	},
+	Who.HERMIT:
+	{
+		"coat": Color("7a6a9a"),
+		"front": Color("c9c2b0"),
+		"legs": Color("4c4658"),
+		"hair": Color("f2efe6"),
+		"beard": true,
+		"glasses": true
 	}
 }
 const FUR: Dictionary[String, Color] = {

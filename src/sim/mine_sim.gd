@@ -84,6 +84,8 @@ enum Ev {
 	HAUL,
 	HAUL_HOME,
 	RIFT,
+	TALE,
+	HUNTER,
 }
 
 const HIT_TICKS: int = 9
@@ -157,9 +159,6 @@ var ore_streak: int = 0
 var anchor: Vector2i = ANCHOR
 ## Lower winches that run: the Ember Hall, the Iron Hall, the Living Hall.
 var stations: int = 0
-var station_open: bool:
-	get:
-		return stations > 0
 ## 0 cold .. 1 burns through.
 var heat: float = 0.0
 ## 0 new .. 1 parts at a bend. Only a hemp rope wears out.
@@ -187,6 +186,9 @@ var stump: CableRope
 var carries_strongbox: bool = false
 ## What the first trips of a new player bring, nothing in any other mine.
 var first: FirstDives = FirstDives.new()
+## What the later trips bring, see TaleTable.
+var tales: MineTales = MineTales.new()
+var log: TripLog = TripLog.new()
 ## The heart hangs on the cable, and how close that is to parting: 0 slack .. 1 gone.
 var carries_heart: bool = false
 ## Set by the player who ends a dive, from any place: the air runs out in the next tick.
@@ -287,10 +289,12 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	MineHeart.update(self)
 	MineShift.update(self)
 	FirstDives.update(self)
+	TaleRules.update(self)
 	MineCable.update_heat(self)
 	strand.update(self)
 	OrderRules.update(self)
 	MineAir.update(self)
+	log.update(self)
 	if state != State.PLAYING:
 		return
 	if move_left > 0:
@@ -336,6 +340,7 @@ func begin_at_station(number: int = 1) -> void:
 	prev_cell = cell
 	max_depth = depth()
 	MineCable.restring(self, cell)
+	MineTales.move(self)
 	light.update(world, cell, gear.lamp_radius)
 
 
@@ -439,10 +444,7 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	var target: Vector2i = cell + move
 	if target.y < MineWorld.SURFACE_ROW or target.x < 1 or target.x > MineWorld.WIDTH - 2:
 		return
-	if world.is_solid(target.x, target.y):
-		MineDig.dig(self, target)
-	else:
-		walk(target)
+	MineDig.push(self, target)
 
 
 ## A stretched spring line pulls the miner back when he stops pushing.

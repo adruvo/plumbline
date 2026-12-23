@@ -111,8 +111,11 @@ func open_yard() -> void:
 ## Call for every event of the sim, after the feedback has had it.
 func handle(event: Vector4i, feedback: MineFeedback) -> void:
 	view.first.handle(event, feedback)
+	view.tales.handle(event, feedback)
 	var center: Vector2 = (Vector2(event.y, event.z) + Vector2(0.5, 0.5)) * CELL
 	match event.x:
+		MineSim.Ev.HUNTER:
+			view.hunter.handle(event, feedback)
 		MineSim.Ev.CUT:
 			cut(center)
 			Audio.play_sfx(&"whip")
@@ -130,7 +133,7 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			Audio.play_sfx(&"torn")
 		MineSim.Ev.BEAT:
 			if sim.carries_heart:
-				wave(view.miner_position() * CELL, LivingView.HEART, 0.3 + 0.4 * sim.tension, 1.0)
+				wave(view.miner_position() * CELL, LivingView.HEART, 0.5 + 0.5 * sim.tension, 1.0)
 		MineSim.Ev.STATION:
 			wave(center, Palette.lamp(), 0.9)
 		MineSim.Ev.WIN:

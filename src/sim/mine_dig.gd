@@ -4,6 +4,16 @@ extends RefCounted
 ## dynamite. Static functions that work on a MineSim.
 
 
+## He pushes towards a cell beside him: drives off what is about to strike there, digs or walks.
+static func push(sim: MineSim, target: Vector2i) -> void:
+	if sim.tales.hunter.fend(sim, target):
+		return
+	if sim.world.is_solid(target.x, target.y):
+		dig(sim, target)
+	else:
+		sim.walk(target)
+
+
 static func dig(sim: MineSim, target: Vector2i) -> void:
 	if sim.dig_cooldown > 0:
 		return
@@ -25,7 +35,7 @@ static func dig(sim: MineSim, target: Vector2i) -> void:
 
 ## Damage the next hit does to this kind of tile.
 static func strength(sim: MineSim, kind: int) -> int:
-	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim)
+	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim) + sim.tales.edge
 	if sim.gear.has_relic(RelicTable.WORM):
 		power += mini(sim.rope.total_corners() / RelicTable.WORM_BENDS, RelicTable.WORM_MOST)
 	var hit: int = Tiles.hit_damage(kind, power)

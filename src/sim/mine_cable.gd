@@ -89,7 +89,7 @@ static func reel_ticks(sim: MineSim) -> int:
 		ticks *= 1.0 + sim.heat * HEAT_SLOW
 	if sim.carries_heart:
 		ticks *= MineHeart.SLOW
-	ticks *= FirstDives.slow(sim)
+	ticks *= FirstDives.slow(sim) * TaleRules.slow(sim)
 	return maxi(ceili(ticks), 2)
 
 
@@ -217,7 +217,8 @@ static func update_heat(sim: MineSim) -> void:
 				load_sum += VENT_HEAT
 	var before: float = sim.heat
 	if load_sum > HEAT_FREE:
-		sim.heat += ((load_sum - HEAT_FREE) / HEAT_TICKS * sim.gear.heat_rate * float(HEAT_STEP))
+		var rate: float = sim.gear.heat_rate * TaleRules.heat_rate(sim)
+		sim.heat += (load_sum - HEAT_FREE) / HEAT_TICKS * rate * float(HEAT_STEP)
 	else:
 		sim.heat = maxf(sim.heat - float(HEAT_STEP) / COOL_TICKS, 0.0)
 	if sim.at_base():

@@ -53,6 +53,8 @@ var vault: VaultView
 var living: LivingView
 var heart_room: HeartRoom
 var first: FirstView
+var tales: TaleView
+var hunter: HunterView
 var ore_glow: OreGlow
 var hazards: HazardMarks
 var strand: StrandView
@@ -133,6 +135,10 @@ func _ready() -> void:
 	add_child(living)
 	first = FirstView.new()
 	add_child(first)
+	tales = TaleView.new()
+	add_child(tales)
+	hunter = HunterView.new()
+	add_child(hunter)
 	hazards = HazardMarks.new()
 	add_child(hazards)
 	strand = StrandView.new()
@@ -153,6 +159,8 @@ static func _paint_clouds() -> void:
 	MineActors.puffs()
 	LavaArt.frame(0.0, 0)
 	FindArt.shared()
+	TaleArt.prepare()
+	HunterArt.prepare()
 
 
 static func atlas_texture() -> ImageTexture:
@@ -201,6 +209,10 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	ore_glow.refresh()
 	first.sim = sim
 	first.view = self
+	tales.sim = sim
+	tales.view = self
+	hunter.sim = sim
+	hunter.view = self
 	hazards.sim = sim
 	hazards.view = self
 	strand.sim = sim
@@ -312,6 +324,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	living.queue_redraw()
 	heart_room.advance(_clock, living.beat)
 	first.advance(_clock)
+	tales.advance(_clock)
+	hunter.advance(_clock)
 	ore_glow.advance(camera)
 	hazards.visible = Palette.color_safe
 	if hazards.visible:

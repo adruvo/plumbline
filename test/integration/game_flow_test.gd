@@ -270,7 +270,7 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	var game: Game = _game(runner)
 	await _fall_to(runner, MineWorld.LAYER3_ROW)
 	assert_int(game.sim.state).is_equal(MineSim.State.PLAYING)
-	assert_bool(game.sim.station_open).is_true()
+	assert_int(game.sim.stations).is_greater(0)
 	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS)
 	assert_int(game.profile.deepest_layer).is_equal(3)
 	assert_str(game.hud.banner_text()).is_equal("Ember Hall")

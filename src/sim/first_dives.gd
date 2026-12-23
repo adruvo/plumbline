@@ -20,13 +20,13 @@ const ROOMS: PackedInt32Array = [
 const MET: PackedStringArray = [
 	"first_map", "first_chest", "first_tremor", "first_knock", "first_vein"
 ]
-const TRIES: int = 240
-## Free tiles between the shaft and a room, and the rows a room may lie in.
-const GAP: Vector2i = Vector2i(2, 5)
+## The rows a room may lie in, and those that may split.
 const ROWS: Vector2i = Vector2i(7, 40)
+## Free tiles between the shaft and a room.
+const GAPS: Vector2i = Vector2i(2, 5)
+const PLAIN_ROWS: Vector2i = Vector2i(1, 40)
 ## A room lies at most this many rows over the end of the cable.
 const NEAR_END: int = 6
-const SPARE: int = 3
 ## Tiles around the miner in which a map shows the ore.
 const MAP_REACH: int = 11
 ## Paid at the winch for what hung on the cable.
@@ -86,9 +86,11 @@ static func next(sim: MineSim) -> void:
 		return
 	var kind: int = ROOMS[sim.first.opening]
 	if kind >= 0:
-		var at: Vector2i = _spot(sim, RoomTable.size(kind))
+		var salt: int = SEED_SALT * (sim.first.opening + 1)
+		var rng: SimRng = SimRng.new(sim.world.seed_value ^ salt)
+		var at: Vector2i = LateRoom.spot(sim, RoomTable.size(kind), rng, ROWS, GAPS, NEAR_END)
 		if at.x >= 0:
-			_build(sim, kind, at)
+			LateRoom.build(sim, kind, at)
 	sim.first.opening += 1
 
 
@@ -248,81 +250,14 @@ static func _tear_open(sim: MineSim) -> void:
 	var at: Vector2i = sim.cell + Vector2i(side * 3, -2)
 	var ore: int = 0
 	for step: int in RIFT_CELLS:
-		if _splits(sim, at):
+		if LateRoom.splits(sim, at, PLAIN_ROWS):
 			sim.world.set_tile(at.x, at.y, Tiles.EMPTY)
-			_touch(sim, at)
+			LateRoom.touch(sim, at)
 			sim.emit(MineSim.Ev.RIFT, at)
 			var wall: Vector2i = at + Vector2i(side, 0)
-			if step % 2 == 1 and ore < RIFT_ORE.size() and _splits(sim, wall):
+			if step % 2 == 1 and ore < RIFT_ORE.size() and LateRoom.splits(sim, wall, PLAIN_ROWS):
 				sim.world.set_tile(wall.x, wall.y, RIFT_ORE[ore])
-				_touch(sim, wall)
+				LateRoom.touch(sim, wall)
 				ore += 1
 		at += Vector2i(0, 1) if step % 3 != 2 else Vector2i(side, 0)
-	sim.light_dirty = true
-
-
-## Plain rock that nothing hangs over: a boulder must not come down into the split.
-static func _splits(sim: MineSim, at: Vector2i) -> bool:
-	if at.x < 1 or at.x > MineWorld.WIDTH - 2 or at.y < 1 or at.y > ROWS.y:
-		return false
-	var kind: int = sim.world.tile(at.x, at.y)
-	var plain: bool = kind == Tiles.DIRT or kind == Tiles.STONE or kind == Tiles.SHALE
-	return plain and not Tiles.falls(sim.world.tile(at.x, at.y - 1))
-
-
-static func _touch(sim: MineSim, at: Vector2i) -> void:
-	sim.damage.erase(MineWorld.index(at.x, at.y))
-	sim.dirty_cells.append(at)
-
-
-## A corner for a room of this size near the end of the cable, beside the way straight down,
-## in ground that nobody has seen, whole if there is any. (-1, -1) when there is none.
-static func _spot(sim: MineSim, size: Vector2i) -> Vector2i:
-	var rng: SimRng = SimRng.new(sim.world.seed_value ^ (SEED_SALT * (sim.first.opening + 1)))
-	var cable: int = int(MineCable.limit(sim))
-	for attempt: int in TRIES:
-		var gap: int = rng.range_int(GAP.x, GAP.y)
-		var right: bool = rng.chance(0.5)
-		var x: int = MineWorld.SHAFT_X + gap + 1
-		if not right:
-			x = MineWorld.SHAFT_X - gap - size.x
-		var low: int = mini(cable - gap - size.x / 2 - SPARE, ROWS.y) - size.y
-		low = maxi(low, ROWS.x)
-		var y: int = rng.range_int(maxi(low - NEAR_END, ROWS.x), low)
-		# The second half of the tries takes ground with a cave or a boulder in it as well.
-		if _is_free(sim, Rect2i(x, y, size.x, size.y), attempt * 2 < TRIES):
-			return Vector2i(x, y)
-	return Vector2i(-1, -1)
-
-
-static func _is_free(sim: MineSim, area: Rect2i, whole: bool) -> bool:
-	for room: Vector4i in sim.rooms:
-		var other: Rect2i = Rect2i(Vector2i(room.y, room.z), RoomTable.size(room.x))
-		if area.grow(1).intersects(other):
-			return false
-	for y: int in range(area.position.y, area.end.y):
-		for x: int in range(area.position.x, area.end.x):
-			var kind: int = sim.world.tile(x, y)
-			var plain: bool = Tiles.hp(kind) > 0 and kind != Tiles.RELIC and kind != Tiles.SEAL
-			if whole and not plain or sim.light.is_explored(x, y):
-				return false
-	return true
-
-
-static func _build(sim: MineSim, kind: int, corner: Vector2i) -> void:
-	var size: Vector2i = RoomTable.size(kind)
-	for dy: int in size.y:
-		for dx: int in size.x:
-			var at: Vector2i = corner + Vector2i(dx, dy)
-			var mark: String = RoomTable.mark(kind, dx, dy)
-			if mark == "#":
-				continue
-			var tile: int = RoomTable.MARKS.get(mark, Tiles.EMPTY)
-			if mark == "a":
-				tile = RoomTable.GOOD_ORE[0]
-			sim.world.set_tile(at.x, at.y, tile)
-			_touch(sim, at)
-			if mark == "x":
-				sim.items[MineWorld.index(at.x, at.y)] = RoomTable.ITEMS[kind].x
-	sim.rooms.append(Vector4i(kind, corner.x, corner.y, 0))
 	sim.light_dirty = true

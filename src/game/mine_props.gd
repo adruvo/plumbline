@@ -168,6 +168,7 @@ func _draw_station(number: int) -> void:
 	var size: Vector2 = Vector2(FindArt.STATION) * ART
 	var corner: Vector2 = ((at - Vector2(size.x * 0.5, size.y - ART)) / ART).round() * ART
 	draw_texture_rect(art.station, Rect2(corner, size), false, Color.WHITE.darkened(dark))
+	_stand(TaleArt.tube(), at + Vector2(KeeperSays.TUBE.x * CELL + 5.0, -8.0), dark)
 	var wheels: Array[ImageTexture] = SurfaceArt.shared().wheels
 	var out: float = sim.cable_used() if sim.anchor == place else 0.0
 	var wheel: ImageTexture = wheels[posmod(floori(out * 5.0), wheels.size())]

@@ -23,7 +23,7 @@ static func update(sim: MineSim) -> void:
 	sim.dragged = false
 	if sim.ticks % STEP == 0:
 		_feel_the_cable(sim)
-	if sim.cell.y >= MineWorld.LAYER4_ROW:
+	if sim.cell.y >= MineWorld.LAYER4_ROW and not sim.tales.still:
 		_update_pulses(sim)
 
 
@@ -31,7 +31,7 @@ static func update(sim: MineSim) -> void:
 static func grip(sim: MineSim, rope: CableRope) -> float:
 	if sim.gear.grip <= 0.0 or rope.end.y < sim.world.magnets_from() * CableRope.UNIT:
 		return 0.0
-	if sim.gear.has_relic(RelicTable.POLE):
+	if sim.gear.has_relic(RelicTable.POLE) or sim.tales.still:
 		return 0.0
 	var held: int = 0
 	for cell: Vector2i in rope.cells():
@@ -72,7 +72,8 @@ static func _beat(sim: MineSim, stone: Vector2i) -> int:
 
 
 static func _feel_the_cable(sim: MineSim) -> void:
-	var pull: float = 0.0 if sim.gear.has_relic(RelicTable.POLE) else sim.gear.grip
+	var free: bool = sim.gear.has_relic(RelicTable.POLE) or sim.tales.still
+	var pull: float = 0.0 if free else sim.gear.grip
 	var before: float = float(sim.held_cells.size()) * pull
 	sim.held_cells.clear()
 	if sim.cable_cut or sim.cell.y < sim.world.magnets_from():

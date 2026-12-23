@@ -1,22 +1,44 @@
 class_name KeeperSays
 extends PanelContainer
-## The old keeper on his bench says one thing before each of the first trips: what may wait
-## down there. The words stand beside his head and stay readable while the miner goes down.
+## The old keeper on his bench talks before every trip: what became of the last one, and what
+## may wait down there. The words stand beside his head and stay readable while the miner goes
+## down. In the halls below his voice comes out of the brass tube beside the winch.
 
-const SECONDS: float = 8.5
+## Seconds a line stays: a start, and more for every letter.
+const SECONDS: float = 3.0
+const LETTER: float = 0.062
 const WAIT: float = 0.7
 const WIDTH: float = 430.0
 ## His head in tiles, from the mouth of the shaft.
 const HEAD: Vector2 = Vector2(18.6, -1.75)
+## The mouth of the tube, from a winch in a hall.
+const TUBE: Vector2 = Vector2(3.5, -0.9)
 const TOP: float = 60.0
 const GAP: float = 10.0
 const TAIL: Vector2 = Vector2(22.0, 20.0)
 const KEYS: PackedStringArray = [
 	"KEEPER_MAP", "KEEPER_CHEST", "KEEPER_TREMOR", "KEEPER_KNOCK", "KEEPER_VEIN"
 ]
+## What he has to say about nothing in particular.
+const TALK: int = 8
+## A bag worth this much more than the money in the drawer makes him look twice.
+const RICH: int = 60
+
+## The lamp went out on the last trip: he knows it in the next mine.
+static var _pulled_up: bool = false
+static var _talked: int = 0
 
 var _words: Label
+var _mouth: Vector2 = HEAD
 var _age: float = -1.0
+var _seconds: float = SECONDS
+## What is still to be said at this winch.
+var _next: PackedStringArray = PackedStringArray()
+## The trip he spoke about last, in which mine, and what that one had counted by then.
+var _told_trip: int = 0
+var _mine: MineSim
+var _cuts: int = 0
+var _banked: int = 0
 var _head_at: float = 70.0
 ## 0 beside his head .. 1 at the edge of the screen.
 var _side: float = 0.0
@@ -43,26 +65,33 @@ func is_talking() -> bool:
 ## Call every frame. quiet: something else is on the screen.
 func refresh(delta: float, view: MineView, hud: GameHud, quiet: bool) -> void:
 	var sim: MineSim = view.sim
-	var trip: int = sim.first.opening - 1
+	if sim.state == MineSim.State.LOST:
+		_pulled_up = true
 	if _age < 0.0:
-		var waits: bool = (
-			trip >= 0 and trip < KEYS.size() and sim.at_surface() and sim.move_left == 0
-		)
-		if waits and not quiet and sim.away == 0 and hud.profile.claim_hint(KEYS[trip]):
-			_words.text = tr(KEYS[trip])
-			_age = 0.0
-			_side = 0.0
+		if quiet or not sim.at_base() or sim.move_left > 0 or sim.away > 0:
+			return
+		if _next.is_empty():
+			# The fifth trip stays the opening of its mine: from then on the tales count.
+			var early: bool = sim.tales.trip == 0 and sim.first.opening <= KEYS.size()
+			_next = _first_words(sim, hud) if early else _words_for(sim)
+		if not _next.is_empty():
+			_begin(_next[0], sim)
+			_next.remove_at(0)
 		return
 	_age += delta
-	if _age > SECONDS or sim.state != MineSim.State.PLAYING:
+	if not _next.is_empty() and not sim.at_base():
+		# He is on his way: only what waits down there still matters.
+		_begin(_next[_next.size() - 1], sim)
+		_next.clear()
+	if _age > _seconds or sim.state != MineSim.State.PLAYING:
 		_age = -1.0
 		visible = false
 		return
 	visible = _age > WAIT and not quiet
-	modulate.a = clampf(minf((_age - WAIT) * 4.0, (SECONDS - _age) * 2.0), 0.0, 1.0)
+	modulate.a = clampf(minf((_age - WAIT) * 4.0, (_seconds - _age) * 2.0), 0.0, 1.0)
 	reset_size()
 	var room: Vector2 = get_viewport_rect().size
-	var head: Vector2 = view.to_screen(HEAD)
+	var head: Vector2 = view.to_screen(_mouth)
 	# Under the purse and the goal.
 	var top: float = TOP
 	for panel: Rect2 in hud.blockers():
@@ -80,6 +109,81 @@ func refresh(delta: float, view: MineView, hud: GameHud, quiet: bool) -> void:
 	position = spot.lerp(Vector2(edge - SafeArea.insets(self).z, top), smoothstep(0.0, 1.0, _side))
 	_head_at = head.x - position.x
 	queue_redraw()
+
+
+func _begin(words: String, sim: MineSim) -> void:
+	_words.text = words
+	_age = 0.0
+	_side = 0.0
+	_seconds = WAIT + SECONDS + LETTER * float(words.length())
+	_mouth = HEAD if sim.at_surface() else Vector2(sim.anchor) + TUBE
+	Audio.play_sfx_pitched(TaleSounds.voice_name(_talked), 1.0, -9.0)
+	_talked += 1
+
+
+## One line before each of the first trips.
+func _first_words(sim: MineSim, hud: GameHud) -> PackedStringArray:
+	var trip: int = sim.first.opening - 1
+	if trip >= KEYS.size() or not sim.at_surface() or not hud.profile.claim_hint(KEYS[trip]):
+		return PackedStringArray()
+	return PackedStringArray([tr(KEYS[trip])])
+
+
+## What he says at the winch before this trip: about the last one, then about this one.
+func _words_for(sim: MineSim) -> PackedStringArray:
+	var tales: MineTales = sim.tales
+	if sim == _mine and tales.trip == _told_trip:
+		return PackedStringArray()
+	var keys: PackedStringArray = keys_for(sim, _cuts, _banked, sim != _mine and _pulled_up)
+	_mine = sim
+	_pulled_up = false
+	_told_trip = tales.trip
+	_cuts = sim.tally.get("cuts", 0)
+	_banked = sim.banked
+	if not tales.open:
+		return PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+	for key: String in keys:
+		lines.append(tr(key).format(_facts(sim)))
+	return lines
+
+
+## cuts, banked: what this mine had counted when he spoke last. pulled_up: the lamp went out.
+static func keys_for(
+	sim: MineSim, cuts: int, banked: int, pulled_up: bool = false
+) -> PackedStringArray:
+	var tales: MineTales = sim.tales
+	var keys: PackedStringArray = PackedStringArray()
+	if pulled_up:
+		keys.append("KEEPER_BACK")
+	elif TaleTable.is_valid(tales.last) and tales.last_end != MineTales.End.MISSED:
+		keys.append(TaleTable.after_key(tales.last, tales.last_end == MineTales.End.MET))
+	elif tales.trip > 1:
+		if sim.tally.get("cuts", 0) > cuts:
+			keys.append("KEEPER_CUT")
+		elif sim.log.was_narrow():
+			keys.append("KEEPER_CLOSE")
+		elif sim.empty_dives > 0:
+			keys.append("KEEPER_EMPTY")
+		elif sim.banked - banked > maxi(RICH, banked):
+			keys.append("KEEPER_RICH")
+	if TaleTable.is_valid(tales.now):
+		keys.append(TaleTable.before_key(tales.now))
+	elif keys.is_empty() and tales.trip > 0:
+		keys.append("KEEPER_TALK_%d" % (1 + posmod(tales.trip + sim.world.seed_value, TALK)))
+	return keys
+
+
+func _facts(sim: MineSim) -> Dictionary:
+	var tales: MineTales = sim.tales
+	var left: bool = tales.spot.x < sim.anchor.x
+	return {
+		"depth": tales.depth_told(),
+		"side": tr("KEEPER_LEFT" if left else "KEEPER_RIGHT"),
+		"goal": tales.goal + 1,
+		"pay": TaleTable.BET_PAY[MineTales.layer_of_trip(sim) - 1],
+		"bends": TaleRules.BET_BENDS,
+	}
 
 
 ## The corner that points at who speaks.

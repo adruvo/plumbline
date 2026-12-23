@@ -107,6 +107,16 @@ static func is_in_the_blast(sim: MineSim) -> bool:
 	return false
 
 
+## The way to push when something in the rock beside it is about to strike. A careless miner
+## does not see it coming.
+static func foe(bot: MineBot, sim: MineSim) -> Vector2i:
+	var hunter: MineHunter = sim.tales.hunter
+	if hunter.mood != MineHunter.Mood.LUNGE or bot.fear <= 0.0:
+		return Vector2i.ZERO
+	var way: Vector2i = hunter.at - sim.cell
+	return way if absi(way.x) + absi(way.y) == 1 else Vector2i.ZERO
+
+
 ## Pieces of ore it carries before it turns around.
 static func room_for_ore(sim: MineSim) -> int:
 	# Ore on the cable slows the winch like ore in the bag: it is a bonus, not a bigger bag.
@@ -131,3 +141,18 @@ static func is_at_the_door(sim: MineSim) -> bool:
 		and sim.strand.stress < DOOR_HEAT
 		and not sim.in_gas()
 	)
+
+
+## What a thing in a room is worth going to.
+static func worth_of(sim: MineSim, item: int) -> float:
+	match item:
+		RoomTable.Item.HEART:
+			return 0.0 if sim.cable_cut else 9000.0
+		RoomTable.Item.STRONGBOX:
+			return 2000.0
+		RoomTable.Item.CHEST, RoomTable.Item.MAN:
+			# Heavy: only with air for a slow way home, and never without a cable.
+			return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0
+		RoomTable.Item.CRUCIBLE:
+			return 0.5 * float(sim.cargo_value())
+	return 120.0

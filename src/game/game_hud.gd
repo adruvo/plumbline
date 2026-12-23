@@ -286,6 +286,28 @@ func _refresh_contract() -> void:
 	_warn_limit((seconds >= 0 and seconds < 30) or (cap.y > 0 and cap.x * 4 >= cap.y * 3))
 
 
+## The bet of this trip, for as long as it can be won. False when there is none.
+func _refresh_bet() -> bool:
+	if not TaleRules.bet_stands(sim):
+		return false
+	var done: Vector3i = TaleRules.bet_progress(sim)
+	var key: String = "%s_GOAL" % TaleTable.IDS[sim.tales.now].to_upper()
+	_goal_panel.visible = true
+	_show(_goal_name, &"goal", tr(key).format({"goal": done.y}))
+	_show(_goal_cost, &"goal_cost", "%d / %d" % [mini(done.x, done.y), done.y])
+	_goal_bar.visible = true
+	_goal_coin.visible = false
+	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
+	_goal_bar.color = Palette.gold()
+	_goal_limit.visible = done.z >= 0
+	if done.z >= 0:
+		var fast: bool = sim.tales.now == TaleTable.Tale.BET_FAST
+		var bends: String = tr("BET_PLUMB_LEFT").format({"count": done.z})
+		_show(_goal_limit, &"goal_limit", "%d:%02d" % [done.z / 60, done.z % 60] if fast else bends)
+		_warn_limit(done.z < 15 if fast else done.z == 0)
+	return true
+
+
 ## The order of this mine, for as long as it can be filled. False when there is none.
 func _refresh_order() -> bool:
 	var cap: Vector2i = Vector2i(-1, 0)
@@ -323,7 +345,7 @@ func _refresh_goal() -> void:
 	if contract >= 0:
 		_refresh_contract()
 		return
-	if _refresh_order():
+	if _refresh_bet() or _refresh_order():
 		return
 	# The first ore brings the first goal.
 	_goal_panel.visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)

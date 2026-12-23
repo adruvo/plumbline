@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_yard.gd"
+extends "res://tools/autoplay_tales.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -20,6 +20,7 @@ extends "res://tools/autoplay_yard.gd"
 ##   poses   a contact sheet of everything the miner does
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
 ##   trips   the first five trips: what the keeper says, the thing itself, what comes of it
+##   tales   what the trips after them bring, one after the other; tales_mole,flood are only some
 ##   look    the same moments on every run (mines, motion, menus), to compare two versions;
 ##           look_mines and look_menus are its halves
 ##   moments the first descent, a relic, a new layer, a cut, the blackout, the heart and the
@@ -99,6 +100,8 @@ func _tour() -> void:
 		return
 	if argument.begins_with("trips"):
 		await _trips(argument.trim_prefix("trips").trim_prefix("_"))
+	if argument.begins_with("tales"):
+		await _tales(argument.trim_prefix("tales").trim_prefix("_"))
 	if all or argument == "quick" or argument == "start":
 		await _menu_and_settings()
 		await _first_dive()
@@ -330,7 +333,7 @@ func _career_to_the_hall() -> void:
 		)
 		Engine.time_scale = 1.0
 		_release_all()
-		if game.sim.station_open:
+		if game.sim.stations > 0:
 			break
 		if game.sim.state == MineSim.State.LOST:
 			await _wait(2.2)
@@ -345,7 +348,7 @@ func _career_to_the_hall() -> void:
 			continue
 		await _shop_visit(game, shots)
 	var last: Game = _game()
-	_check(last != null and last.sim.station_open, "the bot reaches the Ember Hall")
+	_check(last != null and last.sim.stations > 0, "the bot reaches the Ember Hall")
 	await _wait(1.2)
 	await _shot("game_ember_hall")
 	await _climb_out(last)
@@ -368,7 +371,7 @@ func _shop_visit(game: Game, shots: Dictionary[String, bool]) -> void:
 
 func _career_stop(game: Game) -> bool:
 	var sim: MineSim = game.sim
-	if sim.state != MineSim.State.PLAYING or sim.station_open:
+	if sim.state != MineSim.State.PLAYING or sim.stations > 0:
 		return true
 	if sim.dives == _dives_seen:
 		return false

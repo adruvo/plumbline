@@ -6,12 +6,34 @@ extends RefCounted
 ## O  boulder   C  crystal   H  hot rock   V  steam vent   R  relic chest
 ## a  good ore of the layer   b  best ore of the layer   L  a pile of ore on the floor
 ## M  magnet rock   S  spark vein   P  pulse stone   N  sinew   G  gland   v  valve
-## E  nest of grubs
+## E  nest of grubs   K  old bone
 ## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
 
 ## Things lying in rooms that the miner picks up by walking over them.
-## The last four belong to the first trips, see FirstDives.
-enum Item { AIR, SPARE_CABLE, DYNAMITE, STRONGBOX, HEART, PITONS, PATCH, MAP, CHEST, MAN, VEIN }
+## MAP to VEIN belong to the first trips, see FirstDives, what follows to the later ones, see
+## MineTales.
+enum Item {
+	AIR,
+	SPARE_CABLE,
+	DYNAMITE,
+	STRONGBOX,
+	HEART,
+	PITONS,
+	PATCH,
+	MAP,
+	CHEST,
+	MAN,
+	VEIN,
+	SMITH,
+	CANARY,
+	STAR,
+	SCHOLAR,
+	ENGINE,
+	LETTER,
+	STOKER,
+	CRUCIBLE,
+	HERMIT,
+}
 
 const CAMP: int = 0
 const LOST: int = 1
@@ -44,7 +66,22 @@ const KEEPSAKE: int = 25
 const HEAVY: int = 26
 const TRAPPED: int = 27
 const VEIN: int = 28
-const COUNT: int = 29
+## The rooms of the trips after them. No generator picks them either, MineTales lays them out.
+const SMITHY: int = 29
+const LAMPROOM: int = 30
+const CRATER: int = 31
+const STUDY: int = 32
+const RAILS: int = 33
+const SKULL: int = 34
+const SHED: int = 35
+const GRAVE: int = 36
+const CELLAR: int = 37
+const CHOIR: int = 38
+const STOKEHOLE: int = 39
+const FOUNDRY: int = 40
+const HERMITAGE: int = 41
+const CYST: int = 42
+const COUNT: int = 43
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -75,7 +112,21 @@ const IDS: PackedStringArray = [
 	"keepsake",
 	"heavy",
 	"trapped",
-	"vein"
+	"vein",
+	"smithy",
+	"lamproom",
+	"crater",
+	"study",
+	"rails",
+	"skull",
+	"shed",
+	"grave",
+	"cellar",
+	"choir",
+	"stokehole",
+	"foundry",
+	"hermitage",
+	"cyst"
 ]
 
 const SHAPES: Array[Array] = [
@@ -117,6 +168,28 @@ const SHAPES: Array[Array] = [
 	["#BBB#", "..x..", "#BBB#"],
 	["WWWWW", "W...W", "W.x.W", "WWWWW"],
 	["#N#N#", "#...#", "..x..", "#...#", "#N#N#"],
+	["WWWWWW", "W....W", "..x...", "WWWWWW"],
+	["WWWWW", "W....", "W.x..", "WWWWW"],
+	["##.##", "#...#", "..x..", "#a.a#"],
+	["#CCC#", "C...C", "..x..", "WWWWW"],
+	["#WW#WW#WW#", "..........", "...LL.....", "WWWWWWWWWW"],
+	[
+		"#KKKKKK#",
+		"KKKKKKKK",
+		"KaaKKaaK",
+		"K..KK..K",
+		"...KK...",
+		"KKK..KKK",
+		"#K.KK.K#",
+	],
+	["WWWWWW", "W....W", "..x..W", "WW##WW"],
+	["#BBB#", "B...B", "..x..", "#BBB#"],
+	["WWWWWWW", "WLL.E.W", "W..WWWW", "WLL....", "WWWWWWW"],
+	["#C#C#C#", "C.....C", ".......", "C..a..C", "#CaCaC#"],
+	["WWWWWW", "......", "..x...", "W#WW#W"],
+	["BBB.BBB", "B.....B", "...x...", "B.....B", "BBB.BBB"],
+	["MWWWWM", "W....W", "..x...", "WWWWWW"],
+	["#NNNNN#", "NN.b.NN", "N.....N", ".......", "N.....N", "NNa.aNN", "#NNNNN#"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -133,6 +206,7 @@ const MARKS: Dictionary[String, int] = {
 	"N": Tiles.SINEW,
 	"G": Tiles.GLAND,
 	"E": Tiles.NEST,
+	"K": Tiles.BONE,
 }
 ## Item of the x and y marks, -1 for none.
 const ITEMS: Array[Vector2i] = [
@@ -165,6 +239,20 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.CHEST, -1),
 	Vector2i(Item.MAN, -1),
 	Vector2i(Item.VEIN, -1),
+	Vector2i(Item.SMITH, -1),
+	Vector2i(Item.CANARY, -1),
+	Vector2i(Item.STAR, -1),
+	Vector2i(Item.SCHOLAR, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.ENGINE, -1),
+	Vector2i(Item.LETTER, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.STOKER, -1),
+	Vector2i(Item.CRUCIBLE, -1),
+	Vector2i(Item.HERMIT, -1),
+	Vector2i(-1, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.
@@ -225,6 +313,15 @@ static func item_key(item: int) -> String:
 		"ITEM_MAP",
 		"ITEM_CHEST",
 		"ITEM_MAN",
-		"ITEM_VEIN"
+		"ITEM_VEIN",
+		"ITEM_SMITH",
+		"ITEM_CANARY",
+		"ITEM_STAR",
+		"ITEM_SCHOLAR",
+		"ITEM_ENGINE",
+		"ITEM_LETTER",
+		"ITEM_STOKER",
+		"ITEM_CRUCIBLE",
+		"ITEM_HERMIT"
 	]
 	return keys[item]

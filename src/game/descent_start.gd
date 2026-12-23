@@ -118,6 +118,7 @@ func load_or_create() -> MineSim:
 			var full_game: bool = Platform.entitlements.is_full_game()
 			if not EndlessRules.runs(restored):
 				restored.goal_layer = goal_layer()
+				MineTales.join(restored, game.profile)
 			if full_game or not EndlessRules.runs(restored):
 				restored.set_levels(game.profile.levels)
 				return restored
@@ -161,6 +162,7 @@ func _mine(world_seed: int) -> MineSim:
 	fresh.relics_open = game.profile.relics_open()
 	fresh.order = chart.order if chart != null else OrderTable.NONE
 	FirstDives.begin(fresh, game.profile.first_dives)
+	MineTales.begin(fresh, game.profile)
 	return fresh
 
 

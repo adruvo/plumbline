@@ -53,6 +53,8 @@ static func save(sim: MineSim) -> Dictionary:
 		"strongbox": sim.carries_strongbox,
 		"bell_used": sim.bell_used,
 		"first": sim.first.save(),
+		"tales": sim.tales.save(),
+		"log": sim.log.save(),
 		"tally": sim.tally.duplicate(),
 		"drum_loss": sim.drum_loss,
 		"depth_offset": sim.depth_offset,
@@ -243,6 +245,8 @@ static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
 	sim.bell_used = data.get("bell_used", false) == true
 	sim.lava_volume = Loose.whole(data.get("lava_volume", 0))
 	sim.first.restore(Loose.dict(data.get("first", {})))
+	sim.tales.restore(Loose.dict(data.get("tales", {})))
+	sim.log.restore(Loose.dict(data.get("log", {})))
 	var tally: Dictionary = Loose.dict(data.get("tally", {}))
 	for key: Variant in tally:
 		sim.tally[str(key)] = Loose.whole(tally[key])
