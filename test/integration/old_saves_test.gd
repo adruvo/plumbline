@@ -1,6 +1,7 @@
 extends GameSceneSuite
 ## A save of every version of the game, whole or broken, opens as a mine that can be dug. The
-## file v12_run.json was written by 0.15.0 in the middle of a dive.
+## files v12_run.json and v12_run_016.json were written by 0.15.0 and 0.16.0 in the middle of
+## a dive.
 
 const FOLDER: String = "res://test/fixtures/saves"
 
@@ -34,6 +35,23 @@ func test_a_dive_of_the_version_before_goes_on_with_all_it_had() -> void:
 	assert_bool(game.sim.at_base()).is_false()
 	assert_int(game.sim.tales.now).is_greater_equal(0)
 	assert_int(game.sim.gear.air_ticks).is_greater(0)
+
+
+## The ground over the Kiln has beds and new rooms since 0.17.0. A mine begun before keeps its own.
+func test_a_dive_of_0_16_goes_on_in_the_mine_it_began_in() -> void:
+	var game: Game = await _open("v12_run_016.json")
+	assert_int(game.profile.money).is_equal(432)
+	assert_int(game.sim.world.seed_value).is_equal(91)
+	assert_int(game.sim.depth()).is_greater(120)
+	assert_bool(game.sim.world.tiles.has(Tiles.CLAY)).is_false()
+	assert_bool(game.sim.world.tiles.has(Tiles.SKIN)).is_false()
+	for room: Vector4i in game.sim.rooms:
+		assert_int(room.x).is_less(RoomTable.SPRING)
+	assert_int(game.sim.gear.runner).is_equal(0)
+	assert_int(game.sim.runner.count()).is_equal(0)
+	assert_that(game.profile.pack).is_equal(Vector2i.ZERO)
+	# The mine after it has everything.
+	assert_bool(MineWorld.generate_charted(91).tiles.has(Tiles.CLAY)).is_true()
 
 
 ## A pulled plug writes half a file: the copy before it is taken.
