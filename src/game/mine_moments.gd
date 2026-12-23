@@ -133,11 +133,24 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			Audio.play_sfx(&"torn")
 		MineSim.Ev.BEAT:
 			if sim.carries_heart:
-				wave(view.miner_position() * CELL, LivingView.HEART, 0.5 + 0.5 * sim.tension, 1.0)
+				wave(view.miner_position() * CELL, LivingView.HEART, 0.3 + 0.4 * sim.tension, 1.0)
+		MineSim.Ev.SURFACE:
+			if sim.log.was_narrow():
+				_breathe_out(center, feedback)
 		MineSim.Ev.STATION:
 			wave(center, Palette.lamp(), 0.9)
 		MineSim.Ev.WIN:
 			wave(center, Color("ffb866"), 1.3)
+
+
+## Home with the last of his air: he gets to know how near it was.
+func _breathe_out(center: Vector2, feedback: MineFeedback) -> void:
+	var seconds: int = ceili(
+		sim.log.home_air * sim.gear.air_ticks / float(Loadout.TICKS_PER_SECOND)
+	)
+	var words: String = tr("GAME_CLOSE").format({"seconds": seconds})
+	feedback.say(center - Vector2(0.0, 22.0), words, Palette.gold())
+	Audio.play_sfx_pitched(&"splice", 1.2, -2.0)
 
 
 ## The layers behind a hall say their name when he leaves the hall.
