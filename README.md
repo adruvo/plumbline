@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.16.0, release candidate).
+to 1.0 (version 0.17.0, release candidate).
 
 ## What is playable
 
@@ -16,7 +16,7 @@ to 1.0 (version 0.16.0, release candidate).
   of the Magnet Vault and is the only thing that keeps the way open in the Living Rock. The
   demo ends at the Ember Hall above the Kiln.
 - An ending the cable decides: the heart of the mine has to come up on it. Then endless depth
-  with a best list.
+  with a best list, with tales of its own and with your lost pack waiting where you fell.
 - The cable: wraps and unwraps around tile corners, length limit, bend friction on the
   winch, pitons, reel-in along the laid line, cuts by falling rock, lava and heat.
 - Six cable types, chosen before each mine, each with its own way to fail: a line that can be
@@ -28,9 +28,13 @@ to 1.0 (version 0.16.0, release candidate).
   down.
 - Eleven ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
   glands, valves, grubs, dynamite.
+- Seven kinds of ground over the Kiln, from white chalk with bones in it to an old sea floor, each with its
+  own color, sound, plants and small things to find.
+- Two tools for the cable: a runner that takes the bag home along the line while you stay down, and a
+  tuning fork that rings the rock loose along it.
 - 32 tales after the first five trips: people down there, hunters that follow the noise of the drill,
   floods, a fallen star, bets with the keeper, who has something to say before and after every trip.
-- 47 handmade rooms, 30 relics, 15 upgrade lines, 30 contracts on fixed mines.
+- 60 handmade rooms, 30 relics, 17 upgrade lines, 30 contracts on fixed mines.
 - Three more winches with a shop, in the halls between the layers.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
@@ -60,6 +64,8 @@ The design is in [docs/gdd.md](docs/gdd.md), open work in [docs/plan.md](docs/pl
 | Reel in along the cable | Space | A | Hold right |
 | Set a piton | Shift | X | Middle, or click the dial |
 | Dynamite | Q | Y | Click the dial |
+| Send the runner | R | LB | Click the dial |
+| Strike the fork | F | RT | Click the dial |
 | Winch house (at a winch) | E | RB | Click the prompt |
 | Pause | Escape | Start | Click Pause |
 

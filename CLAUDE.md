@@ -35,7 +35,7 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
-tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, mouse, look, moments, miner, pages, yard, trips, tales
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, mouse, look, moments, miner, pages, yard, trips, tales, ground, tools
 tools\autoplay.cmd WxH career --no-shots   without pictures, for frame times
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
@@ -78,6 +78,8 @@ tools\steam_check.cmd                check the Steam adapter against the running
   test runner's scene. Scene changes are covered by the autoplay smoke run.
 - Typed parameters reject freed objects at the call site. Hold possibly freed nodes in a
   `Variant` and check `is_instance_valid` first (see `ObjectPool.acquire`).
+- `Array(SOME_CONST)` is folded into one constant array for every call. Add `.duplicate()` before
+  changing it (`MineBeds` lost a bed with every mine until it did).
 - gdtoolkit 4.5.0 parses everything used here, including typed dictionaries. If a newer
   syntax breaks `gdformat`, avoid the syntax.
 
@@ -122,7 +124,7 @@ tools\steam_check.cmd                check the Steam adapter against the running
   feedback goes into `MineFeedback`, never into the sim.
 - `mine_sim.gd` is close to the 600 line lint limit. Put new rules in `MineCable`,
   `MineStrand`, `MineMagnets`, `MineLiving`, `MineHeart`, `MineDig`, `MineHalls`, `MineShift`, `MineHazards`, `MineFluids`, `MineItems`,
-  `MineAir` or a new static helper.
+  `MineAir`, `MineRunner`, `MineFork` or a new static helper.
 - Staging of a moment (light, whip, wave, the slow approach of the camera) goes into `MineMoments`. The camera
   itself is `MineView._follow`; a swing of the picture comes only from `MineFeedback._blow` for rare blows,
   nothing that happens often may move it (`still_camera_test.gd`). A new HUD instrument is a
@@ -140,12 +142,14 @@ tools\steam_check.cmd                check the Steam adapter against the running
   fixed mines. Every hot seam must keep a cool column (`mine_world_test.gd`).
 - `NatureGenerator` goes over a finished mine with its own random numbers. Every nature must keep
   a way down on every seed (`chart_test.gd`). The old contracts do not use it.
+- `TopsoilGenerator` and `VerbGenerator` go over a finished mine too, never over a contract. The beds move
+  no ore; every soft bed digs like dirt.
 - A new relic has to fit `RelicTable` as "changes how the cable is laid"; add it to
   `MineBot.RELIC_TASTE` and run `tools\balance.cmd relics`.
 - What the demo holds is decided only in `DemoRules`.
 - A running descent is saved. New state in `MineSim` goes into `MineSnapshot` too.
 - One-shot actions (shop, piton, dynamite) are polled with `is_action_just_pressed` in
-  `Game._play`. A script that presses them from a timer must send a real `InputEvent`
+  `MinerHands.read`, with the two cable tools (send, strike). A script that presses them from a timer must send a real `InputEvent`
   (see `tools/autoplay.gd`), `Input.action_press` from a timer is missed.
 - A canvas shader's `COLOR` already holds texture times vertex color in `fragment()`.
   Do not multiply by `texture(TEXTURE, UV)` again (see `RockShader.CODE`).

@@ -78,7 +78,7 @@ From the sixth trip on one tale at a time is dealt at the winch (`TaleTable`, `M
 announces it with its depth and side, it gives a sign through the rock, and the next time he is up
 he has something to say about how it went. Every tale of a layer is told once before any comes again;
 after that the hunters, bets and moods of the rock go on with three trips in four. What he went past
-is told again before anything repeats. In the lower halls the keeper talks through a speaking tube.
+is told again before anything repeats. The two rooms with a tool come first and again until he has it. In the lower halls the keeper talks through a speaking tube.
 
 A career has 45 trips and only four or five of them begin in each of the deep layers. So a trip carries more than
 the tale it was announced with: one more in layers 2 and 3, two in layers 4 and 5 (`TaleTable.MORE`).
@@ -90,9 +90,9 @@ the way to the first heart.
 | --- | --- | --- | --- | --- | --- |
 | 1 Topsoil | the smith (a sharp drill until home), a canary (shows gas and fire behind the rock) | the mole: ore out of the bag | a fallen star, worth less with every second | | down and back before the pipe is out |
 | 2 Shale Deeps | the map maker (a chest on the map), the letter of the brother | the eel: 4 m of cable | the lake over the shale runs down the tunnel; the old machine digs a shaft | the last cart, the skull, the cellar with grubs, the singing glass | home with a full bag; deep with few bends |
-| 3 Ember Hall | the stoker (wet felt keeps heat off the cable) | the salamander: heats the cable | walls glow, then lava with opal in it | the crucible: a bag of ore becomes bars | |
+| 3 Ember Hall | the stoker (wet felt keeps heat off the cable) | the salamander: heats the cable | walls glow, then lava with opal in it | the crucible: a bag of ore becomes bars; the hoist room with the runner | |
 | 4 Magnet Vault | the hermit (cable for bread), the clockmaker (stops the clock: some seconds of air for nothing) | the crab: hangs on the cable, the winch crawls | the magnets sleep for one trip; iron dust carries the bag, it weighs nothing | the brass sky, which points at ore | |
-| 5 Living Rock | the gardener (asks the rock to hold still) | the warden: air | small lights lead to pearls; the rock breathes out and fills the bottle | the cyst that closes, the painted wall | |
+| 5 Living Rock | the gardener (asks the rock to hold still) | the warden: air | small lights lead to pearls; the rock breathes out and fills the bottle | the cyst that closes, the painted wall, the bone bells with the tuning hammer | |
 
 **Hunters** (`MineHunter`) sleep in a den, hear the drill and the winch within nine tiles, and come through the
 rock. Three answers: stand still until it has lost you, drill straight at it while it gets
@@ -102,7 +102,7 @@ tries. There is none on the way out with the heart.
 Whoever comes home with less than a tenth of the air is told how many seconds were left, and the keeper
 heard the gasp (`TripLog.NARROW`). It pays nothing: a reward would teach to wait for the last second.
 
-Nothing of it is in contracts, daily and weekly digs or the endless mine. No generator and no seed changed.
+Nothing of it is in contracts or in the daily and weekly digs.
 
 ## World
 
@@ -111,8 +111,8 @@ Nothing of it is in contracts, daily and weekly digs or the endless mine. No gen
 
 | Rows | Layer | Rock | Holds | The cable |
 | --- | --- | --- | --- | --- |
-| 0 to 27 | 1 Topsoil | dirt, stone, caves | copper, silver, gold, boulders | bends and length |
-| 28 to 59 | 2 Shale Deeps | shale, hard rock, gravel | gold, azurite, starglass, gas | saws through shale |
+| 0 to 27 | 1 Topsoil | humus, clay, sand, chalk, coal, moss, stone, caves | copper, silver, gold, boulders, small finds | bends and length |
+| 28 to 59 | 2 Shale Deeps | shale in four colors, hard rock, gravel | gold, azurite, starglass, gas | saws through shale |
 | 60 to 61 | Seal | armored seal plates | needs drill power 3 or dynamite | |
 | 62 to 64 | Ember Hall | open cavern | the lower winch, the demo ends here | starts again |
 | 65 to 115 | 3 Kiln | basalt, obsidian, slag, hot seams | fire opal, sunstone, magma, vents | heats up |
@@ -126,6 +126,20 @@ Nothing of it is in contracts, daily and weekly digs or the endless mine. No gen
 
 Tiles have hit points and armor. Drill power minus armor is the damage per hit; a drill
 that cannot beat the armor only clangs.
+
+### The beds near the surface
+
+The first ten minutes happen in the upper sixty rows, so these are the most varied ones. Under the humus lie
+five beds and under those four of shale (`MineBeds`, `BedTable`), in another order in every mine; they
+dip to one side, a fault lets one half hang lower, and one more bed lies as a lens in another. So the way
+down crosses new ground every four to seven metres, and a tunnel to the side meets another bed too.
+Every bed has its own rock, its own color of the wall behind the tunnels (cool behind warm ground),
+its own plants or fossils, its own sound under the drill and its own small finds. Clay, sand,
+chalk, coal and moss dig like dirt: the beds change what is seen and heard, not how long a trip takes, and no
+ore of the mine moves.
+
+**Small finds** (`CurioTable`). Sixteen old things, two in most beds: a horseshoe, a marble, an ammonite. They
+stick in the ground, pay 6 to 44 at the winch, and the first of each stays on the shelf in the ledger.
 
 ### One cable rule per layer
 
@@ -173,6 +187,18 @@ heart. A blackout ends it. The best tries are kept on this device and go to the 
 `endless_depth` through the platform interface. Relics come along, and it can be started from
 the choice of cable.
 
+What keeps a round from being the round above it:
+
+- **The tales go on** (`MineTales.deeper`). Every trip has one again, also those he knows from above,
+  under new words of the keeper: down there he knows no names. They come along into the next round.
+- **His own pack.** Where the last endless descent ended the lamp still burns, and beside it lies the pack
+  with the ore of that bag, 400 at least (`EndlessRules.lay_pack`). The keeper speaks of it before
+  the first trip. One nobody has fetched is only replaced by one worth more.
+- **Bunkers and drums** for the runner and the tuning hammer in every round.
+- **Relics for money.** At every winch down there the keeper sells a look into his own chest, one
+  relic of two, for 3000, then 6000, 12000 and so on (`PaidHelp.relic_price`). It is what the money
+  after the last upgrade is for: a deeper round is paid with the rounds before.
+
 ## Charts, natures and orders
 
 The reason to play again. Measured before it existed, careers two to five of a bot were one
@@ -207,7 +233,7 @@ upgrades were bought, so nothing was left to choose.
 
 Every nature keeps a way down: no plate, seam or rib closes a mine (`chart_test.gd`).
 
-### Rooms (39)
+### Rooms (60)
 
 Handmade rooms are stamped into each layer, different ones in every mine (15 to 19 in all):
 old camp, lost cargo (strongbox), flooded pocket, broken winch (spare cable), rockfall
@@ -223,7 +249,10 @@ pitons behind them), the cable workshop (makes the cable whole again, with a nes
 chimney (the straight way is the hot one), the cooling basin (a cable in water cools), the
 magnet slalom (swing around or pay), the pulse lift (the stone pulls up on every beat), the gland
 garden and the throat (two valves in turn). Fourteen more belong to the tales of the later trips and are laid by `LateRoom` when
-their trip begins. Shapes and contents: `RoomTable`. A contract can
+their trip begins. Near the surface lie eight more, two to four in a mine (`TopsoilGenerator`): the spring,
+the heading of an old mine, the geode, the mushroom cave, the well with daylight in it, the hull of a boat, the
+glowworm grotto and the whale. The last five belong to the two tools (bunker, drum, hoist room, bone
+bells) and to the endless mine (the last lamp). Shapes and contents: `RoomTable`. A contract can
 ask the generator for certain rooms.
 
 ## Cables (6)
@@ -244,6 +273,48 @@ bought once. They replace "one character".
 
 The longer the way and the fuller the bag, the slower the winch. A white mark on the air
 gauge shows the air the way home needs right now.
+
+## Two tools for the cable
+
+Up to 0.16.0 everything a player could do was there after the first hour: dig, reel, pin, blast.
+What came later were rules of the ground and numbers. Two finds change that, one in layer 3 and
+one in layer 5. Both work only through the cable, so a straight, whole cable is worth more than
+before, and both are useful until the end.
+
+**How others do it.** Dome Keeper gives its second hour to machines that carry for the player
+(the lift, the teleporter): the trip changes, not the drill. SteamWorld Dig 2 hands out tools (the
+hookshot, the bombs, the jet engine) and has shown the player places they open long before. Wall
+World puts a clock on the way home, so when to stop digging is the choice. Spelunky has few verbs,
+but each meets every other thing in the level: a rope is a way down, a way back and a trigger.
+Taken from them: something that works while the player digs on, closed places seen before the tool,
+and a tool that does something with nearly everything it meets.
+
+| Candidate | For | Against | |
+| --- | --- | --- | --- |
+| **Runner**: the bag climbs the cable alone | changes the length of a trip and what a good cable is; bends, valves, saws, hemp and cuts all act on it | must not become a second bag for free, so it has few hooks per trip | **built, layer 3** |
+| **Tuning hammer**: strike the cable and a tone runs up it | makes the cable an instrument for finding, opening and defending; straight cable carries further | needs a target in the level: skins; must not replace the scanner, so it only reaches two tiles | **built, layer 5** |
+| **Free walk**: unhook the cable, walk on, hook it up again | tension, strong picture | says the cable can be left behind, which is the one thing the game must not say | rejected |
+| **Drop weight**: let the plumb fall down a shaft to open it | fits the name | a second dynamite, and only downwards | rejected |
+| **Swing**: leave the wall and swing to the other side | fun in the hand | needs real physics where the game counts tiles; no use in a tunnel one tile wide | rejected |
+| **Heave**: pull the cable taut so that it saws | close to the hook of the game | the winch does that already, holding a key longer is no new choice | rejected |
+
+**Runner** (R, LB). Hangs in the old hoist room of layer 3; the keeper speaks of it on the first trip
+there. It sends everything in the bag up the cable at 70 percent of the speed of the winch, slower
+with every bend. It saws at the bends it passes and wears hemp there, a shut valve holds it, a cut
+drops the ore where it hangs. What arrives is paid at once and is safe from a blackout. One, two or
+three times per trip (900, 2600, 7000). **Bunkers** in layers 3 to 5 hold about two bags of ore.
+
+**Tuning hammer** (F, RT). Lies under the bone bells of layer 5. The tone runs from the miner up the
+cable for 45, 80 or 130 m; every bend swallows 8 m. Within two tiles of the cable ore and chests
+ring back, skins tear open for 15 seconds (never closing over the cable), buds burst, glands,
+valves and grubs hold still for 10 seconds, and a hunter runs off, while a sleeping one wakes. With
+the heart on the cable the next beat does not jerk. Glass takes stress from it. Seven seconds
+between two strikes. **Drums**, hollows with good ore behind a skin, lie in layer 5 and in every
+layer of a living mine.
+
+Whoever misses the finds can buy them one layer later (`UpgradeTable.FOUND`), so nobody is locked
+out. Contracts and the daily dig are made without them; the weekly dig lends one runner. Rules:
+`MineRunner`, `MineFork`; places: `VerbGenerator`.
 
 ## Hazards
 
@@ -271,7 +342,7 @@ gauge shows the air the way home needs right now.
 - **Dynamite** is the player's own hazard: a 3 by 3 blast on a fuse, which loosens
   everything above it.
 
-## Upgrades (15 lines)
+## Upgrades (17 lines)
 
 The last level of the drill, the tank, the bag and the winch costs 5000 to 9000 and is meant
 for the money of layer 4. The cable has no such level on purpose.
@@ -293,15 +364,18 @@ else what to save for. The goal panel names the same part.
 - **Heat jacket** slows the heating of the cable, it never stops it.
 - **Rescue beacon** sells a part of the bag after a blackout.
 - **Survey map** shows the old rooms of a mine before the first dig.
+- **Runner** and **tuning hammer** are found, see above. They lie on a shelf of their own under the
+  wall.
 
 ## Money
 
-Money must stay a question until the heart, and after it. Three things ask for it besides the shop
+Money must stay a question until the heart, and after it. Four things ask for it besides the shop
 (`PaidHelp`), and each gets dearer the more it is used:
 
 | What | Price |
 | --- | --- |
 | Both relics of a chest | 1500, twice as much at every further chest of the mine |
+| A relic from the keeper, only in the endless mine | 3000, twice as much every time in the same descent |
 | Three other charts | 1000, twice as much every time before the same mine |
 | The cable made whole again at a winch (cuts, worn drum) | 250 for each metre |
 
@@ -390,6 +464,8 @@ the shifts and the last upgrade levels this is what late money is for.
 | Reel in (hold) | Space | A | cable drum under the right thumb (hold) |
 | Set piton | Shift | X | Piton button |
 | Dynamite | Q | Y | Dynamite button |
+| Send the bag up | R | LB | Send button |
+| Strike the cable | F | RT | Strike button |
 | Shop (at a winch) | E | RB | Shop button |
 | Pause | Escape | Start | Pause button |
 

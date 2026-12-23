@@ -2,6 +2,46 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.17.0, what the ten worst things of 0.16.0 asked for
+
+1. **Sound.** The click was one voice, the plucked string: it began with a period of raw noise at full loudness and put one
+   wrong sample at the start of the second. Every voice now has an attack and an end, tests look at both. The largest
+   step in the exported themes fell from 0.25 to 0.055. The themes were muddy, not harsh, and the dark ones too quiet
+   under the effects: more open, about 2 dB louder. See [music.md](music.md).
+2. **The ground over the Kiln** (`MineBeds`, `BedTable`, `TopsoilGenerator`, `GroundArt`, `SoilTiles`). Six kinds of ground in the
+   topsoil, four in the shale, in another order in every mine, bent, broken by a fault, each with its own color, relief, walls,
+   plants, dust and sound of the drill. Eight new rooms, sixteen small finds for a shelf in the ledger.
+3. **Two new things to do** (`MineRunner`, `MineFork`): the runner sends the bag home alone along the cable, the tuning hammer
+   makes the cable ring. Found in layers 3 and 5, sold to who went past them. Bunkers and drums are places made for them.
+   The candidates and the comparison are in [gdd.md](gdd.md), "Two tools for the cable".
+4. **Endless**: a tale on every trip there too, told in other words for who knows it, tales that wait only down there, the
+   pack of the run before lying where he fell, a relic for money at every winch whose price doubles. A new round costs
+   20 ms in its worst frame (45).
+5. **Balance test** for all three mines. The 45 seconds had only been checked for the first. Ten mines with every cable gave
+   120 stays in layers 3 and 4: one was shorter, by 0.7 s. The bounds are now 55 s in the mean of three
+   mines, one stay of 36 under 45 s, none under the time the best drill needs straight down.
+6. **Frames**, 0.16.0 and 0.17.0 in turns at 1600x900, uncapped, music on, on a PC that others used, Godot held to 8 of
+   16 threads: 0.16.0 3.9 ms in the middle, 95 % under 6.2, worst 14.5; 0.17.0 3.7, 6.3 and 15.4. The two cannot be told apart.
+7. **Careers of the bots** (32 each): 45.2 trips and 19.1 minutes to the heart (0.16.0: 44.4 and 19.9), 0.31 blackouts
+   (0.22), all 32 won, 21.3 of 34 tales met. The runner is sent five times, the hammer struck six times in a career.
+   Who buys only what the shop recommends needs 46.3 trips and 18.4 minutes (16 careers). The new things make a career
+   no longer: they save trips as much as they ask for.
+
+### Ten worst things of a play from the first launch to the heart
+
+1. The keeper said "Nothing?" to a full bag, and after two steps out of the winch the shop said that the mine was
+   empty: a step counted as an empty dive. *Fixed.*
+2. He said the same sentence after every lost bet, cut and empty trip. *Fixed: three ways each, never the same twice in a row.*
+3. "Bag was full" lay over the price of the runner. *Fixed.*
+4. Long hints ran under the dials of the tools. *Fixed: two lines.*
+5. The giant mushrooms hung in the air when the floor under them was dug away, and the ledger was taller than the screen.
+   *Fixed.*
+6. The first three meters under the yard were the same brown in every mine. *Fixed: five colors of earth.*
+7. The living rock is rich at its rooms and dull between them: a minute of violet and brown on the way to the heart.
+8. The tuning hammer comes so late that the first career strikes it a few times only.
+9. The heart is brought up with 16000 coins in the purse: money runs out of use before the end.
+10. The bot found the first tool, a person may walk past it: only the keeper points at it.
+
 ## Done: 0.16.0, release candidate for 1.0
 
 Music, people one can read, a deep part as full as the top, honest advice in the shop, a mouse that is enough,
@@ -849,8 +889,9 @@ No new content. The first ten minutes were looked at like a new player would, th
 10. Screenshots in the tours cost a 35 to 40 ms draw now and then, and the numbers of a tour move
     by several ms while other Godot processes share the machine. The grinding of the bends
     was made by its numbers and never heard by a person.
-11. The endless mine, the contracts and the digs of the day and the week have no tales.
-12. After pitons and dynamite the player gets no new verb, only better numbers and relics.
+11. The contracts and the digs of the day and the week have no tales.
+12. The two tools for the cable were only used by bots. Whether people understand them from the find, one hint and
+    the keeper is not known, nor whether the runner makes the way home too harmless.
 
 ## Next: what blocks 1.0
 
@@ -860,7 +901,7 @@ No new content. The first ten minutes were looked at like a new player would, th
    `tools\steam_check.cmd`, check that `FeatKeeper` sends what was earned.
 3. A real Steam Deck: controls, text size at 1280x800 in handheld, suspend and resume.
 4. A pair of ears for the music and the effects together.
-5. Something to do with late money that is not a number.
+5. People who play the endless mine: whether a relic at a doubling price is worth late money to them.
 6. Real phones: Android frame times in layer 5, and the phone pages (0.9.7) read and tapped by
    a real hand; the zoom of 1.4 was chosen by numbers (about 13 sp text, 48 dp buttons on a
    2400x1080 phone), not by people.
@@ -868,4 +909,4 @@ No new content. The first ten minutes were looked at like a new player would, th
 ## Later
 
 Own Steam app id with achievements, stats, boards and the demo app; Android on real devices; tales for
-the endless mine.
+the contracts and the digs of the day.

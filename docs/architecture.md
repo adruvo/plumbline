@@ -225,10 +225,14 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 
 | Class | Job |
 | --- | --- |
-| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 15 upgrade lines, 30 relics, 6 cable types |
+| `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 17 upgrade lines, 30 relics, 6 cable types |
 | `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the eight shifts and the prices of deeper starts, what the demo holds |
 | `MineWorld`, `MineGenerator`, `VaultGenerator`, `DeepGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layers 4 and 5 have their own generators and random numbers, so a change there leaves the upper layers and the contracts alone |
 | `NatureTable`, `NatureGenerator` | The seven natures of a mine. The generator goes over a finished mine, adds the newer rooms and nests and then the nature, with its own random numbers and only on plain ground, so old seeds keep their shape |
+| `BedTable`, `MineBeds`, `TopsoilGenerator`, `CurioTable` | The beds of ground over the Kiln: what they are made of, where they lie in a mine (worked out of its seed alone, so sim and view agree without a word in the save), laid into a finished mine together with the eight rooms near the surface and the small finds. Never in a contract |
+| `VerbGenerator`, `RoomSpot` | The last pass over a finished mine: bunkers for the runner, drums for the tuning hammer; and the search for free ground both passes use |
+| `MineRunner` | The bag that climbs the cable alone: loads with their place on the cable, slowed, sawing and wearing at every bend, dropped by a cut, paid at the winch. State in `MineSim.runner`, saved |
+| `MineFork` | The tone that runs up the cable from the miner: how far bends let it carry, and what each thing beside the cable does when it hears it. State in `MineSim.fork`, saved |
 | `Chart`, `OrderTable`, `OrderRules` | The three mines on offer after the first win; the goal that comes with one and who judges it |
 | `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons. A taut cable lies on the line between two tiles: `cells()` gives the open one, on either side |
 | `LightField` | Which tiles the lamp lights and which were seen |
@@ -240,11 +244,11 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineDig` | What the miner does with his hands: digging, loosening rock, pitons, dynamite |
 | `MineLiving` | Layer 5: holes that heal, glands, valves |
 | `MineHeart` | The finale: strain of the cable while the heart hangs on it |
-| `EndlessRules` | The mine under the heart: rounds, shorter cable, mixed rock, when it is over |
+| `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, shorter cable, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
 | `FirstDives` | What each of the first five trips of a new player brings: where its room is laid, the heavy find on the cable, the tremor, the vein. Laid into the running mine at the winch, never by a generator, so no seed and no contract changes. State in `MineSim.first`, saved with the descent |
-| `TaleTable`, `MineTales`, `TaleRules`, `LateRoom` | What every trip after the fifth brings: the 32 tales with layer, kind and room; which one is dealt and how it ended; what each of them does; where its room is laid. One is announced, up to two more of the layer (`MineTales.more`) lie on the way for whoever follows their light. Dealt at the winch into the running mine like `FirstDives`, only in a career. State in `MineSim.tales`, saved with the descent; the profile keeps what was told and met |
+| `TaleTable`, `MineTales`, `TaleRules`, `LateRoom` | What every trip after the fifth brings: the 34 tales with layer, kind and room; which one is dealt and how it ended; what each of them does; where its room is laid. One is announced, up to two more of the layer (`MineTales.more`) lie on the way for whoever follows their light. Dealt at the winch into the running mine like `FirstDives`, in a career and in the endless mine (`deeper`: there all of them come again). State in `MineSim.tales`, saved with the descent; the profile keeps what was told and met |
 | `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
 | `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
@@ -274,6 +278,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `DescentStart` | Which descent the scene opens: a saved one, a new one, a contract, the next endless round |
 | `HeartEnding` | The ending: the ride up with the heart and the words that fit the run |
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
+| `MinerHands` | What the player asks of the miner, read from the input actions once a frame and handed to the sim tick by tick; the key names in tips |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
 | `RockShader` | The canvas shader of the rock and back wall. A role per tile kind (`role_of`) says how loud it may be: plain rock is calm inside and detailed at its edge, ore and danger keep their full color, the back wall is cool and dark with two cave depths that move slower than the camera |
 | `BoulderArt`, `LavaArt` | Faceted boulders, gravel and gems; four frames of liquid rock |
@@ -313,10 +318,12 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineMotes` | Dust, embers, sparks and spores in the open tunnels, near and far |
 | `MineActors` | Cable, miner, pitons, falling rock, dynamite, gas, the two arc gauges; the bends under the last piton, which slow the winch, are drawn as warm knuckles that grind while the winch pulls |
 | `MineFx` | Fixed size particle, hit mark and floating text buffers; rising words are kept inside the safe area, off the HUD panels (`MineFx.off_panels`, toward the middle) and never stand on each other (`MineFx.stacked`); a warning in words is drawn smaller than a number (`WORDS_SIZE`, `NUMBER_SIZE`) |
-| `MineFeedback` | Event to particles, sound, banner, tip, and the rare swing of the picture with its hit-stop |
+| `MineFeedback`, `RockSounds` | Event to particles, sound, banner, tip, and the rare swing of the picture with its hit-stop; which rock sounds how |
+| `CableFeedback`, `CableToolsView` | The same for the runner, the tuning hammer and the small finds; the bags on the cable, the tone that runs up it, open skins |
+| `GroundArt`, `GroundSounds` | The rooms near the surface, bunker, drum and last lamp, the small finds for mine and shelf; the sounds of the soft beds and of both tools |
 | `GameHud`, `HudGauges`, `HudDial`, `DepthCounter`, `HudBanner`, `GaugeBar`, `HudIcon` | The HUD as instruments of brass and enamel. `HudDial` draws every round one in a single canvas shader (`Face`: air clock, drum of cable, ore behind glass, flame, strands, strain) with a number plate; `alarm` makes it grow, turn red, ring and beat (it only grows with reduced motion). `DepthCounter` rolls its digits. `HudGauges.start_legend` hangs one short note at a time under the gauge it explains and waits while a banner is up; its rect is a blocker like every panel. `HudBanner` hangs its plate on chains in the top slot between gauges and purse, shrinks its words to fit and never reaches the band the miner stands in. `GameHud.hush` holds toasts back while the lamp goes out; `HudIcon` also has a picture for every upgrade (`HudIcon.UPGRADES`) |
 | `MineMoments` | Stages the great moments over the mine: the wave of light at a new layer, a parted cable that whips away, a chest that opens, the heart torn loose, the first look at the yard, breath in front of the mouth. `handle` gets every sim event after `MineFeedback`; it never decides anything |
-| `PartDemo` | The moving pictures of the shop: what a part does now and what it does one level up |
+| `PartDemo`, `DemoStage` | The moving pictures of the shop: what a part does now and what it does one level up |
 | `CableScreen`, `CablePreview` | The choice of cable with a moving picture of each; the shift and start buttons step on when pressed and show where they stand ("2 / 9", "Change") |
 | `ChartScreen`, `ChartMap` | The choice of a mine. The three mines are dug on worker threads and drawn as maps; the chosen one is handed to the game. "No heart from such a mine yet" wraps beside "Dig here", a test keeps every card's words inside the card in both languages |
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
@@ -327,7 +334,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
-| `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark |
+| `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark. The two tools that are found lie on a shelf of their own |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls`, `MouseHand` | Overlays, touch input, and digging with nothing but a mouse. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
@@ -368,7 +375,7 @@ dust, chips, sparks, the body of the miner. New feedback must keep to this.
 
 Long work never shares a frame: `Game.do_later` runs one queued step per frame. Taking a chart
 uses it (keep the chart, begin the mine and bind the view, open the cable screen), because the
-three together were one frame of 32 to 57 ms.
+three together were one frame of 32 to 57 ms. The next endless round does too (sim, view, banner).
 
 A table of packed arrays names them: `[PackedVector2Array([...])]`, as a `static var`. A plain
 `[...]` inside an `Array[PackedVector2Array]` stays an untyped array, and typed code then reads

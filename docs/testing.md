@@ -130,7 +130,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | --- | --- |
 | `quick` | menu and settings (also in Slovak), a first dive by hand, the bot finishes it through the same input actions, first sale within five minutes of game time, the shop card by card. CI runs this. |
 | `start` | `quick`, then pause, leave, "Continue descent" with a check of the restored descent, a blackout, the next mine |
-| `first_en`, `first_sk` | the first ten minutes of a new player in one language, a picture every few seconds. Not part of `smoke`: for looking at the game with fresh eyes |
+| `first_en`, `first_sk` | the first ten minutes of a new player in one language, a picture every few seconds. `--strip` takes one picture every twenty seconds of diving and none of the pages, `--minutes=30` plays longer. Not part of `smoke`: for looking at the game with fresh eyes |
 | `surface` | the surface in the evening and at dawn. Not part of `smoke` |
 | `pad` | a pad and nothing else: the menu, two whole dives (the bot holds the left stick and the face buttons), the shop walked with the d-pad and bought from, the pause menu. Every hint on the way must name a pad button. Not part of `smoke` |
 | `mouse` | a mouse and nothing else: from the menu into two dives (left leads, right reels), the shop by click, the pause menu. Not part of `smoke` |
@@ -138,7 +138,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `kiln` | layer 3 on three cables from a saved descent at the lower winch, to the gate |
 | `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |
 | `deep` | layer 5 on each of the four cables, from the Living Hall to the heart |
-| `finale` | the heart on the cable, the ending, the win screen, three endless rounds and the list |
+| `finale` | the heart on the cable, the ending, the win screen, three endless rounds with their shop, a relic for money and the list |
 | `charts` | the choice of chart in both languages, other charts for money, one dive in every nature |
 | `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
 | `walls` | the miner along both walls: he may never lie under a panel |
@@ -146,6 +146,8 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those. Not part of `smoke` |
 | `trips` | the first five trips: what the keeper says, the thing itself, taking it and what comes of it. `trips_4` plays one. Not part of `smoke` |
 | `tales` | the tales of the later trips, one after the other: what the keeper says, the way there, the thing, what comes of it. `tales_mole,flood` plays only those. Not part of `smoke` |
+| `ground` | the ground over the Kiln: every bed and every room of it at the same places. Not part of `smoke` |
+| `tools` | the runner and the fork: how each is taught, sent and struck by key, bought in the shop. Not part of `smoke` |
 | `moments` | the staged moments, one full screenshot per frame of the film: first arrival and descent, plain digging with an ore streak (the picture may only follow him), a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `miner` | film strips of the miner, one for every state (walk, dig three ways, hang, reel, climb, fall, land, danger, low air, faint, joy), always at the same place. `miner_walk` plays one. Not part of `smoke` |
 | `pages` | opens every page of the menu and of a descent twice and prints what the frames cost. Not part of `smoke` |

@@ -32,7 +32,7 @@ What was tried, and how, so the next version can do it again:
 | --- | --- |
 | First launch | The exported exe with an empty `APPDATA`: full screen, the page with language, window and comfort |
 | Language | The tours `look_menus` with and without `--language=sk`; every key has both languages (`theme_and_locale_test.gd`) |
-| Old and broken saves | `old_saves_test.gd` opens every version since 1 in the real game, a half written file, a newer one, and a dive of 0.15.0 |
+| Old and broken saves | `old_saves_test.gd` opens every version since 1 in the real game, a half written file, a newer one, and dives of 0.15.0 and 0.16.0 |
 | Settings | `menu_navigation_test.gd` and `settings_data_test.gd`: every row, saved and read back |
 | Pad only, mouse only | The tours `pad` and `mouse` |
 | Window sizes | The tours at 1280x800, 1600x720 (phone), 1600x900 and 1920x1080. A window larger than the screen shrinks |
