@@ -480,6 +480,8 @@ func _build_bottom() -> void:
 	add_child(_items)
 	_pitons = _tool(HudIcon.Kind.PITON, &"action_secondary")
 	_bombs = _tool(HudIcon.Kind.DYNAMITE, &"use_dynamite")
+	for part: Control in [_hints, _items]:
+		part.add_to_group(Toast.AVOID)
 
 
 ## A ring with the tool in it, how many are left on its plate and the key that uses it above.
@@ -495,6 +497,7 @@ func _tool(icon: HudIcon.Kind, action: StringName) -> HudDial:
 	keys.alignment = BoxContainer.ALIGNMENT_CENTER
 	keys.position = Vector2(-40.0, -34.0)
 	keys.size = Vector2(HudDial.PLATE.x + 80.0, 40.0)
+	keys.add_to_group(Toast.AVOID)
 	ring.add_child(keys)
 	return ring
 

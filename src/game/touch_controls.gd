@@ -210,6 +210,7 @@ func _tool(
 	key.caption = caption
 	key.icon = icon
 	key.visible = false
+	key.add_to_group(Toast.AVOID)
 	_place(key, 1.0, hub + Vector2.from_angle(deg_to_rad(degrees)) * ARC)
 
 

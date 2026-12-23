@@ -26,6 +26,7 @@ var _prefix: String = ""
 var _shot_index: int = 0
 var _failed: bool = false
 var _bot: MineBot = MineBot.new()
+var _overlaps: OverlapCheck = OverlapCheck.new()
 var _pending_shot: String = ""
 var _relic_shot: bool = false
 var _new_mine_shot: bool = false
@@ -286,6 +287,8 @@ func _shot(label: String) -> void:
 		FrameWatch.place = label
 		return
 	FrameWatch.note("~screenshot")
+	for pair: String in _overlaps.look(_top_page()):
+		print("AUTOPLAY OVERLAP: %s: %s" % [label, pair])
 	var image: Image = get_viewport().get_texture().get_image()
 	_shot_index += 1
 	FrameWatch.place = label
@@ -293,6 +296,12 @@ func _shot(label: String) -> void:
 	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
 	if error != OK:
 		_fail("cannot save %s" % file)
+
+
+## The page that is open over the game, else everything.
+func _top_page() -> Node:
+	var game: Game = get_tree().current_scene as Game
+	return get_tree().root if game == null or game.overlay() == null else game.overlay()
 
 
 func _check(condition: bool, what: String) -> void:

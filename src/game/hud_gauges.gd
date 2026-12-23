@@ -174,9 +174,12 @@ func advance(delta: float, waits: bool = false) -> void:
 		legend.visible = false
 		_legend_pin.visible = false
 		_legend_step = -1
-		return
-	legend.visible = true
-	_advance_legend(delta)
+	else:
+		legend.visible = true
+		_advance_legend(delta)
+	# The note hangs where the words are, any lower it would reach the miner: it takes their place.
+	for dial: HudDial in [air, cable, bag, heat, fray]:
+		dial.word.self_modulate.a = 0.0 if legend.visible else 1.0
 
 
 func _show(label: Label, key: StringName, text: String) -> void:
