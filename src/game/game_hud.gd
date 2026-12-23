@@ -218,6 +218,15 @@ func blockers() -> Array[Rect2]:
 	return rects
 
 
+## Where the goal under the purse ends, also while there is none yet: it comes with the first ore.
+func goal_foot() -> float:
+	var row: Control = _money_panel.get_parent()
+	var column: Control = row.get_parent()
+	var high: float = _goal_panel.get_combined_minimum_size().y
+	high += float(column.get_theme_constant(&"separation"))
+	return row.get_global_rect().end.y + high * row.get_global_transform().get_scale().y
+
+
 ## The middle of the purse on the screen, where coins fly to.
 func purse_spot() -> Vector2:
 	return _money_panel.get_global_rect().get_center()

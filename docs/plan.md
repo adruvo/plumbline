@@ -21,7 +21,8 @@ picture and lighter frames. Before and after at the same moments at 1920x1080, 1
    from 23 frames to 10 (while waves still had half the power), all of them in the cut of the cable and in
    the wave of light at a new layer.
 4. **Overlaps.** Toasts keep off the tool dials, the keys and the bubble of the keeper, the note under a
-   gauge takes the place of the words of the row. The tours look for overlaps themselves now
+   gauge takes the place of the words of the row. The keeper leaves room
+   for the goal before it is there. The tours look for overlaps themselves now
    (`tools/overlap_check.gd`): none in the parts `look`, `extras`, `career`, `finale`, `moments` and `tales`
    at the sizes and languages they were played in (1280 and 1920 Slovak, 1280 and 1600 English, 1600 Slovak).
 5. **Frame times: the peaks, not the mean.** The worst frame of all was the sale at a winch: the

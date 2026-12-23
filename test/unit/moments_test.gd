@@ -60,6 +60,25 @@ func test_the_instruments_leave_the_miner_alone() -> void:
 	assert_float(MineView.margins_of(hud.blockers(), Vector2(1920.0, 1080.0)).x).is_equal(0.0)
 
 
+## The goal comes with the first ore while the keeper may still talk: his words leave it room.
+func test_the_place_of_the_goal_is_known_before_it_is_there() -> void:
+	var hud: GameHud = auto_free(GameHud.new())
+	hud.sim = MineSim.new(5)
+	hud.profile = Profile.new()
+	hud.size = Vector2(1920.0, 1080.0)
+	add_child(hud)
+	hud.refresh(0.016)
+	await await_idle_frame()
+	assert_array(hud.blockers()).has_size(2)
+	var foot: float = hud.goal_foot()
+	hud.profile.total_sold = 10
+	hud.refresh(0.016)
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_array(hud.blockers()).has_size(3)
+	assert_float(hud.blockers()[2].end.y).is_equal_approx(foot, 2.0)
+
+
 ## Larger on a phone, and still above the band the miner moves in.
 func test_a_phone_has_larger_instruments() -> void:
 	var screen: Vector2 = Vector2(2400.0, 1080.0)

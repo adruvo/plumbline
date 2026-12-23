@@ -93,7 +93,7 @@ func refresh(delta: float, view: MineView, hud: GameHud, quiet: bool) -> void:
 	var room: Vector2 = get_viewport_rect().size
 	var head: Vector2 = view.to_screen(_mouth)
 	# Under the purse and the goal.
-	var top: float = TOP
+	var top: float = maxf(TOP, hud.goal_foot() + GAP)
 	for panel: Rect2 in hud.blockers():
 		if panel.get_center().x > room.x * 0.6 and panel.end.y < room.y * 0.5:
 			top = maxf(top, panel.end.y + GAP)
