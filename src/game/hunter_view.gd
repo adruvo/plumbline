@@ -26,6 +26,10 @@ var _flip: float = 1.0
 var _was_drawn: bool = false
 
 
+func _exit_tree() -> void:
+	HunterArt.finish()
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -128,12 +132,14 @@ func _draw_it(hunter: MineHunter) -> void:
 	if hunter.mood == MineHunter.Mood.SLEEP:
 		# Asleep in its den: a faint breath of light, and the body where the lamp falls on it.
 		var breath: float = 0.5 + 0.5 * sin(clock * 1.6)
-		LampGlow.draw(self, place, 20.0, Color(glow, 0.10 + 0.08 * breath))
+		LampGlow.draw(self, place, 24.0, Color(glow, 0.16 + 0.08 * breath))
 		if lit > 0.05:
-			_stamp(hunter.kind, 0, place, Color(Color.WHITE.darkened(0.5), lit * 0.8))
+			_stamp(
+				hunter.kind, 0, place, Color(Color.WHITE.darkened(0.3), clampf(lit * 1.6, 0.0, 1.0))
+			)
 		return
 	var ready: bool = hunter.mood == MineHunter.Mood.LUNGE
-	LampGlow.draw(self, place, 40.0 if ready else 30.0, Color(glow, 0.42 if ready else 0.3))
+	LampGlow.draw(self, place, 46.0 if ready else 38.0, Color(glow, 0.46 if ready else 0.36))
 	if ready:
 		var prey: Vector2i = hunter.target(sim) if hunter.bites_cable() else sim.cell
 		if prey.x != cell.x:
@@ -142,10 +148,10 @@ func _draw_it(hunter: MineHunter) -> void:
 		var push: float = 1.0 - float(hunter.left) / float(maxi(hunter.total, 1))
 		place += (Vector2(prey) - Vector2(cell)) * CELL * (0.32 * push * push - 0.06)
 	var frame: int = HunterArt.STRIKE if ready else int(clock * 7.0) % HunterArt.WALKS
-	var shade: float = 0.28 * (1.0 - lit)
+	var shade: float = 0.1 * (1.0 - lit)
 	_stamp(hunter.kind, frame, place, Color.WHITE.darkened(shade))
 	if ready:
-		var top: Vector2 = place + Vector2(0.0, -17.0)
+		var top: Vector2 = place + Vector2(0.0, -23.0)
 		_block(top + Vector2(-1.5, -1.0) * ART, Vector2(5.0, 11.0), PixelCanvas.OUTLINE)
 		_block(top + Vector2(-0.5, 0.0) * ART, Vector2(3.0, 5.0), MARK)
 		_block(top + Vector2(-0.5, 6.5) * ART, Vector2(3.0, 3.0), MARK)

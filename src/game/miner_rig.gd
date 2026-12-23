@@ -251,9 +251,9 @@ func head(
 	_stamp(0, shift, lit, nod, away)
 	var side: int = -1 if away else 1
 	var row: int = HEAD_AT.y + 8 + shift.y + nod
-	for eye: int in 2:
-		_eye(shift.x + side * (eye * 4 - 2), row, side, eye, face, look)
-	_mouth(shift.x + side * 0, row + 4, side, face)
+	for number: int in 2:
+		eye(shift.x + side * (number * 4 - 2), row, side, number, face, look)
+	mouth(shift.x + side * 0, row + 4, side, face)
 
 
 ## His head on its back on the ground, the face to the roof. at: where the neck lies.
@@ -290,7 +290,7 @@ func _stamp(which: int, shift: Vector2i, lit: bool, nod: int, away: bool) -> voi
 
 
 ## One eye, three wide and three high, x is the pixel nearest to the nose bridge side.
-func _eye(x: int, y: int, side: int, number: int, face: Face, look: Vector2i) -> void:
+func eye(x: int, y: int, side: int, number: int, face: Face, look: Vector2i) -> void:
 	match face:
 		Face.SHUT, Face.OUT:
 			for column: int in 3:
@@ -330,7 +330,7 @@ func _eye(x: int, y: int, side: int, number: int, face: Face, look: Vector2i) ->
 				dot(x + (0 if number == 1 else 2) * side, y - 1, Color("7a3a22"))
 
 
-func _mouth(x: int, y: int, side: int, face: Face) -> void:
+func mouth(x: int, y: int, side: int, face: Face) -> void:
 	match face:
 		Face.JOY:
 			for column: int in 5:

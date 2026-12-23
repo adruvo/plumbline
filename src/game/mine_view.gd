@@ -100,6 +100,7 @@ func _ready() -> void:
 	_material.set_shader_parameter("open_tex", _open_texture)
 	_material.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
 	YardArt.prepare()
+	HunterArt.prepare()
 	var clouds: int = WorkerThreadPool.add_task(_paint_clouds)
 	surface = SurfaceView.new()
 	add_child(surface)
@@ -160,7 +161,6 @@ static func _paint_clouds() -> void:
 	LavaArt.frame(0.0, 0)
 	FindArt.shared()
 	TaleArt.prepare()
-	HunterArt.prepare()
 
 
 static func atlas_texture() -> ImageTexture:

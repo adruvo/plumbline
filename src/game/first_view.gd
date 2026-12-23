@@ -192,13 +192,13 @@ func _draw_glint(cell: Vector2i) -> void:
 func _draw_man(cell: Vector2i) -> void:
 	var foot: Vector2 = Vector2(cell) * CELL + Vector2(8.0, 16.0)
 	var seen: float = _seen(cell)
-	LampGlow.draw(self, foot - Vector2(0.0, 7.0), 17.0, Color(LAMP, 0.2 + 0.2 * seen))
+	LampGlow.draw(self, foot - Vector2(0.0, 9.0), 21.0, Color(LAMP, 0.26 + 0.2 * seen))
 	if seen < 0.05:
 		return
 	var near: bool = (cell - sim.cell).abs().x + (cell - sim.cell).abs().y < 5
 	var pose: FolkArt.Pose = FolkArt.Pose.WAVE if near else FolkArt.Pose.SIT
 	var side: float = -1.0 if sim.cell.x < cell.x else 1.0
-	_person(foot, pose, side, Color.WHITE.darkened(0.55 * (1.0 - seen)))
+	_person(foot, pose, side, Color.WHITE.darkened(0.18 * (1.0 - seen)))
 
 
 func _person(foot: Vector2, pose: FolkArt.Pose, side: float, tint: Color) -> void:

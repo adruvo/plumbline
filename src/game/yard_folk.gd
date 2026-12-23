@@ -111,7 +111,7 @@ func _draw_people() -> void:
 		keeper = FolkArt.Pose.WAVE
 	_person(FolkArt.Who.KEEPER, keeper, 98.0, -1.0, 0.8)
 	if dark and not is_cheering():
-		_snores(Vector2(88.0, -34.0))
+		_snores(Vector2(84.0, -38.0))
 	if plan.has_smith() and not dark:
 		_smith()
 	if plan.has_porter():
@@ -156,13 +156,13 @@ func _smith() -> void:
 	var age: float = (blow - 0.5) / 0.3
 	for spark: int in 6:
 		var way: Vector2 = Vector2.from_angle(-0.4 - float(spark) * 0.45) * (4.0 + 12.0 * age)
-		var at: Vector2 = Vector2(x + 19.0, -15.0) + way + Vector2(0.0, 7.0 * age * age)
+		var at: Vector2 = Vector2(x + 20.0, -13.0) + way + Vector2(0.0, 7.0 * age * age)
 		draw_rect(Rect2(at.round(), Vector2.ONE), Color(1.0, 0.86, 0.5, 1.0 - age))
 
 
 ## People and animals of a full yard stand a little behind the light of the winch.
 func _tone() -> Color:
-	var shade: float = lerpf(1.0, 0.76, plan.fullness() if plan != null else 0.0)
+	var shade: float = lerpf(1.0, 0.94, plan.fullness() if plan != null else 0.0)
 	return Color(light.yard * shade, 1.0)
 
 
