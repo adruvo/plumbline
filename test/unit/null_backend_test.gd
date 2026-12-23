@@ -104,6 +104,20 @@ func test_stats() -> void:
 	assert_bool(backend.store_stats()).is_true()
 
 
+## Written in the background: the next one to open the file must still find the newest numbers.
+func test_stats_stored_in_a_row_all_reach_the_file() -> void:
+	var path: String = "user://test_null_stats.json"
+	var backend: NullBackend = NullBackend.new(path)
+	for run: int in 5:
+		backend.add_stat_int("runs", 1)
+		assert_bool(backend.store_stats()).is_true()
+	backend.shutdown()
+	var again: NullBackend = NullBackend.new(path)
+	again.initialize()
+	assert_int(again.get_stat_int("runs")).is_equal(5)
+	DirAccess.remove_absolute(path)
+
+
 func test_dlc_is_not_owned_unless_set() -> void:
 	var backend: NullBackend = _backend()
 	assert_bool(backend.owns_dlc(123)).is_false()

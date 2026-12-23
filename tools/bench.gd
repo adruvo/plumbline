@@ -33,6 +33,10 @@ var _started: bool = false
 ## Time the bot spent thinking, taken out of the frame time: a player costs nothing.
 var _bot_usec: int = 0
 var _bot_total: int = 0
+## What drawing costs, summed over the measured frames: on the processor and on the card.
+var _draw_msec: Vector2 = Vector2.ZERO
+## The parts of the frame, summed over the measured frames, see FrameWatch.last_parts.
+var _parts_usec: Vector4 = Vector4.ZERO
 ## Says what was going on in the worst frame.
 var _watch: FrameWatch = FrameWatch.new()
 
@@ -42,6 +46,7 @@ func _ready() -> void:
 	add_child(_watch)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	for path: String in [SAVE_PATH, SAVE_PATH + ".bak", SETTINGS_PATH]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
@@ -86,6 +91,12 @@ func _process(_delta: float) -> void:
 		_frame_usec.append(now - _last_usec - _bot_usec)
 		_bot_total += _bot_usec
 		_most_particles = maxi(_most_particles, game.view.fx.alive_count())
+		var screen: RID = get_viewport().get_viewport_rid()
+		_draw_msec += Vector2(
+			RenderingServer.viewport_get_measured_render_time_cpu(screen),
+			RenderingServer.viewport_get_measured_render_time_gpu(screen)
+		)
+		_parts_usec += _watch.last_parts
 	_last_usec = now
 	if _frame >= WARMUP_FRAMES + measured:
 		_report(game)
@@ -169,6 +180,15 @@ func _report(game: Game) -> void:
 		(
 			"BENCH bot thinking, not counted: %.3f ms a frame"
 			% (_bot_total / 1000.0 / _frame_usec.size())
+		)
+	)
+	var drawing: Vector2 = _draw_msec / float(_frame_usec.size())
+	print("BENCH drawing: %.2f ms processor, %.2f ms card" % [drawing.x, drawing.y])
+	var parts: Vector4 = _parts_usec / 1000.0 / float(_frame_usec.size())
+	print(
+		(
+			"BENCH parts: scripts %.2f, to draw %.2f, draw %.2f, after %.2f ms"
+			% [parts.x, parts.y, parts.z, parts.w]
 		)
 	)
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))

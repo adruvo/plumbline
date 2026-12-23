@@ -157,7 +157,14 @@ func paint(on: CanvasItem, at: Vector2, zoom: float = 1.0) -> void:
 static func paint_ahead() -> void:
 	MinerRig.prepare()
 	for way: Pose in [
-		Pose.IDLE, Pose.WALK, Pose.DIG_SIDE, Pose.DIG_DOWN, Pose.LOWER, Pose.HANG, Pose.REEL
+		Pose.IDLE,
+		Pose.WALK,
+		Pose.DIG_SIDE,
+		Pose.DIG_DOWN,
+		Pose.LOWER,
+		Pose.HANG,
+		Pose.REEL,
+		Pose.HURT
 	]:
 		for step: int in 8:
 			var next: MinerFrames = MinerFrames.new()
@@ -165,7 +172,10 @@ static func paint_ahead() -> void:
 			next.step = step
 			next.rim = true
 			next.settle()
-			if step > 5 and digs(way) or step > 3 and (hangs(way) or way == Pose.IDLE):
+			if (
+				step > 5 and digs(way)
+				or step > 3 and (hangs(way) or way == Pose.IDLE or way == Pose.HURT)
+			):
 				break
 			var number: int = next.key()
 			_lock.lock()

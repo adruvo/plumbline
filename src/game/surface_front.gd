@@ -46,7 +46,7 @@ func _draw() -> void:
 	if heart_row != INF:
 		wanted = 1.0 if heart_row > -1.2 else 0.0
 	_open = wanted if Juice.reduced_motion else move_toward(_open, wanted, delta * OPEN_SPEED)
-	if look.y > 260.0:
+	if look.y > SurfaceView.UNSEEN:
 		return
 	var art: SurfaceArt = SurfaceArt.shared()
 	for x: int in range(-MineView.MARGIN_TILES, MineWorld.WIDTH + MineView.MARGIN_TILES):

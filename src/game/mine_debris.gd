@@ -17,6 +17,8 @@ const CLOUD_SIDE: int = 21
 const SPARK_STEPS: int = 5
 const SHARD_CORNERS: int = 5
 ## Entries of the triangles of one piece.
+## In the last part of its life a piece fades, in seconds.
+const FADES_AT: float = 0.25
 const CORNER_STEP: int = (SHARD_CORNERS - 2) * 3
 const ATLAS_SIZE: Vector2 = Vector2(TileAtlas.COLUMNS, TileAtlas.ROWS) * TileAtlas.CELL
 
@@ -39,10 +41,19 @@ var _cloud_color: PackedColorArray = PackedColorArray()
 var _cloud_life: PackedFloat32Array = PackedFloat32Array()
 var _cloud_span: PackedFloat32Array = PackedFloat32Array()
 var _corners: PackedInt32Array = PackedInt32Array()
+var _five: PackedColorArray = PackedColorArray()
 ## The shape of every piece, cut when it breaks off: five corners each.
 var _shapes: Array[PackedVector2Array] = []
 var _outlines: Array[PackedVector2Array] = []
 var _pictures: Array[PackedVector2Array] = []
+## Where the corners of a piece that lies still are: worked out once, not in every frame.
+var _lying_faces: Array[PackedVector2Array] = []
+var _lying_edges: Array[PackedVector2Array] = []
+## The rock and the light as they were when the pieces on the floor were looked at last.
+var _changes: int = -1
+var _light_version: int = -1
+## All that is left lies on the floor and was drawn like that.
+var _lies: bool = false
 var _next_shard: int = 0
 var _next_spark: int = 0
 var _next_cloud: int = 0
@@ -55,8 +66,11 @@ func _init() -> void:
 		for corner: int in range(1, SHARD_CORNERS - 1):
 			var first: int = piece * SHARD_CORNERS
 			_corners.append_array([first, first + corner, first + corner + 1])
-	for table: Array[PackedVector2Array] in [_shapes, _outlines, _pictures]:
+	for table: Array[PackedVector2Array] in [
+		_shapes, _outlines, _pictures, _lying_faces, _lying_edges
+	]:
 		table.resize(MAX_SHARDS)
+	_five.resize(SHARD_CORNERS)
 	_shard_at.resize(MAX_SHARDS)
 	_shard_speed.resize(MAX_SHARDS)
 	_shard_side.resize(MAX_SHARDS)
@@ -139,24 +153,39 @@ func alive_count() -> int:
 
 func _process(delta: float) -> void:
 	var busy: bool = false
+	var moves: bool = false
+	var dug: bool = sim != null and sim.world.changes != _changes
+	if dug:
+		_changes = sim.world.changes
 	for slot: int in MAX_SHARDS:
 		if _shard_life[slot] > 0.0:
 			busy = true
+			if not dug and not _lying_faces[slot].is_empty():
+				_shard_life[slot] -= delta
+				moves = moves or _shard_life[slot] < FADES_AT
+				continue
+			moves = true
 			_move_shard(slot, delta)
 	for slot: int in MAX_SPARKS:
 		if _spark_life[slot] > 0.0:
 			busy = true
+			moves = true
 			_spark_life[slot] -= delta
 			_spark_speed[slot] += Vector2(0.0, GRAVITY * 0.8 * delta)
 			_spark_at[slot] += _spark_speed[slot] * delta
 	for slot: int in MAX_CLOUDS:
 		if _cloud_life[slot] > 0.0:
 			busy = true
+			moves = true
 			_cloud_life[slot] -= delta
 			_cloud_speed[slot] *= maxf(1.0 - 3.0 * delta, 0.0)
 			_cloud_at[slot] += _cloud_speed[slot] * delta
-	if busy or visible:
+	if sim != null and sim.light.version != _light_version:
+		_light_version = sim.light.version
+		moves = true
+	if (moves or not busy or not _lies) and (busy or visible):
 		visible = busy
+		_lies = not moves
 		queue_redraw()
 
 
@@ -166,7 +195,12 @@ func _move_shard(slot: int, delta: float) -> void:
 	if speed == Vector2.ZERO:
 		# It lies still until the floor under it goes.
 		if _is_rock(_shard_at[slot] + Vector2(0.0, 2.5)):
+			if _lying_faces[slot].is_empty():
+				var still: Transform2D = _placed(slot)
+				_lying_faces[slot] = still * _shapes[slot]
+				_lying_edges[slot] = still * _outlines[slot]
 			return
+		_lying_faces[slot] = PackedVector2Array()
 	speed.y += GRAVITY * delta
 	var next: Vector2 = _shard_at[slot] + speed * delta
 	var half: float = _shard_side[slot] * ART * 0.5
@@ -184,6 +218,10 @@ func _move_shard(slot: int, delta: float) -> void:
 	_shard_speed[slot] = speed
 	_shard_at[slot] = next
 	_shard_turn[slot] += _shard_spin[slot] * delta
+
+
+func _placed(slot: int) -> Transform2D:
+	return Transform2D(_shard_turn[slot], Vector2(ART, ART), 0.0, _shard_at[slot])
 
 
 func _is_rock(at: Vector2) -> bool:
@@ -233,22 +271,27 @@ func _draw_shards() -> void:
 	var places: PackedVector2Array = PackedVector2Array()
 	var rims: PackedColorArray = PackedColorArray()
 	var tones: PackedColorArray = PackedColorArray()
-	var grid: Vector2 = Vector2(ART, ART)
 	for slot: int in MAX_SHARDS:
 		var life: float = _shard_life[slot]
 		if life <= 0.0:
 			continue
 		var at: Vector2 = _shard_at[slot]
 		var light: float = _light(at)
-		var fade: float = minf(life * 4.0, 1.0)
+		var fade: float = minf(life / FADES_AT, 1.0)
 		var rock: Color = Color(light, light * 0.94, light * 0.84, fade)
 		var rim: Color = Color(0.05, 0.035, 0.05, fade)
-		var turned: Transform2D = Transform2D(_shard_turn[slot], grid, 0.0, at)
-		faces.append_array(turned * _shapes[slot])
-		edges.append_array(turned * _outlines[slot])
+		if _lying_faces[slot].is_empty():
+			var turned: Transform2D = _placed(slot)
+			faces.append_array(turned * _shapes[slot])
+			edges.append_array(turned * _outlines[slot])
+		else:
+			faces.append_array(_lying_faces[slot])
+			edges.append_array(_lying_edges[slot])
 		places.append_array(_pictures[slot])
-		tones.append_array(PackedColorArray([rock, rock, rock, rock, rock]))
-		rims.append_array(PackedColorArray([rim, rim, rim, rim, rim]))
+		_five.fill(rock)
+		tones.append_array(_five)
+		_five.fill(rim)
+		rims.append_array(_five)
 	if faces.is_empty():
 		return
 	var canvas: RID = get_canvas_item()
@@ -279,6 +322,7 @@ func _cut_shard(slot: int, from: Vector2, side: float) -> void:
 		outline.append(way * (far + 0.9))
 		picture.append((middle + way * far) / ATLAS_SIZE)
 	_shapes[slot] = shape
+	_lying_faces[slot] = PackedVector2Array()
 	_outlines[slot] = outline
 	_pictures[slot] = picture
 

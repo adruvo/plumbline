@@ -80,6 +80,7 @@ var _shown_rows: Vector2i = Vector2i(1, 0)
 ## Chunks that should be on screen and wait for their turn to be painted, nearest first.
 var _to_show: Array[Vector2i] = []
 ## First row whose light a new mine still waits for: all of them at once would cost a frame.
+var _glow_is_old: bool = false
 var _row_to_light: int = MineWorld.HEIGHT
 
 
@@ -272,6 +273,10 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	if not sim.dirty_cells.is_empty():
 		_open_texture.update(_open_image)
 		_light.rock_changed(sim.dirty_cells)
+		_glow_is_old = true
+	elif _glow_is_old:
+		# A frame later: the frame of a blast has enough to do.
+		_glow_is_old = false
 		ore_glow.refresh()
 	sim.dirty_cells.clear()
 	if _row_to_light < MineWorld.HEIGHT:
@@ -299,13 +304,18 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	actors.queue_redraw()
 	props.clock = _clock
 	vault.clock = _clock
-	vault.queue_redraw()
+	# What shows nothing here is not drawn at all: hidden it costs nothing.
+	vault.visible = camera.y >= VaultView.FROM
+	if vault.visible:
+		vault.queue_redraw()
 	living.clock = _clock
 	living.queue_redraw()
 	heart_room.advance(_clock, living.beat)
 	first.advance(_clock)
 	ore_glow.advance(camera)
-	hazards.queue_redraw()
+	hazards.visible = Palette.color_safe
+	if hazards.visible:
+		hazards.queue_redraw()
 	strand.clock = _clock
 	strand.queue_redraw()
 	_material.set_shader_parameter("beat", living.beat)
@@ -316,6 +326,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	motes.look = Vector2(sim.facing)
 	motes.advance(delta, camera, visible_world(screen_size), miner * CELL, reach * CELL)
 	surface.look = camera
+	surface.visible = camera.y <= SurfaceView.UNSEEN
+	_front.visible = surface.visible
 	surface.beat = 0.0 if ride == NO_RIDE else living.beat
 	surface.advance(delta, miner * CELL)
 	_material.set_shader_parameter("sky_tint", surface.light.ground)
@@ -325,7 +337,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_front.look = camera
 	_front.miner = miner
 	_front.heart_row = INF if ride == NO_RIDE else ride.y
-	_front.queue_redraw()
+	if _front.visible:
+		_front.queue_redraw()
 
 
 ## Reads the player again. grows: what is new pushes up out of the ground, else it stands.

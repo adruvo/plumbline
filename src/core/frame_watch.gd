@@ -27,6 +27,8 @@ var late: PackedStringArray = PackedStringArray()
 var excused: int = 0
 var frames: int = 0
 var total_msec: float = 0.0
+## Where the last frame went, in microseconds: scripts, up to the drawing, drawing, after it.
+var last_parts: Vector4 = Vector4.ZERO
 var slowest_msec: float = 0.0
 var over_vsync: int = 0
 var slowest_scene_msec: float = 0.0
@@ -97,6 +99,12 @@ func _on_draw_ends() -> void:
 
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()
+	last_parts = Vector4(
+		_scripts_usec - _excluded,
+		_draw_from - _last_usec - _scripts_usec,
+		_draw_to - _draw_from,
+		now - _draw_to
+	)
 	var pipelines: int = _pipelines()
 	if _last_usec > 0:
 		if pipelines > _last_pipelines:

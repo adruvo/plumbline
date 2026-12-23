@@ -103,7 +103,12 @@ func _draw_ahead(font_size: int, letters: Vector2i) -> void:
 	var server: TextServer = TextServerManager.get_primary_interface()
 	for face: RID in _font.get_rids():
 		for rim: int in [0, RIM]:
-			server.font_render_range(face, Vector2i(font_size, rim), letters.x, letters.y)
+			var size: Vector2i = Vector2i(font_size, rim)
+			server.font_render_range(face, size, letters.x, letters.y)
+			# Asking for its picture sends the sheet of letters to the card.
+			for letter: int in range(letters.x, letters.y + 1):
+				var glyph: int = server.font_get_glyph_index(face, font_size, letter, 0)
+				server.font_get_glyph_texture_rid(face, size, glyph)
 
 
 func alive_count() -> int:

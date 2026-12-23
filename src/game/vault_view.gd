@@ -5,6 +5,8 @@ extends Node2D
 
 const CELL: float = 16.0
 const REACH: Vector2i = Vector2i(16, 12)
+## Above this height of the camera there is nothing of it.
+const FROM: float = (MineWorld.LAYER4_ROW - 14) * CELL
 const FIELD: Color = Color("9a86ff")
 const PULL: Color = Color("ffb35c")
 const ARC: Color = Color("7df9ff")
@@ -42,7 +44,7 @@ static func glow_of(kind: int) -> float:
 
 
 func _draw() -> void:
-	if sim == null or view == null or view.camera.y < float(MineWorld.LAYER4_ROW - 14) * CELL:
+	if sim == null or view == null or view.camera.y < FROM:
 		return
 	shock = move_toward(shock, 0.0, clampf(clock - _last_clock, 0.0, 0.1) * 3.0)
 	_last_clock = clock

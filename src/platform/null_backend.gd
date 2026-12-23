@@ -22,11 +22,21 @@ var _owned_dlc: Dictionary[int, bool] = {}
 var _catalog: Array[StoreItem] = []
 var _rich_presence: Dictionary[String, String] = {}
 var _lobby: LocalLobby = LocalLobby.new()
+## The write that runs in the background, -1 when there is none.
+var _writing: int = -1
+## The best lists as they go into the file, empty when a list changed since.
+var _boards_data: Dictionary = {}
 
 
 ## Empty path keeps everything in memory only.
 func _init(storage_path: String = "") -> void:
 	_path = storage_path
+
+
+func _notification(what: int) -> void:
+	# Its own functions can not be called any more in here.
+	if what == NOTIFICATION_PREDELETE and _writing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_writing)
 
 
 func backend_name() -> String:
@@ -78,8 +88,14 @@ func get_stat_float(id: String) -> float:
 	return _stats.get(id, 0.0)
 
 
+## Writes in the background: it is called in the middle of play, at every sale, and a file takes
+## longer than a frame.
 func store_stats() -> bool:
-	return _save()
+	if _path.is_empty():
+		return true
+	_finish_writing()
+	_writing = WorkerThreadPool.add_task(_write.bind(_path, _to_data()))
+	return true
 
 
 func owns_dlc(dlc_app_id: int) -> bool:
@@ -126,6 +142,7 @@ func add_local_score(
 	if rows.size() > MAX_ROWS_PER_BOARD:
 		rows.resize(MAX_ROWS_PER_BOARD)
 	_boards[board] = rows
+	_boards_data = {}
 
 
 func fetch_top(board: String, count: int = 10) -> void:
@@ -247,6 +264,33 @@ func _entries(board: String, first: int, count: int) -> Array[LeaderboardEntry]:
 func _save() -> bool:
 	if _path.is_empty():
 		return true
+	_finish_writing()
+	return _write(_path, _to_data())
+
+
+func _finish_writing() -> void:
+	if _writing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_writing)
+	_writing = -1
+
+
+## Nothing in it is changed later, a thread may read it. The lists are long and change seldom.
+func _to_data() -> Dictionary:
+	if _boards_data.is_empty():
+		_boards_data = _boards_to_data()
+	var inventory: Dictionary = {}
+	for def_id: int in _inventory:
+		inventory[str(def_id)] = _inventory[def_id]
+	return {
+		"achievements": _achievements.duplicate(),
+		"stats": _stats.duplicate(),
+		"boards": _boards_data,
+		"inventory": inventory,
+		"player_name": local_player_name,
+	}
+
+
+func _boards_to_data() -> Dictionary:
 	var boards: Dictionary = {}
 	for board: String in _boards:
 		var rows: Array = []
@@ -255,18 +299,12 @@ func _save() -> bool:
 			copy["details"] = Array(_details(row.get("details")))
 			rows.append(copy)
 		boards[board] = rows
-	var inventory: Dictionary = {}
-	for def_id: int in _inventory:
-		inventory[str(def_id)] = _inventory[def_id]
-	var data: Dictionary = {
-		"achievements": _achievements,
-		"stats": _stats,
-		"boards": boards,
-		"inventory": inventory,
-		"player_name": local_player_name,
-	}
-	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
-	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
+	return boards
+
+
+static func _write(path: String, data: Dictionary) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify(data, "\t"))
@@ -290,6 +328,7 @@ func _load() -> void:
 	for id: Variant in stats:
 		_stats[str(id)] = float(str(stats[id]))
 	_boards = {}
+	_boards_data = {}
 	var boards: Dictionary = Loose.dict(data.get("boards"))
 	for board: Variant in boards:
 		var rows: Array = []

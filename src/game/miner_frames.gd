@@ -83,6 +83,9 @@ func settle() -> void:
 	if pose == MinerPainter.Pose.CLIMB:
 		face = MinerRig.Face.CALM
 		look = Vector2i.ZERO
+	if pose == MinerPainter.Pose.HURT:
+		face = MinerRig.Face.PAIN
+		look = Vector2i.ZERO
 	if pose == MinerPainter.Pose.LIMP:
 		reach = 6
 	if not MinerPainter.digs(pose):

@@ -8,6 +8,8 @@ extends Node2D
 const ART: float = MinerPainter.ART
 const MOUTH: Vector2 = Vector2((float(MineWorld.SHAFT_X) + 0.5) * 16.0, 0.0)
 const HALF_WIDTH: float = 760.0
+## With the camera this deep nothing of the yard is in the picture any more.
+const UNSEEN: float = 260.0
 ## Where the cable leaves the wheel, above the middle of the shaft.
 const HUB: Vector2 = Vector2(15.0, -96.0)
 const HUT: Vector2 = Vector2(64.0, -104.0)
@@ -81,7 +83,7 @@ func show_plan(plan: YardPlan, trips: int, grows: bool) -> void:
 func pass_time(trips: int) -> void:
 	if not _held:
 		_goal = maxf(yard.plan.hour(trips), _goal)
-		weather.turn_to(yard.plan.weather(trips), look.y > 260.0)
+		weather.turn_to(yard.plan.weather(trips), look.y > UNSEEN)
 
 
 ## Stops the clock of the day at an hour.
@@ -117,7 +119,7 @@ func advance(delta: float, miner: Vector2) -> void:
 	folk.miner = (miner - MOUTH) / ART
 	folk.advance()
 	_sound.listen(delta, light, _wetness(), look.y)
-	var is_seen: bool = look.y <= 260.0
+	var is_seen: bool = look.y <= UNSEEN
 	frame.sim = sim
 	frame.light = light
 	frame.crowd = yard.plan.fullness()
@@ -135,7 +137,7 @@ func _wetness() -> float:
 
 func _draw() -> void:
 	# Nothing of it can be seen from down there.
-	if look.y > 260.0 or _art == null:
+	if look.y > UNSEEN or _art == null:
 		return
 	draw_set_transform(MOUTH, 0.0, Vector2(ART, ART))
 	_draw_sky()

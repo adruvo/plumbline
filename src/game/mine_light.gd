@@ -14,6 +14,7 @@ const SKY_DEPTH: int = 40
 const GLOW_REACH: int = 2
 ## Nearer to its goal than this the light of a cell is there: less than a step of the picture.
 const ARRIVED: float = 0.002
+const NO_ROWS: Vector2i = Vector2i(-1, -1)
 
 var sim: MineSim
 var texture: ImageTexture
@@ -31,6 +32,9 @@ var _gliding: PackedInt32Array = PackedInt32Array()
 var _read_from: Vector4 = Vector4.INF
 ## The texture is behind the bytes.
 var _stale: bool = true
+## Rows whose glow is worked out in the next frame: the one of a blast has enough to do.
+var _glow_due: Vector2i = NO_ROWS
+var _glow_waits: bool = false
 
 
 func _init() -> void:
@@ -53,6 +57,7 @@ func bind(mine: MineSim) -> void:
 	_read_from = Vector4.INF
 	_gliding.clear()
 	_sky_rows = SKY_DEPTH
+	_glow_due = NO_ROWS
 
 
 ## Lamp, seen, scanner and glow of a cell as the shader gets them, for tests.
@@ -96,7 +101,15 @@ func rock_changed(cells: Array[Vector2i]) -> void:
 	if opens:
 		update_sky()
 	if last >= MineWorld.LAYER3_ROW:
-		update_glow(first, last)
+		if _glow_due != NO_ROWS:
+			# Rock moves in every frame: nothing is put off twice.
+			first = mini(first, _glow_due.x)
+			last = maxi(last, _glow_due.y)
+			_glow_due = NO_ROWS
+			update_glow(first, last)
+			return
+		_glow_due = Vector2i(first, last)
+		_glow_waits = true
 
 
 ## True when light of the sky lies on this cell or so near that it could come in.
@@ -113,6 +126,10 @@ func _is_under_sky(cell: Vector2i) -> bool:
 ## Eases the shown light toward the sim's light so it glides instead of jumping per tile. Only
 ## the cells that are not there yet are touched, and the texture is sent only when one changed.
 func update(delta: float) -> void:
+	if _glow_due != NO_ROWS and not _glow_waits:
+		update_glow(_glow_due.x, _glow_due.y)
+		_glow_due = NO_ROWS
+	_glow_waits = false
 	var light: LightField = sim.light
 	var scan: float = maxf(sim.gear.scanner_radius, sim.gear.lamp_radius + 1.0)
 	var source: Vector4 = Vector4(light.version, sim.cell.x, sim.cell.y, scan)

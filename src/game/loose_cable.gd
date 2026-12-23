@@ -186,6 +186,14 @@ func _tie(at: int) -> void:
 	var way: Vector2 = links[at] - links[at - 1]
 	var long: float = way.length()
 	var pull: Vector2 = way / long * (long - LINK * SLACK)
+	if at > 1 and long <= LINK * 3.0:
+		# Nearly always both have air where they are pulled to.
+		var one: Vector2 = links[at] - pull * 0.5
+		var other: Vector2 = links[at - 1] + pull * 0.5
+		if not _in_rock(one) and not _in_rock(other):
+			links[at] = one
+			links[at - 1] = other
+			return
 	# Caught on both sides of a rock: it comes loose rather than stretch.
 	var torn: bool = long > LINK * 3.0
 	if at == 1:
