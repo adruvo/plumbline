@@ -144,6 +144,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `look` | the same moments at the same depths on every run, for before and after shots: every layer, dig, reel and landing as contact sheets, low air, then every menu. `look_mines` and `look_menus` are its halves. Not part of `smoke` |
 | `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those. Not part of `smoke` |
 | `trips` | the first five trips: what the keeper says, the thing itself, taking it and what comes of it. `trips_4` plays one. Not part of `smoke` |
+| `tales` | the tales of the later trips, one after the other: what the keeper says, the way there, the thing, what comes of it. `tales_mole,flood` plays only those. Not part of `smoke` |
 | `moments` | the staged moments, one full screenshot per frame of the film: first arrival and descent, plain digging with an ore streak (the picture may only follow him), a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `miner` | film strips of the miner, one for every state (walk, dig three ways, hang, reel, climb, fall, land, danger, low air, faint, joy), always at the same place. `miner_walk` plays one. Not part of `smoke` |
 | `pages` | opens every page of the menu and of a descent twice and prints what the frames cost. Not part of `smoke` |
@@ -163,6 +164,10 @@ The screenshots are for looking at. After any visible change open them and check
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
 device. `out/` is ignored by git and by Godot (`out/.gdignore`).
 
+At every picture the tour also looks for words and panels that lie over each other
+(`tools/overlap_check.gd`) and prints `AUTOPLAY OVERLAP` with the pair and the shared room. Read these lines:
+an eye on hundreds of pictures misses four pixels.
+
 To cover a new screen add a step function to `_tour()`.
 
 ## Performance bench
@@ -174,8 +179,12 @@ tools\bench.cmd 900
 `tools/bench.gd` loads the real game with every upgrade bought, starts in the Kiln (the
 heaviest layer: lava, vents, glow), lets the bot dig and sets off a dynamite blast next to
 the miner every 40 frames. It prints average, p95 and worst frame time plus `Performance`
-monitors. Vsync is off for the run. The argument is the number of measured frames. The last
+monitors, how the frame splits into scripts, the way to the drawing and the drawing (`FrameWatch.last_parts`), and what drawing costs on the processor and on the card. Vsync is off for the run. The argument is the number of measured frames. The last
 measured numbers are in the README.
+
+Two versions are best compared with `--fixed-fps 60` before the `--`: frame N then does the same work in
+every run. The best time of each frame over ten runs, old and new in turns, hardly depends on what else
+the PC does; the mean of a single run does (4.9 to 8.1 ms for the same version on a busy one).
 
 `tools\balance.cmd again [profiles]` plays the first six careers of a profile one after the other: the
 purse at every layer, what was spent, and how often each relic was picked when it lay next to another.

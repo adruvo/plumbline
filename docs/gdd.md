@@ -72,6 +72,33 @@ sign through the rock (light, a glint, knocking, a beat), and it comes again in 
 
 Nothing of it is in contracts, daily and weekly digs or in the mines of somebody who has dug before.
 
+## The trips after that
+
+From the sixth trip on one tale at a time is dealt at the winch (`TaleTable`, `MineTales`). The keeper
+announces it with its depth and side, it gives a sign through the rock, and the next time he is up
+he has something to say about how it went. Every tale of a layer is told once before any comes again;
+after that the hunters, bets and moods of the rock go on with three trips in four. In the lower halls the keeper
+talks through a speaking tube. Bots are dealt
+about 38 tales on the 45 trips to the first heart and meet about 20 of them.
+
+| Layer | Who | What hunts | What the ground does | Rooms | Bets |
+| --- | --- | --- | --- | --- | --- |
+| 1 Topsoil | the smith (a sharp drill until home), a canary (shows gas and fire behind the rock) | the mole: ore out of the bag | a fallen star, worth less with every second | | down and back before the pipe is out |
+| 2 Shale Deeps | the map maker (a chest on the map), the letter of the brother | the eel: 4 m of cable | the lake over the shale runs down the tunnel; the old machine digs a shaft | the last cart, the skull, the cellar with grubs, the singing glass | home with a full bag; deep with few bends |
+| 3 Ember Hall | the stoker (wet felt keeps heat off the cable) | the salamander: heats the cable | walls glow, then lava with opal in it | the crucible: a bag of ore becomes bars | |
+| 4 Magnet Vault | the hermit (cable for bread) | the crab: hangs on the cable, the winch crawls | the magnets sleep for one trip | | |
+| 5 Living Rock | | the warden: air | small lights lead to pearls | the cyst that closes | |
+
+**Hunters** (`MineHunter`) sleep in a den, hear the drill and the winch within nine tiles, and come through the
+rock. Three answers: stand still until it has lost you, drill straight at it while it gets
+ready, or drop a blast or a rock on it. Timber stops it. It strikes at most once a trip and gives up after two
+tries. There is none on the way out with the heart.
+
+Whoever comes home with less than a tenth of the air is told how many seconds were left, and the keeper
+heard the gasp (`TripLog.NARROW`). It pays nothing: a reward would teach to wait for the last second.
+
+Nothing of it is in contracts, daily and weekly digs or the endless mine. No generator and no seed changed.
+
 ## World
 
 31 tiles wide, 232 deep, generated from one seed (`MineGenerator` for layers 1 to 3,
@@ -175,7 +202,7 @@ upgrades were bought, so nothing was left to choose.
 
 Every nature keeps a way down: no plate, seam or rib closes a mine (`chart_test.gd`).
 
-### Rooms (25)
+### Rooms (39)
 
 Handmade rooms are stamped into each layer, different ones in every mine (15 to 19 in all):
 old camp, lost cargo (strongbox), flooded pocket, broken winch (spare cable), rockfall
@@ -190,7 +217,8 @@ something of the cable: the old shaft (a plumb way down), the pin works (three t
 pitons behind them), the cable workshop (makes the cable whole again, with a nest at the door), the
 chimney (the straight way is the hot one), the cooling basin (a cable in water cools), the
 magnet slalom (swing around or pay), the pulse lift (the stone pulls up on every beat), the gland
-garden and the throat (two valves in turn). Shapes and contents: `RoomTable`. A contract can
+garden and the throat (two valves in turn). Fourteen more belong to the tales of the later trips and are laid by `LateRoom` when
+their trip begins. Shapes and contents: `RoomTable`. A contract can
 ask the generator for certain rooms.
 
 ## Cables (6)
@@ -246,6 +274,12 @@ for the money of layer 4. The cable has no such level on purpose.
 Cable length, drill bit, air tank, cargo bag, headlamp, winch motor, cable grease, spiked
 boots, pitons, dynamite, ore scanner, steel sheath, heat jacket, rescue beacon, survey map.
 Values and prices: `UpgradeTable`.
+
+They hang in five groups (cable, digging, survival, hauling, finding), each with a board of its own. A lit board can be
+paid, a dark one shows how much of its price is saved, a full row of pips is done. One part is
+named with the reason (`ShopAdvice`): what helps against the thing that held the last trip back
+(air, bag, cable, rock, heat, bends; `TripLog`), else the biggest useful step the purse pays for,
+else what to save for. The goal panel names the same part.
 
 - **Pitons** pin the cable where the miner stands: bends above the piton stop counting for
   winch friction. They are picked up again when the miner reels past them.

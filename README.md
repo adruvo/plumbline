@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.14.0, release candidate).
+to 1.0 (version 0.15.0, release candidate).
 
 ## What is playable
 
@@ -28,7 +28,9 @@ to 1.0 (version 0.14.0, release candidate).
   down.
 - Eleven ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
   glands, valves, grubs, dynamite.
-- 25 handmade rooms, 30 relics, 15 upgrade lines, 30 contracts on fixed mines.
+- 26 tales after the first five trips: people down there, hunters that follow the noise of the drill,
+  floods, a fallen star, bets with the keeper, who has something to say before and after every trip.
+- 39 handmade rooms, 30 relics, 15 upgrade lines, 30 contracts on fixed mines.
 - Three more winches with a shop, in the halls between the layers.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
@@ -114,8 +116,8 @@ burnt, 48 frayed through), against 59 burnt splice lines and 22 burnt chains.
 take 19 to 26 minutes, careless ones 20 to 33 with more blackouts in every cell. The full
 table is in [docs/plan.md](docs/plan.md).
 
-Both tables are from before 0.14.0, which changed only the first five trips (first heart after 21.5
-bot minutes instead of 22.1). The bot sees the whole map; people will take longer.
+Both tables are from before 0.14.0. The first five trips and the tales after them moved the first heart from
+22.1 bot minutes to 20.3. The bot sees the whole map; people will take longer.
 
 ## Steam
 

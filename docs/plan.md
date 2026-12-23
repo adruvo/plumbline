@@ -2,6 +2,56 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.15.0, every trip has something to tell
+
+Rules, sounds and pictures for the trips after the fifth, a shop that says what to buy, a calmer
+picture and lighter frames. Before and after at the same moments at 1920x1080, 1280x800 and 1600x720.
+
+1. **Trips 6 to 25** (`TaleTable`, `MineTales`, `TaleRules`, `MineHunter`, `TaleView`, `HunterView`). 26
+   tales in five layers: six people or what they left, five hunters that hear the drill, six moods of the
+   ground, six rooms and three bets, see gdd.md, "The trips after that". The keeper speaks before and after
+   every trip, in the lower halls through a tube. The save goes to version 12; an old career goes on
+   with the tales from its next trip and loses nothing.
+2. **The shop** (`ShopCard`, `ShelfBox`, `ShopAdvice`, `TripLog`): five groups with boards of their own, lit when the purse
+   pays, dark with a bar of savings when it does not, and one part named with its reason ("air ran low").
+3. **A still picture.** Nothing large beats or flickers any more: the lamp only dims with the air, the
+   edge of danger stands, a blow colors only the rim, waves of light have a third of the power, the taut
+   cable and the heart room no longer blink. Filmed at 30 frames a second in both versions (dig, sale, cut,
+   blackout, every layer): moments in which more than a quarter of the picture goes bright and back fell
+   from 23 frames to 10 (while waves still had half the power), all of them in the cut of the cable and in
+   the wave of light at a new layer.
+4. **Overlaps.** Toasts keep off the tool dials, the keys and the bubble of the keeper, the note under a
+   gauge takes the place of the words of the row. The tours look for overlaps themselves now
+   (`tools/overlap_check.gd`): none in the parts `look`, `extras`, `career`, `finale`, `moments` and `tales`
+   at the sizes and languages they were played in (1280 and 1920 Slovak, 1280 and 1600 English, 1600 Slovak).
+5. **Frame times: the peaks, not the mean.** The worst frame of all was the sale at a winch: the
+   backend without a store wrote its file, best lists and all, before the picture went on. Every phone has
+   that backend. It writes in the background now and the lists are only turned into text when one changed.
+   Pieces of rock that lie still are neither moved nor drawn again, a blast hands the halo of
+   the ore and the glow of hot rock to the next frame, the yard, the magnets and the hazard signs are hidden where
+   nothing of them shows. An ordinary frame costs what it did: 3 percent went to the hunters and the
+   people, and as much was won back. No single layer costs more than 0.25 ms, there is no large one left.
+6. **As a buyer, from the first launch to the heart.** The ten worst things: (1) after five trips nothing
+   new happens and nobody speaks; (2) fifteen cards that look alike; (3) the whole picture beats and
+   stutters exactly when the player has to look closely; (4) coming home with the last second of air is
+   worth nothing, the most exciting moment has no answer; (5) words lie over instruments; (6) no
+   music; (7) layers 4 and 5 have three tales each and four rooms that come back; (8) people and creatures are
+   small and dark on a wide screen; (9) the endless mine has no tales at all; (10) a blackout costs
+   little once the bag is empty. Dome Keeper lives from its attacks and its wall of upgrades that shows
+   what is next, SteamWorld Dig 2 from caves that are each made by hand, Wall World from the moment of the
+   dash home. The comparison is from knowledge of the games, they were not played for it. The first five
+   are done: a narrow escape is now named with its seconds, and the keeper has heard the gasp.
+
+- Bench at 1600x900, no frame limit, old and new in turns, ten runs each with `--fixed-fps 60`, so frame N
+  does the same work in every run, and for every frame its best time: mean 4.20 ms before and 4.26 after,
+  p95 6.24 and 6.33, **worst 22.2 and 13.2**. The PC was 65 to 99 percent busy with other work, single
+  runs lay between 4.9 and 8.1 ms on both sides. The mean is not better than in 0.14.0.
+- 32 bot careers (line, careful): 45.3 trips and 20.3 minutes to the heart (47.8 and 21.5 in 0.14.0), 0.22
+  blackouts each (0.19), 32 of 32 won.
+- Open: nobody has heard the new sounds, no person has played the tales or been hunted, and no real
+  phone has run this version.
+- Version 0.15.0.
+
 ## Done: 0.14.0, five first trips and the room of the heart
 
 The first version since 0.10.0 that changes rules, only for the first five trips of a new
@@ -744,6 +794,8 @@ No new content. The first ten minutes were looked at like a new player would, th
 10. Screenshots in the tours cost a 35 to 40 ms draw now and then, and the numbers of a tour move
     by several ms while other Godot processes share the machine. The grinding of the bends
     was made by its numbers and never heard by a person.
+11. Bots walk past almost every second tale of the later trips. The keeper announces a missed one again in
+    the same words, and layers 4 and 5 have only three tales each.
 
 ## Next: what blocks 1.0
 

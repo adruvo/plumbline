@@ -244,6 +244,9 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
 | `FirstDives` | What each of the first five trips of a new player brings: where its room is laid, the heavy find on the cable, the tremor, the vein. Laid into the running mine at the winch, never by a generator, so no seed and no contract changes. State in `MineSim.first`, saved with the descent |
+| `TaleTable`, `MineTales`, `TaleRules`, `LateRoom` | What every trip after the fifth brings: the 26 tales with layer, kind and room; which one is dealt and how it ended; what each of them does; where its room is laid. Dealt at the winch into the running mine like `FirstDives`, only in a career. State in `MineSim.tales`, saved with the descent; the profile keeps what was told and met |
+| `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
+| `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
 | `MineFluids` | Water, lava and steam vents |
 | `MineItems`, `MineAir` | Drops, things in rooms, selling; air use and blackouts |
@@ -293,7 +296,8 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
-| `FirstView`, `KeeperSays` | The things of the first five trips (lamp and map, chest, knocking, the man, the vein), each with a sign that comes through the rock, and what the keeper says before each trip |
+| `FirstView`, `KeeperSays` | The things of the first five trips (lamp and map, chest, knocking, the man, the vein), each with a sign that comes through the rock, and what the keeper says: before each trip what is new, after it how that went, else a line that fits what happened |
+| `TaleView`, `TaleArt`, `HunterView`, `HunterArt` | The tales in the mine (people, machine, star, bird, cracks, speaking tube) and the five hunters, three frames each, with the light that comes through the rock before them. Painted ahead while the clouds are |
 | `MinerPainter`, `MinerFrames`, `MinerRig`, `MinerSenses` | The miner. `MinerFrames` holds the poses as numbers (where every joint is in every frame), `MinerRig` paints one of them into a 64x64 picture with outline, light from the lamp side and a bag that fills, once, and keeps it; `MinerRig.prepare` paints the common ones ahead. `MinerPainter` chooses the frame for the time and turns the hanging body with its swing. `MinerSenses` tells from the sim what he should fear (a loose boulder, gas, a burning stick); it only looks |
 | `LooseCable` | A cable nobody holds: a chain of points that falls, whips, lies on the rock and comes to rest. The stump on the winch and the end on the harness after a cut are two of them; at rest they cost nothing until the rock changes |
 | `LooseLine` | One such cable as a retained line: drawn again only while it moves |
@@ -321,7 +325,8 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
-| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). Shop cards carry the picture of the upgrade, its level and price; what the purse cannot pay is shown quiet, and a long change is cut before the price is pushed off the card |
+| `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark |
+| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu: it opens on the yard of the player with the miner hanging in the shaft on the cable from the wheel, then the camera goes down with him. A day of the yard takes five minutes there |
@@ -347,8 +352,9 @@ meet, `MineChunk` draws teeth of one into the other so a vein has a grown edge.
 
 Motion: `MineActors` presses the miner down on a landing, stretches him when the winch pulls and
 sets the cable humming (`pluck`). All of it is off or small with reduced
-motion. `GameMood.lamp_power` dims the headlamp while the air runs out; it stutters only when
-flashes are allowed.
+motion. `GameMood.lamp_power` dims the headlamp while the air runs out. Nothing that covers a large part of
+the picture beats or flickers: the edge of danger stands, a flash colors only the rim, a wave of
+light is faint (`MineMoments.CALM`).
 
 The picture stands still while the player works: the camera follows the miner and does nothing
 else, no shake, no nudge, no zoom, no hit-stop on anything that happens often. Only `RARE` blows
