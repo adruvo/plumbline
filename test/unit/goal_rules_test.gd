@@ -10,13 +10,13 @@ func _all_but(open: StringName) -> Profile:
 	return profile
 
 
-func test_a_new_miner_saves_for_the_cheapest_step() -> void:
+func test_a_new_miner_saves_for_the_step_that_is_worth_most() -> void:
 	var goal: GoalRules = GoalRules.next(Profile.new(), 12, 4)
 	assert_int(goal.kind).is_equal(GoalRules.Kind.SAVE)
-	assert_str(String(goal.upgrade)).is_equal("tank")
+	assert_str(String(goal.upgrade)).is_equal("cable")
 	assert_int(goal.have).is_equal(12)
-	assert_int(goal.need).is_equal(40)
-	assert_float(goal.share()).is_equal_approx(0.3, 0.001)
+	assert_int(goal.need).is_equal(50)
+	assert_float(goal.share()).is_equal_approx(0.24, 0.001)
 
 
 func test_what_can_be_bought_is_said_and_the_best_of_it_named() -> void:
@@ -25,7 +25,7 @@ func test_what_can_be_bought_is_said_and_the_best_of_it_named() -> void:
 	var goal: GoalRules = GoalRules.next(profile, 0, 4)
 	assert_int(goal.kind).is_equal(GoalRules.Kind.BUY)
 	# What every trip needs comes before the dearest thing on the wall.
-	assert_str(String(goal.upgrade)).is_equal("winch")
+	assert_str(String(goal.upgrade)).is_equal("cable")
 	# Boots for 60 are no goal for somebody with 15450 coins, they are a purchase.
 	goal = GoalRules.next(_rich(&"boots"), 0, 4)
 	assert_int(goal.kind).is_equal(GoalRules.Kind.BUY)

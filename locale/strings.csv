@@ -129,7 +129,7 @@ SHOP_TAG_CABLE,Cable ran out,Krátke lano
 SHOP_TAG_ROCK,Rock too hard,Tvrdá skala
 SHOP_TAG_HEAT,Cable too hot,Horúce lano
 SHOP_TAG_BENDS,Many bends,Veľa ohybov
-SHOP_TAG_VALUE,Best for you,Oplatí sa
+SHOP_TAG_VALUE,Best for its price,Najviac za cenu
 SHOP_TAG_NEXT,Save for this,Šetri na toto
 SHOP_WHY_AIR,Your air nearly ran out on the last trip.,Na poslednej ceste ti takmer došiel vzduch.
 SHOP_WHY_BAG,Your bag was full on the last trip.,Na poslednej ceste bol vak plný.
@@ -137,8 +137,8 @@ SHOP_WHY_CABLE,Your cable ended before the ore did.,Lano sa skončilo skôr než
 SHOP_WHY_ROCK,Your drill bounced off the rock.,Vrták sa od skaly len odrážal.
 SHOP_WHY_HEAT,Your cable nearly burnt through.,Lano sa takmer prepálilo.
 SHOP_WHY_BENDS,Every bend slowed your winch down.,Každý ohyb ti brzdil navijak.
-SHOP_WHY_VALUE,The biggest step your money pays for.,"Najväčší krok, na ktorý máš."
-SHOP_WHY_NEXT,The part you are nearest to.,Na toto ti chýba najmenej.
+SHOP_WHY_VALUE,No other part gives you as much for its price.,Žiadny iný diel ti za svoju cenu nedá toľko.
+SHOP_WHY_NEXT,"Worth more to you than anything you can pay for today.","Dá ti viac než čokoľvek, na čo dnes máš."
 TOAST_MENDED,The cable is whole again,Lano je opäť celé
 SHOP_BOUGHT,Bought: {name},Kúpené: {name}
 UPGRADE_CABLE,Longer cable,Dlhšie lano

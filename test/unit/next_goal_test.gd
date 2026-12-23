@@ -5,8 +5,8 @@ extends GdUnitTestSuite
 func test_before_the_heart_the_goal_panel_speaks() -> void:
 	var goal: NextGoal = NextGoal.after(Profile.new(), NextGoal.After.MINE)
 	assert_int(goal.kind).is_equal(NextGoal.Kind.SAVE)
-	assert_str(String(goal.upgrade)).is_equal("tank")
-	assert_int(goal.need).is_equal(40)
+	assert_str(String(goal.upgrade)).is_equal("cable")
+	assert_int(goal.need).is_equal(50)
 	assert_str(goal.key()).is_equal("NEXT_SAVE")
 
 

@@ -1,9 +1,11 @@
 class_name ShopAdvice
 extends RefCounted
-## The one part of the shop that is worth its money most right now, and why: first whatever
-## helps against what stopped the last trip, see TripLog, then the biggest step the purse pays
-## for, of what every trip needs first, then what is nearest to being paid for. The shop and
-## the goal of the HUD name the same.
+## The one part of the shop that is worth its money most right now, and why. Every part has a
+## weight, what a career of bots showed it to be worth against its price; a part that helps
+## against what stopped the last trip, see TripLog, counts for more. Dear is not better: with
+## little money the small parts come first. It says to wait only when nothing on the wall comes
+## close to what is worth waiting for. The shop and the goal of the HUD name the same, and
+## Career can shop by it.
 
 ## Reasons that no trip gives, after those of TripLog.
 const VALUE: int = TripLog.COUNT
@@ -17,12 +19,28 @@ const CURES: Dictionary[int, Array] = {
 	TripLog.Stop.HEAT: [UpgradeTable.JACKET, UpgradeTable.GREASE],
 	TripLog.Stop.BENDS: [UpgradeTable.GREASE, UpgradeTable.PITONS],
 }
-## Parts that make every trip longer or richer. The others are for a special need.
-const DAILY: Array[StringName] = [
-	UpgradeTable.CABLE, UpgradeTable.DRILL, UpgradeTable.TANK, UpgradeTable.BAG, UpgradeTable.WINCH
-]
-## What stopped him is worth saving for up to this many times the price of the nearest part.
-const PATIENCE: int = 3
+## Price times weight is what a part really costs him: the lower, the better.
+const WEIGHTS: Dictionary[StringName, float] = {
+	UpgradeTable.CABLE: 0.55,
+	UpgradeTable.DRILL: 0.8,
+	UpgradeTable.TANK: 0.9,
+	UpgradeTable.BAG: 0.8,
+	UpgradeTable.LAMP: 3.0,
+	UpgradeTable.WINCH: 1.3,
+	UpgradeTable.GREASE: 2.2,
+	UpgradeTable.BOOTS: 1.6,
+	UpgradeTable.PITONS: 4.0,
+	UpgradeTable.DYNAMITE: 3.5,
+	UpgradeTable.SCANNER: 4.0,
+	UpgradeTable.SHEATH: 4.0,
+	UpgradeTable.JACKET: 1.5,
+	UpgradeTable.BEACON: 6.0,
+	UpgradeTable.SURVEY: 7.0,
+}
+## What a cure costs him against its price, and how much worse than the best part one may be
+## that he can have today.
+const CURE: float = 0.7
+const TODAY: float = 1.5
 
 ## Empty when there is nothing left to buy.
 var id: StringName = &""
@@ -35,40 +53,38 @@ var buy: bool = false
 ## purse: the money that counts, with the ore on its way up if it should.
 static func of(profile: Profile, purse: int) -> ShopAdvice:
 	var advice: ShopAdvice = ShopAdvice.new()
-	for stop: int in profile.stops:
-		for part: StringName in CURES[stop]:
-			var cost: int = _price(profile, part)
-			if cost >= 0 and cost <= purse:
-				return advice._name(part, stop, cost, true)
-	var dearest: StringName = &""
-	var nearest: StringName = &""
+	var best: StringName = &""
+	var today: StringName = &""
 	for part: StringName in UpgradeTable.IDS:
 		var cost: int = _price(profile, part)
 		if cost < 0:
 			continue
-		if cost <= purse and _is_better(profile, part, dearest):
-			dearest = part
-		if nearest.is_empty() or cost < _price(profile, nearest):
-			nearest = part
-	if not dearest.is_empty():
-		return advice._name(dearest, VALUE, _price(profile, dearest), true)
-	if nearest.is_empty():
+		if best.is_empty() or _burden(profile, part) < _burden(profile, best):
+			best = part
+		if cost <= purse and (today.is_empty() or _burden(profile, part) < _burden(profile, today)):
+			today = part
+	if best.is_empty():
 		return advice
-	var low: int = _price(profile, nearest)
+	var now: bool = not today.is_empty()
+	now = now and _burden(profile, today) <= _burden(profile, best) * TODAY
+	var pick: StringName = today if now else best
+	var stop: int = _stop_of(profile, pick)
+	if stop < 0:
+		stop = VALUE if now else NEXT
+	return advice._name(pick, stop, _price(profile, pick), now)
+
+
+static func _burden(profile: Profile, part: StringName) -> float:
+	var cure: float = CURE if _stop_of(profile, part) >= 0 else 1.0
+	return float(_price(profile, part)) * WEIGHTS[part] * cure
+
+
+## What stopped the last trip and this part helps against, -1 for nothing.
+static func _stop_of(profile: Profile, part: StringName) -> int:
 	for stop: int in profile.stops:
-		var part: StringName = CURES[stop][0]
-		var cost: int = _price(profile, part)
-		if cost >= 0 and cost <= low * PATIENCE:
-			return advice._name(part, stop, cost, false)
-	return advice._name(nearest, NEXT, low, false)
-
-
-static func _is_better(profile: Profile, part: StringName, than: StringName) -> bool:
-	if than.is_empty():
-		return true
-	if DAILY.has(part) != DAILY.has(than):
-		return DAILY.has(part)
-	return _price(profile, part) > _price(profile, than)
+		if CURES[stop].has(part):
+			return stop
+	return -1
 
 
 ## Short, for the card, and as a sentence.

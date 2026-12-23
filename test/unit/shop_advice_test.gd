@@ -60,7 +60,7 @@ func test_the_shop_names_what_helps_against_the_last_stop() -> void:
 	assert_str(String(advice.id)).is_equal("bag")
 	assert_bool(advice.buy).is_true()
 	assert_str(advice.tag_key()).is_equal("SHOP_TAG_BAG")
-	# Nothing stopped him: the biggest step he can pay for.
+	# Nothing stopped him: the one that gives the most for its price.
 	advice = ShopAdvice.of(_profile(5000), 5000)
 	assert_int(advice.why).is_equal(ShopAdvice.VALUE)
 	# Too poor for anything: what he is nearest to, or what stopped him if that is not far.
@@ -113,3 +113,36 @@ func test_a_card_shows_whether_it_can_be_had() -> void:
 		assert_int(board.group).is_equal(UpgradeTable.Group.HAUL)
 		assert_object(board).is_not_same(dark)
 		dark = board
+
+
+## With 420 coins and a wall of small parts lit it used to name the dearest one.
+func test_with_little_money_the_small_parts_come_first() -> void:
+	var profile: Profile = _profile(420, [TripLog.Stop.AIR])
+	for id: StringName in [UpgradeTable.CABLE, UpgradeTable.DRILL, UpgradeTable.TANK]:
+		profile.levels[String(id)] = 2
+	profile.levels["bag"] = 2
+	profile.levels["winch"] = 1
+	profile.levels["lamp"] = 1
+	var advice: ShopAdvice = ShopAdvice.of(profile, 420)
+	assert_int(advice.price).is_less(100)
+	assert_bool(advice.buy).is_true()
+	assert_str(String(advice.id)).is_equal("boots")
+	assert_int(advice.why).is_equal(TripLog.Stop.AIR)
+
+
+func test_it_says_to_wait_only_when_nothing_else_comes_close() -> void:
+	var profile: Profile = _profile(170)
+	for id: StringName in UpgradeTable.IDS:
+		profile.levels[String(id)] = UpgradeTable.max_level(id)
+	profile.levels["tank"] = 1
+	profile.levels["survey"] = 0
+	profile.money = 150
+	assert_str(String(ShopAdvice.of(profile, 150).id)).is_equal("tank")
+	assert_bool(ShopAdvice.of(profile, 150).buy).is_true()
+	profile.levels["survey"] = 0
+	profile.levels["tank"] = 2
+	var advice: ShopAdvice = ShopAdvice.of(profile, 150)
+	assert_str(String(advice.id)).is_equal("tank")
+	assert_bool(advice.buy).is_false()
+	assert_int(advice.why).is_equal(ShopAdvice.NEXT)
+	assert_int(ShopAdvice.WEIGHTS.size()).is_equal(UpgradeTable.IDS.size())

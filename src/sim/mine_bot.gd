@@ -23,24 +23,6 @@ const REFUSALS: int = 2
 const NERVE: float = 0.1
 ## Ticks it waits for a way that was open a moment ago.
 const PATIENCE: int = 12
-const SHOP_WEIGHTS: Dictionary[StringName, float] = {
-	UpgradeTable.CABLE: 0.55,
-	UpgradeTable.DRILL: 0.8,
-	UpgradeTable.TANK: 0.9,
-	UpgradeTable.BAG: 0.8,
-	UpgradeTable.LAMP: 3.0,
-	UpgradeTable.WINCH: 1.3,
-	UpgradeTable.GREASE: 2.2,
-	UpgradeTable.BOOTS: 1.6,
-	UpgradeTable.PITONS: 4.0,
-	UpgradeTable.DYNAMITE: 3.5,
-	UpgradeTable.SCANNER: 4.0,
-	UpgradeTable.SHEATH: 4.0,
-	UpgradeTable.JACKET: 1.5,
-	UpgradeTable.BEACON: 6.0,
-	UpgradeTable.SURVEY: 7.0,
-}
-
 ## What each relic is worth to the bot, in the order of RelicTable, from what
 ## tools\balance.cmd relics measured. RelicTaste adds what the miner has with him.
 const RELIC_TASTE: PackedFloat32Array = [
@@ -156,7 +138,7 @@ static func shop(profile: Profile) -> Array[StringName]:
 		for id: StringName in UpgradeTable.IDS:
 			if profile.is_maxed(id) or not profile.sells(id):
 				continue
-			var price: float = float(profile.next_cost(id)) * SHOP_WEIGHTS[id]
+			var price: float = float(profile.next_cost(id)) * ShopAdvice.WEIGHTS[id]
 			if pick == &"" or price < pick_price:
 				pick = id
 				pick_price = price
