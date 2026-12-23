@@ -52,7 +52,7 @@ static func pull(sim: MineSim) -> float:
 
 ## A beat of the heart jerks at the cable.
 static func kick(sim: MineSim) -> void:
-	if not sim.carries_heart:
+	if not sim.carries_heart or sim.fork.takes_the_beat():
 		return
 	var before: float = sim.tension
 	sim.tension += CableTable.HAUL_KICK[sim.gear.cable]

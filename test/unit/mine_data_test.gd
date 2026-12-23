@@ -34,7 +34,7 @@ func test_tiles_armor_gates_the_drill() -> void:
 
 
 func test_upgrade_table_is_consistent() -> void:
-	assert_int(UpgradeTable.IDS.size()).is_equal(15)
+	assert_int(UpgradeTable.IDS.size()).is_equal(17)
 	for id: StringName in UpgradeTable.IDS:
 		assert_bool(UpgradeTable.VALUES.has(id)).is_true()
 		assert_bool(UpgradeTable.COSTS.has(id)).is_true()

@@ -189,6 +189,11 @@ func decide(sim: MineSim) -> void:
 		move = foe
 		reel = false
 		return
+	sim.send_now = BotCraft.wants_to_send(self, sim)
+	sim.strike_now = BotCraft.wants_to_strike(self, sim)
+	if sim.send_now:
+		# The next tick decides anew, with an empty bag.
+		return
 	piton = BotCraft.wants_a_piton(self, sim)
 	dynamite = BotCraft.wants_a_blast(self, sim)
 	if sim.cable_cut:
@@ -225,6 +230,18 @@ func _rests(sim: MineSim) -> bool:
 func _should_return(sim: MineSim) -> bool:
 	if sim.carries_heart or sim.first.haul > 0:
 		return true
+	return _is_full(sim) or must_go(sim)
+
+
+func _is_full(sim: MineSim) -> bool:
+	if BotCraft.is_at_the_door(sim):
+		return false
+	return sim.cargo_count() + sim.strand.trolley_count() >= BotCraft.room_for_ore(sim)
+
+
+## Everything but the bag says that it is time to go home. spare: air it wants to have left for
+## something else, as a share of the tank.
+func must_go(sim: MineSim, spare: float = 0.0) -> bool:
 	if BotCraft.is_at_the_door(sim):
 		return false
 	var limit: float = minf(heat_limit + NERVE * float(mini(sim.empty_dives, 3)), 0.92)
@@ -235,8 +252,6 @@ func _should_return(sim: MineSim) -> bool:
 	# What is left of a hemp rope has to last for the way back too.
 	var wear: float = sim.gear.fray * sim.rope.length() * float(sim.rope.corner_count())
 	if sees_the_winch and sim.fray + wear * 0.5 * (1.0 + MineCable.load_share(sim)) > 0.9:
-		return true
-	if sim.cargo_count() + sim.strand.trolley_count() >= BotCraft.room_for_ore(sim):
 		return true
 	if sim.in_gas() and fear > 0.0:
 		return true
@@ -253,7 +268,7 @@ func _should_return(sim: MineSim) -> bool:
 	# The air of a Breathing pin stays behind with the pin.
 	var drain: float = maxf(MineAir.drain(sim), sim.gear.air_drain)
 	var needed: float = (way_back * reserve.x + reserve.y) * drain * caution
-	return sim.air < needed
+	return sim.air < needed + spare * float(sim.gear.air_ticks)
 
 
 func _follow_or_plan(sim: MineSim, to_surface: bool) -> void:
@@ -471,6 +486,8 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 	var key: int = y * MineWorld.WIDTH + x
 	if _lights.has(key):
 		return _lights[key]
+	if kind == Tiles.EMPTY and BotCraft.opens_a_skin(sim, Vector2i(x, y)):
+		return BotCraft.SKIN
 	if sim.items.has(key):
 		return BotCraft.worth_of(sim, sim.items[key])
 	if sim.drops.has(key):

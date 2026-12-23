@@ -270,7 +270,7 @@ static func role_of(kind: int) -> float:
 			return FEATURE
 		Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.PULSE, Tiles.LOCK, Tiles.BUD:
 			return FEATURE
-		Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK:
+		Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK, Tiles.SKIN:
 			return FEATURE
 		Tiles.HOTROCK, Tiles.MAGMA, Tiles.CRYSTAL, Tiles.MAGNET, Tiles.SPARK:
 			return LOUD

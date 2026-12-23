@@ -18,6 +18,8 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"action_primary",
 	&"action_secondary",
 	&"use_dynamite",
+	&"send_runner",
+	&"strike_cable",
 	&"open_shop",
 	&"pause",
 ]

@@ -69,6 +69,8 @@ var beacon: ImageTexture
 var bench: ImageTexture
 var flowers: ImageTexture
 var bird_cage: ImageTexture
+var bag_rack: ImageTexture
+var chimes: ImageTexture
 ## The town, one size after the other.
 var towns: Array[TownArt] = []
 
@@ -123,6 +125,8 @@ func _init() -> void:
 	bench = YardTools.bench()
 	flowers = YardTools.flowers()
 	bird_cage = YardTools.bird_cage()
+	bag_rack = YardTools.bag_rack()
+	chimes = YardTools.chimes()
 	for step: int in TownArt.STEPS:
 		towns.append(TownArt.new(step))
 	FolkArt.paint_all()

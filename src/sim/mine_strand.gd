@@ -54,7 +54,7 @@ func update(sim: MineSim) -> void:
 		_grow_roots(sim)
 	if sim.gear.brittle > 0:
 		_strain(sim)
-	if sim.has_nests and CableTable.BITE[sim.gear.cable] > 0.0:
+	if sim.has_nests and sim.fork.calm_left == 0 and CableTable.BITE[sim.gear.cable] > 0.0:
 		_gnaw(sim)
 
 

@@ -36,6 +36,30 @@ func test_hud_shows_gauges_goal_and_prompt() -> void:
 	assert_str(game.hud.banner_text()).is_equal("Shale Deeps")
 
 
+## Pitons, dynamite, the runner and the hammer: each can be clicked, and no hint lies over them.
+func test_all_four_tools_can_be_clicked_and_read() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.sim.gear.pitons = 1
+	game.sim.gear.dynamite = 1
+	game.sim.gear.runner = 1
+	game.sim.gear.fork = 45.0
+	game.hud.show_tip(tr("TIP_RUNNER_SENT") + " " + tr("TIP_FORK_ORE"))
+	await runner.simulate_frames(4)
+	var seen: Array[StringName] = []
+	for part: Node in game.hud.find_children("*", "HudDial", true, false):
+		var dial: HudDial = part
+		var action: StringName = game.hud.action_at(dial.get_global_rect().get_center())
+		if action == &"" or not dial.is_visible_in_tree():
+			continue
+		seen.append(action)
+		var tip: Rect2 = game.hud._tip_panel.get_global_rect()
+		assert_bool(tip.intersects(dial.get_global_rect())).is_false()
+	assert_array(seen).contains_exactly_in_any_order(
+		[&"action_secondary", &"use_dynamite", MinerHands.SEND, MinerHands.STRIKE]
+	)
+
+
 func test_a_dive_can_be_given_up_from_the_pause_menu() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)

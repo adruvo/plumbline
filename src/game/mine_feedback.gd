@@ -10,58 +10,6 @@ const SAY_EDGE: float = 4.6
 const CELL: float = 16.0
 ## A blast this near, in tiles, moves the picture.
 const NEAR_BLAST: float = 6.0
-## How every rock sounds under the drill. What is missing sounds like soil.
-const DIG_SOUNDS: Dictionary[int, StringName] = {
-	Tiles.STONE: &"dig_hard",
-	Tiles.BOULDER: &"dig_hard",
-	Tiles.BEDROCK: &"dig_hard",
-	Tiles.SEAL: &"dig_hard",
-	Tiles.GATE: &"dig_hard",
-	Tiles.COPPER: &"dig_hard",
-	Tiles.SILVER: &"dig_hard",
-	Tiles.SHALE: &"dig_shale",
-	Tiles.GAS: &"dig_shale",
-	Tiles.GOLD: &"dig_shale",
-	Tiles.AZURITE: &"dig_shale",
-	Tiles.HARDROCK: &"dig_glass",
-	Tiles.OBSIDIAN: &"dig_glass",
-	Tiles.CRYSTAL: &"dig_glass",
-	Tiles.STARGLASS: &"dig_glass",
-	Tiles.BASALT: &"dig_basalt",
-	Tiles.HOTROCK: &"dig_basalt",
-	Tiles.MAGMA: &"dig_basalt",
-	Tiles.EMBER: &"dig_basalt",
-	Tiles.OPAL: &"dig_basalt",
-	Tiles.SUNSTONE: &"dig_glass",
-	Tiles.FERRITE: &"dig_iron",
-	Tiles.STEELROCK: &"dig_iron",
-	Tiles.MAGNET: &"dig_iron",
-	Tiles.LOCK: &"dig_iron",
-	Tiles.STARIRON: &"dig_iron",
-	Tiles.SPARK: &"dig_glass",
-	Tiles.AURORITE: &"dig_glass",
-	Tiles.BONE: &"dig_bone",
-	Tiles.PEARL: &"dig_bone",
-	Tiles.SINEW: &"dig_flesh",
-	Tiles.MARROW: &"dig_flesh",
-	Tiles.BUD: &"dig_flesh",
-	Tiles.GLAND: &"dig_flesh",
-	Tiles.CAUL: &"dig_flesh",
-	Tiles.ICHOR: &"dig_flesh",
-	Tiles.NEST: &"dig_nest",
-	Tiles.TIMBER: &"dig_wood",
-	Tiles.RELIC: &"dig_wood",
-}
-const BREAK_SOUNDS: Dictionary[StringName, StringName] = {
-	&"dig_shale": &"break_shale",
-	&"dig_glass": &"break_shale",
-	&"dig_basalt": &"break_basalt",
-	&"dig_wood": &"break_wood",
-	&"dig_iron": &"break_iron",
-	&"dig_bone": &"break_bone",
-	&"dig_flesh": &"break_flesh",
-	&"dig_nest": &"break_nest",
-}
 const LAYER_COLORS: Array[Color] = [
 	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("9db4ff"), Color("ff9aa0")
 ]
@@ -80,9 +28,12 @@ var flash_color: Color = Color.WHITE
 var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
+var _cable: CableFeedback = CableFeedback.new()
 
 
 func handle(event: Vector4i) -> void:
+	if _cable.handle(event, self):
+		return
 	var at: Vector2i = Vector2i(event.y, event.z)
 	var center: Vector2 = (Vector2(at) + Vector2(0.5, 0.5)) * CELL
 	match event.x:
@@ -217,9 +168,9 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 			view.fx.burst(center, Color("a89a8c"), 6, 22.0, -0.4, 0.8)
 			Audio.play_sfx_pitched(&"hiss", 1.2, -16.0)
 		MineSim.Ev.VENT_WARN:
-			_near_sound(&"hiss", center, 0.7, -10.0)
+			near_sound(&"hiss", center, 0.7, -10.0)
 		MineSim.Ev.VENT:
-			_near_sound(&"vent", center, 1.0, -4.0)
+			near_sound(&"vent", center, 1.0, -4.0)
 			if center.distance_to(_miner_center()) < CELL * 7.0:
 				tip.call("TIP_VENT", &"")
 		MineSim.Ev.SCALD:
@@ -262,9 +213,9 @@ func _handle_deep(kind: int, center: Vector2, value: int) -> void:
 func _handle_vault(kind: int, center: Vector2, value: int) -> void:
 	match kind:
 		MineSim.Ev.PULSE_WARN:
-			_near_sound(&"hum", center, 1.0, -8.0)
+			near_sound(&"hum", center, 1.0, -8.0)
 		MineSim.Ev.PULSE:
-			_near_sound(&"pulse", center, 1.0, -4.0)
+			near_sound(&"pulse", center, 1.0, -4.0)
 			if center.distance_to(_miner_center()) < CELL * 8.0:
 				tip.call("TIP_PULSE", &"")
 		MineSim.Ev.PULSE_HIT:
@@ -313,7 +264,7 @@ func _handle_living(kind: int, center: Vector2, value: int) -> void:
 			view.living.beat = 1.0
 			Audio.play_sfx_pitched(&"heartbeat", 1.0, -4.0 if sim.carries_heart else -13.0)
 		MineSim.Ev.HEAL:
-			_near_sound(&"heal", center, randf_range(0.85, 1.2), -12.0)
+			near_sound(&"heal", center, randf_range(0.85, 1.2), -12.0)
 			if center.distance_to(_miner_center()) < CELL * 9.0:
 				view.fx.burst(center, LivingTiles.FLESH, 5, 24.0, 0.1, 0.5)
 				if sim.cell.y >= MineWorld.LIVING_ROW:
@@ -327,9 +278,9 @@ func _handle_living(kind: int, center: Vector2, value: int) -> void:
 			view.fx.burst(center, LivingTiles.ACID, 34, 120.0, 0.7, 0.8)
 			_flash(LivingTiles.ACID, 0.3)
 		MineSim.Ev.VALVE_WARN:
-			_near_sound(&"valve", center, 1.5, -14.0)
+			near_sound(&"valve", center, 1.5, -14.0)
 		MineSim.Ev.VALVE_SHUT:
-			_near_sound(&"valve", center, 1.0, -4.0)
+			near_sound(&"valve", center, 1.0, -4.0)
 			if center.distance_to(_miner_center()) < CELL * 7.0:
 				tip.call("TIP_VALVE", &"")
 		MineSim.Ev.PINCHED:
@@ -361,7 +312,7 @@ func _handle_living(kind: int, center: Vector2, value: int) -> void:
 func _handle_strand(kind: int, center: Vector2, value: int) -> void:
 	match kind:
 		MineSim.Ev.ROOTED:
-			_near_sound(&"root", center, 0.9 + 0.06 * float(sim.strand.rooted()), -6.0)
+			near_sound(&"root", center, 0.9 + 0.06 * float(sim.strand.rooted()), -6.0)
 			_float(center, tree.root.tr("GAME_ROOTED"), MineActors.cable_color(CableTable.ROOT))
 			view.fx.burst(center, MineActors.cable_color(CableTable.ROOT), 10, 40.0, 0.2, 0.6)
 			tip.call("TIP_ROOT", &"")
@@ -418,20 +369,20 @@ func _hurt(center: Vector2, color: Color) -> void:
 	view.fx.burst(center, color, 12, 70.0, 0.1, 0.5)
 
 
-func _near_sound(sound: StringName, center: Vector2, pitch: float, volume_db: float) -> void:
+func near_sound(sound: StringName, center: Vector2, pitch: float, volume_db: float) -> void:
 	var distance: float = center.distance_to((Vector2(sim.cell) + Vector2(0.5, 0.5)) * CELL) / CELL
 	if distance < 11.0:
 		Audio.play_sfx_pitched(sound, pitch, volume_db - distance * 1.6)
 
 
 static func dig_sound(kind: int) -> StringName:
-	return DIG_SOUNDS.get(kind, &"dig_soft")
+	return RockSounds.DIG.get(kind, &"dig_soft")
 
 
 func _on_break(center: Vector2, kind: int) -> void:
-	var color: Color = TileAtlas.dust_color(kind)
+	var color: Color = MineDebris.color_at(sim, kind, center)
 	var sound: StringName = dig_sound(kind)
-	var crash: StringName = BREAK_SOUNDS.get(sound, &"break")
+	var crash: StringName = RockSounds.BREAK.get(sound, &"break")
 	Audio.play_sfx(crash, 0.14)
 	view.fx.pop(center, color, true)
 	match sound:
@@ -467,6 +418,12 @@ func say(at: Vector2, key: String, color: Color) -> void:
 	_float(Vector2(x, at.y - 12.0), tree.root.tr(key), color, true)
 
 
+## Money that was made without him.
+func say_amount(text: String) -> void:
+	_float(_miner_center() - Vector2(0.0, 20.0), text, Palette.gold())
+	hud.punch_money()
+
+
 func _flash(color: Color, amount: float) -> void:
 	if Juice.fewer_flashes:
 		amount *= 0.15
@@ -485,7 +442,7 @@ func _break_apart(center: Vector2, kind: int) -> void:
 	view.debris.dust(
 		center,
 		4,
-		Color(TileAtlas.dust_color(kind).lerp(MineActors.DUST, 0.5), 0.6),
+		Color(MineDebris.color_at(sim, kind, center).lerp(MineActors.DUST, 0.5), 0.6),
 		-way * 34.0,
 		6.0
 	)
@@ -494,8 +451,9 @@ func _break_apart(center: Vector2, kind: int) -> void:
 
 func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 	var face: Vector2 = center - Vector2(sim.facing) * 7.0
-	view.fx.burst(face, TileAtlas.dust_color(kind), 4, 48.0, 0.9, 0.45)
-	view.fx.pop(face, TileAtlas.dust_color(kind), false)
+	var color: Color = MineDebris.color_at(sim, kind, center)
+	view.fx.burst(face, color, 4, 48.0, 0.9, 0.45)
+	view.fx.pop(face, color, false)
 	view.debris.shatter(face, kind, 2, Vector2(sim.facing), 3.0, 62.0)
 	if dig_sound(kind) != &"dig_soft" and dig_sound(kind) != &"dig_flesh":
 		view.debris.sparks(face, 3, Vector2(sim.facing), Color("ffd98a"))
@@ -520,7 +478,9 @@ func _on_blocked(center: Vector2, kind: int) -> void:
 	Audio.play_sfx(&"clang", 0.05)
 	view.debris.sparks(center - Vector2(sim.facing) * 7.5, 9, Vector2(sim.facing), Color("ffe38a"))
 	view.actors.bite()
-	if kind != Tiles.BEDROCK:
+	if kind == Tiles.SKIN:
+		tip.call("TIP_SKIN" if sim.gear.fork > 0.0 else "TIP_SKIN_CLOSED", MinerHands.STRIKE)
+	elif kind != Tiles.BEDROCK:
 		tip.call("TIP_HARD", &"")
 
 

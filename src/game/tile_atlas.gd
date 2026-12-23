@@ -203,6 +203,8 @@ func paint_rock(cell: int, kind: int, variant: int) -> void:
 					level = VaultTiles.slab_level(kind, x, y, variant, small)
 				Tiles.BONE, Tiles.SINEW, Tiles.MARROW, Tiles.CAUL:
 					level = LivingTiles.level(kind, x, y, variant, big, small)
+				Tiles.CLAY, Tiles.CHALK, Tiles.SAND, Tiles.COAL, Tiles.HUMUS, Tiles.MOSS, Tiles.SKIN:
+					level = SoilTiles.level(kind, x, y, variant, big, small)
 				Tiles.HARDROCK, Tiles.OBSIDIAN:
 					level = _facet_level(x, y, variant, small)
 				Tiles.BASALT:

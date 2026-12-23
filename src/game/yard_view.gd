@@ -202,6 +202,10 @@ func _draw_right() -> void:
 		_stand(UpgradeTable.GREASE, _art.barrel, 206.0 + float(barrel) * 5.0, float(barrel) * 0.0)
 	if plan.level(UpgradeTable.DYNAMITE) > 0:
 		_stand(UpgradeTable.DYNAMITE, _art.powder, 222.0)
+	if plan.level(UpgradeTable.RUNNER) > 0:
+		_stand(UpgradeTable.RUNNER, _art.bag_rack, 246.0)
+	if plan.level(UpgradeTable.FORK) > 0:
+		_stand(UpgradeTable.FORK, _art.chimes, 276.0)
 	# The drums of all cables in a pile, the hemp of the first day at the bottom.
 	var places: PackedVector2Array = [
 		Vector2(30, 0),

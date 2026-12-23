@@ -187,7 +187,7 @@ func _sample_cells() -> Array[Vector2i]:
 		var steps: int = maxi(ceili(Vector2(next - points[at]).length() / 2.0), 1)
 		for step: int in steps + 1:
 			var point: Vector2 = Vector2(points[at]).lerp(Vector2(next), float(step) / float(steps))
-			var cell: Vector2i = _open_cell(point)
+			var cell: Vector2i = open_cell(point)
 			if cell.x >= 0 and (found.is_empty() or found[-1] != cell):
 				found.append(cell)
 	return found
@@ -196,7 +196,7 @@ func _sample_cells() -> Array[Vector2i]:
 ## The open cell a point of the rope is in. A taut rope lies along the faces of the rock, on
 ## the line between two tiles: then it is the open one of them, whichever side that is.
 ## (-1, -1) when there is none.
-func _open_cell(point: Vector2) -> Vector2i:
+func open_cell(point: Vector2) -> Vector2i:
 	var cell: Vector2i = Vector2i((point / float(UNIT)).floor())
 	if not world.is_solid(cell.x, cell.y):
 		return cell

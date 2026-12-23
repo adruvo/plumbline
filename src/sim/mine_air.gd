@@ -20,6 +20,8 @@ static func update(sim: MineSim) -> void:
 		return
 	sim.gives_up = false
 	sim.air = 0.0
+	# What hangs on the cable is pulled in without him.
+	sim.runner.come_home(sim)
 	if sim.gear.has_relic(RelicTable.BELL) and not sim.bell_used:
 		_ring_bell(sim)
 		return

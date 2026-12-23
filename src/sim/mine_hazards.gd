@@ -11,7 +11,8 @@ const BLAST_PROOF: PackedInt32Array = [
 	Tiles.GATE,
 	Tiles.PULSE,
 	Tiles.LOCK,
-	Tiles.CAUL
+	Tiles.CAUL,
+	Tiles.SKIN
 ]
 ## Pieces of ore a boulder bursts into with the Geode heart.
 const BOULDER_ORE: int = 4

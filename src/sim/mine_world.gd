@@ -190,7 +190,8 @@ static func generate_charted(
 	wanted_rooms: PackedInt32Array = PackedInt32Array(),
 	fixed: bool = false
 ) -> MineWorld:
-	return NatureGenerator.new(generate(world_seed), kind, wanted_rooms).build()
+	var world: MineWorld = NatureGenerator.new(generate(world_seed), kind, wanted_rooms).build()
+	return world if fixed else VerbGenerator.build(TopsoilGenerator.new(world).build())
 
 
 ## One round of the endless mine, see EndlessRules. Every round has another nature.
@@ -199,4 +200,4 @@ static func generate_endless(world_seed: int, number: int) -> MineWorld:
 	var world: MineWorld = DeepGenerator.new(upper).build(true)
 	NatureGenerator.new(world, EndlessRules.nature(number)).build()
 	EndlessRules.mix(world, number)
-	return world
+	return VerbGenerator.build(world)

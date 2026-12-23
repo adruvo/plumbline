@@ -59,6 +59,7 @@ var hunter: HunterView
 var ore_glow: OreGlow
 var hazards: HazardMarks
 var strand: StrandView
+var cable_tools: CableToolsView
 var surface: SurfaceView
 var fx: MineFx
 var moments: MineMoments
@@ -146,6 +147,8 @@ func _ready() -> void:
 	add_child(hazards)
 	strand = StrandView.new()
 	add_child(strand)
+	cable_tools = CableToolsView.new()
+	add_child(cable_tools)
 	fx = MineFx.new()
 	add_child(fx)
 	moments = MineMoments.new()
@@ -225,6 +228,8 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	hazards.view = self
 	strand.sim = sim
 	strand.view = self
+	cable_tools.sim = sim
+	cable_tools.view = self
 	motes.sim = sim
 	motes.show_mine(_light.texture, _open_texture)
 	debris.sim = sim
@@ -354,6 +359,8 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 		hazards.queue_redraw()
 	strand.clock = _clock
 	strand.queue_redraw()
+	cable_tools.clock = _clock
+	cable_tools.queue_redraw()
 	_material.set_shader_parameter("beat", living.beat)
 	props.queue_redraw()
 	water.show_at(_clock)

@@ -63,6 +63,8 @@ func _ready() -> void:
 	_tool(&"action_secondary", "HINT_PITON", HudIcon.Kind.PITON, hub, 182.0)
 	_tool(&"use_dynamite", "HINT_DYNAMITE", HudIcon.Kind.DYNAMITE, hub, 222.0)
 	_tool(&"open_shop", "HINT_SHOP", HudIcon.Kind.COIN, hub, 262.0)
+	_tool(MinerHands.SEND, "HINT_SEND", HudIcon.Kind.RUNNER, hub, 191.0, FAR_ARC)
+	_tool(MinerHands.STRIKE, "HINT_STRIKE", HudIcon.Kind.FORK, hub, 214.0, FAR_ARC)
 	if visible:
 		_appear()
 
@@ -97,6 +99,12 @@ func refresh(sim: MineSim, prompt: String) -> void:
 	var bomb: TouchKey = button(&"use_dynamite")
 	bomb.visible = sim.gear.dynamite > 0 or sim.dynamite_left > 0
 	bomb.count = sim.dynamite_left
+	var send: TouchKey = button(MinerHands.SEND)
+	send.visible = sim.gear.runner > 0 and not sim.at_base()
+	send.count = sim.runner.left(sim)
+	var strike: TouchKey = button(MinerHands.STRIKE)
+	strike.visible = sim.gear.fork > 0.0 and not sim.at_base()
+	strike.modulate.a = 1.0 if sim.fork.rest == 0 else 0.55
 	var door: TouchKey = button(&"open_shop")
 	door.visible = not prompt.is_empty()
 	if door.visible:

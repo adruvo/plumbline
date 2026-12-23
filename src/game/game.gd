@@ -9,7 +9,6 @@ const AUTOSAVE_SECONDS: float = 8.0
 ## Every this many autosaves the file is written too, so a crash or a pulled plug mid-dive
 ## costs half a minute at most.
 const AUTOSAVES_PER_WRITE: int = 4
-const LATCH_TICKS: int = 14
 ## Set by the menu before the scene loads: the next descent is the daily dig.
 static var daily_next: bool = false
 ## Set by the menu: the next descent is the weekly dig.
@@ -41,8 +40,7 @@ var _pause_menu: PauseMenu
 var _overlay: Control
 var _leaving: bool = false
 var _ended: bool = false
-var _piton_latch: int = 0
-var _bomb_latch: int = 0
+var _hands: MinerHands = MinerHands.new()
 var _autosave: float = 0.0
 var _autosaves: int = 0
 var _choose_cable: bool = false
@@ -236,16 +234,7 @@ func _blockers() -> Array[Rect2]:
 func show_tip(id: String, action: StringName) -> void:
 	if not profile.claim_hint(id):
 		return
-	var text: String = tr(id)
-	if action != &"":
-		var key: String = InputHints.glyph(action)
-		if key.is_empty():
-			# On a touch screen the button carries its name.
-			key = '"%s"' % tr("HINT_REEL" if action == &"action_primary" else "HINT_PITON")
-			if action == &"open_shop":
-				key = '"%s"' % tr("HINT_SHOP")
-		text = text.format({"key": key})
-	hud.show_tip(text)
+	hud.show_tip(MinerHands.with_key(tr(id), action))
 
 
 func open_pause() -> void:
@@ -346,12 +335,7 @@ func _build_scene() -> void:
 
 
 func _play(delta: float) -> void:
-	var move: Vector2i = _read_move()
-	var reel: bool = Input.is_action_pressed(&"action_primary")
-	if Input.is_action_just_pressed(&"action_secondary"):
-		_piton_latch = LATCH_TICKS
-	if Input.is_action_just_pressed(&"use_dynamite"):
-		_bomb_latch = LATCH_TICKS
+	_hands.read()
 	if Input.is_action_just_pressed(&"open_shop"):
 		if daily and sim.at_base() and sim.dives > 0:
 			ending.finish(RunEndScreen.Mode.DAILY)
@@ -360,9 +344,7 @@ func _play(delta: float) -> void:
 		if _overlay != null:
 			return
 	for tick: int in _ticker.advance(delta):
-		sim.step(move, reel, _piton_latch > 0, _bomb_latch > 0)
-		_piton_latch = maxi(_piton_latch - 1, 0)
-		_bomb_latch = maxi(_bomb_latch - 1, 0)
+		_hands.act(sim)
 		for event: Vector4i in sim.events:
 			_on_event(event)
 		if contract >= 0 and not _ended:
@@ -382,7 +364,8 @@ func _play(delta: float) -> void:
 			Save.save_soon()
 
 
-## Through the bottom of an endless mine into the next one.
+## Through the bottom of an endless mine into the next one. Every step has a frame of its own:
+## all of them together stopped the game for 45 ms.
 func _next_round() -> void:
 	var before: int = sim.banked
 	var began: int = Time.get_ticks_usec()
@@ -398,18 +381,7 @@ func _next_round() -> void:
 		Palette.lamp()
 	)
 	Audio.play_sfx(&"station")
-	store_progress()
-	Save.save_soon()
-
-
-## The pushed direction as one of four, the stronger axis wins.
-func _read_move() -> Vector2i:
-	var push: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	if push.length() < 0.35:
-		return Vector2i.ZERO
-	if absf(push.x) > absf(push.y):
-		return Vector2i(int(signf(push.x)), 0)
-	return Vector2i(0, int(signf(push.y)))
+	_store_due = true
 
 
 func _on_event(event: Vector4i) -> void:
@@ -417,9 +389,9 @@ func _on_event(event: Vector4i) -> void:
 	view.moments.handle(event, feedback)
 	match event.x:
 		MineSim.Ev.PITON_SET:
-			_piton_latch = 0
+			_hands.piton_is_set()
 		MineSim.Ev.BOMB_SET:
-			_bomb_latch = 0
+			_hands.bomb_is_set()
 		MineSim.Ev.ORE:
 			add_stat(GameConfig.STAT_ORE)
 		MineSim.Ev.SOLD, MineSim.Ev.STATION:

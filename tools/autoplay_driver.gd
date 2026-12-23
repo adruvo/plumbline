@@ -15,6 +15,7 @@ const PAD_ACTIONS: Dictionary[StringName, JoyButton] = {
 	&"action_primary": JOY_BUTTON_A,
 	&"action_secondary": JOY_BUTTON_X,
 	&"use_dynamite": JOY_BUTTON_Y,
+	MinerHands.SEND: JOY_BUTTON_LEFT_SHOULDER,
 }
 
 ## Plays the same tour without taking a single picture, to tell the hitches of the game from
@@ -109,6 +110,8 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 			_bot.decide(game.sim)
 		FrameWatch.exclude(began)
 		_apply(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
+		_set_action(MinerHands.SEND, game.sim.send_now)
+		_set_action(MinerHands.STRIKE, game.sim.strike_now)
 		if each_frame.is_valid():
 			each_frame.call()
 		if not _pending_shot.is_empty():
@@ -176,6 +179,12 @@ func _pad_action(action: StringName, pressed: bool) -> void:
 		button.pressed = pressed
 		Input.parse_input_event(button)
 		return
+	if action == MinerHands.STRIKE:
+		var trigger: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+		trigger.axis_value = 1.0 if pressed else 0.0
+		Input.parse_input_event(trigger)
+		return
 	var stick: Vector2 = Vector2(
 		_held(&"move_right") - _held(&"move_left"), _held(&"move_down") - _held(&"move_up")
 	)
@@ -229,6 +238,8 @@ func _held(action: StringName) -> float:
 
 func _release_all() -> void:
 	_apply(Vector2i.ZERO, false, false, false)
+	_set_action(MinerHands.SEND, false)
+	_set_action(MinerHands.STRIKE, false)
 
 
 ## Buys through the shop screen, card by card, what MineBot.shop would buy.

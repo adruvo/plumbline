@@ -127,45 +127,53 @@ static func pulled(sim: MineSim, rope: CableRope) -> CableRope:
 ## One tile of cable ran over every bend: the Shale Deeps rule. Soft rock wears away under
 ## the cable until the bend falls out of it.
 static func saw(sim: MineSim) -> void:
+	for at: int in range(sim.rope.points.size() - 1, 0, -1):
+		if at < sim.rope.points.size():
+			saw_at(sim, at)
+		if sim.cable_cut:
+			return
+
+
+## The same at one bend, by its point in the rope.
+static func saw_at(sim: MineSim, at: int) -> void:
 	var glows: bool = sim.gear.has_relic(RelicTable.HOTWIRE) and sim.heat >= RelicTable.HOTWIRE_FROM
 	var any_rock: bool = sim.gear.saws_any_rock or sim.carries_heart or glows
 	var reaps: bool = sim.gear.has_relic(RelicTable.HARVEST)
 	if sim.gear.saw_power <= 0 and not any_rock and not reaps:
 		return
+	var tile: Vector2i = sim.rope.corner_tile(at)
+	if not MineWorld.in_grid(tile.x, tile.y):
+		return
+	var kind: int = sim.world.tile(tile.x, tile.y)
+	var is_ore: bool = Tiles.ore_index(kind) >= 0
+	if not Tiles.sawable(kind, MineWorld.layer_of(tile.y), any_rock) and not (reaps and is_ore):
+		return
 	var bite: int = maxi(sim.gear.saw_power, 1) + (MineHeart.SAW if sim.carries_heart else 0)
 	bite += RelicTable.HOTWIRE_BITE if glows else 0
-	for at: int in range(sim.rope.points.size() - 1, 0, -1):
-		if at >= sim.rope.points.size():
-			continue
-		var tile: Vector2i = sim.rope.corner_tile(at)
-		if not MineWorld.in_grid(tile.x, tile.y):
-			continue
-		var kind: int = sim.world.tile(tile.x, tile.y)
-		var layer: int = MineWorld.layer_of(tile.y)
-		var is_ore: bool = Tiles.ore_index(kind) >= 0
-		if not Tiles.sawable(kind, layer, any_rock) and not (reaps and is_ore):
-			continue
-		var key: int = MineWorld.index(tile.x, tile.y)
-		var left: int = sim.damage.get(key, Tiles.hp(kind)) - bite
-		if left > 0:
-			sim.damage[key] = left
-			sim.dirty_cells.append(tile)
-			sim.emit(MineSim.Ev.SAW, tile, kind)
-			continue
-		sim.count("sawn")
-		sim.emit(MineSim.Ev.SAWN, tile, kind)
-		sim.break_tile(tile, reaps and is_ore)
-		if sim.cable_cut:
-			return
+	var key: int = MineWorld.index(tile.x, tile.y)
+	var left: int = sim.damage.get(key, Tiles.hp(kind)) - bite
+	if left > 0:
+		sim.damage[key] = left
+		sim.dirty_cells.append(tile)
+		sim.emit(MineSim.Ev.SAW, tile, kind)
+		return
+	sim.count("sawn")
+	sim.emit(MineSim.Ev.SAWN, tile, kind)
+	sim.break_tile(tile, reaps and is_ore)
 
 
 ## One tile of rope ran over every bend. A hemp rope loses threads on each of them and
 ## parts at the last one when none are left.
 static func wear(sim: MineSim) -> void:
+	chafe(sim, float(sim.rope.corner_count()) * (1.0 + load_share(sim) * FRAY_LOAD))
+
+
+## Threads lost at this many bends.
+static func chafe(sim: MineSim, bends: float) -> void:
 	if sim.gear.fray <= 0.0 or sim.cable_cut:
 		return
 	var before: float = sim.fray
-	sim.fray += sim.gear.fray * float(sim.rope.corner_count()) * (1.0 + load_share(sim) * FRAY_LOAD)
+	sim.fray += sim.gear.fray * bends
 	sim.peak("fray_peak", int(minf(sim.fray, 1.0) * 100.0))
 	if before < FRAY_WARN and sim.fray >= FRAY_WARN:
 		sim.emit(MineSim.Ev.FRAY_WARN, sim.cell)
@@ -177,7 +185,37 @@ static func wear(sim: MineSim) -> void:
 			at = sim.rope.points[point] / CableRope.UNIT
 			break
 	sim.emit(MineSim.Ev.FRAYED, at)
-	sim.fray = 0.0 if sim.cut_cable(at) else FRAY_AFTER_SHEATH
+	sim.fray = 0.0 if cut(sim, at) else FRAY_AFTER_SHEATH
+
+
+## Something cuts the cable here. Returns false when the sheath took the hit and it holds.
+static func cut(sim: MineSim, at: Vector2i) -> bool:
+	if sim.sheath_left > 0:
+		sim.sheath_left -= 1
+		sim.emit(MineSim.Ev.SHEATH, at)
+		return false
+	if sim.gear.has_relic(RelicTable.SHEARPIN) and sim.rope.tear_piton():
+		sim.emit(MineSim.Ev.PIN_TORN, at)
+		return false
+	sim.count("cuts")
+	if sim.shift >= ShiftTable.SHORT_CABLE:
+		sim.cut_loss = minf(sim.cut_loss + ShiftTable.CUT_LOSS, ShiftTable.CUT_LOSS_MOST)
+	MineHeart.drop(sim)
+	FirstDives.drop(sim)
+	sim.runner.drop(sim)
+	keep_stump(sim, at)
+	sim.cable_cut = true
+	sim.reeling = false
+	sim.strand.drop_trolley(sim)
+	sim.rope.reset(sim.anchor)
+	sim.emit(MineSim.Ev.CUT, at)
+	if sim.cargo_count() > 0 and sim.cell.y >= 0 and not sim.gear.has_relic(RelicTable.KNIFE):
+		for ore: int in Tiles.ORE_COUNT:
+			if sim.cargo[ore] > 0:
+				MineItems.add_drop(sim, sim.cell, ore, sim.cargo[ore])
+		sim.cargo.fill(0)
+		sim.emit(MineSim.Ev.STRANDED, sim.cell)
+	return true
 
 
 ## A spring line that was stretched far snaps back: ore jumps out of the bag.

@@ -932,6 +932,14 @@ ROOM_GLOWWORMS,Sky below,Nebo pod zemou
 ROOM_GLOWWORMS_TEXT,Every star is a worm,Každá hviezda je červík
 ROOM_WHALE,The old sea,Staré more
 ROOM_WHALE_TEXT,It swam here before the hills,"Plávala tu skôr, než boli kopce"
+ROOM_BUNKER,Ore bunker,Zásobník rudy
+ROOM_BUNKER_TEXT,More than one bag can hold,"Viac, než unesie jeden batoh"
+ROOM_DRUM,Behind the skin,Za kožou
+ROOM_DRUM_TEXT,Only a struck cable opens it,Otvorí to len úder na lano
+ROOM_HOIST,The runner's nail,Klinec s bežcom
+ROOM_HOIST_TEXT,It climbs the cable on its own,Po lane vylezie samo
+ROOM_BELFRY,The bone bells,Kostené zvony
+ROOM_BELFRY_TEXT,Strike one and the rock answers,Udri a skala odpovie
 CURIO_HORSESHOE,A horseshoe,Podkova
 CURIO_HORSESHOE_TEXT,"Luck, a little rusty","Šťastie, trochu hrdzavé"
 CURIO_MARBLE,A glass marble,Sklená guľôčka
@@ -965,7 +973,40 @@ CURIO_RING_TEXT,Turned green waiting,Čakaním ozelenel
 CURIO_TEAR,A violet tear,Fialová slza
 CURIO_TEAR_TEXT,Warm in the hand,V ruke hreje
 ITEM_CURIO,A small find,Malý nález
+ITEM_RUNNER,The runner is yours,Bežec je tvoj
+ITEM_FORK,The tuning hammer is yours,Ladiace kladivko je tvoje
 GAME_CURIO_NEW,New on the shelf,Nové na poličke
 LEDGER_SHELF,The shelf,Polička
 LEDGER_SHELF_NONE,Small finds stick in the ground near the surface.,Malé nálezy trčia v zemi blízko povrchu.
 TIP_CURIO,Small things stick in the ground. The keeper pays a little for each and puts one on the shelf.,V zemi trčia malé veci. Starý baník za každú niečo zaplatí a jednu dá na poličku.
+HINT_SEND,Send bag,Pošli batoh
+HINT_STRIKE,Strike cable,Udri na lano
+ACTION_SEND_RUNNER,Send the bag up,Poslať batoh hore
+ACTION_STRIKE_CABLE,Strike the cable,Udrieť na lano
+UPGRADE_RUNNER,Runner,Bežec
+UPGRADE_RUNNER_TEXT,"Sends the bag up the cable while you dig on. Bends slow it, a cut drops it.","Pošle batoh hore po lane, kým ty kopeš ďalej. Ohyby ho brzdia, pri prerezaní spadne."
+UPGRADE_FORK,Tuning hammer,Ladiace kladivko
+UPGRADE_FORK_TEXT,"A tone runs up the cable: ore answers, skins tear open, hunters run. Every bend swallows some of it.","Po lane prebehne tón: ruda odpovie, kože sa roztrhnú, lovci utečú. Každý ohyb z neho kus zhltne."
+GAME_RUNNER_NONE,No runner yet,Bežca ešte nemáš
+GAME_RUNNER_CUT,No cable to climb,"Niet lana, po ktorom by liezol"
+GAME_RUNNER_OUT,No hook left on this trip,Na tejto ceste už niet háka
+GAME_RUNNER_NEAR,Not from here,Odtiaľto nie
+GAME_RUNNER_EMPTY,The bag is empty,Batoh je prázdny
+GAME_RUNNER_LOST,The bag fell off,Batoh spadol
+GAME_FORK_NONE,No hammer yet,Kladivko ešte nemáš
+GAME_FORK_CUT,No cable to strike,"Niet lana, na ktoré by si udrel"
+GAME_FORK_REST,Still ringing,Ešte znie
+GAME_FORK_NEAR,Too little cable,Primálo lana
+GAME_SKIN_OPEN,It opens,Otvára sa
+TIP_RUNNER,"Bag full? {key} sends it up the cable, and you stay down.",Plný batoh? {key} ho pošle hore po lane a ty ostaneš dolu.
+TIP_RUNNER_SENT,"It climbs as well as the cable lies: every bend slows it, and if the cable is cut it falls where it is.","Lezie tak dobre, ako leží lano: každý ohyb ho brzdí, a keď sa lano prereže, spadne tam, kde práve je."
+TIP_BUNKER,More ore than your bag holds. Take it in two loads and send one up.,"Viac rudy, než unesie batoh. Zober ju nadvakrát a jednu dávku pošli hore."
+TIP_FORK,"{key} strikes the cable. Hang it past what you want to open, with few bends.","{key} udrie na lano. Veď ho popri tom, čo chceš otvoriť, a s čo najmenej ohybmi."
+TIP_FORK_ORE,Ore beside the cable rings back. A straight cable carries the tone further.,Ruda pri lane zaznie späť. Rovné lano nesie tón ďalej.
+TIP_SKIN,No drill gets through this skin. Lead the cable past it and strike: {key},Cez túto kožu vrták neprejde. Veď lano popri nej a udri: {key}
+TIP_SKIN_CLOSED,No drill gets through this skin. Something would have to make it shake.,Cez túto kožu vrták neprejde. Niečo by ju muselo rozochvieť.
+TIP_SKIN_OPEN,"It grows shut again, but never through your cable.","Zase zarastie, ale cez tvoje lano nikdy."
+KEEPER_RUNNER,"The old crew had a hook that carried the bag up by itself. Last seen at {depth} m, {side}. Bring it.","Stará partia mala hák, čo vyniesol batoh sám. Naposledy ho videli v {depth} m, {side}. Prines ho."
+KEEPER_RUNNER_AFTER,"That's it! Hang the bag on it and let it run. I will be up here, counting.",To je on! Zaves naň batoh a pusti ho. Ja budem hore počítať.
+KEEPER_FORK,"Somebody rings bells down there, {depth} m, {side}. Nobody hung any. Find what they strike them with.","Dolu niekto zvoní, {depth} m, {side}. Nikto tam zvony nevešal. Zisti, čím na ne udierajú."
+KEEPER_FORK_AFTER,"A hammer for the cable. When you struck it, my tea shook up here.","Kladivko na lano. Keď si udrel, mne sa tu hore triasol čaj."

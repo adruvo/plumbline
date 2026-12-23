@@ -24,6 +24,11 @@ const WONDER: float = 420.0
 const WONDER_REACH: Vector2i = Vector2i(13, 15)
 const WONDER_AIR: float = 0.4
 const DOOR_AIR: float = 0.25
+## How full the bag is when he sends it up, in percent, the air he wants to have over what the way
+## home costs, and what a place beside a skin is worth to him.
+const SEND_FULL: int = 90
+const SEND_AIR: float = 0.2
+const SKIN: float = 500.0
 const DOOR_HEAT: float = 0.88
 
 
@@ -190,3 +195,37 @@ static func lights(sim: MineSim) -> Dictionary[int, float]:
 				if RoomTable.mark(room.x, x, y) == ".":
 					found[MineWorld.index(room.y + x, room.z + y)] = WONDER
 	return found
+
+
+## A full bag goes up by itself while there is air for more, on a cable that will hold.
+static func wants_to_send(bot: MineBot, sim: MineSim) -> bool:
+	if sim.gear.runner <= 0 or bot.is_returning() or not MineRunner.refusal(sim).is_empty():
+		return false
+	if sim.cargo_count() < sim.gear.bag_size * SEND_FULL / 100:
+		return false
+	return not bot.must_go(sim, SEND_AIR)
+
+
+## He strikes for a skin beside the cable, to shake off what hunts him, and before a beat of
+## the heart when it hangs on the cable.
+static func wants_to_strike(bot: MineBot, sim: MineSim) -> bool:
+	if sim.gear.fork <= 0.0 or not MineFork.refusal(sim).is_empty():
+		return false
+	if sim.carries_heart:
+		return sim.tension > 0.45
+	var hunter: MineHunter = sim.tales.hunter
+	if bot.fear > 0.0 and [MineHunter.Mood.SEEK, MineHunter.Mood.LUNGE].has(hunter.mood):
+		if Vector2(hunter.at).distance_to(Vector2(sim.cell)) < 4.0:
+			return true
+	return not bot.is_returning() and opens_a_skin(sim, sim.cell)
+
+
+## True for a place from which a strike tears a skin open.
+static func opens_a_skin(sim: MineSim, cell: Vector2i) -> bool:
+	if sim.gear.fork <= 0.0 or not sim.world.has_skin or sim.fork.rest > 0:
+		return false
+	for dy: int in range(-MineFork.REACH, MineFork.REACH + 1):
+		for dx: int in range(-MineFork.REACH, MineFork.REACH + 1):
+			if sim.world.tile(cell.x + dx, cell.y + dy) == Tiles.SKIN:
+				return true
+	return false

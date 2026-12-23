@@ -43,6 +43,8 @@ var _goal_limit: Label
 var _items: HBoxContainer
 var _pitons: HudDial
 var _bombs: HudDial
+var _runner: HudDial
+var _fork: HudDial
 var _hints: HintBar
 var _banner: HudBanner
 var _tip_panel: PanelContainer
@@ -96,6 +98,11 @@ func refresh(delta: float) -> void:
 	_bombs.visible = sim.gear.dynamite > 0
 	_refresh_tool(_pitons, &"pitons", sim.pitons_left)
 	_refresh_tool(_bombs, &"bombs", sim.dynamite_left)
+	_runner.visible = sim.gear.runner > 0
+	_refresh_tool(_runner, &"runner", sim.runner.left(sim))
+	_fork.visible = sim.gear.fork > 0.0
+	# The tone has to die away before he can strike again.
+	_refresh_tool(_fork, &"fork", 1 if sim.fork.rest == 0 else 0)
 	if _tip_left > 0.0:
 		_tip_left -= delta
 		if _tip_is_from_below and sim.at_base():
@@ -213,7 +220,11 @@ func prompt_label() -> String:
 ## the winch offers. Empty for none.
 func action_at(point: Vector2) -> StringName:
 	var ways: Dictionary[Control, StringName] = {
-		_pitons: &"action_secondary", _bombs: &"use_dynamite", _prompt: &"open_shop"
+		_pitons: &"action_secondary",
+		_bombs: &"use_dynamite",
+		_runner: MinerHands.SEND,
+		_fork: MinerHands.STRIKE,
+		_prompt: &"open_shop"
 	}
 	for part: Control in ways:
 		if part.is_visible_in_tree() and part.get_global_rect().has_point(point):
@@ -501,6 +512,8 @@ func _build_bottom() -> void:
 	add_child(_items)
 	_pitons = _tool(HudIcon.Kind.PITON, &"action_secondary")
 	_bombs = _tool(HudIcon.Kind.DYNAMITE, &"use_dynamite")
+	_runner = _tool(HudIcon.Kind.RUNNER, MinerHands.SEND)
+	_fork = _tool(HudIcon.Kind.FORK, MinerHands.STRIKE)
 	for part: Control in [_hints, _items]:
 		part.add_to_group(Toast.AVOID)
 

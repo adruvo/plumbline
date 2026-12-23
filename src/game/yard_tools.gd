@@ -268,3 +268,35 @@ static func bird_cage() -> ImageTexture:
 		canvas.rect(x, 4, 1, 9, BRASS[1])
 	canvas.rect(4, 10, 5, 1, BRASS[0])
 	return canvas.texture()
+
+
+## Where the runner hangs when he is not on the cable: a rail with two bags on wheels.
+static func bag_rack() -> ImageTexture:
+	var canvas: PixelCanvas = PixelCanvas.new(26, 30, 51)
+	canvas.post(2, 3, 3, 26, WOOD)
+	canvas.post(21, 3, 3, 26, WOOD)
+	canvas.rect(0, 4, 26, 1, IRON[2])
+	canvas.rect(0, 5, 26, 1, IRON[0])
+	for bag: int in 2:
+		var x: int = 7 + bag * 7
+		canvas.rect(x, 2, 2, 2, IRON[2])
+		canvas.rect(x + 3, 2, 2, 2, IRON[2])
+		canvas.rect(x + 2, 5, 1, 3, IRON[1])
+		canvas.rect(x, 8, 5, 7, Color("6b3f22"))
+		canvas.rect(x, 8, 2, 6, Color("b0703c"))
+		canvas.rect(x + 1, 7, 2, 1, Color("e08a4a"))
+	return YardArt.done(canvas)
+
+
+## Three iron tubes on a frame: struck, the longest is heard down in the mine.
+static func chimes() -> ImageTexture:
+	var canvas: PixelCanvas = PixelCanvas.new(24, 32, 52)
+	canvas.post(2, 2, 3, 29, WOOD)
+	canvas.post(19, 2, 3, 29, WOOD)
+	canvas.board(0, 1, 24, 3, WOOD)
+	for tube: int in 3:
+		var x: int = 7 + tube * 4
+		canvas.rect(x, 4, 1, 3, OLD[1])
+		canvas.rect(x - 1, 7, 3, 18 - tube * 4, IRON[1])
+		canvas.rect(x - 1, 7, 1, 18 - tube * 4, IRON[2])
+	return YardArt.done(canvas)

@@ -86,6 +86,8 @@ enum Ev {
 	RIFT,
 	TALE,
 	HUNTER,
+	RUNNER,
+	FORK,
 }
 
 const HIT_TICKS: int = 9
@@ -134,6 +136,11 @@ var offer: PackedInt32Array = PackedInt32Array()
 ## Which of them he takes when the mine goes on, PaidHelp.BOTH for both.
 var offer_pick: int = 0
 var strand: MineStrand = MineStrand.new()
+var runner: MineRunner = MineRunner.new()
+var fork: MineFork = MineFork.new()
+## Set before a step: send the bag up the cable, strike the cable.
+var send_now: bool = false
+var strike_now: bool = false
 var has_nests: bool = false
 
 var state: State = State.PLAYING
@@ -292,11 +299,14 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	TaleRules.update(self)
 	MineCable.update_heat(self)
 	strand.update(self)
+	runner.update(self)
+	fork.update(self)
 	OrderRules.update(self)
 	MineAir.update(self)
 	log.update(self)
 	if state != State.PLAYING:
 		return
+	_use_the_cable()
 	if move_left > 0:
 		move_left -= 1
 		if move_left == 0:
@@ -313,6 +323,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 ## New gear after a purchase. Refills what the surface refills.
 func set_levels(upgrade_levels: Dictionary) -> void:
 	levels = upgrade_levels.duplicate()
+	TaleRules.keep_found(self)
 	gear = Loadout.from_levels(levels, relics, cable, shift)
 	air = minf(air, float(gear.air_ticks))
 	if at_base():
@@ -428,6 +439,16 @@ func in_water() -> bool:
 	return cell.y >= 0 and water.has(MineWorld.index(cell.x, cell.y))
 
 
+## What he does with the cable while he does everything else.
+func _use_the_cable() -> void:
+	if send_now:
+		runner.send(self)
+	if strike_now:
+		fork.strike(self)
+	send_now = false
+	strike_now = false
+
+
 func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> void:
 	reeling = false
 	if use_piton:
@@ -532,6 +553,7 @@ func _arrive() -> void:
 
 ## The descent is over and won: sells the bag and pays the bonus.
 func win(bonus: int) -> void:
+	runner.come_home(self)
 	MineItems.sell(self)
 	banked += bonus
 	state = State.WON
@@ -571,28 +593,4 @@ func _reel_step() -> bool:
 
 ## Returns false when the sheath took the hit and the cable holds.
 func cut_cable(at: Vector2i) -> bool:
-	if sheath_left > 0:
-		sheath_left -= 1
-		emit(Ev.SHEATH, at)
-		return false
-	if gear.has_relic(RelicTable.SHEARPIN) and rope.tear_piton():
-		emit(Ev.PIN_TORN, at)
-		return false
-	count("cuts")
-	if shift >= ShiftTable.SHORT_CABLE:
-		cut_loss = minf(cut_loss + ShiftTable.CUT_LOSS, ShiftTable.CUT_LOSS_MOST)
-	MineHeart.drop(self)
-	FirstDives.drop(self)
-	MineCable.keep_stump(self, at)
-	cable_cut = true
-	reeling = false
-	strand.drop_trolley(self)
-	rope.reset(anchor)
-	emit(Ev.CUT, at)
-	if cargo_count() > 0 and cell.y >= 0 and not gear.has_relic(RelicTable.KNIFE):
-		for ore: int in Tiles.ORE_COUNT:
-			if cargo[ore] > 0:
-				MineItems.add_drop(self, cell, ore, cargo[ore])
-		cargo.fill(0)
-		emit(Ev.STRANDED, cell)
-	return true
+	return MineCable.cut(self, at)

@@ -71,6 +71,8 @@ const SOUNDS: Dictionary[int, StringName] = {
 	RoomTable.Item.HERMIT: &"splice",
 	RoomTable.Item.CLOCK: &"clock",
 	RoomTable.Item.GARDENER: &"order",
+	RoomTable.Item.RUNNER: &"runner_home",
+	RoomTable.Item.FORK: &"strike",
 }
 ## What the ground does on its own, in the order of TaleRules.Sign from STILL on.
 const CHANGES: PackedStringArray = ["STILL", "DRIFT", "GUIDE", "BREATH"]

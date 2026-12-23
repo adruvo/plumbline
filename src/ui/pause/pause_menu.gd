@@ -15,6 +15,8 @@ const CONTROLS: Array[Array] = [
 	[[&"action_primary"], ["HINT_REEL"]],
 	[[&"action_secondary"], ["HINT_PITON"]],
 	[[&"use_dynamite"], ["HINT_DYNAMITE"]],
+	[[&"send_runner"], ["HINT_SEND"]],
+	[[&"strike_cable"], ["HINT_STRIKE"]],
 	[[&"open_shop"], ["HINT_SHOP"]],
 	[[&"pause"], ["HINT_RESUME"]],
 ]

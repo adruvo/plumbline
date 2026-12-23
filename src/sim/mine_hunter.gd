@@ -279,6 +279,23 @@ func _strike(sim: MineSim) -> void:
 	sim.emit(MineSim.Ev.HUNTER, at, Sign.BITE)
 
 
+## A tone runs along the cable here: what hunts near it runs off, what sleeps there wakes up.
+## True when it heard it.
+func hear(sim: MineSim, cell: Vector2i, reach: float) -> bool:
+	if mood == Mood.NONE or mood == Mood.FLEE or _far(cell) > reach:
+		return false
+	if mood == Mood.SLEEP:
+		mood = Mood.SEEK
+		heard = sim.cell
+		quiet = 0
+		sim.emit(MineSim.Ev.HUNTER, at, Sign.WAKE)
+		return true
+	sim.count("scared")
+	sim.emit(MineSim.Ev.HUNTER, at, Sign.FENDED)
+	_make_off(sim)
+	return true
+
+
 ## The miner drives his drill at it. True when it was there and ready to strike.
 func fend(sim: MineSim, cell: Vector2i) -> bool:
 	if mood != Mood.LUNGE or cell != at or sim.dig_cooldown > 0:

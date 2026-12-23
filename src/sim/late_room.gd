@@ -10,7 +10,7 @@ const TRIES: int = 240
 const SPARE: int = 3
 ## Never built over, and never dug by what is laid out later.
 const KEPT: PackedInt32Array = [
-	Tiles.RELIC, Tiles.SEAL, Tiles.GATE, Tiles.LOCK, Tiles.PULSE, Tiles.VENT, Tiles.CAUL
+	Tiles.RELIC, Tiles.SEAL, Tiles.GATE, Tiles.LOCK, Tiles.PULSE, Tiles.VENT, Tiles.CAUL, Tiles.SKIN
 ]
 
 static var _ground: PackedByteArray = _survey()

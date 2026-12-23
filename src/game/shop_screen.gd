@@ -26,6 +26,8 @@ const UNITS: Dictionary[StringName, String] = {
 	&"jacket": "-%d%%",
 	&"beacon": "%d%%",
 	&"survey": "%d",
+	&"runner": "%dx",
+	&"fork": "%d m",
 }
 ## Height of the moving pictures of the part, now and one level on.
 const DEMO: float = 176.0
@@ -49,6 +51,7 @@ var mend_price: int = 0
 
 var _content: Container
 var _panel: HBoxContainer
+var _tools: HBoxContainer
 var _room: WorkshopView
 var _money: Label
 var _detail_name: Label
@@ -212,6 +215,7 @@ func refresh() -> void:
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
 		_cards[id].fill(profile, _change_of(id), _advice)
+	_tools.visible = UpgradeTable.TOOLS.any(profile.sells)
 
 
 ## Shakes a card the player cannot pay for.
@@ -235,6 +239,7 @@ func _build_wall(column: VBoxContainer) -> void:
 	var wall: HBoxContainer = HBoxContainer.new()
 	wall.add_theme_constant_override("separation", 10)
 	column.add_child(wall)
+	_build_tools(column)
 	for group: int in UpgradeTable.GROUPS.size():
 		var shelf: VBoxContainer = VBoxContainer.new()
 		shelf.add_theme_constant_override("separation", 8)
@@ -252,6 +257,22 @@ func _build_wall(column: VBoxContainer) -> void:
 			card.mouse_entered.connect(_show_detail.bind(id))
 			shelf.add_child(card)
 			_cards[id] = card
+
+
+## Under the wall lie the tools that are found in the mine, on wide boards.
+func _build_tools(column: VBoxContainer) -> void:
+	_tools = HBoxContainer.new()
+	_tools.add_theme_constant_override("separation", 10)
+	column.add_child(_tools)
+	for id: StringName in UpgradeTable.TOOLS:
+		var card: ShopCard = ShopCard.create(id, true)
+		card.fit(_built_roomy)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.pressed.connect(buy_requested.emit.bind(id))
+		card.focus_entered.connect(_show_detail.bind(id))
+		card.mouse_entered.connect(_show_detail.bind(id))
+		_tools.add_child(card)
+		_cards[id] = card
 
 
 ## The name of the house on an enamel sign, the purse under it, then the room itself.
@@ -372,6 +393,8 @@ func _build_ways_out(left: VBoxContainer) -> void:
 
 
 func _demo_size() -> Vector2:
+	if UpgradeTable.TOOLS.any(profile.sells):
+		return Vector2(DEMO_WIDE, DEMO_FULL)
 	return Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
 
 

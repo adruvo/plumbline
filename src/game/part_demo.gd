@@ -1,21 +1,10 @@
 class_name PartDemo
-extends Control
+extends DemoStage
 ## A small moving picture of what a part of the shop does, at one of its levels. Two of them
 ## side by side, with today's value and with the next one, show the difference before a coin
 ## is spent. A pocket of the mine in cross section, painted on the pixel grid of the menus.
 ## With reduced motion each stands still in its most telling moment.
 
-## Painted pixels from the ceiling of the pocket to the bottom of the picture.
-const TALL: float = 58.0
-const FLOOR: float = 47.0
-const CEILING: float = 9.0
-const ROCK: PackedColorArray = [Color("241c24"), Color("3d303a"), Color("5a4853")]
-const AIR: Color = Color("12131c")
-const SOIL: PackedColorArray = [Color("4a3226"), Color("6f4c36"), Color("95694a")]
-const ORE: PackedColorArray = [Color("8a4a1e"), Color("e8964c"), Color("ffc68a")]
-const WARN: Color = Color("ff5340")
-const HOT: Color = Color("ff8a2e")
-const COLD_AIR: Color = Color("4db4ea")
 ## The moment that is shown when nothing may move, in seconds.
 const STILL: Dictionary[StringName, float] = {
 	&"cable": 2.0,
@@ -29,18 +18,14 @@ const STILL: Dictionary[StringName, float] = {
 	&"scanner": 1.0,
 	&"sheath": 1.2,
 	&"jacket": 2.6,
-	&"beacon": 1.8
+	&"beacon": 1.8,
+	&"runner": 1.5,
+	&"fork": 1.2
 }
 
 var part: StringName = &""
 ## The value of the part, as in UpgradeTable.VALUES.
 var stat: float = 0.0
-var cable: int = 0
-
-var _clock: float = 0.0
-var _unit: float = 3.0
-var _wide: float = 100.0
-var _miner: MinerPainter = MinerPainter.new()
 
 
 func _init() -> void:
@@ -82,93 +67,6 @@ func _draw() -> void:
 	_pocket()
 	call("_show_%s" % part)
 	draw_set_transform(Vector2.ZERO)
-
-
-## All that follows is measured in painted pixels.
-func _grid() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_unit, _unit))
-
-
-func _box(x: float, y: float, wide: float, tall: float, color: Color) -> void:
-	draw_rect(Rect2(roundf(x), roundf(y), roundf(wide), roundf(tall)), color)
-
-
-func _put_miner(x: float, feet: float, pose: MinerPainter.Pose) -> void:
-	_miner.pose = pose
-	var zoom: float = _unit / MinerPainter.ART
-	_miner.paint(self, Vector2(roundf(x), roundf(feet) - 13.0) * MinerPainter.ART, zoom)
-	_grid()
-
-
-## Rock over and under an open gallery.
-func _pocket() -> void:
-	_box(0.0, 0.0, _wide, TALL + 4.0, AIR)
-	_rock(0.0, 0.0, _wide, CEILING, true)
-	_rock(0.0, FLOOR, _wide, TALL - FLOOR + 4.0, false)
-
-
-func _rock(x: float, y: float, wide: float, tall: float, hangs: bool) -> void:
-	_box(x, y, wide, tall, ROCK[0])
-	for column: int in int(wide):
-		var spin: int = absi(column * 7919 + int(x) * 31) % 17
-		if spin < 6:
-			_box(x + column, y + float(spin * 5 % int(maxf(tall, 1.0))), 2.0, 1.0, ROCK[1])
-		if hangs:
-			_box(x + column, y + tall, 1.0, float(spin % 3), ROCK[0])
-			_box(x + column, y + tall - 1.0 + float(spin % 3), 1.0, 1.0, ROCK[1])
-		else:
-			_box(x + column, y - float(spin % 2), 1.0, 2.0, ROCK[2])
-
-
-## A block of the mine, as broken as harm says.
-func _block(x: float, y: float, side: float, colors: PackedColorArray, harm: float = 0.0) -> void:
-	_box(x, y, side, side, colors[0])
-	_box(x + 1.0, y + 1.0, side - 2.0, side - 2.0, colors[1])
-	_box(x + 1.0, y + 1.0, side - 3.0, 1.0, colors[2])
-	_box(x + 3.0, y + side * 0.5, 2.0, 1.0, colors[2])
-	_box(x + side - 5.0, y + side - 4.0, 2.0, 1.0, colors[0])
-	for crack: int in int(harm * 5.0):
-		var at: float = 2.0 + float(crack * 5 % int(side - 4.0))
-		_box(x + at, y + 2.0 + float(crack) * 2.0, 1.0, 4.0, Color("0c0a0c"))
-		_box(x + at + 1.0, y + 5.0 + float(crack), 2.0, 1.0, Color("0c0a0c"))
-
-
-func _gem(x: float, y: float, colors: PackedColorArray = ORE) -> void:
-	_box(x - 1.0, y - 2.0, 3.0, 5.0, colors[0])
-	_box(x - 2.0, y - 1.0, 5.0, 3.0, colors[0])
-	_box(x - 1.0, y - 1.0, 3.0, 3.0, colors[1])
-	_box(x - 1.0, y - 1.0, 1.0, 1.0, colors[2])
-
-
-func _rope(from: Vector2, to: Vector2, sag: float = 0.0, tone: Color = Color.TRANSPARENT) -> void:
-	var color: Color = MineActors.cable_color(cable) if tone.a <= 0.0 else tone
-	var steps: int = maxi(int(from.distance_to(to)), 1)
-	for step: int in steps + 1:
-		var share: float = float(step) / float(steps)
-		var at: Vector2 = from.lerp(to, share) + Vector2(0.0, sin(share * PI) * sag)
-		_box(at.x, at.y, 1.0, 2.0, color if step % 4 > 0 else color.darkened(0.35))
-
-
-func _drum(x: float, y: float, turn: float) -> void:
-	for ring: int in 3:
-		var radius: float = 8.0 - float(ring) * 3.0
-		var tone: Color = [
-			Color("5b6672"), MineActors.cable_color(cable).darkened(0.25), Color("2a3038")
-		][ring]
-		for row: int in int(radius * 2.0) + 1:
-			var up: float = float(row) - radius
-			var half: float = roundf(sqrt(maxf(radius * radius - up * up, 0.0)))
-			_box(x - half, y + up, half * 2.0 + 1.0, 1.0, tone)
-	var spoke: Vector2 = Vector2.from_angle(turn) * 6.0
-	_box(x + spoke.x, y + spoke.y, 2.0, 2.0, Color("dfe6ec"))
-	_box(x - 9.0, FLOOR - 2.0, 19.0, 2.0, Color("6e4630"))
-
-
-## A bar over his head: how much is left.
-func _meter(x: float, y: float, wide: float, share: float, color: Color) -> void:
-	_box(x - 1.0, y - 1.0, wide + 2.0, 5.0, MaterialBox.BRASS[1])
-	_box(x, y, wide, 3.0, Color("0b0b0c"))
-	_box(x, y, wide * clampf(share, 0.0, 1.0), 3.0, color)
 
 
 func _share_of_best() -> float:
@@ -589,3 +487,61 @@ func _show_survey() -> void:
 		_box(at.x, at.y, side, side - 1.0, Color("a8342a"))
 		_box(at.x + 1.0, at.y + 1.0, side - 2.0, side - 3.0, Color("e6d3a4"))
 		_box(at.x + 2.0, at.y + 2.0, 3.0, 2.0, Color("a8342a"))
+
+
+## The bag climbs the cable by itself and comes down empty, and he goes on digging.
+func _show_runner() -> void:
+	var bags: int = maxi(int(stat), 0)
+	var side: float = 12.0
+	var x: float = _wide * 0.62
+	var top: Vector2 = Vector2(16.0, CEILING + 2.0)
+	var hook: Vector2 = Vector2(x - 2.0, FLOOR - 16.0)
+	_box(4.0, 0.0, 24.0, CEILING + 1.0, AIR)
+	_rope(top, hook)
+	for number: int in 3:
+		_block(x + 10.0 + float(number) * side, FLOOR - side, side, SOIL)
+	var age: float = fposmod(_clock, 3.6)
+	for bag: int in bags:
+		var share: float = (age - 0.3 - float(bag) * 0.7) / 1.7
+		if share <= 0.0 or share >= 1.0:
+			continue
+		var at: Vector2 = hook.lerp(top, share)
+		_box(at.x - 3.0, at.y - 1.0, 2.0, 2.0, Color("dfe6ec"))
+		_box(at.x + 1.0, at.y - 1.0, 2.0, 2.0, Color("dfe6ec"))
+		_box(at.x - 4.0, at.y + 2.0, 9.0, 8.0, MinerPainter.BAG_DARK)
+		_box(at.x - 3.0, at.y + 3.0, 7.0, 6.0, MinerPainter.BAG_LIGHT)
+		_gem(at.x + 1.0, at.y + 2.0)
+	for bag: int in 3:
+		var tone: Color = MinerPainter.BAG_LIGHT if bag < bags else ROCK[1]
+		_box(5.0 + float(bag) * 8.0, FLOOR + 3.0, 6.0, 5.0, tone)
+	_miner.load_share = 0.1
+	_put_miner(x, FLOOR, MinerPainter.Pose.DIG_SIDE if bags > 0 else MinerPainter.Pose.IDLE)
+
+
+## The tone runs up the cable, as far as it carries: ore beside it lights up on the way.
+func _show_fork() -> void:
+	var reach: float = (_wide - 34.0) * _share_of_best()
+	var line: float = FLOOR - 18.0
+	var from: float = _wide - 20.0
+	_rope(Vector2(0.0, line), Vector2(from + 4.0, line))
+	var run: float = fposmod(_clock, 2.6) * 70.0
+	for number: int in 6:
+		var at: Vector2 = Vector2(from - 12.0 - float(number) * (_wide - 34.0) / 6.0, 5.0)
+		at.y = 5.0 if number % 2 == 0 else FLOOR + 6.0
+		var far: float = from - at.x
+		if far > reach or far > run:
+			_gem(at.x, at.y, [Color("1a1518"), Color("2a2226"), Color("2a2226")])
+			continue
+		_gem(at.x, at.y)
+	if stat > 0.0 and run < reach:
+		for step: int in 14:
+			var x: float = from - run + float(step)
+			if x < from:
+				var sway: float = roundf(sin(float(step) * 1.4) * 3.0 * (1.0 - float(step) / 14.0))
+				_box(x, line + sway, 1.0, 2.0, Color("dff6ff"))
+		for ring: int in 3:
+			var tall: float = 8.0 + float(ring) * 7.0
+			var tone: Color = Color("9fe4ff", 0.7 - 0.2 * float(ring))
+			_box(from - run + float(ring) * 4.0, line - tall * 0.5, 1.0, tall, tone)
+	var knocks: bool = stat > 0.0 and run < 18.0
+	_put_miner(_wide - 14.0, FLOOR, MinerPainter.Pose.DIG_UP if knocks else MinerPainter.Pose.IDLE)

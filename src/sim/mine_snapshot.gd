@@ -44,6 +44,8 @@ static func save(sim: MineSim) -> Dictionary:
 		"relics_open": sim.relics_open,
 		"offer": Array(sim.offer),
 		"strand": sim.strand.save(),
+		"runner": sim.runner.save(),
+		"fork": sim.fork.save(),
 		"fray": sim.fray,
 		"cut_loss": sim.cut_loss,
 		"heat": sim.heat,
@@ -187,6 +189,7 @@ static func restore(source: Dictionary) -> MineSim:
 	var world: MineWorld = MineWorld.new()
 	world.tiles = tiles
 	world.seed_value = str(data.get("seed", "0")).to_int()
+	world.has_skin = tiles.has(Tiles.SKIN)
 	world.nature = maxi(NatureTable.IDS.find(str(data.get("nature", "plain"))), 0)
 	var cable: int = maxi(CableTable.IDS.find(str(data.get("cable", "line"))), 0)
 	var shift: int = clampi(Loose.whole(data.get("shift", 0)), 0, ShiftTable.LAST)
@@ -264,6 +267,8 @@ static func _restore_chart(sim: MineSim, data: Dictionary) -> void:
 	for relic: Variant in _list(data.get("offer", [])):
 		sim.offer.append(clampi(Loose.whole(relic), 0, RelicTable.COUNT - 1))
 	sim.strand.restore(Loose.dict(data.get("strand", {})))
+	sim.runner.restore(Loose.dict(data.get("runner", {})))
+	sim.fork.restore(Loose.dict(data.get("fork", {})))
 
 
 static func _restore_pairs(target: Dictionary[int, int], source: Variant) -> void:

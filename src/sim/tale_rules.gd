@@ -51,6 +51,10 @@ const SIGNS_OF: Dictionary[int, int] = {
 	TaleTable.Tale.GUIDE: Sign.GUIDE,
 	TaleTable.Tale.BREATH: Sign.BREATH
 }
+## The rooms in which a tool lies, and the line of the shop it begins.
+const TOOLS: Dictionary[int, StringName] = {
+	TaleTable.Tale.RUNNER: UpgradeTable.RUNNER, TaleTable.Tale.FORK: UpgradeTable.FORK
+}
 ## Tales that count on MineTales.left.
 const TIMED: PackedInt32Array = [TaleTable.Tale.STAR, TaleTable.Tale.FLOOD, TaleTable.Tale.ERUPTION]
 
@@ -248,7 +252,36 @@ static func use(sim: MineSim, item: int) -> void:
 			tales.hush = HUSH_TICKS
 		RoomTable.Item.GARDENER:
 			tales.calm = true
+		RoomTable.Item.RUNNER, RoomTable.Item.FORK:
+			_find_a_tool(sim, item)
 	tales.meet(TaleTable.of_item(item))
+	keep_found(sim)
+
+
+## A tool he owns already is worth something to the keeper.
+static func _find_a_tool(sim: MineSim, item: int) -> void:
+	var id: StringName = TOOLS[TaleTable.of_item(item)]
+	if Loadout.level_of(sim.levels, id) > 0:
+		sim.tales.purse += UpgradeTable.cost(id, 0) / 2
+
+
+static func has_tool(sim: MineSim, tale: int) -> bool:
+	return Loadout.level_of(sim.levels, TOOLS[tale]) > 0
+
+
+## Whoever has found a tool has it, whatever the shop says.
+static func keep_found(sim: MineSim) -> void:
+	for tale: int in TOOLS:
+		var id: StringName = TOOLS[tale]
+		if sim.tales.known.has(tale) and Loadout.level_of(sim.levels, id) == 0:
+			sim.levels[String(id)] = 1
+			sim.gear = Loadout.from_levels(sim.levels, sim.relics, sim.cable, sim.shift)
+
+
+static func keep_tools(profile: Profile, sim: MineSim) -> void:
+	for tale: int in TOOLS:
+		if sim.tales.known.has(tale) and profile.level(TOOLS[tale]) == 0:
+			profile.levels[String(TOOLS[tale])] = 1
 
 
 ## A room whose only secret is what stands in it.

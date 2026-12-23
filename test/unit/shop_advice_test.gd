@@ -97,7 +97,10 @@ func test_every_part_hangs_in_one_group_with_its_own_board() -> void:
 		var lit: ImageTexture = ShelfBox.picture_of(group, true)
 		assert_object(lit).is_not_same(ShelfBox.picture_of(group, false))
 		assert_int(lit.get_width()).is_equal(ShelfBox.SIDE * ShelfBox.PIXEL)
-	assert_int(seen.size()).is_equal(UpgradeTable.IDS.size())
+	# The two tools for the cable have a shelf of their own.
+	for id: StringName in UpgradeTable.TOOLS:
+		assert_bool(seen.has(id)).is_false()
+	assert_int(seen.size() + UpgradeTable.TOOLS.size()).is_equal(UpgradeTable.IDS.size())
 
 
 func test_a_card_shows_whether_it_can_be_had() -> void:
