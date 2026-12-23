@@ -182,3 +182,8 @@ func _place_tag() -> void:
 	_tag.offset_right = -4.0
 	_tag.offset_top = -46.0
 	_tag.offset_bottom = -2.0
+	if _wide:
+		# Under the name: the price stands beside it.
+		_tag.offset_left = ICON_WIDE + 18.0
+		_tag.offset_right = -172.0
+		_tag.offset_top = -40.0

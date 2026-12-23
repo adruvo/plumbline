@@ -17,6 +17,8 @@ const PHONE_DIALS: float = 1.5
 const PHONE_MONEY: float = 1.25
 const PHONE_TIPS: float = 1.25
 const PHONE_TIP_WIDTH: float = 900.0
+## With all four tools at the right edge there is this much room for a line at the foot.
+const TIP_WIDTH: float = 840.0
 
 var sim: MineSim
 var profile: Profile
@@ -149,14 +151,13 @@ func gauge_help_shown() -> bool:
 ## A one line tip at the bottom. text is already translated.
 func show_tip(text: String) -> void:
 	_tip.text = text
-	if Mobile.is_phone():
-		# Two lines rather than under the wheel and the drum.
-		var font: Font = _tip.get_theme_font("font")
-		var wide: float = font.get_string_size(text, 0, -1, _tip.get_theme_font_size("font_size")).x
-		var folds: bool = wide > PHONE_TIP_WIDTH
-		_tip.autowrap_mode = TextServer.AUTOWRAP_WORD if folds else TextServer.AUTOWRAP_OFF
-		_tip.custom_minimum_size.x = PHONE_TIP_WIDTH if folds else 0.0
-		_tip_panel.reset_size()
+	# Two lines rather than under the wheel, the drum or the dials of the tools.
+	var room: float = PHONE_TIP_WIDTH if Mobile.is_phone() else TIP_WIDTH
+	var font: Font = _tip.get_theme_font("font")
+	var wide: float = font.get_string_size(text, 0, -1, _tip.get_theme_font_size("font_size")).x
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD if wide > room else TextServer.AUTOWRAP_OFF
+	_tip.custom_minimum_size.x = room if wide > room else 0.0
+	_tip_panel.reset_size()
 	_tip_left = TIP_SECONDS
 	_tip_is_from_below = sim != null and not sim.at_base()
 	_tip_panel.visible = true

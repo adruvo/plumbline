@@ -196,6 +196,21 @@ func test_surface_sells_the_cargo_and_refills_air() -> void:
 	assert_int(sim.score()).is_equal(sim.banked + sim.max_depth * 5)
 
 
+## Two of them make the shop say that the mine is empty: a step out of the winch is none.
+func test_only_a_real_dive_can_come_home_empty() -> void:
+	var sim: MineSim = _sim()
+	_open(sim, Vector2i(X, 0), Vector2i(X, MineSim.DIVE_REACH + 1))
+	for turn: int in 3:
+		_go(sim, Vector2i.DOWN, 2)
+		_go(sim, Vector2i.UP, 2)
+	assert_int(sim.dives).is_equal(0)
+	assert_int(sim.empty_dives).is_equal(0)
+	_go(sim, Vector2i.DOWN, MineSim.DIVE_REACH + 1)
+	_go(sim, Vector2i.UP, MineSim.DIVE_REACH + 1)
+	assert_int(sim.dives).is_equal(1)
+	assert_int(sim.empty_dives).is_equal(1)
+
+
 func test_running_out_of_air_ends_the_descent() -> void:
 	var sim: MineSim = _sim()
 	_go(sim, Vector2i.DOWN, 2)

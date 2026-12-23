@@ -45,6 +45,18 @@ func test_the_sounds_of_the_tales_are_short_and_the_keeper_has_a_voice() -> void
 	assert_str(String(TaleSounds.voice_name(TaleSounds.VOICES))).is_equal("keeper_0")
 
 
+func test_what_happens_again_is_said_in_other_words() -> void:
+	var sim: MineSim = MineSim.new(4, {})
+	sim.empty_dives = 1
+	var said: Dictionary[String, bool] = {}
+	for trip: int in range(2, 2 + KeeperSays.WAYS):
+		sim.tales.trip = trip
+		var key: String = KeeperSays.keys_for(sim, 0, 0)[0]
+		assert_str(tr(key)).is_not_equal(key)
+		said[key] = true
+	assert_int(said.size()).is_equal(KeeperSays.WAYS)
+
+
 func test_the_keeper_has_something_to_say_before_every_trip() -> void:
 	var sim: MineSim = MineSim.new(4, {})
 	sim.tales.trip = 4

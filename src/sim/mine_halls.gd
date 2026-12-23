@@ -87,7 +87,8 @@ static func arrive(sim: MineSim) -> void:
 		if is_dive and sim.shift >= ShiftTable.WORN_DRUM:
 			sim.drum_loss += ShiftTable.DRUM_LOSS
 		sim.away = 0
-		sim.empty_dives = 0 if sim.banked > sold_before else sim.empty_dives + 1
+		if is_dive:
+			sim.empty_dives = 0 if pays else sim.empty_dives + 1
 		sim.ore_streak = 0
 		if is_dive:
 			var over: bool = sim.first.opening >= FirstDives.COUNT

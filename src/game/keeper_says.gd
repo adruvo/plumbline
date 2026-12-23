@@ -21,6 +21,8 @@ const KEYS: PackedStringArray = [
 ]
 ## What he has to say about nothing in particular.
 const TALK: int = 8
+## Ways to say what can happen trip after trip.
+const WAYS: int = 3
 ## A bag worth this much more than the money in the drawer makes him look twice.
 const RICH: int = 60
 
@@ -157,16 +159,20 @@ static func keys_for(
 	if pulled_up:
 		keys.append("KEEPER_BACK")
 	elif TaleTable.is_valid(tales.last) and tales.last_end != MineTales.End.MISSED:
-		keys.append(TaleTable.after_key(tales.last, tales.last_end == MineTales.End.MET))
+		var met: bool = tales.last_end == MineTales.End.MET
+		var after: String = TaleTable.after_key(tales.last, met)
+		keys.append(after if met else _varied(after, sim))
 	elif tales.trip > 1:
 		if sim.tally.get("cuts", 0) > cuts:
-			keys.append("KEEPER_CUT")
+			keys.append(_varied("KEEPER_CUT", sim))
 		elif sim.log.was_narrow():
-			keys.append("KEEPER_CLOSE")
+			keys.append(_varied("KEEPER_CLOSE", sim))
 		elif sim.empty_dives > 0:
-			keys.append("KEEPER_EMPTY")
+			keys.append(_varied("KEEPER_EMPTY", sim))
 		elif sim.banked - banked > maxi(RICH, banked):
-			keys.append("KEEPER_RICH")
+			keys.append(_varied("KEEPER_RICH", sim))
+	if sim.tally.has(EndlessRules.PACK) and tales.trip <= 1:
+		keys.append("KEEPER_PACK")
 	if TaleTable.is_valid(tales.now):
 		if tales.deeper and tales.known.has(tales.now):
 			keys.append(TaleTable.deeper_key(tales.now))
@@ -176,6 +182,12 @@ static func keys_for(
 	elif keys.is_empty() and tales.trip > 0:
 		keys.append("KEEPER_TALK_%d" % (1 + posmod(tales.trip + sim.world.seed_value, TALK)))
 	return keys
+
+
+## What can happen trip after trip has three ways to be said, and no two in a row are the same.
+static func _varied(key: String, sim: MineSim) -> String:
+	var way: int = posmod(sim.tales.trip + sim.world.seed_value, WAYS)
+	return key if way == 0 else "%s_%d" % [key, way + 1]
 
 
 func _facts(sim: MineSim) -> Dictionary:

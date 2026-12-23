@@ -1018,3 +1018,13 @@ ROOM_LAST_LAMP_TEXT,You have been here before,Tu si už raz bol
 GAME_PACK,Your own pack,Tvoj vlastný batoh
 GAME_PACK_TEXT,+{count} at the winch,+{count} pri navijaku
 SHOP_RELIC,A relic from the keeper: {price},Relikvia od starého baníka: {price}
+KEEPER_BET_LOST_2,My pipe won. It always was the better miner.,Vyhrala moja fajka. Vždy bola lepší baník než ja.
+KEEPER_BET_LOST_3,"I keep my coins. Do not look at me like that, you will have your chance.","Mince mi ostali. Nepozeraj tak na mňa, ešte dostaneš šancu."
+KEEPER_EMPTY_2,An empty bag. Maybe this mine has given what it had.,"Prázdny vak. Možno táto baňa už dala, čo mala."
+KEEPER_EMPTY_3,"You looked, that counts. With a longer cable you would have seen more.","Pozrel si sa, aj to sa ráta. S dlhším lanom by si videl viac."
+KEEPER_CUT_2,"I pulled, and it came up far too light. Never do that to me again.",Ťahal som a lano išlo hore priľahko. Toto mi už nerob.
+KEEPER_CUT_3,"Here is a new cable. The old one is still down there, with your ore under it.",Tu máš nové lano. To staré je stále dolu a pod ním tvoja ruda.
+KEEPER_CLOSE_2,"Your lips are blue. Sit down, the ore will not run away.","Máš modré pery. Sadni si, ruda neutečie."
+KEEPER_CLOSE_3,"I had my hand on the bell already. Come up sooner, will you.","Už som mal ruku na zvone. Príď hore skôr, dobre?"
+KEEPER_RICH_2,So that is what the drum was groaning about. Well done.,Tak preto ten bubon tak stenal. Dobrá práca.
+KEEPER_RICH_3,I weighed it twice. The scales think I am joking.,"Vážil som to dvakrát. Váha si myslí, že žartujem."
