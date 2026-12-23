@@ -35,12 +35,13 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH]             full played tour (15 to 30 min), screenshots in out\autoplay
-tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, look, moments, miner, pages, yard, trips, tales
+tools\autoplay.cmd WxH kiln          one part: quick, start, career, kiln, vault, deep, finale, modes, charts, rooms, walls, poses, extras, first_en, first_sk, surface, pad, mouse, look, moments, miner, pages, yard, trips, tales
 tools\autoplay.cmd WxH career --no-shots   without pictures, for frame times
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd [frames]             real game under dynamite blasts, frame times
 tools\balance.cmd [careers] [cable] [style] [shift] [goal]  bot careers: time to first sale, blackouts per layer
 tools\balance.cmd again [profiles]   careers 1 to 5 of one profile; "relics [mines] [cable]": what each relic is worth
+tools\music_export.cmd [theme]        every theme as WAV and spectrogram in out\music, with measures
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
 tools\android.cmd debug|run|log       Android debug APK, install and start, see docs\mobile.md

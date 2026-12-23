@@ -24,6 +24,23 @@ if Platform.entitlements.owns("cosmetic_pack_1"): ...
 Rules that hold for every game: no paid random rewards (no loot boxes, no gacha), every
 product lists exactly what it contains, purchases can be restored.
 
+## Checklist before a release
+
+What was tried, and how, so the next version can do it again:
+
+| Point | How |
+| --- | --- |
+| First launch | The exported exe with an empty `APPDATA`: full screen, the page with language, window and comfort |
+| Language | The tours `look_menus` with and without `--language=sk`; every key has both languages (`theme_and_locale_test.gd`) |
+| Old and broken saves | `old_saves_test.gd` opens every version since 1 in the real game, a half written file, a newer one, and a dive of 0.15.0 |
+| Settings | `menu_navigation_test.gd` and `settings_data_test.gd`: every row, saved and read back |
+| Pad only, mouse only | The tours `pad` and `mouse` |
+| Window sizes | The tours at 1280x800, 1600x720 (phone), 1600x900 and 1920x1080. A window larger than the screen shrinks |
+| Leaving the window | Losing the focus opens the pause menu (`game_flow_test.gd`) |
+| Quitting in a dive | Closing the window keeps the dive to the cell (`old_saves_test.gd`) |
+| Credits, licences | Credits, button Licences: the texts come out of the export (`licence_texts_test.gd`) |
+| No debug text | The exported exe, started by hand; prints only with `--autoplay` or `--bench` |
+
 ## Builds
 
 ```

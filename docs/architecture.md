@@ -244,7 +244,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
 | `FirstDives` | What each of the first five trips of a new player brings: where its room is laid, the heavy find on the cable, the tremor, the vein. Laid into the running mine at the winch, never by a generator, so no seed and no contract changes. State in `MineSim.first`, saved with the descent |
-| `TaleTable`, `MineTales`, `TaleRules`, `LateRoom` | What every trip after the fifth brings: the 26 tales with layer, kind and room; which one is dealt and how it ended; what each of them does; where its room is laid. Dealt at the winch into the running mine like `FirstDives`, only in a career. State in `MineSim.tales`, saved with the descent; the profile keeps what was told and met |
+| `TaleTable`, `MineTales`, `TaleRules`, `LateRoom` | What every trip after the fifth brings: the 32 tales with layer, kind and room; which one is dealt and how it ended; what each of them does; where its room is laid. One is announced, up to two more of the layer (`MineTales.more`) lie on the way for whoever follows their light. Dealt at the winch into the running mine like `FirstDives`, only in a career. State in `MineSim.tales`, saved with the descent; the profile keeps what was told and met |
 | `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
 | `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
@@ -283,13 +283,14 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MenuPost` | The hanging board and the post behind the buttons of the main menu |
 | `MineProps`, `FindArt` | Station, lava, steam, items, the cut cable end; `FindArt` paints the station and the finds once |
 | `MinerFeet` | Steps and landings to hear, on grass, rock or flesh. It only listens to the sim |
+| `MineMusic` | Which theme and which of its layers a descent asks for: place, stretches with and without the tune, danger, the way home, the ending. See [music.md](music.md) |
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch, flowers and the waiting miner lie in front. It turns the hour with every trip and hands light and weather to its children |
 | `HeadFrame` | The headframe with its wheel, in front of all that was earned. The fuller the yard (`YardPlan.fullness`), the more the things and people behind it step back and the more light falls on the winch and the miner |
 | `YardPlan` | What the yard shows of a player: every part, cable, relic, heart, the depth record and the wealth of the town, read from the profile and never written back; also the hour and the weather of a trip |
 | `SkyHour` | The light of an hour (evening, night, dawn, day, gold): sky ramps, sun, moon, stars, lamps and the tint of hills, town, yard and ground |
 | `YardView`, `YardArt`, `YardTools`, `TownArt` | The things that were earned, standing in the yard, and the five sizes of the town behind it. Painted on a worker thread (`YardArt.prepare`), which may never read a texture back. What is new pushes up out of the ground |
-| `YardFolk`, `FolkArt` | Who lives there: the keeper, the dog, smith, porter, scholar, children, hens, cat, crow, fireflies and butterflies. They sleep, shelter and cheer |
+| `YardFolk`, `FolkArt`, `FolkRig` | Who lives there (`FolkRig` paints every person on the bones of the miner: a large head with a face, a silhouette of their own): the keeper, the dog, smith, porter, scholar, children, hens, cat, crow, fireflies and butterflies. They sleep, shelter and cheer |
 | `YardWeather`, `YardSound` | Rain, wind, mist and snow over the yard; birds, crickets and rain to hear, fading on the way down |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
 | `HeartRoom`, `HeartRoomArt` | The chamber of the heart behind the miner: ribs, the vessels to the walls, broken cables and helmets of those before. Dark until somebody looks in, dead when the heart is gone. Painted once on a worker thread when layer 5 begins; until then the room stays dark, nobody waits for it |
@@ -322,11 +323,12 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `StrandView` | Roots, grubs and the ore of the trolley along the cable |
 | `ContractsScreen` | The contract board in the menu |
 | `PhonePage` | The phone layout of a page: fills the safe area, drawn larger, lists take the height, the focused row is scrolled into sight (the follow of a `ScrollContainer` misses a zoomed page, but has to stay on: it lets keys and pads go to rows out of sight) |
+| `LicencesScreen`, `LicenceTexts` | The full text of every licence: Godot and all its parts, the fonts, GodotSteam. The exports carry the files (`include_filter`) |
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
 | `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark |
-| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls` | Overlays and touch input. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
+| `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls`, `MouseHand` | Overlays, touch input, and digging with nothing but a mouse. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu: it opens on the yard of the player with the miner hanging in the shaft on the cable from the wheel, then the camera goes down with him. A day of the yard takes five minutes there |

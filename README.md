@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.15.0, release candidate).
+to 1.0 (version 0.16.0, release candidate).
 
 ## What is playable
 
@@ -28,14 +28,16 @@ to 1.0 (version 0.15.0, release candidate).
   down.
 - Eleven ores, boulders, gas, water, crystals, magma, steam vents, spark veins, pulse stones,
   glands, valves, grubs, dynamite.
-- 26 tales after the first five trips: people down there, hunters that follow the noise of the drill,
+- 32 tales after the first five trips: people down there, hunters that follow the noise of the drill,
   floods, a fallen star, bets with the keeper, who has something to say before and after every trip.
-- 39 handmade rooms, 30 relics, 15 upgrade lines, 30 contracts on fixed mines.
+- 47 handmade rooms, 30 relics, 15 upgrade lines, 30 contracts on fixed mines.
 - Three more winches with a shop, in the halls between the layers.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).
 - Weekly dig: one mine from Monday to Sunday with changing cable and shift, and a list of your
   best tries.
+- Music that follows the mine: one theme for each layer, for the yard, for danger, for the heart and the
+  way home, all of it composed as data and rendered by code.
 - Darkness with a headlamp cone, glinting ore, a cable that changes color with tension,
   dust, cracks, rising ore streak sounds, a picture that stands still.
   All art and sound is made in code.
@@ -52,14 +54,14 @@ The design is in [docs/gdd.md](docs/gdd.md), open work in [docs/plan.md](docs/pl
 
 ## Controls
 
-| Action | Keyboard | Gamepad |
-| --- | --- | --- |
-| Move and dig | WASD or arrows | Left stick or d-pad |
-| Reel in along the cable | Space | A |
-| Set a piton | Shift | X |
-| Dynamite | Q | Y |
-| Winch house (at a winch) | E | RB |
-| Pause | Escape | Start |
+| Action | Keyboard | Gamepad | Mouse |
+| --- | --- | --- | --- |
+| Move and dig | WASD or arrows | Left stick or d-pad | Hold left toward the pointer |
+| Reel in along the cable | Space | A | Hold right |
+| Set a piton | Shift | X | Middle, or click the dial |
+| Dynamite | Q | Y | Click the dial |
+| Winch house (at a winch) | E | RB | Click the prompt |
+| Pause | Escape | Start | Click Pause |
 
 ## Requirements
 
@@ -95,8 +97,9 @@ repository root. Add `-- --no-steam` to stay off Steam.
 
 Windows 11, Ryzen 7 3700X, RTX 3070 Ti, 1600x900 window, vsync off, `tools\bench.cmd 900`
 (every upgrade, in the Magnet Vault, a dynamite blast next to the miner every 40 frames, up
-to 385 particles), five runs on a machine with other work running (56 to 100 % of the processor):
-average 4.8 ms, 95th percentile 4.9 to 8.0 ms, worst frame 18.2 ms.
+to 385 particles), music on, five runs on a machine with other work running (8 to 23 % of the processor
+before a run, Godot held to 8 of 16 threads):
+average 4.4 ms in the middle run, 95th percentile 5.9 to 9.2 ms, worst frame 18.3 ms.
 
 `tools\balance.cmd 12 <cable> <style>`, careers from nothing through the lock under the Magnet
 Vault, 12 for each cell, 143 of 144 won. Average bot minutes, then blackouts in all 12 careers

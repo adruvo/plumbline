@@ -2,6 +2,60 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.16.0, release candidate for 1.0
+
+Music, people one can read, a deep part as full as the top, honest advice in the shop, a mouse that is enough,
+and a checklist walked from the first launch to the heart. Before and after at the same moments at 1920x1080,
+1280x800 and 1600x720.
+
+1. **Music** (`MineScore`, `MusicBook`, `MineMusic`, `src/music`, see [music.md](music.md)). Nine own themes, rendered by
+   code: yard, five layers, danger, heart, ending. One tune (PLUMB) runs through all of them and gets slower, lower and
+   stranger with the depth. It plays in about a third of the time, two stretches of thirteen are silent. Measured, never
+   heard by a person.
+2. **People and creatures** (`FolkRig`, `FolkArt`, `HunterArt`). About a quarter taller, with hats, beards and colors of their
+   own and a rim against the rock, the hunters about a third larger and lighter.
+3. **Tales** (`TaleTable`): 32, six of them new for the vault and the living rock, up to three things on one trip, and what
+   he heard but never went down for is told again.
+4. **Advice** (`ShopAdvice`): worth against price, more for what stopped the last trip, a part he can pay today
+   before one he has to save for. The card says which of the three it was.
+5. **A mouse is enough** (`MouseHand`): left leads, right reels, middle sets a piton, the dials and the prompt can be clicked.
+6. **The first launch** opens over the whole screen and asks for language, window and comfort. F11 and Alt+Enter switch. A
+   window larger than the screen is made smaller.
+7. **Licences** of the engine and its parts under Credits.
+8. **Frames**: the choice of cable was the longest frame of the game's own (46 ms), its cards now fill one a frame. The hunters
+   are painted by a worker. The field of the magnets goes out in one call. **The mean did not fall**: five rounds in
+   turns at 1600x900, uncapped, music on, on a PC that others used (8 to 72 % busy, Godot held to 8 of 16 threads): 0.15.0
+   4.2 ms in the middle, 95 % under 7.0, worst 16.4; 0.16.0 4.4, 7.1 and 18.3. The two cannot be told apart.
+9. **Careers of the bots** (32 each): 44.4 trips and 19.9 minutes to the heart (0.15.0: 44.1 and 20.3), 23.3 of 32 tales met
+   (13.8 of 26), in layers 4 and 5 four and four and a half (1.4 and 1.8). Part of that is a bot that now goes
+   to a light it sees. Who buys only what the shop recommends needs 43.6 trips and 19.9 minutes; with the advice of
+   0.15.0 it was 69.8 and 27.3 (8 careers).
+
+### Ten things a demanding buyer would put down, worst first
+
+1. No music in a game about loneliness. *Fixed.*
+2. People and hunters were dark dolls of a dozen pixels. *Fixed.*
+3. The deeper, the emptier: three tales each in layers 4 and 5. *Fixed.*
+4. The shop recommended a dear part without saying why. *Fixed.*
+5. A small window at the first launch, and a mouse that could not even dig. *Fixed.*
+6. The first shop, of all screens, had bars that stuck out of the cards. *Fixed.*
+7. After the first hour hardly a new verb: pitons and dynamite, then numbers that grow.
+8. The first ten minutes are brown: one rock, one ore, few rooms.
+9. The endless mine has no tales, and each new round costs a frame of about 45 ms.
+10. Money has no use after a few careers.
+
+Also found on the way and fixed: names in the endless list kept the language of the day they were made in, the first tip
+on a pad named the d-pad, no licence texts anywhere, a tale could be marked as told that nobody had heard.
+
+### Next to the games it is compared with
+
+- **Dome Keeper** has a clock everybody understands, the next wave, and two games in one, digging and defending. Plumbline
+  has air and cable instead, which are richer to think about and slower to explain. It has no second game beside the digging.
+- **SteamWorld Dig 2** gives a new way to move every half hour and rooms made by hand. Plumbline is behind in both; its
+  rooms are placed by rules, its movement is the same at the end as at the start. The hanging cable is what the other lacks.
+- **Wall World** shows a machine that grows with every purchase. Plumbline answers with the yard, which fills up with
+  what was bought, but it is seen for seconds between two trips.
+
 ## Done: 0.15.0, every trip has something to tell
 
 Rules, sounds and pictures for the trips after the fifth, a shop that says what to buy, a calmer
@@ -773,7 +827,7 @@ No new content. The first ten minutes were looked at like a new player would, th
 
 ## Known weak spots (honest list)
 
-1. **No music.** Only ambience and effects.
+1. **Nobody has heard the music.** It was made and judged by numbers and spectrograms.
 2. Balance is tuned against bots, not people. The natures, orders, shifts and the endless depth
    were only played by bots.
 3. From the second career on a profile still saves about 40000 per career on top of what it
@@ -795,8 +849,8 @@ No new content. The first ten minutes were looked at like a new player would, th
 10. Screenshots in the tours cost a 35 to 40 ms draw now and then, and the numbers of a tour move
     by several ms while other Godot processes share the machine. The grinding of the bends
     was made by its numbers and never heard by a person.
-11. Bots walk past almost every second tale of the later trips. The keeper announces a missed one again in
-    the same words, and layers 4 and 5 have only three tales each.
+11. The endless mine, the contracts and the digs of the day and the week have no tales.
+12. After pitons and dynamite the player gets no new verb, only better numbers and relics.
 
 ## Next: what blocks 1.0
 
@@ -805,7 +859,7 @@ No new content. The first ten minutes were looked at like a new player would, th
 2. Own Steam app id: create the 31 achievements, the stats and the boards, run
    `tools\steam_check.cmd`, check that `FeatKeeper` sends what was earned.
 3. A real Steam Deck: controls, text size at 1280x800 in handheld, suspend and resume.
-4. Music (a decision of the owner) or a clear choice to ship without it.
+4. A pair of ears for the music and the effects together.
 5. Something to do with late money that is not a number.
 6. Real phones: Android frame times in layer 5, and the phone pages (0.9.7) read and tapped by
    a real hand; the zoom of 1.4 was chosen by numbers (about 13 sp text, 48 dp buttons on a
@@ -813,6 +867,5 @@ No new content. The first ten minutes were looked at like a new player would, th
 
 ## Later
 
-Music (a shared system exists in a
-sibling project and waits for a decision); own Steam app id with achievements, stats, boards
-and the demo app; Android on real devices.
+Own Steam app id with achievements, stats, boards and the demo app; Android on real devices; tales for
+the endless mine.

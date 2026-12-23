@@ -77,17 +77,22 @@ Nothing of it is in contracts, daily and weekly digs or in the mines of somebody
 From the sixth trip on one tale at a time is dealt at the winch (`TaleTable`, `MineTales`). The keeper
 announces it with its depth and side, it gives a sign through the rock, and the next time he is up
 he has something to say about how it went. Every tale of a layer is told once before any comes again;
-after that the hunters, bets and moods of the rock go on with three trips in four. In the lower halls the keeper
-talks through a speaking tube. Bots are dealt
-about 38 tales on the 45 trips to the first heart and meet about 20 of them.
+after that the hunters, bets and moods of the rock go on with three trips in four. What he went past
+is told again before anything repeats. In the lower halls the keeper talks through a speaking tube.
+
+A career has 45 trips and only four or five of them begin in each of the deep layers. So a trip carries more than
+the tale it was announced with: one more in layers 2 and 3, two in layers 4 and 5 (`TaleTable.MORE`).
+The keeper says nothing of those; their light is seen through the rock. A room nobody has looked into
+stays where it is. Bots that go to what they were told about and to a light they see meet 23 of 32 on
+the way to the first heart.
 
 | Layer | Who | What hunts | What the ground does | Rooms | Bets |
 | --- | --- | --- | --- | --- | --- |
 | 1 Topsoil | the smith (a sharp drill until home), a canary (shows gas and fire behind the rock) | the mole: ore out of the bag | a fallen star, worth less with every second | | down and back before the pipe is out |
 | 2 Shale Deeps | the map maker (a chest on the map), the letter of the brother | the eel: 4 m of cable | the lake over the shale runs down the tunnel; the old machine digs a shaft | the last cart, the skull, the cellar with grubs, the singing glass | home with a full bag; deep with few bends |
 | 3 Ember Hall | the stoker (wet felt keeps heat off the cable) | the salamander: heats the cable | walls glow, then lava with opal in it | the crucible: a bag of ore becomes bars | |
-| 4 Magnet Vault | the hermit (cable for bread) | the crab: hangs on the cable, the winch crawls | the magnets sleep for one trip | | |
-| 5 Living Rock | | the warden: air | small lights lead to pearls | the cyst that closes | |
+| 4 Magnet Vault | the hermit (cable for bread), the clockmaker (stops the clock: some seconds of air for nothing) | the crab: hangs on the cable, the winch crawls | the magnets sleep for one trip; iron dust carries the bag, it weighs nothing | the brass sky, which points at ore | |
+| 5 Living Rock | the gardener (asks the rock to hold still) | the warden: air | small lights lead to pearls; the rock breathes out and fills the bottle | the cyst that closes, the painted wall | |
 
 **Hunters** (`MineHunter`) sleep in a den, hear the drill and the winch within nine tiles, and come through the
 rock. Three answers: stand still until it has lost you, drill straight at it while it gets

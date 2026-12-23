@@ -47,9 +47,7 @@ func _pad_dive(game: Game, dive: int) -> void:
 	_check(focused != null, "the shop has a focus for the pad")
 	# The d-pad walks the cards from the one that is recommended, wherever that is: to the right
 	# end, to the left end and down.
-	var walk: Array[JoyButton] = [
-		JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN
-	]
+	var walk: Array[JoyButton] = [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN]
 	var seen: Dictionary[Control, bool] = {}
 	for step: int in 15:
 		var focus_now: Control = shop.get_viewport().gui_get_focus_owner()
