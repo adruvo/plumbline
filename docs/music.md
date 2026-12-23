@@ -26,7 +26,7 @@ very slowly, and the ending has found its major key.
 | `shale` | layer 2 | the same four | 48 s | 62 min |
 | `kiln` | layer 3, phrygian | the same four | 42 s | 31 min |
 | `vault` | layer 4, locrian, iron and breath | the same four | 49 s | 213 min |
-| `living` | layer 5 | the same four | 42 s | 308 min |
+| `living` | layer 5 | the same four | 42 s | 185 min |
 | `heart` | the heart in sight or on the cable | bed, tune, pull | 40 s | 3 min |
 | `ending` | after the win | bed, tune, strings | 64 s | 10 min |
 | `danger` | over any of them | air, strain, hunter | 22 s | 2.5 min |
@@ -104,6 +104,18 @@ every note in the scale, tuning of the voices within six cents, no clipping at a
 loudness, no constant offset, no holes, a smooth loop point (also through the engine's own
 mixer), the same result on every run, the cache, layers, ducking, pause, no restart.
 `mine_music_test.gd` checks which theme and which layers a descent asks for.
+
+**The click of 0.16.0.** The plucked string began with one period of noise at full loudness after
+1.3 ms, and its filter started empty, which put one wrong sample at the start of the second period:
+steps of 0.18 to 0.25 between neighbours in `living` and `topsoil`. Now the string is plucked from
+its own overtones, the filter swings before the note begins, and every stroke rises along half a
+cosine (`PLUCK_EDGE` and its neighbours). `music_engine_test.gd` looks at the start, the largest step
+and the end of every voice, `music_book_test.gd` at the largest step of every layer.
+
+**Colour.** Measured with A-weighting, half of what was heard lay between 250 and 500 Hz and nothing above
+2 kHz: muddy. The strings, the felt piano, the bows, pads and drones are a little more open now, and the
+dark themes ask for more loudness (`MineScore._theme`), so the median of all layers lies within
+3 dB. Nothing is harsh: 2 to 5 kHz stay 26 dB under the whole.
 
 Nobody has listened to the music while it was made. Numbers and spectrograms find clicks,
 silence and wrong notes, they do not tell whether a tune is nice, whether an instrument sounds

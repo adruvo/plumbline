@@ -77,6 +77,19 @@ func test_no_offset_no_holes_and_no_click_at_the_loop_point() -> void:
 		assert_float(MusicAnalysis.longest_quiet(mix, 0.0005, RATE)).is_less(1.0)
 
 
+## No two neighbouring samples lie far apart, in no layer of no theme: that would be a click.
+func test_no_single_step_is_heard_as_a_click() -> void:
+	for theme: MusicTheme in MusicBook.themes():
+		for stem: MusicStem in _stems_of(theme):
+			for side: PackedFloat32Array in [stem.left, stem.right]:
+				var step: float = MusicAnalysis.biggest_step(side, 0, side.size())
+				(
+					assert_float(step)
+					. override_failure_message("%s/%s steps %.3f" % [theme.id, stem.id, step])
+					. is_less(0.08)
+				)
+
+
 ## The energy of the spectrum sits on the notes of the scale.
 func test_the_sound_is_in_the_scale_too() -> void:
 	for theme: MusicTheme in MusicBook.themes():

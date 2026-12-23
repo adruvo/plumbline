@@ -19,11 +19,12 @@ static func themes() -> Array[MusicTheme]:
 
 
 static func _theme(
-	at: int, root: int, scale: PackedInt32Array, beats: float, room: float
+	at: int, root: int, scale: PackedInt32Array, beats: float, room: float, loud: float = 0.045
 ) -> MusicTheme:
 	var theme: MusicTheme = MusicTheme.create(MusicBook.MINE[at], root, scale)
 	theme.tempo(beats, 4.0)
-	theme.loudness = 0.043
+	# Deep and dark tones are heard less than they measure, so the lower themes ask for more.
+	theme.loudness = loud
 	theme.room = room
 	theme.layer_fade = FADE
 	return theme
@@ -115,7 +116,7 @@ static func topsoil() -> MusicTheme:
 
 ## Shale: wet slate. The tune falls in drops and takes its time between them.
 static func shale() -> MusicTheme:
-	var theme: MusicTheme = _theme(1, 38, MusicTheme.DORIAN, 50.0, 2.8)
+	var theme: MusicTheme = _theme(1, 38, MusicTheme.DORIAN, 50.0, 2.8, 0.048)
 	theme.bar_count = 10
 	theme.chords = [0, 0, 0, -1, -1, 3, 3, -3, -3, 0]
 	var ground: MusicPart = (
@@ -215,7 +216,7 @@ static func shale() -> MusicTheme:
 
 ## Kiln: something heavy works far away. The tune is low now, bowed, and leans on a half tone.
 static func kiln() -> MusicTheme:
-	var theme: MusicTheme = _theme(2, 40, PHRYGIAN, 46.0, 2.2)
+	var theme: MusicTheme = _theme(2, 40, PHRYGIAN, 46.0, 2.2, 0.054)
 	theme.bar_count = 8
 	theme.chords = [0, 0, 1, 1, 0, 0, -1, -2]
 	var ground: MusicPart = (
@@ -292,7 +293,7 @@ static func kiln() -> MusicTheme:
 ## Vault: iron that remembers being struck. From B the long way down of the tune is a tritone,
 ## and nobody can say any more where home is.
 static func vault() -> MusicTheme:
-	var theme: MusicTheme = _theme(3, 35, LOCRIAN, 44.0, 3.4)
+	var theme: MusicTheme = _theme(3, 35, LOCRIAN, 44.0, 3.4, 0.052)
 	theme.bar_count = 9
 	theme.chords = [0, 0, 0, 1, 1, 1, -2, -2, -2]
 	var ground: MusicPart = (
@@ -379,23 +380,28 @@ static func vault() -> MusicTheme:
 ## Living Rock: no longer a place but somebody. Breath, one long low string, and a tune that
 ## knows every tone of the old one and puts none of them where it was.
 static func living() -> MusicTheme:
-	var theme: MusicTheme = _theme(4, 31, LIVING, 40.0, 3.4)
+	var theme: MusicTheme = _theme(4, 31, LIVING, 40.0, 3.4, 0.052)
 	theme.bar_count = 7
-	theme.chords = [0, 0, 0, 1, 1, 0, 0]
+	theme.chords = [0, 0, -2, 1, 1, 0, 0]
 	var ground: MusicPart = (
 		MusicBook
 		. part(
 			&"bow",
 			0,
 			0.3,
-			["0+4 -*", "- -*", "- -*", "1+5 -*", "- -*", "0+7 -*", "- - - - - - . ."]
+			["0+4 -*", "- -*", "-2+1 -*", "1+5 -*", "- -*", "0+7 -*", "- - - - - - . ."]
 		)
 		. placed(0.0, 0.9)
 		. wet(0.4)
 	)
 	var air: MusicPart = (
 		MusicBook
-		. part(&"breath", 3, 0.02, ["0 - - - - . . .", "4 - - - - . . ."])
+		. part(
+			&"breath",
+			3,
+			0.02,
+			["0 - - - - . . .", "4 - - - - . . .", "", "1 - - - . . . .", ". . 5 - - - . ."]
+		)
 		. placed(0.1, 1.0)
 		. wet(0.6)
 	)
@@ -432,16 +438,17 @@ static func living() -> MusicTheme:
 		. part(
 			&"pluck",
 			2,
-			1.7,
+			1.5,
 			[
 				"0 . 4? . 7 . 4? .",
 				"1 . 4? . 8 . 7? .",
 				"3 . 4? . 7 . 5? .",
+				"-2 . 1? . 5 . 8? .",
 				"1 . 4? . 7 . . .",
 				"0 . 4? . 7 . . .",
 			]
 		)
 		. wet(0.5)
 	)
-	theme.layers = _layers([ground, air], [tune], 11, [answer], 8, home, 5)
+	theme.layers = _layers([ground, air], [tune], 11, [answer], 8, home, 6)
 	return theme
