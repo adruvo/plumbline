@@ -270,3 +270,29 @@ func test_the_results_with_a_full_list_fit_every_screen() -> void:
 		var need: float = screen._panel.get_combined_minimum_size().y
 		assert_float(need).is_less_equal(tall)
 		screen.free()
+
+
+func test_a_finger_takes_a_slip_off_the_board_and_puts_it_back() -> void:
+	TouchControls.force_visible = true
+	var profile: Profile = Profile.new()
+	profile.first_dives = TaleTable.OPENINGS
+	Save.data["mine"] = profile.to_dict()
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	await _ticks(runner, JobTable.COUNT + 10)
+	assert_int(game.sim.board.slips.size()).is_equal(JobTable.SLIPS)
+	for wanted: int in [1, -1, 0]:
+		var name_of_slip: String = "Slip1" if wanted == 0 else "Slip2"
+		var slip: Control = runner.find_child(name_of_slip) as Control
+		await _tap(runner, slip.get_global_rect().get_center())
+		assert_int(game.sim.board.taken).is_equal(wanted)
+		assert_bool(game.sim.at_surface()).is_true()
+
+
+func _tap(runner: GdUnitSceneRunner, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = pressed
+		_game(runner).get_viewport().push_input(touch, true)
+		await runner.simulate_frames(8)
