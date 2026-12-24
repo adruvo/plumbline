@@ -343,6 +343,15 @@ them in layer 5.
 The shop sells the first step too from layer 3 and 4 on (`UpgradeTable.FOUND`). Contracts and the daily dig are made without them; the weekly dig lends one runner. Rules:
 `MineRunner`, `MineFork`; places: `VerbGenerator`.
 
+## Rigging
+
+The cable can stay in the mine: two presses on a piton tie it off as a **fixed line**. Along it he
+slides down at double speed and is pulled up past every bend; the length stays off his drum until he
+unties it. The **hoist** sends one bag at a time up a line without a hook, a **weight** of eight
+pieces makes riders and bags faster and saws the line straight. Every rule of every layer meets a
+line, every cable makes another line of it. Found one after the other: the old line of an earlier
+miner, the Ember Hall, the Iron Hall. All of it is in `docs/rigging.md`.
+
 ## Hazards
 
 - **Boulders and gravel** fall when the tile under them is opened, after a short wobble.

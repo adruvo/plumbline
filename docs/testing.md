@@ -150,6 +150,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `ground_beds`, `ground_living` | the beds alone, from three mines at the same rows, above the Kiln and in the Living Rock. Prints how much lighter the rock is than the wall behind the tunnels. Not part of `smoke` |
 | `career_pad`, `career_touch` | a whole career from the first launch to the heart with nothing but pad buttons, or nothing but fingers on the glass (with `--phone` at 1600x720). Not part of `smoke` |
 | `tools` | the runner and the fork: how each is taught, sent and struck by key, bought in the shop. Not part of `smoke` |
+| `rigging` | the fixed lines: the old line, tie, hoist, weight and untie on every cable, a line that saws and one that parts, twelve lines at once with the time of a frame. `rigging_film` plays one dive without pictures, for `--write-movie`. Not part of `smoke` |
 | `moments` | the staged moments, one full screenshot per frame of the film: first arrival and descent, plain digging with an ore streak (the picture may only follow him), a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `miner` | film strips of the miner, one for every state (walk, dig three ways, hang, reel, climb, fall, land, danger, low air, faint, joy), always at the same place. `miner_walk` plays one. Not part of `smoke` |
 | `pages` | opens every page of the menu and of a descent twice and prints what the frames cost. Not part of `smoke` |

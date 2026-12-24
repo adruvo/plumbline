@@ -243,6 +243,9 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `VerbGenerator`, `RoomSpot` | The last pass over a finished mine: bunkers for the runner, drums for the tuning hammer; and the search for free ground both passes use |
 | `MineRunner` | The bag that climbs the cable alone: loads with their place on the cable, slowed, sawing and wearing at every bend, dropped by a cut, paid at the winch. State in `MineSim.runner`, saved |
 | `MineFork` | The tone that runs up the cable from the miner: how far bends let it carry, and what each thing beside the cable does when it hears it. State in `MineSim.fork`, saved |
+| `MineRigging`, `FixedLine` | The fixed lines: a tree of tied off cables that hangs from the winch, the ring on it, how fast he goes along it, what it costs. State in `MineSim.rigging`, saved. `MineSim.rope` is only the live cable from the ring on. Rules in `docs/rigging.md` |
+| `RigHands`, `RigLoads`, `RigRules`, `RigFinds` | What the piton button does to the lines; the bags on the hoist; what each layer, hunter and falling rock does to a line; how the pieces are found. Static functions on a `MineSim`, numbers in `RigTable` |
+| `RigCraft` | How `MineBot` uses the lines: not at all, well or badly |
 | `Chart`, `OrderTable`, `OrderRules` | The three mines on offer after the first win; the goal that comes with one and who judges it |
 | `CableRope` | The taut cable: pivots at tile corners on a grid of 4 units per tile, wrap and unwrap as the end moves, relax after a tile breaks, length, corner count, pitons. A taut cable lies on the line between two tiles: `cells()` gives the open one, on either side |
 | `LightField` | Which tiles the lamp lights and which were seen |
