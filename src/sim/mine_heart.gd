@@ -43,10 +43,14 @@ static func update(sim: MineSim) -> void:
 ## Strain one second of pulling adds, with the bends the cable has right now.
 static func pull(sim: MineSim) -> float:
 	var type: int = sim.gear.cable
+	var share: float = PaidHelp.HARNESS_PULL if sim.tally.has("harness") else 1.0
 	return (
-		CableTable.HAUL[type]
-		+ CableTable.HAUL_BEND[type] * float(sim.rope.corner_count())
-		+ sim.grip * 0.02
+		share
+		* (
+			CableTable.HAUL[type]
+			+ CableTable.HAUL_BEND[type] * float(sim.rope.corner_count())
+			+ sim.grip * 0.02
+		)
 	)
 
 

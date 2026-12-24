@@ -12,6 +12,8 @@ const LAYERS: int = 5
 const SPARE_SHARE: float = 0.4
 const REDRAWS: int = 2
 const MEND_FROM: int = 3
+## Share of the purse it gives for a relic of the keeper while it still saves for a part.
+const RELIC_SHARE: float = 0.6
 
 var profile: Profile = Profile.new()
 var total_ticks: int = 0
@@ -191,6 +193,10 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 				PaidHelp.mend(sim, profile)
 			if not MineBot.shop(profile).is_empty():
 				sim.set_levels(profile.levels)
+			PaidHelp.buy_harness(sim, profile)
+			var price: int = PaidHelp.relic_price(sim)
+			if price > 0 and price <= int(float(profile.money) * RELIC_SHARE):
+				PaidHelp.buy_relic(sim, profile)
 		MineSim.Ev.LAYER:
 			if event.w >= 2 and event.w <= LAYERS and purse[event.w - 2] < 0:
 				purse[event.w - 2] = profile.money
@@ -214,6 +220,7 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			taken.append(event.w)
 		MineSim.Ev.HEART_TAKEN:
 			hooked += 1
+			PaidHelp.buy_harness(sim, profile)
 		MineSim.Ev.HEART_LOST:
 			heart_lost += 1
 		MineSim.Ev.BURN:

@@ -115,10 +115,13 @@ func test_a_pack_waits_for_the_round_that_is_deep_enough() -> void:
 	assert_that(profile.pack).is_equal(Vector2i(900, 5000))
 
 
-func test_the_keeper_sells_relics_only_under_the_heart_and_dearer_each_time() -> void:
+func test_the_keeper_sells_relics_in_the_depth_and_dearer_each_time() -> void:
 	var profile: Profile = Profile.new()
 	profile.money = 8000
-	assert_int(PaidHelp.relic_price(MineSim.new(3, LEVELS))).is_equal(0)
+	var career: MineSim = MineSim.new(3, LEVELS)
+	assert_int(PaidHelp.relic_price(career)).is_equal(0)
+	career.begin_at_station(1)
+	assert_int(PaidHelp.relic_price(career)).is_equal(PaidHelp.RELIC_PRICE)
 	var sim: MineSim = _start(_knows_everything())
 	assert_int(PaidHelp.relic_price(sim)).is_equal(PaidHelp.RELIC_PRICE)
 	assert_bool(PaidHelp.buy_relic(sim, profile)).is_true()

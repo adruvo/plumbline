@@ -80,3 +80,30 @@ func test_other_charts_cost_more_every_time_until_the_next_mine() -> void:
 	profile.record_descent(20, 0, false)
 	assert_int(profile.redraw_price()).is_equal(PaidHelp.REDRAW_PRICE)
 	assert_int(PaidHelp.redraw_price(1000)).is_greater(0)
+
+
+func test_the_harness_is_made_over_the_heart_and_bears_half_of_it() -> void:
+	var profile: Profile = Profile.new()
+	profile.money = PaidHelp.HARNESS_PRICE
+	var sim: MineSim = MineSim.new(3, {"cable": 5})
+	assert_int(PaidHelp.harness_price(sim)).is_equal(0)
+	sim.begin_at_station(3)
+	assert_int(PaidHelp.harness_price(sim)).is_equal(PaidHelp.HARNESS_PRICE)
+	var hard: float = MineHeart.pull(sim)
+	assert_bool(PaidHelp.buy_harness(sim, profile)).is_true()
+	assert_int(profile.money).is_equal(0)
+	assert_float(MineHeart.pull(sim)).is_less(hard * 0.6)
+	assert_bool(PaidHelp.buy_harness(sim, profile)).is_false()
+	assert_int(PaidHelp.harness_price(MineSnapshot.restore(MineSnapshot.save(sim)))).is_equal(0)
+
+
+func test_the_harness_comes_down_the_cable_to_who_carries_the_heart() -> void:
+	var sim: MineSim = MineSim.new(3, {"cable": 5})
+	sim.begin_at_station(3)
+	sim.cell.y += 6
+	assert_bool(sim.at_base()).is_false()
+	assert_int(PaidHelp.harness_price(sim)).is_equal(0)
+	assert_bool(MineHeart.take(sim)).is_true()
+	assert_int(PaidHelp.harness_price(sim)).is_equal(PaidHelp.HARNESS_PRICE)
+	sim.goal_layer = 3
+	assert_int(PaidHelp.harness_price(sim)).is_equal(0)

@@ -270,6 +270,7 @@ func open_shop() -> void:
 	_shop.metres_lost = PaidHelp.metres_lost(sim)
 	_shop.mend_price = PaidHelp.mend_price(sim)
 	_shop.relic_price = PaidHelp.relic_price(sim)
+	_shop.harness_price = PaidHelp.harness_price(sim)
 	open_overlay(_shop)
 	_shop.appear()
 	Audio.play_ui(&"ui_confirm")
@@ -281,8 +282,9 @@ func _shelve_shop() -> void:
 		_shop.queue_free()
 	_shop = ShopScreen.shelved(profile)
 	_shop.buy_requested.connect(_on_buy.bind(_shop))
-	_shop.mend_requested.connect(_on_mend.bind(_shop))
-	_shop.relic_requested.connect(_on_relic_wish.bind(_shop))
+	_shop.mend_requested.connect(_choices.on_mend.bind(_shop))
+	_shop.relic_requested.connect(_choices.on_relic_wish.bind(_shop))
+	_shop.harness_requested.connect(_choices.on_harness.bind(_shop))
 	_shop.new_mine_requested.connect(_on_new_mine)
 	_shop.closed.connect(close_overlay)
 	add_child(_shop)
@@ -342,6 +344,8 @@ func _play(delta: float) -> void:
 		if daily and sim.at_base() and sim.dives > 0:
 			ending.finish(RunEndScreen.Mode.DAILY)
 			return
+		if _choices.send_harness():
+			return
 		open_shop()
 		if _overlay != null:
 			return
@@ -374,13 +378,18 @@ func _next_round() -> void:
 	sim = _start.next_round(sim)
 	FrameWatch.span("next round", began)
 	profile.earn(sim.banked - before)
+	do_later(_prepare_round)
 	do_later(_enter_round)
 	do_later(_greet_round)
 
 
+func _prepare_round() -> void:
+	EndlessRules.lay_pack(sim, profile.pack)
+	view.prepare(sim.world)
+
+
 func _enter_round() -> void:
 	var began: int = Time.get_ticks_usec()
-	EndlessRules.lay_pack(sim, profile.pack)
 	_bind_sim()
 	_ticker.reset()
 	FrameWatch.span("round bind", began)
@@ -493,31 +502,6 @@ func _on_buy(id: StringName, shop: ShopScreen) -> void:
 	Save.save_soon()
 
 
-func _on_mend(shop: ShopScreen) -> void:
-	if not PaidHelp.mend(sim, profile):
-		Audio.play_ui(&"ui_error")
-		return
-	Audio.play_sfx(&"buy")
-	shop.metres_lost = 0
-	shop.refresh()
-	shop.focus_first()
-	Events.toast_requested.emit("TOAST_MENDED")
-	store_progress()
-	Save.save_soon()
-
-
-## Two relics of the keeper lie on the table once the shop is closed.
-func _on_relic_wish(shop: ShopScreen) -> void:
-	if not PaidHelp.buy_relic(sim, profile):
-		Audio.play_ui(&"ui_error")
-		return
-	Audio.play_sfx(&"buy")
-	shop.close()
-	do_later(_choices.reopen_chest)
-	store_progress()
-	Save.save_soon()
-
-
 ## Gives the mine up: the descent is recorded and a new world is dug.
 func _on_new_mine() -> void:
 	if _leaving:
@@ -568,7 +552,9 @@ func _on_menu_requested() -> void:
 
 func _update_prompt() -> void:
 	var standing: bool = sim.at_base() and sim.move_left == 0 and _overlay == null
-	if not standing or _ended or contract >= 0:
+	if sim.carries_heart and _overlay == null and _choices.can_send_harness():
+		hud.set_prompt(&"open_shop", _choices.harness_words())
+	elif not standing or _ended or contract >= 0:
 		hud.set_prompt(&"", "")
 	elif daily:
 		if sim.dives > 0:

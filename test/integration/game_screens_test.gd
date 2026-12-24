@@ -181,6 +181,45 @@ func test_the_shop_offers_a_new_mine_when_this_one_gives_nothing() -> void:
 	assert_bool(shop.new_mine_button().visible).is_true()
 
 
+## Every tool, every line of the keeper and the longest words: nothing hangs out of the screen.
+func test_the_fullest_shop_fits_on_a_screen_in_both_languages() -> void:
+	var spoken: String = TranslationServer.get_locale()
+	for phone: bool in [false, true]:
+		Mobile.pretend_phone(phone)
+		var profile: Profile = Profile.new()
+		profile.earn(200000)
+		for id: StringName in UpgradeTable.TOOLS:
+			profile.levels[id] = 1
+		var tall: float = 1080.0
+		var holder: Control = auto_free(Control.new())
+		holder.size = Vector2(2400.0 if phone else 1920.0, tall)
+		add_child(holder)
+		var shop: ShopScreen = ShopScreen.shelved(profile)
+		shop.metres_lost = 12
+		shop.mend_price = 3000
+		shop.relic_price = 12000
+		shop.harness_price = PaidHelp.HARNESS_PRICE
+		holder.add_child(shop)
+		shop.appear()
+		for language: String in ["en", "sk"]:
+			TranslationServer.set_locale(language)
+			shop.refresh()
+			for id: StringName in UpgradeTable.IDS:
+				if not shop.card(id).visible:
+					continue
+				shop._show_detail(id)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				(
+					assert_float(shop._panel.get_combined_minimum_size().y)
+					. override_failure_message("%s %s, phone %s" % [language, id, phone])
+					. is_less_equal(shop._content.size.y)
+				)
+		shop.free()
+	Mobile.pretend_phone(false)
+	TranslationServer.set_locale(spoken)
+
+
 ## More lines for sale make the cards of the waiting shop smaller, exactly as if it was built now.
 func test_the_shop_fits_new_lines_without_being_built_anew() -> void:
 	var runner: GdUnitSceneRunner = await _start()

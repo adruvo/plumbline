@@ -102,6 +102,66 @@ func on_order_done() -> void:
 	game.hud.punch_money()
 
 
+func on_mend(shop: ShopScreen) -> void:
+	if not PaidHelp.mend(game.sim, game.profile):
+		Audio.play_ui(&"ui_error")
+		return
+	shop.metres_lost = 0
+	_bought(shop)
+	Events.toast_requested.emit("TOAST_MENDED")
+
+
+## Two relics of the keeper lie on the table once the shop is closed.
+func on_relic_wish(shop: ShopScreen) -> void:
+	if not PaidHelp.buy_relic(game.sim, game.profile):
+		Audio.play_ui(&"ui_error")
+		return
+	Audio.play_sfx(&"buy")
+	shop.close()
+	game.do_later(reopen_chest)
+	game.store_progress()
+	Save.save_soon()
+
+
+## The heart will hang in straps instead of on a hook.
+func on_harness(shop: ShopScreen) -> void:
+	if not PaidHelp.buy_harness(game.sim, game.profile):
+		Audio.play_ui(&"ui_error")
+		return
+	shop.harness_price = 0
+	_bought(shop)
+	Events.toast_requested.emit("TOAST_HARNESS")
+
+
+## Who hangs on the cable with the heart and has the money can have it sent down to him.
+func can_send_harness() -> bool:
+	var price: int = PaidHelp.harness_price(game.sim) if game.counts() else 0
+	return price > 0 and game.sim.carries_heart and game.profile.money >= price
+
+
+func harness_words() -> String:
+	return game.tr("HINT_HARNESS").format({"price": PaidHelp.HARNESS_PRICE})
+
+
+func send_harness() -> bool:
+	if not can_send_harness() or not PaidHelp.buy_harness(game.sim, game.profile):
+		return false
+	Audio.play_sfx(&"buy")
+	game.hud.punch_money()
+	Events.toast_requested.emit("TOAST_HARNESS")
+	game.store_progress()
+	Save.save_soon()
+	return true
+
+
+func _bought(shop: ShopScreen) -> void:
+	Audio.play_sfx(&"buy")
+	shop.refresh()
+	shop.focus_first()
+	game.store_progress()
+	Save.save_soon()
+
+
 ## The order or the contract of this mine in one line, empty when there is none.
 func task() -> String:
 	if game.contract >= 0:

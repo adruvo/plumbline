@@ -8,6 +8,8 @@ signal buy_requested(id: StringName)
 signal new_mine_requested
 signal mend_requested
 signal relic_requested
+## A harness for the heart, in the hall over it.
+signal harness_requested
 signal closed
 
 const UNITS: Dictionary[StringName, String] = {
@@ -34,11 +36,14 @@ const DEMO: float = 176.0
 const DEMO_FULL: float = 144.0
 const DEMO_ROOMY: float = 236.0
 const DEMO_WIDE: float = 344.0
+const DEMO_NARROW: float = 296.0
 ## The part of the screen where the workshop shows, with the sign and the ways out.
 const STAGE: float = 432.0
 const STAGE_PHONE: float = 420.0
 const STAGE_HEIGHT: float = 400.0
 const STAGE_HEIGHT_PHONE: float = 230.0
+## What a line that is not always for sale takes from the room above it.
+const EXTRA_LINE: float = 66.0
 
 var profile: Profile
 ## True when the mine has nothing left in reach: the new mine button is highlighted.
@@ -50,6 +55,7 @@ var metres_lost: int = 0
 var mend_price: int = 0
 ## Price of a relic of the keeper, 0 where he sells none.
 var relic_price: int = 0
+var harness_price: int = 0
 
 var _content: Container
 var _panel: HBoxContainer
@@ -69,6 +75,8 @@ var _advice: ShopAdvice = ShopAdvice.new()
 var _close: Button
 var _mend: Button
 var _relic: Button
+var _harness: Button
+var _stage: Control
 var _new_mine: Button
 var _accepts_input: bool = false
 ## Built and laid out, but waiting out of sight for the next visit.
@@ -131,6 +139,17 @@ func _fit_cards() -> void:
 	for demo: PartDemo in [_now, _next]:
 		if demo != null:
 			demo.custom_minimum_size = _demo_size()
+	_fit_words()
+
+
+## With the shelf of the tools there is less room for words: smaller ones, or the last line hangs
+## out of the screen.
+func _fit_words() -> void:
+	if PhonePage.active():
+		return
+	var full: bool = UpgradeTable.TOOLS.any(profile.sells)
+	_detail_name.add_theme_font_size_override("font_size", 32 if full else 40)
+	_detail_text.add_theme_font_size_override("font_size", 25 if full else 30)
 
 
 ## Opens for a visit, on top of everything.
@@ -202,6 +221,10 @@ func relic_button() -> Button:
 	return _relic
 
 
+func harness_button() -> Button:
+	return _harness
+
+
 func new_mine_button() -> Button:
 	return _new_mine
 
@@ -217,6 +240,14 @@ func refresh() -> void:
 	_relic.text = tr("SHOP_RELIC").format({"price": relic_price})
 	rich = profile.money >= relic_price
 	_relic.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
+	_harness.visible = harness_price > 0
+	_harness.text = tr("SHOP_HARNESS").format({"price": harness_price})
+	rich = profile.money >= harness_price
+	_harness.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
+	var room: float = STAGE_HEIGHT_PHONE if PhonePage.active() else STAGE_HEIGHT
+	for line: Button in [_mend, _relic, _harness]:
+		room -= EXTRA_LINE if line.visible else 0.0
+	_stage.custom_minimum_size.y = maxf(room, 60.0)
 	_advice = ShopAdvice.of(profile, profile.money)
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
@@ -297,10 +328,10 @@ func _build_header(left: VBoxContainer) -> void:
 	left.add_child(purse)
 	_money = Parts.purse(purse)
 	var stage: Control = Control.new()
-	stage.custom_minimum_size.y = STAGE_HEIGHT_PHONE if PhonePage.active() else STAGE_HEIGHT
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(stage)
+	_stage = stage
 	_room.stage = stage
 
 
@@ -332,7 +363,7 @@ func _build_detail(column: VBoxContainer) -> void:
 	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(_detail_text)
 	if words.vertical:
-		_detail_name.add_theme_font_size_override("font_size", 40)
+		_fit_words()
 		_detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	else:
 		_detail_text.clip_text = true
@@ -384,12 +415,17 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_relic.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_relic.theme_type_variation = &"SmallButton"
 	_relic.pressed.connect(relic_requested.emit)
+	_harness = Parts.button(left, "", false)
+	_harness.name = "Harness"
+	_harness.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_harness.theme_type_variation = &"SmallButton"
+	_harness.pressed.connect(harness_requested.emit)
 	_new_mine = Parts.button(left, "SHOP_NEW_MINE", false)
 	_new_mine.pressed.connect(_on_new_mine)
 	_close = Parts.button(left, "SHOP_CLOSE", true)
 	_close.name = "Close"
 	_close.pressed.connect(close)
-	for button: Button in [_mend, _relic, _new_mine, _close]:
+	for button: Button in [_mend, _relic, _harness, _new_mine, _close]:
 		button.custom_minimum_size = Vector2(0.0, 72.0)
 		PhonePage.touch(button)
 	var hints: HintBar = HintBar.new()
@@ -400,7 +436,7 @@ func _build_ways_out(left: VBoxContainer) -> void:
 
 func _demo_size() -> Vector2:
 	if UpgradeTable.TOOLS.any(profile.sells):
-		return Vector2(DEMO_WIDE, DEMO_FULL)
+		return Vector2(DEMO_NARROW, DEMO_FULL)
 	return Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
 
 

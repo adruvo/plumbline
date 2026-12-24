@@ -1034,3 +1034,6 @@ GAME_POCKET_AIR,A lungful of air,Plné pľúca vzduchu
 GAME_POCKET_LIGHT,The nerves light up the ore,Nervy rozsvietili rudu
 GAME_POCKET_RESIN,Bends do not slow the winch,Ohyby už navijak nebrzdia
 TIP_POCKET_RESIN,"Resin runs down the cable. For a while it slides over every bend: go round corners now.","Po lane steká živica. Chvíľu sa kĺže cez každý ohyb: teraz môžeš ísť aj okolo rohov."
+SHOP_HARNESS,A harness for the heart: {price},Popruhy na srdce: {price}
+HINT_HARNESS,Harness: {price},Popruhy: {price}
+TOAST_HARNESS,In its straps the heart pulls half as hard,V popruhoch ťahá srdce o polovicu menej

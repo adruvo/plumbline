@@ -1,9 +1,9 @@
 class_name PaidHelp
 extends RefCounted
 ## What late money is good for: the second relic of a chest, a cable made whole again at a
-## winch, other charts, and relics of the keeper in the endless mine. Every one of them costs
-## twice as much the next time or more the longer it was put off, so the purse stays a question
-## until the heart. Static functions.
+## winch, other charts, relics of the keeper at the winches in the depth, and a harness for the
+## heart. Most of them cost twice as much the next time or more the longer they were put off, so
+## the purse stays a question until the heart. Static functions.
 
 ## The pick that means both relics of a chest, see MineSim.offer_pick.
 const BOTH: int = 2
@@ -13,8 +13,14 @@ const BOTH_PRICE: int = 1500
 const MEND_PRICE: int = 250
 ## Three other charts, twice as much every time before the same mine.
 const REDRAW_PRICE: int = 1000
-## A look into the keeper's own chest, in the mine under the heart: one relic of two.
+## A look into the keeper's own chest, sent down the brass tube of a hall and in the mine under
+## the heart: one relic of two.
 const RELIC_PRICE: int = 3000
+## A harness for the heart, from the last hall: in it the heart pulls less at the cable, and the
+## winch gets along with it.
+const HARNESS_PRICE: int = 9000
+const HARNESS_PULL: float = 0.55
+const HARNESS_SLOW: float = 0.7
 const MOST_DOUBLINGS: int = 10
 
 
@@ -56,7 +62,8 @@ static func redraw_price(times: int) -> int:
 
 ## What a relic of the keeper costs in this mine, 0 where he sells none.
 static func relic_price(sim: MineSim) -> int:
-	if not EndlessRules.runs(sim) or _in_the_chest(sim).size() < 2:
+	var down: bool = sim.anchor != MineSim.ANCHOR and sim.at_base()
+	if not (EndlessRules.runs(sim) or down) or _in_the_chest(sim).size() < 2:
 		return 0
 	var before: int = sim.tally.get("bought", 0)
 	return RELIC_PRICE << mini(before, MOST_DOUBLINGS)
@@ -73,4 +80,25 @@ static func buy_relic(sim: MineSim, profile: Profile) -> bool:
 		return false
 	sim.count("bought")
 	MineItems.lay_out_relics(sim, sim.cell, _in_the_chest(sim))
+	return true
+
+
+## What the harness costs here, 0 where there is none: it is made in the hall over the heart, and
+## the keeper lets it down the cable to whoever already hangs there with the heart.
+static func harness_price(sim: MineSim) -> int:
+	var here: bool = sim.anchor == MineWorld.STATIONS[-1] and sim.at_base()
+	if (
+		not (here or sim.carries_heart)
+		or sim.goal_layer != DemoRules.LAST_LAYER
+		or sim.tally.has("harness")
+	):
+		return 0
+	return HARNESS_PRICE
+
+
+static func buy_harness(sim: MineSim, profile: Profile) -> bool:
+	var price: int = harness_price(sim)
+	if price <= 0 or not profile.pay(price):
+		return false
+	sim.count("harness")
 	return true

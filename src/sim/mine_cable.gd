@@ -88,7 +88,7 @@ static func reel_ticks(sim: MineSim) -> int:
 	else:
 		ticks *= 1.0 + sim.heat * HEAT_SLOW
 	if sim.carries_heart:
-		ticks *= MineHeart.SLOW
+		ticks *= MineHeart.SLOW * (PaidHelp.HARNESS_SLOW if sim.tally.has("harness") else 1.0)
 	ticks *= FirstDives.slow(sim) * TaleRules.slow(sim)
 	return maxi(ceili(ticks), 2)
 

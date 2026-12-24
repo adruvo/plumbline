@@ -79,23 +79,23 @@ const VALUES: Dictionary[StringName, Array] = {
 }
 
 const COSTS: Dictionary[StringName, Array] = {
-	CABLE: [50, 180, 520, 1200, 3500],
-	DRILL: [60, 220, 750, 2600, 9000],
-	TANK: [40, 140, 450, 1500, 6000],
-	BAG: [45, 160, 500, 1600, 7500],
+	CABLE: [50, 180, 660, 2000, 5400],
+	DRILL: [60, 220, 1100, 4800, 12000],
+	TANK: [40, 140, 620, 2600, 8000],
+	BAG: [45, 160, 700, 2900, 10000],
 	LAMP: [50, 180, 700],
-	WINCH: [70, 260, 900, 5000],
+	WINCH: [70, 260, 1400, 7000],
 	GREASE: [60, 220, 800],
 	BOOTS: [60, 240, 850],
 	PITONS: [90, 300, 900],
 	DYNAMITE: [110, 340, 1100],
 	SCANNER: [100, 500],
 	SHEATH: [200, 1200],
-	JACKET: [900, 3000],
-	BEACON: [500, 2200],
+	JACKET: [900, 3600],
+	BEACON: [500, 2800],
 	SURVEY: [150, 900],
-	RUNNER: [900, 2600, 7000],
-	FORK: [2500, 4500, 9000],
+	RUNNER: [900, 4000, 9000],
+	FORK: [2500, 6000, 12000],
 }
 
 ## Fixed kit of the daily run so every player digs with the same gear.

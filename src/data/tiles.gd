@@ -239,7 +239,7 @@ const ANY_ROCK: PackedInt32Array = [
 	COMB
 ]
 ## Sale value per ore index (COPPER is ore 0).
-const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 110, 120, 160, 175, 220, 240, 320]
+const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 110, 120, 160, 170, 195, 200, 240]
 const ORE_NAME_KEYS: PackedStringArray = [
 	"ORE_COPPER",
 	"ORE_SILVER",
