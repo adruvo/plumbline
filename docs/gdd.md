@@ -349,8 +349,10 @@ The cable can stay in the mine: two presses on a piton tie it off as a **fixed l
 slides down at double speed and is pulled up past every bend; the length stays off his drum until he
 unties it. The **hoist** sends one bag at a time up a line without a hook, a **weight** of eight
 pieces makes riders and bags faster and saws the line straight. Every rule of every layer meets a
-line, every cable makes another line of it. Found one after the other: the old line of an earlier
-miner, the Ember Hall, the Iron Hall. All of it is in `docs/rigging.md`.
+line, every cable makes another line of it. The reason to build one are the **lodes** that glow beside
+the shaft from layer 2 on: lumps no cable carries, which only a line brings up, and side galleries worth
+several trips. Hunters go for a line while something climbs it. The irons come from the old line of an
+earlier miner, the hoist and the weight from the first two lumps. All of it is in `docs/rigging.md`.
 
 ## Hazards
 

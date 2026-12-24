@@ -43,9 +43,20 @@ Data in `src/data/lode_table.gd`, rules in `src/sim/rig_lodes.gd`.
   a line and the hoist.
 - The ore of a lode is taken out of the unseen rock around it. A mine holds no more ore than before:
   whoever leaves the lodes alone finds the rock beside them poorer.
-- One is laid after a trip into the shale or deeper, about as deep as he goes. Two wait below a winch at
-  most, and after a lump one trip passes without a new one.
+- A lump is the first of a vein: two more lie behind it, the next one is ready after a trip. So a line
+  that is tied to one well is worth keeping whole.
+- One lode is laid after a trip into the shale or deeper, about as deep as he goes and never deeper than
+  his cable reaches. Two wait below a winch at most; one he leaves alone for two trips does not keep the
+  next one from coming.
+- Where the mine is too full of rooms, small rooms that nobody has seen give way.
 - Every lump that comes up is worth the next piece of the rigging.
+
+## What a bad line costs
+
+- Hot cells of the lines above count for a line too, and nine tenths of its heat run into the live cable
+  that hangs from it: cutting a cable into pieces does not cool it.
+- Irons lost with a line, and the iron of a hitch that tore, are not free. The keeper takes the price of
+  the layer (`RigTable.IRON_PRICE`) out of the next sales, never more than half of one.
 
 ## Controls: the piton button, two presses at most
 
@@ -151,8 +162,9 @@ is no failure: the lump lies there, the bag can be hung again. Payment as a shar
 ## Saving
 
 Save version 13, `rig` in the levels of a profile (0 to 3). A running mine saves every line with its
-parent, way, pins, irons, weight, heat, wear, idle trips and the bags on it, and the lumps that wait
-(`MineRigging.save`).
+parent, way, pins, irons, weight, heat, wear, idle trips and the bags on it, what he owes for irons, and the
+lodes: the lumps that wait, what is left of each vein and for how many trips it has waited
+(`MineRigging.save`, `RigLodes.save`).
 
 ## Status and measures
 
