@@ -61,3 +61,14 @@ func test_money_buys_both_relics_and_mends_the_cable() -> void:
 	assert_int(game.profile.money).is_equal(0)
 	assert_bool(shop.mend_button().visible).is_false()
 	assert_int(_saved_profile().money).is_equal(0)
+
+
+
+func test_the_lost_pack_and_every_other_item_say_something() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.sim.tally[EndlessRules.PACK] = 700
+	for item: int in RoomTable.Item.size():
+		game.feedback.handle(Vector4i(MineSim.Ev.ITEM, game.sim.cell.x, game.sim.cell.y, item))
+		assert_bool(game.view.fx.texts().has(RoomTable.item_key(item))).is_false()
+	assert_bool(game.view.fx.texts().has(tr("ITEM_FORK"))).is_true()

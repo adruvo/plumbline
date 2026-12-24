@@ -380,32 +380,6 @@ static func text_key(kind: int) -> String:
 	return "ROOM_%s_TEXT" % IDS[kind].to_upper()
 
 
+## The words of an item have its name in the enum, so none can be left out.
 static func item_key(item: int) -> String:
-	var keys: PackedStringArray = [
-		"ITEM_AIR",
-		"ITEM_SPARE_CABLE",
-		"ITEM_DYNAMITE",
-		"ITEM_STRONGBOX",
-		"ITEM_HEART",
-		"ITEM_PITONS",
-		"ITEM_PATCH",
-		"ITEM_MAP",
-		"ITEM_CHEST",
-		"ITEM_MAN",
-		"ITEM_VEIN",
-		"ITEM_SMITH",
-		"ITEM_CANARY",
-		"ITEM_STAR",
-		"ITEM_SCHOLAR",
-		"ITEM_ENGINE",
-		"ITEM_LETTER",
-		"ITEM_STOKER",
-		"ITEM_CRUCIBLE",
-		"ITEM_HERMIT",
-		"ITEM_CLOCK",
-		"ITEM_GARDENER",
-		"ITEM_CURIO",
-		"ITEM_RUNNER",
-		"ITEM_FORK"
-	]
-	return keys[item]
+	return "ITEM_%s" % str(Item.keys()[item])
