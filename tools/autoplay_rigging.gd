@@ -42,6 +42,11 @@ func _old_line_shots() -> void:
 		await _wait(0.5)
 		await _shot("rig_old_ride_%d" % step)
 	_release_all()
+	_set_action(&"action_primary", true)
+	await _wait(2.4)
+	await _shot("rig_old_up")
+	await _wait(1.6)
+	_release_all()
 	await _leave_to_menu()
 
 
