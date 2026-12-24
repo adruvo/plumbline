@@ -2,6 +2,21 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.20.0, the board at the winch
+
+1. **Two slips before every trip** ([board.md](board.md); `JobTable`, `JobRules`, `JobPlaces`, `BoardCards`). Eleven kinds of
+   jobs, each asks for another way down. What used to be a tale with a prize (smith, star, scholar, old machine) is a slip
+   now, three bets are gone: they changed the pay and not the dig.
+2. **One dealer** (`TripDealer`) for openings, tales, tools and slips, all of them rows of a table. `FirstDives` and most of `MineTales` are gone.
+3. **Slate Landing**, a winch 30 m down, and a common mine that borrows two pieces from the natures in its shale (`CareerGenerator`).
+4. **The layers of the code hold** and `layer_test.gd` watches them, see [architecture.md](architecture.md).
+5. **The beast of the trap finds its way** round lava, wood and boulders (`HunterRoad`). It used to run on the spot.
+6. **Numbers.** Bots, 32 careers: all won, 40 trips and 22.6 minutes to the heart (0.19.0: 46 and 20.5), 0.44 blackouts (0.22).
+   From layer 2 to layer 3 it takes 3.4 minutes in the middle and 8.6 at worst (10.9 and 14.7); the aim was 4.5 and 8. The
+   longest time without anything new is 2.5 minutes in the middle (2.4) and 7.7 at worst, 1.3 in the first ten. No kind of
+   job came twice in a row, every kind was taken at least 33 times in a hundred when it hung there. Bots that choose blindly need
+   21.6 minutes, those that take the dearer slip 25.2, those that take none 24.6 (16 careers each). 844 tests.
+
 ## Done: 0.19.0, a yard that grows, a kit for testers
 
 An audit of 0.18.0 by somebody who had not worked on it said it plainly: a lot of content, few things to do.
@@ -958,9 +973,11 @@ No new content. The first ten minutes were looked at like a new player would, th
 
 ## Next
 
-Content first, in this order: (1) a board with two jobs at every winch, one dealer for all trips, a winch in layer 2 and an earlier
-Ember Hall; (2) rigging: lines that stay in the mine; (3) five hunters that read the cable, and something to lose; (4) patents
-instead of price lists; (5) seven hearts and the Great Winch in the yard. With (1) a test for the layers of the code.
+Content first, in this order: (1) rigging: lines that stay in the mine; (2) five hunters that read the cable, and something
+to lose; (3) patents instead of price lists; (4) seven hearts and the Great Winch in the yard.
+
+From 0.20.0: a kind of slip that asks for a fixed line once there is rigging; rooms of the slips that fit more often in
+the shale, where only every fourth trip has a place for one.
 
 ## What else blocks 1.0
 

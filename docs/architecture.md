@@ -273,6 +273,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineHaul` | What hangs on the cable besides the heart: chest, man, bell, and what a cut does with it. State in `MineSim.haul` |
 | `CareerGenerator` | The last hand on a mine of a career: Slate Landing, and what a common mine borrows from the natures |
 | `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
+| `HunterRoad` | The way of a creature to a rattle: steps from every cell around it, round lava, wood and boulders |
 | `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
 | `MineFluids` | Water, lava and steam vents. Water falls, and on flat ground runs up to 12 cells to a lower place, so it rests level |
