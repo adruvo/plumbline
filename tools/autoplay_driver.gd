@@ -16,6 +16,7 @@ const PAD_ACTIONS: Dictionary[StringName, JoyButton] = {
 	&"action_secondary": JOY_BUTTON_X,
 	&"use_dynamite": JOY_BUTTON_Y,
 	MinerHands.SEND: JOY_BUTTON_LEFT_SHOULDER,
+	&"open_shop": JOY_BUTTON_RIGHT_SHOULDER,
 }
 
 ## Plays the same tour without taking a single picture, to tell the hitches of the game from
@@ -73,6 +74,14 @@ func _game() -> Game:
 	return null
 
 
+## The way the device of this tour says yes to a find.
+func _take_relic(_page: RelicPopup) -> void:
+	if _pad_only:
+		await _pad(JOY_BUTTON_A)
+	else:
+		await _key(KEY_ENTER)
+
+
 ## Lets the bot hold the input actions until done says so. Returns false on a timeout.
 func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callable()) -> bool:
 	var game: Game = _game()
@@ -92,10 +101,7 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 			if not _relic_shot:
 				_relic_shot = true
 				await _shot("relic_found")
-			if _pad_only:
-				await _pad(JOY_BUTTON_A)
-			else:
-				await _key(KEY_ENTER)
+			await _take_relic(game.overlay() as RelicPopup)
 			await _wait(0.3)
 			Engine.time_scale = speed
 			continue
@@ -109,7 +115,10 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 			thought = game.sim.ticks
 			_bot.decide(game.sim)
 		FrameWatch.exclude(began)
-		_apply(_bot.move, _bot.reel, _bot.piton, _bot.dynamite)
+		# The bot thinks again when a tile is done, and the button follows a frame later: under
+		# the heart he lets go in the middle of a tile, as a person does.
+		var pulls: bool = not game.sim.carries_heart or game.sim.tension < _bot.strain_limit
+		_apply(_bot.move, _bot.reel and pulls, _bot.piton, _bot.dynamite)
 		_set_action(MinerHands.SEND, game.sim.send_now)
 		_set_action(MinerHands.STRIKE, game.sim.strike_now)
 		if each_frame.is_valid():

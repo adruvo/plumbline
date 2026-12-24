@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_tools.gd"
+extends "res://tools/autoplay_career.gd"
 ## Scripted visual playtest. Plays the real game through simulated input and saves a PNG
 ## of every distinct screen to out/autoplay/ (out/autoplay_<width>/ for other widths).
 ## Needs a real window (not --headless).
@@ -7,6 +7,7 @@ extends "res://tools/autoplay_tools.gd"
 ##   quick   menu, settings, first dive by hand, shop
 ##   start   quick, then pause, save and continue, a blackout, the choice of cable
 ##   career  a bot career from nothing through the seal into the Ember Hall
+##   career_pad, career_touch  a whole career to the heart with one device alone
 ##   kiln    layer 3 on three cable types, through the gate
 ##   vault   layer 4 on every cable type, the lock
 ##   deep    layer 5 on every cable type
@@ -150,6 +151,8 @@ func _tour() -> void:
 		await _yard(argument.trim_prefix("yard").trim_prefix("_"))
 	if argument == "pages":
 		await _pages()
+	if argument.begins_with("career_"):
+		await _whole_career(argument.trim_prefix("career_"))
 	if argument == "pad":
 		await _pad_tour()
 	if argument == "mouse":

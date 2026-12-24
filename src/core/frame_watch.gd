@@ -43,6 +43,11 @@ var _notes: PackedStringArray = PackedStringArray()
 var _last_usec: int = 0
 var _excluded: int = 0
 var _last_pipelines: int = 0
+## What the engine itself spent on the pictures of the frame, in milliseconds: on the processor
+## and on the graphics card. A drawing that takes much longer than both waited for a card or a
+## screen that something else on the machine had.
+var _own_msec: Vector2 = Vector2.ZERO
+var _screen: RID
 ## Time the scripts of the frame took, and the moments drawing began and ended. The rest of a
 ## late frame went to the driver or to whatever else runs on the machine.
 var _scripts_usec: int = 0
@@ -80,6 +85,8 @@ func _enter_tree() -> void:
 	add_child(_tail)
 	RenderingServer.frame_pre_draw.connect(_on_draw_begins)
 	RenderingServer.frame_post_draw.connect(_on_draw_ends)
+	_screen = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(_screen, true)
 
 
 func _exit_tree() -> void:
@@ -87,6 +94,7 @@ func _exit_tree() -> void:
 		_active = null
 	RenderingServer.frame_pre_draw.disconnect(_on_draw_begins)
 	RenderingServer.frame_post_draw.disconnect(_on_draw_ends)
+	RenderingServer.viewport_set_measure_render_time(_screen, false)
 
 
 func _on_draw_begins() -> void:
@@ -95,6 +103,13 @@ func _on_draw_begins() -> void:
 
 func _on_draw_ends() -> void:
 	_draw_to = Time.get_ticks_usec()
+	_own_msec = Vector2(
+		(
+			RenderingServer.viewport_get_measured_render_time_cpu(_screen)
+			+ RenderingServer.get_frame_setup_time_cpu()
+		),
+		RenderingServer.viewport_get_measured_render_time_gpu(_screen)
+	)
 
 
 func _process(_delta: float) -> void:
@@ -165,11 +180,13 @@ func _parts() -> String:
 	var parts: String = ""
 	if _scripts_usec > 0:
 		parts = (
-			", scripts %.0f ms, to draw %.0f ms, draw %.0f ms, after %.0f ms"
+			", scripts %.0f ms, to draw %.0f ms, draw %.0f ms (own %.0f, card %.0f), after %.0f ms"
 			% [
 				float(_scripts_usec) / 1000.0,
 				float(_draw_from - _last_usec - _scripts_usec) / 1000.0,
 				float(_draw_to - _draw_from) / 1000.0,
+				_own_msec.x,
+				_own_msec.y,
 				float(Time.get_ticks_usec() - _draw_to) / 1000.0
 			]
 		)

@@ -107,6 +107,7 @@ func _living_shots(game: Game, shots: Dictionary[String, bool], label: String) -
 
 ## The heart in its chamber, on the cable, the ending, and on into the endless mine.
 func _finale() -> void:
+	TouchControls.force_visible = Mobile.is_phone()
 	var began: int = Time.get_ticks_usec()
 	var sim: MineSim = MineSim.new(91, _deep_levels(), null, CableTable.CHAIN)
 	sim.begin_at_station(3)
@@ -136,6 +137,8 @@ func _finale() -> void:
 	await _wait(2.6)
 	for stage: int in HeartEnding.STAGES:
 		_expect_node("HeartEnding")
+		var buttons: Control = _game().find_child("TouchControls", true, false)
+		_check(not buttons.visible, "no buttons over the ending")
 		await _shot("ending_%d" % (stage + 1))
 		var is_last: bool = stage == HeartEnding.STAGES - 1
 		await _wait(HeartEnding.BLOOM_SECONDS + 3.0 if is_last else HeartEnding.STAGE_SECONDS)

@@ -3,6 +3,8 @@ extends "res://tools/autoplay_ground.gd"
 ## screen and every few seconds of game time. For reading like a comic, in both languages.
 ## "--minutes=N" plays N minutes of game time instead of ten. "--strip" takes a picture every
 ## twenty seconds of diving and none of the pages: one of each minute is the strip of a first game.
+## "--film=1" plays at the speed of a player, for the movie maker of the engine
+## (godot --write-movie film.avi --fixed-fps 30), and says when every trip began.
 
 const FIRST_STEP: float = 12.0
 const FIRST_MINUTES: float = 10.0
@@ -11,6 +13,7 @@ const STRIP_STEP: float = 20.0
 var _first_next: float = 0.0
 var _dives_before: int = 0
 var _minutes_only: bool = false
+var _on_film: bool = false
 ## Seconds of diving before the dive that runs, and the next one a picture is due at.
 var _strip_before: float = 0.0
 var _strip_next: float = STRIP_STEP
@@ -20,6 +23,8 @@ var _strip_ticks: int = 0
 func _first_minutes(language: String) -> void:
 	Settings.set_language(language)
 	_minutes_only = not DevTools.argument(DevTools.user_arguments(), "--strip").is_empty()
+	_on_film = not DevTools.argument(DevTools.user_arguments(), "--film").is_empty()
+	blind = blind or _on_film
 	await _wait(0.4)
 	await _expect_scene("MainMenu")
 	await _shot("menu")
@@ -48,6 +53,11 @@ func _first_minutes(language: String) -> void:
 		game = _game()
 		if game == null:
 			return
+		if game.overlay() is ChartScreen:
+			# After a blackout three mines are on offer.
+			await _shot("chart_choice")
+			await _key(KEY_ENTER)
+			await _wait(0.9)
 		if game.overlay() is CableScreen:
 			await _shot("cable_choice")
 			await _key(KEY_ENTER)
@@ -57,8 +67,11 @@ func _first_minutes(language: String) -> void:
 		_first_next = 0.0
 		_strip_before = played
 		_strip_ticks = began
-		Engine.time_scale = FAST
-		await _bot_play(func() -> bool: return _first_stop(game), 60.0, _first_look.bind(game))
+		Engine.time_scale = 1.0 if _on_film else FAST
+		if _on_film:
+			print("AUTOPLAY FILM: frame %d, trip %d" % [Engine.get_frames_drawn(), visits + 1])
+		var most: float = 900.0 if _on_film else 60.0
+		await _bot_play(func() -> bool: return _first_stop(game), most, _first_look.bind(game))
 		Engine.time_scale = 1.0
 		_release_all()
 		played += float(game.sim.ticks - began) / 60.0
