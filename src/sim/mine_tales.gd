@@ -174,6 +174,7 @@ static func begin(sim: MineSim, profile: Profile) -> void:
 	join(sim, profile)
 	if profile.first_dives >= FirstDives.COUNT:
 		next(sim)
+		RigLodes.open(sim, profile.deepest_layer)
 
 
 ## A mine that was begun before there were any tales goes on with them from the next trip.
@@ -236,6 +237,7 @@ static func move(sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	if tales.trip == 0:
 		return
+	RigLodes.open(sim, sim.deepest_layer)
 	var waiting: PackedInt32Array = tales.unheard.duplicate()
 	if tales.is_new:
 		waiting.append(tales.now)

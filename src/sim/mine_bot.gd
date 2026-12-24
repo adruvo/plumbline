@@ -344,11 +344,11 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		goal = _deepest(sim, low, high)
 	elif _is_full(sim):
 		# There is no room for more ore: only the lump is worth going on for.
-		var lump: Vector2i = RigCraft.lump(self, sim)
-		goal = MineWorld.index(lump.x, lump.y) if lump.x >= 0 else -1
-		goal = goal if goal >= 0 and _cost[goal] < UNREACHED else -1
+		goal = _lump_goal(sim)
 	else:
-		goal = _best_goal(sim, low, high, true)
+		goal = _lump_goal(sim)
+		if goal < 0:
+			goal = _best_goal(sim, low, high, true)
 		if goal < 0:
 			# Nothing close by: look over everything the cable can reach.
 			low = Vector2i(1, top)
@@ -366,6 +366,13 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		at = _from[at]
 	if to_surface and sim.anchor == MineSim.ANCHOR:
 		_path.append(Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW))
+
+
+## The lump he set out for, when his cable gets him there. -1 for none.
+func _lump_goal(sim: MineSim) -> int:
+	var lump: Vector2i = RigCraft.lump(self, sim)
+	var goal: int = MineWorld.index(lump.x, lump.y) if lump.x >= 0 else -1
+	return goal if goal >= 0 and _cost[goal] < UNREACHED else -1
 
 
 ## Cheapest way to every cell of the window, in ticks of work, limited by the cable.

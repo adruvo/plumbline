@@ -57,7 +57,7 @@ func test_a_lode_is_made_of_the_ore_around_it() -> void:
 		var sim: MineSim = _career_mine({"cable": 3, "drill": 3})
 		sim.max_depth = 45
 		var before: int = _ore_in(sim)
-		assert_bool(RigLodes.lay_out(sim, is_seam)).is_true()
+		assert_bool(RigLodes.lay_out(sim, is_seam, sim.max_depth)).is_true()
 		var built_over: int = 40
 		assert_int(_ore_in(sim)).is_between(before - built_over, before)
 		var kind: int = sim.rooms[-1].x
@@ -73,7 +73,7 @@ func test_nearly_every_mine_has_room_for_one_in_every_layer() -> void:
 				sim.begin_at_station(layer - 2)
 			sim.max_depth = maxi(sim.anchor.y, 0) + 40
 			var old: Array[Vector4i] = sim.rooms.duplicate()
-			if not RigLodes.lay_out(sim, number % 3 == 0):
+			if not RigLodes.lay_out(sim, number % 3 == 0, sim.max_depth):
 				continue
 			found += 1
 			var room: Vector4i = sim.rooms[-1]
@@ -102,6 +102,18 @@ func test_it_is_dealt_after_a_trip_into_the_shale_and_two_wait_at_most() -> void
 	other.max_depth = 45
 	RigLodes.next(other)
 	assert_int(other.rigging.lodes.lumps.size()).is_equal(0)
+
+
+func test_who_has_the_irons_sees_the_first_lode_on_his_first_way_down() -> void:
+	for known: int in [1, 2]:
+		for rig: int in [0, RigTable.HITCH]:
+			var sim: MineSim = _career_mine({"cable": 3, "rig": rig})
+			RigLodes.open(sim, known)
+			var is_there: bool = known == 2 and rig > 0
+			var count: int = sim.rigging.lodes.lumps.size()
+			assert_bool(count > 0).is_equal(is_there)
+			RigLodes.open(sim, known)
+			assert_int(sim.rigging.lodes.lumps.size()).is_equal(count)
 
 
 func test_no_cable_carries_a_lump_and_a_line_does() -> void:

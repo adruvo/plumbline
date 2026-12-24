@@ -19,7 +19,9 @@ const MORE: int = 2
 ## Pieces of the small lump on the old line.
 const SMALL: int = 8
 ## How far around it the ore has run together: columns and rows.
-const GATHERS: Vector2i = Vector2i(16, 16)
+const GATHERS: Vector2i = Vector2i(24, 16)
+## Columns on both sides of the way down that it leaves alone.
+const LEAVES: int = 4
 ## Tiles of cable a line needs from the door of a room to the lump, with some to spare.
 const WAY_IN: int = 17
 ## Free columns between the way down and the room, at least and at most.
@@ -53,6 +55,8 @@ const ROOM_COST: int = 5
 ## how many of them one mine has for a winch.
 const MOST: int = 2
 const REST: int = 0
+## Rows below the top of a layer where the first lodes of a new mine lie.
+const FIRST_DEPTHS: PackedInt32Array = [12, 24]
 const PER_WINCH: int = 8
 ## Trips after which a lode he leaves alone does not count as waiting any more.
 const PATIENCE: int = 2

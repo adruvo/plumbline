@@ -24,7 +24,7 @@ func _mine_with_a_lode(layer: int, is_seam: bool, spot: Array[Vector2i]) -> Mine
 		if layer > 2:
 			sim.begin_at_station(layer - 2)
 		sim.max_depth = maxi(sim.anchor.y, 0) + 34
-		if not RigLodes.lay_out(sim, is_seam):
+		if not RigLodes.lay_out(sim, is_seam, sim.max_depth):
 			continue
 		var room: Vector4i = sim.rooms[-1]
 		if _walk_to(sim, Vector2i(sim.anchor.x, room.z + 1)):

@@ -46,6 +46,21 @@ func put(cell: Vector2i, ores: PackedInt32Array, more: int = 0) -> void:
 	lumps.append(lump)
 
 
+## A mine is opened, or he begins at a lower winch. Who has the irons and knows the layer from
+## another mine sees the first lode glow on his first way down.
+static func open(sim: MineSim, known: int) -> void:
+	var closed: bool = not sim.tales.open or sim.rigging.closed or sim.gear.rig < RigTable.HITCH
+	if closed or sim.rigging.lodes.laid.has(sim.anchor.y):
+		return
+	if known < LodeTable.FIRST_LAYER and sim.anchor == MineSim.ANCHOR:
+		return
+	var top: int = MineWorld.LAYER2_ROW if sim.anchor == MineSim.ANCHOR else sim.anchor.y
+	for depth: int in LodeTable.FIRST_DEPTHS:
+		if lay_out(sim, false, top + depth):
+			var count: int = sim.rigging.lodes.laid.get(sim.anchor.y, 0)
+			sim.rigging.lodes.laid[sim.anchor.y] = count + 1
+
+
 ## The miner is back from a trip into the shale or deeper.
 static func next(sim: MineSim) -> void:
 	var lodes: RigLodes = sim.rigging.lodes
@@ -54,7 +69,7 @@ static func next(sim: MineSim) -> void:
 	lodes._run_on(sim)
 	for cell: Vector2i in lodes.waits:
 		lodes.waits[cell] += 1
-	if _layer(sim) < LodeTable.FIRST_LAYER:
+	if _layer(sim, sim.max_depth) < LodeTable.FIRST_LAYER:
 		return
 	if lodes.rest > 0:
 		lodes.rest -= 1
@@ -62,8 +77,9 @@ static func next(sim: MineSim) -> void:
 	var count: int = lodes.laid.get(sim.anchor.y, 0)
 	if count >= LodeTable.PER_WINCH or _waiting(sim) >= LodeTable.MOST:
 		return
-	var is_seam: bool = count % 3 == 1
-	if lay_out(sim, is_seam) or lay_out(sim, not is_seam):
+	# Without the hoist a seam is only a gallery.
+	var is_seam: bool = count % 3 == 1 and sim.gear.rig >= RigTable.HOIST
+	if lay_out(sim, is_seam, sim.max_depth) or lay_out(sim, not is_seam, sim.max_depth):
 		lodes.laid[sim.anchor.y] = count + 1
 	else:
 		lodes.rest = 2
@@ -80,9 +96,9 @@ func _run_on(sim: MineSim) -> void:
 		veins.erase(cell)
 
 
-## The layer he has been to from this winch.
-static func _layer(sim: MineSim) -> int:
-	return MineWorld.layer_of(maxi(mini(sim.max_depth, _low(sim)) - 3, 0))
+## The layer that this depth below this winch lies in.
+static func _layer(sim: MineSim, depth: int) -> int:
+	return MineWorld.layer_of(maxi(mini(depth, _low(sim)) - 3, 0))
 
 
 static func _low(sim: MineSim) -> int:
@@ -109,11 +125,11 @@ static func _corner(room: Vector4i) -> Vector2i:
 
 
 ## Lays one beside the way down, about as deep as he goes. False when the mine has no room.
-static func lay_out(sim: MineSim, is_seam: bool) -> bool:
-	var layer: int = _layer(sim)
+static func lay_out(sim: MineSim, is_seam: bool, depth: int) -> bool:
+	var layer: int = _layer(sim, depth)
 	var kind: int = RoomTable.SEAM if is_seam else LodeTable.lump_room(layer)
 	var size: Vector2i = RoomTable.size(kind)
-	var at: Vector2i = _place(sim, size, layer)
+	var at: Vector2i = _place(sim, size, layer, depth)
 	if at.x < 0:
 		return false
 	_clear(sim, Rect2i(at, size), layer)
@@ -138,7 +154,7 @@ static func lay_out(sim: MineSim, is_seam: bool) -> bool:
 ## The best place for a room in this layer: near the way down and about as deep as he goes, but so
 ## that a line comes to the end of the way in it. A mine is full of small rooms, so one that nobody
 ## has seen may give way. (-1, -1) for none.
-static func _place(sim: MineSim, size: Vector2i, layer: int) -> Vector2i:
+static func _place(sim: MineSim, size: Vector2i, layer: int, depth: int) -> Vector2i:
 	var reach: int = maxi(sim.anchor.y, 0) + int(MineCable.limit(sim)) - LodeTable.WAY_IN
 	var kept: Array[Rect2i] = []
 	var loose: Array[Rect2i] = []
@@ -148,7 +164,7 @@ static func _place(sim: MineSim, size: Vector2i, layer: int) -> Vector2i:
 			loose.append(area)
 		else:
 			kept.append(area)
-	var deep: int = sim.max_depth - size.y
+	var deep: int = depth - size.y
 	var best: Vector2i = Vector2i(-1, -1)
 	var least: int = 1 << 20
 	for gap: int in range(LodeTable.GAPS.x, LodeTable.GAPS.y + 1):
@@ -209,8 +225,9 @@ static func _wake(sim: MineSim, kind: int, corner: Vector2i) -> void:
 					sim.glands.append(corner + Vector2i(x, y))
 
 
-## The nearest ore nobody has seen is taken out of the rock around a place. What is missing in a
-## poor mine is good ore of the layer.
+## The nearest ore nobody has seen is taken out of the rock around a place, but not what lies along
+## the way down: who leaves the lodes alone still has that. What is missing in a poor mine is good
+## ore of the layer.
 static func gather(sim: MineSim, middle: Vector2i, pieces: int) -> PackedInt32Array:
 	var layer: int = MineWorld.layer_of(middle.y)
 	var found: Array[Vector3i] = []
@@ -219,6 +236,8 @@ static func gather(sim: MineSim, middle: Vector2i, pieces: int) -> PackedInt32Ar
 			continue
 		for x: int in range(middle.x - LodeTable.GATHERS.x, middle.x + LodeTable.GATHERS.x + 1):
 			if not MineWorld.in_grid(x, y) or Tiles.ore_index(sim.world.tile(x, y)) < 0:
+				continue
+			if absi(x - sim.anchor.x) <= LodeTable.LEAVES:
 				continue
 			if not sim.light.is_explored(x, y) and not _in_a_room(sim, Vector2i(x, y)):
 				var gap: Vector2i = Vector2i(x, y) - middle

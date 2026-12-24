@@ -2,9 +2,9 @@ class_name RigCraft
 extends RefCounted
 ## What MineBot knows about the rigging. Static functions on the bot and a MineSim.
 
-## NONE does without it. WELL goes for the lodes, ties his cable where he will come back or needs the
-## hoist, and pulls it in when it binds too much or lies in the heat. BADLY ties it for no reason, in
-## hot rock and beside glands too, and never pulls it in.
+## NONE does without it. WELL goes for the lodes, ties his cable where he will come back or needs
+## the hoist, and pulls it in when it binds too much or lies in the heat. BADLY ties it for no
+## reason, in hot rock and beside glands too, and never pulls it in.
 enum Use { NONE, WELL, BADLY }
 
 ## Live cable worth a line, the share of the drum he wants to keep free, and the bends that make a
@@ -23,11 +23,11 @@ const BAD_ROWS: int = 9
 ## How far off he sees the old line, and what the irons are worth to him.
 const OLD_REACH: Vector2i = Vector2i(14, 18)
 const IRONS_WORTH: float = 460.0
-## The same for a lump: how far off, the air and the cable he wants to have for it.
-const LUMP_REACH: Vector2i = Vector2i(14, 18)
+## The same for a lump: he has seen it from the shaft, so he sets out for it. What it is worth to
+## him, the air and the cable he wants to have for it.
 const LUMP_SHARE: float = 0.8
 const LUMP_AIR: float = 0.45
-const LUMP_SPARE: float = 10.0
+const LUMP_SPARE: float = 3.0
 
 
 ## He stands at a winch: everything that binds too much of the drum is pulled in.
@@ -164,8 +164,6 @@ static func _wants_the_lump(bot: MineBot, sim: MineSim, lump: RigLodes.Lump) -> 
 	if sim.gear.rig <= 0 or sim.pitons_left <= 0:
 		return false
 	var gap: Vector2i = (lump.cell - sim.cell).abs()
-	if gap.x > LUMP_REACH.x or gap.y > LUMP_REACH.y:
-		return false
 	return sim.cable_left() > float(gap.x + gap.y) + LUMP_SPARE
 
 

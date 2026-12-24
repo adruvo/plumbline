@@ -127,8 +127,8 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.goal_layer = goal_layer
 	sim.blind = true
 	FirstDives.begin(sim, profile.first_dives)
-	MineTales.begin(sim, profile)
 	sim.rigging.closed = bare
+	MineTales.begin(sim, profile)
 	return sim
 
 
