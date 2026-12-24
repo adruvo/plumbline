@@ -51,7 +51,7 @@ func _mine_with_the_old_line() -> MineSim:
 		var sim: MineSim = MineSim.new(number, levels, world, CableTable.LINE)
 		sim.goal_layer = 9
 		RigFinds.lay_out(sim)
-		var deep: bool = sim.rigging.old != null and sim.rigging.old.way[0].y >= 30
+		var deep: bool = sim.rigging.old != null and sim.rigging.old.way[0].y >= 12
 		if deep and _walk_to(sim, sim.rigging.old.way[0] + Vector2i.UP):
 			return sim
 	return null
@@ -142,6 +142,9 @@ func _weight_shots() -> void:
 		await _key(KEY_SHIFT)
 		await _wait(0.6)
 	_check(game.sim.rigging.lines[0].has_weight(), "the ore hangs on the line")
+	await _hold(&"move_right", 0.9)
+	await _shot("rig_sack")
+	await _back_to_the_line(game)
 	for step: int in 4:
 		await _wait(1.2)
 		await _shot("rig_saw_%d" % step)
@@ -254,16 +257,28 @@ func _rig_film() -> void:
 	_release_all()
 	await _wait(0.8)
 	_set_action(&"move_down", true)
-	await _wait(3.2)
+	for frame: int in 2000:
+		if game.sim.cell == game.sim.rigging.lines[0].hitch():
+			break
+		await get_tree().process_frame
 	_release_all()
 	game.sim.cargo[Tiles.ore_index(Tiles.COPPER)] = 9
-	await _wait(0.8)
+	await _wait(1.4)
 	await _key(KEY_SHIFT)
-	await _wait(5.0)
+	await _wait(1.0)
+	await _hold(&"move_right", 0.9)
+	await _wait(3.0)
+	await _back_to_the_line(game)
+	_set_action(&"action_primary", true)
+	await _wait(2.6)
+	_release_all()
+	await _wait(0.6)
 	await _leave_to_menu()
 
 
 func _rig_owner(cable: int) -> Profile:
 	var profile: Profile = _tool_owner()
 	profile.take_cable(cable)
+	# He has earned them all: no banner lies over what is to be seen.
+	profile.feats.assign(AchievementTable.IDS)
 	return profile

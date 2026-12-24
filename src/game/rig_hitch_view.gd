@@ -38,50 +38,20 @@ func _draw() -> void:
 		return
 	var at: Vector2 = RigView.middle(line.hitch())
 	for iron: Vector2i in line.irons:
-		if iron != line.hitch():
-			_iron(RigView.middle(iron))
-	_iron(at)
-	# The knot: a loop through the eye of the iron and an end that hangs down.
-	var tone: Color = MineActors.cable_color(sim.cable).lerp(RigLineView.TAR, 0.2)
-	var eye: Vector2 = at + Vector2(0.0, 3.0)
-	var end: PackedVector2Array = PackedVector2Array(
-		[eye + Vector2(2.0, 2.0), eye + Vector2(3.8, 3.4), eye + Vector2(4.0, 5.0)]
-	)
-	draw_polyline(end, RigLineView.COAT, 3.4, true)
-	draw_circle(eye, 4.6, RigLineView.COAT)
-	draw_polyline(end, tone, 1.5, true)
-	draw_circle(eye, 3.5, tone)
-	for turn: float in [-1.0, 1.0]:
-		draw_line(
-			eye + Vector2(-2.8, turn * 1.6),
-			eye + Vector2(2.4, turn * 1.6 - 1.4),
-			RigLineView.COAT,
-			0.8
-		)
-	draw_line(eye + Vector2(-1.8, 2.6), eye + Vector2(1.6, -2.8), RigLineView.TWINE, 1.5, true)
+		_put(RigArt.iron(), RigView.middle(iron) + Vector2(0.0, -3.0))
+	var tone: Color = MineActors.cable_color(sim.cable).lerp(RigLineView.TAR, 0.12)
+	_put(RigArt.knot(), at + Vector2(0.6, 3.4), tone)
 	if sim.gear.rig >= RigTable.HOIST and sim.cable != CableTable.GLASS:
 		draw_line(at + Vector2(0.0, -6.0), at + Vector2(-6.0, -6.0), IRON[0], 3.0)
 		draw_line(at + Vector2(0.0, -6.0), at + Vector2(-6.0, -6.0), IRON[1], 1.4)
-		_block(at + Vector2(-6.0, -4.0))
+		draw_set_transform(at + Vector2(-6.0, -4.0), _wheel)
+		_put(RigArt.wheel(), Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
 
 
-func _iron(at: Vector2) -> void:
-	draw_rect(Rect2(at + Vector2(-2.0, -8.0), Vector2(4.0, 11.0)), IRON[0])
-	draw_rect(Rect2(at + Vector2(-1.0, -7.0), Vector2(2.0, 9.0)), IRON[1])
-	draw_rect(Rect2(at + Vector2(-1.0, -7.0), Vector2(1.0, 9.0)), IRON[2])
-	draw_rect(Rect2(at + Vector2(-3.0, -9.0), Vector2(6.0, 2.0)), IRON[0])
-	draw_rect(Rect2(at + Vector2(-2.0, -9.0), Vector2(4.0, 1.0)), IRON[2])
-
-
-## The wheel of the hoist, which turns while something climbs.
-func _block(at: Vector2) -> void:
-	draw_circle(at, 5.2, IRON[0])
-	draw_circle(at, 4.0, RigView.BRASS[0])
-	draw_circle(at, 3.0, RigView.BRASS[1])
-	for spoke: int in 3:
-		var way: Vector2 = Vector2.from_angle(_wheel + float(spoke) * PI / 3.0) * 2.8
-		draw_line(at - way, at + way, RigView.BRASS[0], 0.9)
-	draw_circle(at, 1.1, RigView.BRASS[2])
+func _put(picture: Texture2D, at: Vector2, tint: Color = Color.WHITE) -> void:
+	var wide: Vector2 = picture.get_size() * MinerPainter.ART
+	draw_texture_rect(picture, Rect2(at - wide * 0.5, wide), false, tint)
 
 
 ## A sack of ore: under the hitch where the shaft goes on, else on its floor.

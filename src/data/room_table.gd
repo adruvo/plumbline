@@ -255,7 +255,7 @@ const SHAPES: Array[Array] = [
 	["WWWWWWW", "WLLLL.W", "WLL.x..", "WWWWWWW"],
 	["#NNNNNNN#", "N...NbbbN", "..x.DbbbN", "NNNNNNNNN"],
 	["##OOO##", "......#", "...x..#", "#######"],
-	["WW.WWWW", "WW.WWWW", "W.....W", "WWWWW.W", "WWWWW.W", "W.....W", "W.x.WWW", "WWWWWWW"],
+	["W.WWW", "W...W", "WWW.W", "W...W", "WxWWW", "WWWWW"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {

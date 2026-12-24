@@ -10,20 +10,18 @@ const SALT: int = 0x51D3
 const PATIENCE: int = 3
 ## Cells of the way through the room of the old line, from its hole to the irons.
 const WAY: Array[Vector2i] = [
-	Vector2i(2, 0),
+	Vector2i(1, 0),
+	Vector2i(1, 1),
 	Vector2i(2, 1),
-	Vector2i(2, 2),
+	Vector2i(3, 1),
 	Vector2i(3, 2),
-	Vector2i(4, 2),
-	Vector2i(5, 2),
-	Vector2i(5, 3),
-	Vector2i(5, 4),
-	Vector2i(5, 5),
-	Vector2i(4, 5),
-	Vector2i(3, 5),
-	Vector2i(2, 5),
-	Vector2i(2, 6)
+	Vector2i(3, 3),
+	Vector2i(2, 3),
+	Vector2i(1, 3),
+	Vector2i(1, 4)
 ]
+## Free columns between the way down from the winch and the room, at least and at most.
+const GAPS: Vector2i = Vector2i(2, 12)
 
 
 ## He is due for it: he has been in the shale, or his winch stands below it.
@@ -56,23 +54,15 @@ static func _hangs_already(sim: MineSim) -> bool:
 
 ## Hangs the old line near the end of his cable. False when the mine has no room for it.
 static func lay_out(sim: MineSim) -> bool:
-	var rng: SimRng = SimRng.new(sim.world.seed_value ^ (SALT * (sim.dives + 1)))
-	var layer: int = MineTales.layer_of_trip(sim)
-	var rows: Vector2i = TaleTable.ROWS[layer - 1]
 	var size: Vector2i = RoomTable.size(RoomTable.OLD_LINE)
-	var at: Vector2i = LateRoom.spot(sim, size, rng, rows, MineTales.GAPS, MineTales.NEAR_END)
-	if at.x < 0:
-		at = LateRoom.spot(sim, size, rng, rows, TaleRules.FAR_GAPS, TaleRules.FAR_END)
-	if at.x < 0 and sim.anchor == MineSim.ANCHOR:
-		# A short cable, or a mine full of rooms: over the shale then.
-		at = LateRoom.spot(sim, size, rng, TaleTable.ROWS[0], TaleRules.FAR_GAPS, TaleRules.FAR_END)
+	var at: Vector2i = LateRoom.nearest(sim, size, GAPS)
 	if at.x < 0:
 		sim.count("rig_nofit")
 		sim.rigging.waited += 1
 		if sim.rigging.waited >= PATIENCE:
 			give(sim, RigTable.HITCH)
 		return false
-	LateRoom.build(sim, RoomTable.OLD_LINE, at, layer)
+	LateRoom.build(sim, RoomTable.OLD_LINE, at, MineWorld.layer_of(at.y))
 	sim.count("rig_laid")
 	var line: FixedLine = FixedLine.new(sim.world, sim.anchor)
 	for cell: Vector2i in WAY:

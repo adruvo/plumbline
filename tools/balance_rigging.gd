@@ -59,6 +59,20 @@ func _report(label: String, careers: Array[Career]) -> float:
 				var before: int = totals.get(key, 0)
 				totals[key] = before + career.rigged[key]
 		pairs.append(mine)
+		if not career.won:
+			print(
+				(
+					"   not won: %d trips, %d mines, depths %s, money %d, idle at most %.1f min, %s"
+					% [
+						career.dives,
+						career.descents,
+						str(career.depths),
+						career.profile.money,
+						float(career.longest_still) / 3600.0,
+						str(career.rigged)
+					]
+				)
+			)
 	pairs.sort()
 	minutes.sort()
 	var middle: float = BalancePool.middle(minutes)

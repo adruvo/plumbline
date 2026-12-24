@@ -14,6 +14,8 @@ the ring. The line costs its length from the drum until you untie it.
 - `MineSim.rope` is only the **live** part, from the ring to the miner. Bends, heat, wear, roots and
   magnets of a line belong to the line. Cable used = all lines of this winch + the live part + grip.
 - Touching any cell of a line clips the ring there, and the live cable is pulled in behind it.
+- A line nothing ran on for two trips is wound in at the winch by itself, irons and ore with it:
+  whoever forgets a line does not pay for it for long.
 - Every winch has its own net. The net of another winch rests: nothing happens to it.
 
 ## Pieces
@@ -93,13 +95,16 @@ twice where he turns round is already good play. He loses nothing by never doing
 
 ## Teaching
 
-The **old line** of an earlier miner hangs in a gallery with three bends, near the way down, from the
-trip after he found the runner. Touching it ties his cable to it by itself: his first hitch. He
-slides down along it, finds the irons at the end, and is pulled up through three bends as if there
-were none. The next time he hammers a piton in, the picture over it shows the knot. Missed on two
-trips, the irons lie at the winch. Contracts and the digs of the day and the week have no rigging.
+The **old line** of an earlier miner hangs in a small gallery with four bends, near the way down and
+about as deep as he goes, from the trip after he has been in the shale. Every place in reach is
+looked at, so that nearly every mine has one. Touching it ties his cable to it by itself: his
+first hitch. With Down held it leads him round its bends to the irons at its end, and the reel
+pulls him up past them as if there were none. The next time he hammers a piton in, the picture over
+it shows the knot. Missed on three trips, the irons lie at the winch. Contracts and the digs of the
+day and the week have no rigging.
 
 ## Saving
 
 Save version 13, `rig` in the levels of a profile (0 to 3). A running mine saves every line with its
-parent, way, pins, irons, weight, heat, wear and the bags on it (`MineRigging.save`).
+parent, way, pins, irons, weight, heat, wear, idle trips and the bags on it
+(`MineRigging.save`).

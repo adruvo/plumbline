@@ -7,7 +7,77 @@ const CLOTH: PackedColorArray = [
 ]
 const SIZE: Vector2i = Vector2i(24, 26)
 
+const IRON: PackedColorArray = [
+	Color("20262c"), Color("56616c"), Color("8b96a2"), Color("b9c4ce"), Color("e8eef4")
+]
+## A knot in shades of grey: it takes the color of the cable.
+const ROPE: PackedColorArray = [Color("6a6a6a"), Color("9a9a9a"), Color("cfcfcf"), Color("ffffff")]
+const BRASS: PackedColorArray = [Color("4a3212"), Color("8a5f1e"), Color("d9a441"), Color("ffe9a8")]
+const IRON_SIZE: Vector2i = Vector2i(14, 24)
+const KNOT_SIZE: Vector2i = Vector2i(20, 20)
+const WHEEL_SIZE: Vector2i = Vector2i(20, 20)
+
 static var _sack: ImageTexture
+static var _iron: ImageTexture
+static var _knot: ImageTexture
+static var _wheel: ImageTexture
+
+
+static func prepare() -> void:
+	sack()
+	iron()
+	knot()
+	wheel()
+
+
+## The spike in the rock, with a flat head and an eye.
+static func iron() -> ImageTexture:
+	if _iron == null:
+		var canvas: PixelCanvas = PixelCanvas.new(IRON_SIZE.x, IRON_SIZE.y, 343)
+		canvas.rect(5, 4, 4, 14, IRON[2])
+		canvas.rect(5, 4, 1, 14, IRON[4])
+		canvas.rect(8, 4, 1, 14, IRON[1])
+		canvas.rect(2, 1, 10, 3, IRON[3])
+		canvas.rect(2, 1, 10, 1, IRON[4])
+		canvas.rect(2, 3, 10, 1, IRON[1])
+		canvas.disc(Vector2(6.5, 19.0), 3.4, IRON[1])
+		canvas.outline()
+		_iron = canvas.texture()
+	return _iron
+
+
+## Two turns round the eye and an end that hangs out.
+static func knot() -> ImageTexture:
+	if _knot == null:
+		var canvas: PixelCanvas = PixelCanvas.new(KNOT_SIZE.x, KNOT_SIZE.y, 347)
+		canvas.beam(Vector2i(12, 11), Vector2i(16, 17), 3, ROPE)
+		canvas.disc(Vector2(9.0, 8.5), 6.2, ROPE[1])
+		canvas.disc(Vector2(8.5, 8.0), 5.0, ROPE[2])
+		for turn: int in 3:
+			canvas.beam(Vector2i(3, 6 + turn * 4), Vector2i(13, 2 + turn * 4), 1, ROPE)
+		canvas.beam(Vector2i(6, 13), Vector2i(11, 3), 2, [ROPE[2], ROPE[3], ROPE[3], ROPE[3]])
+		canvas.outline()
+		_knot = canvas.texture()
+	return _knot
+
+
+## The wheel of the hoist: a brass rim, thin spokes with the dark between them.
+static func wheel() -> ImageTexture:
+	if _wheel == null:
+		var canvas: PixelCanvas = PixelCanvas.new(WHEEL_SIZE.x, WHEEL_SIZE.y, 349)
+		var middle: Vector2 = Vector2(9.5, 9.5)
+		canvas.disc(middle, 8.6, BRASS[1])
+		canvas.disc(middle - Vector2(0.4, 0.4), 7.9, BRASS[2])
+		canvas.disc(middle, 6.0, Color("17120c"))
+		for spoke: int in 3:
+			var way: Vector2 = Vector2.from_angle(PI * float(spoke) / 3.0) * 6.4
+			for step: int in 27:
+				var at: Vector2 = middle + way * (float(step) / 13.0 - 1.0)
+				canvas.dot(roundi(at.x), roundi(at.y), BRASS[2])
+		canvas.disc(middle, 2.2, BRASS[3])
+		canvas.outline()
+		_wheel = canvas.texture()
+	return _wheel
 
 
 ## A sack of ore, tied at the neck: light from the upper left, a patch, folds under the cord.

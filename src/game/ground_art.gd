@@ -363,17 +363,16 @@ static func _last_lamp(canvas: PixelCanvas) -> void:
 ## Props over the bends of the old line, a rung ladder nobody trusts, and chalk marks for the
 ## bags that went up here once.
 static func _old_line(canvas: PixelCanvas) -> void:
-	canvas.board(TILE + 2, TILE * 2 + 2, TILE * 4 + 8, 4, OLD)
-	canvas.post(TILE + 5, TILE * 2 + 4, 4, TILE - 6, OLD)
-	canvas.post(TILE * 5 + 2, TILE * 3, 3, TILE * 2, OLD)
-	for rung: int in 6:
-		canvas.board(TILE * 5 + 5, TILE * 3 + 4 + rung * 9, 18, 2, OLD)
-	canvas.board(TILE + 2, TILE * 5 + 2, TILE * 5, 3, OLD)
-	for mark: int in 9:
+	canvas.board(TILE * 2 + 2, TILE + 2, TILE * 2 - 4, 4, OLD)
+	canvas.post(TILE * 4 - 5, TILE + 4, 3, TILE * 2 - 4, OLD)
+	for rung: int in 5:
+		canvas.board(TILE * 3 + 2, TILE * 2 + 2 + rung * 9, 18, 2, OLD)
+	canvas.board(TILE + 2, TILE * 3 + 2, TILE * 2 - 2, 3, OLD)
+	for mark: int in 7:
 		var tall: int = 9 if mark % 5 != 4 else 11
-		canvas.rect(TILE * 2 + 8 + mark * 5, TILE * 5 + 9, 1, tall, STONE_MARK)
-	canvas.disc(Vector2(TILE + 12, TILE * 6 + 14), 6.0, OLD[0])
-	canvas.disc(Vector2(TILE + 12, TILE * 6 + 14), 3.6, CORD[0])
+		canvas.rect(TILE + 8 + mark * 5, TILE * 3 + 9, 1, tall, STONE_MARK)
+	canvas.disc(Vector2(TILE + 12, TILE * 4 + 14), 6.0, OLD[0])
+	canvas.disc(Vector2(TILE + 12, TILE * 4 + 14), 3.6, CORD[0])
 
 
 ## Two irons and a coil of twine on the floor.

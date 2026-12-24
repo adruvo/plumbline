@@ -37,6 +37,19 @@ func test_the_old_line_is_laid_for_who_has_sent_a_bag_up() -> void:
 	assert_int(sim.items[at]).is_equal(RoomTable.Item.IRONS)
 
 
+func test_there_is_room_for_it_in_nearly_every_mine() -> void:
+	var found: int = 0
+	for number: int in range(1, 13):
+		var world: MineWorld = MineWorld.generate_charted(number)
+		var sim: MineSim = MineSim.new(number, {"cable": 2, "drill": 3}, world)
+		sim.tales.open = true
+		if RigFinds.lay_out(sim):
+			found += 1
+			var end: Vector2i = sim.rigging.old.hitch()
+			assert_int(end.y).is_less(int(MineCable.limit(sim)))
+	assert_int(found).is_greater_equal(11)
+
+
 func test_touching_it_ties_his_cable_and_the_irons_are_at_its_end() -> void:
 	var sim: MineSim = _with_the_old_line({"cable": 3, "drill": 5, "tank": 5, "runner": 1})
 	var line: FixedLine = sim.rigging.old

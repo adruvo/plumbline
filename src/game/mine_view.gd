@@ -156,6 +156,7 @@ func _ready() -> void:
 	add_child(strand)
 	cable_tools = CableToolsView.new()
 	add_child(cable_tools)
+	add_child(rigging.over)
 	fx = MineFx.new()
 	add_child(fx)
 	moments = MineMoments.new()
@@ -173,7 +174,7 @@ static func _paint_clouds() -> void:
 	LavaArt.frame(0.0, 0)
 	FindArt.shared()
 	TaleArt.prepare()
-	RigArt.sack()
+	RigArt.prepare()
 
 
 static func atlas_texture() -> ImageTexture:

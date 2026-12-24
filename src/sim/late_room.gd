@@ -8,6 +8,8 @@ enum Ground { KEPT, HOLE, PLAIN }
 
 const TRIES: int = 240
 const SPARE: int = 3
+## Rows under a winch that nearest leaves alone.
+const SKY: int = 6
 const HOIST_PIECES: int = 3
 ## Never built over, and never dug by what is laid out later.
 const KEPT: PackedInt32Array = [
@@ -47,6 +49,26 @@ static func spot(
 		if not whole:
 			bad[corner] = true
 	return Vector2i(-1, -1)
+
+
+## Looks at every place, not at a few by chance like spot: a mine that was dug in for ten trips
+## has few left. The one nearest to the way down is taken, about as deep as he goes.
+static func nearest(sim: MineSim, size: Vector2i, gaps: Vector2i) -> Vector2i:
+	var top: int = maxi(sim.anchor.y, 0)
+	var reach: int = top + int(MineCable.limit(sim)) - SPARE
+	var deep: int = maxi(sim.max_depth, (top + reach) / 2) - size.y
+	var taken: Array[Rect2i] = _taken(sim)
+	var best: Vector2i = Vector2i(-1, -1)
+	var least: int = 1 << 20
+	for gap: int in range(gaps.x, gaps.y + 1):
+		for right: bool in [true, false]:
+			var x: int = sim.anchor.x + gap + 1 if right else sim.anchor.x - gap - size.x
+			for y: int in range(top + SKY, reach - gap - size.x - size.y + 1):
+				var far: int = gap * 2 + absi(y - deep)
+				if far < least and _fits(sim, Rect2i(Vector2i(x, y), size), false, taken):
+					least = far
+					best = Vector2i(x, y)
+	return best
 
 
 static func is_free(sim: MineSim, area: Rect2i, whole: bool) -> bool:

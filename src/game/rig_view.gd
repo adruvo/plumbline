@@ -6,19 +6,21 @@ extends Node2D
 
 const CELL: float = 16.0
 const BRASS: PackedColorArray = [Color("5a3d14"), Color("d9a441"), Color("ffe9a8")]
-## Ticks he stands still before the picture shows.
+## Seconds he stands still before the picture shows.
 const ICON_WAIT: float = 0.18
+## Frames between two lines that are painted anew for the light on them.
+const LOOK_EVERY: int = 5
 
 var sim: MineSim
 var view: MineView
 var clock: float = 0.0
+## The picture lies over the miner and his cable: MineView hangs it in after them.
+var over: Node2D = Node2D.new()
 
 var _still: float = 0.0
 var _was_moving: bool = false
 ## He has tied it just now and not moved since.
 var _fresh: bool = false
-## The picture lies over the miner and his cable.
-var _sign: Node2D = Node2D.new()
 var _lines: Dictionary[FixedLine, RigLineView] = {}
 var _made_of: int = -1
 var _made_in: MineSim
@@ -27,9 +29,7 @@ var _turn: int = 0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sign.z_index = 1
-	_sign.draw.connect(_draw_icon)
-	add_child(_sign)
+	over.draw.connect(_draw_icon)
 
 
 func advance(now: float) -> void:
@@ -55,10 +55,12 @@ func advance(now: float) -> void:
 		climbs[bag.line] = true
 	# A line that hangs still is painted anew only now and then, for the light on it: all of them
 	# in every frame would cost more than the rest of the mine.
-	_turn = (_turn + 1) % _lines.size()
+	_turn = (_turn + 1) % (_lines.size() * LOOK_EVERY)
 	var number: int = 0
 	for line: FixedLine in _lines:
-		_lines[line].advance(clock, delta, busy.has(line), climbs.has(line), number == _turn)
+		_lines[line].advance(
+			clock, delta, busy.has(line), climbs.has(line), number * LOOK_EVERY == _turn
+		)
 		number += 1
 	queue_redraw()
 
@@ -92,7 +94,7 @@ func _draw() -> void:
 		var at: Vector2 = (RigLoads.place(bag) * CELL).round()
 		CableToolsView.paint_bag(self, at, int(bag.step * 3.0) % 2, bag.ores)
 	_draw_ring()
-	_sign.queue_redraw()
+	over.queue_redraw()
 
 
 static func middle(cell: Vector2i) -> Vector2:
@@ -149,8 +151,8 @@ func _draw_icon() -> void:
 		return
 	var rise: float = clampf((_still - ICON_WAIT) * 6.0, 0.0, 1.0)
 	var at: Vector2 = middle(sim.cell) + Vector2(0.0, -25.0 - rise * 3.0)
-	_sign.draw_circle(at, 9.4, Color(RigLineView.COAT, 0.9 * rise))
-	_sign.draw_arc(at, 8.6, 0.0, TAU, 24, Color(BRASS[1], rise), 1.3, true)
+	over.draw_circle(at, 9.4, Color(RigLineView.COAT, 0.9 * rise))
+	over.draw_arc(at, 8.6, 0.0, TAU, 24, Color(BRASS[1], rise), 1.3, true)
 	match does:
 		RigHands.Press.TIE:
 			_knot(at, Color(RigLineView.TWINE, rise), 2.5)
@@ -166,15 +168,15 @@ func _knot(at: Vector2, tone: Color, wide: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		var from: float = open if side < 0.0 else PI + open
 		var loop: Vector2 = at + Vector2(wide * side, 0.0)
-		_sign.draw_arc(loop, 2.5, from, from + TAU - open * 2.0, 14, tone, 1.3, true)
+		over.draw_arc(loop, 2.5, from, from + TAU - open * 2.0, 14, tone, 1.3, true)
 		if open == 0.0:
-			_sign.draw_line(
+			over.draw_line(
 				at + Vector2(5.0 * side, 0.0), at + Vector2(6.8 * side, 3.0), tone, 1.3, true
 			)
 
 
 func _small_sack(at: Vector2, share: float) -> void:
 	var twine: Color = Color(RigLineView.TWINE, share)
-	_sign.draw_line(at + Vector2(0.0, -6.0), at + Vector2(0.0, -2.0), twine, 1.2)
-	_sign.draw_circle(at + Vector2(0.0, 2.0), 4.4, Color(RigArt.CLOTH[3], share))
-	_sign.draw_rect(Rect2(at + Vector2(-2.5, -3.0), Vector2(5.0, 1.4)), twine)
+	over.draw_line(at + Vector2(0.0, -6.0), at + Vector2(0.0, -2.0), twine, 1.2)
+	over.draw_circle(at + Vector2(0.0, 2.0), 4.4, Color(RigArt.CLOTH[3], share))
+	over.draw_rect(Rect2(at + Vector2(-2.5, -3.0), Vector2(5.0, 1.4)), twine)
