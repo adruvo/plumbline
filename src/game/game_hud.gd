@@ -178,6 +178,11 @@ func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> voi
 	_banner.announce(title, sub, color)
 
 
+## The same for news that can wait until the banner that hangs there has been read.
+func show_banner_after(title: String, sub: String, color: Color) -> void:
+	_banner.after(title, sub, color)
+
+
 ## What was just said is no longer true: the big words and the tip go at once.
 func take_back() -> void:
 	_banner.fold()

@@ -81,7 +81,8 @@ func _on_found(piece: int, to: MineFeedback) -> void:
 	Audio.play_sfx(&"rig_found")
 	to.view.actors.cheer(0.9)
 	var key: String = "RIG_" + PIECES[clampi(piece, 1, 3)]
-	to.hud.show_banner(tr(key), tr(key + "_TEXT"), Palette.gold())
+	# At the winch of a new hall its name comes first.
+	to.hud.show_banner_after(tr(key), tr(key + "_TEXT"), Palette.gold())
 	to.tip.call("TIP_" + key, MinerHands.SEND if piece == RigTable.HOIST else &"action_secondary")
 
 

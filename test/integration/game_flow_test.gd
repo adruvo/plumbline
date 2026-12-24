@@ -278,6 +278,13 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS + picked)
 	assert_int(game.profile.deepest_layer).is_equal(3)
 	assert_str(game.hud.banner_text()).is_equal("Ember Hall")
+	# The hoist that stands there is told after the name of the hall, not over it.
+	assert_int(game.sim.gear.rig).is_equal(RigTable.HOIST)
+	for wait: int in 400:
+		if game.hud.banner_text() != "Ember Hall" and game.hud.banner_text() != "":
+			break
+		await _ticks(runner, 2)
+	assert_str(game.hud.banner_text()).is_equal(tr("RIG_HOIST"))
 	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.EMBER_HALL)).is_true()
 	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.LAYER_2)).is_true()
 	await _key(runner, KEY_E)

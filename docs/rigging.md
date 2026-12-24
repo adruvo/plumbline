@@ -118,11 +118,15 @@ same seeds each time) and `tools\autoplay.cmd 1920x1080 rigging_many`:
 | Measure | Asked | Found |
 |---|---|---|
 | Time to the heart with lines against without | within 15 percent | +1.2 percent (20.7 against 20.5 min) |
-| The same, lines used badly | - | +21 percent, 31 of 32 won within 90 min |
+| The same, lines used badly | - | +21 percent, all 32 won |
 | Careers that used hitch, hoist, weight | 30 of 32 | 32, 32, 30 |
 | Pairs of the table met in a career | 5 | 8 at least, 10 in the middle |
 | Hitch, hoist, weight found after | first hour | 3, 13, 17 min |
 | Frame with 12 lines in view, without a cap | no slower | 1.7 ms against 1.4 ms without lines |
+
+The other cables, 16 careers each, lines used well: Spring -8, Chain +3, Hemp +6, Root -7, Glass +4
+percent, all won. Weight used in 14, 15, 15, 15 of 16 (Glass can have neither weight nor hoist, and
+meets 4 pairs at least, 5 in the middle). Used badly, Glass costs +80 percent and Chain +58.
 
 A bot plays faster than a player: his times are only good to compare.
 
