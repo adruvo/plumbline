@@ -27,6 +27,8 @@ func test_everything_earned_is_seen_in_the_yard() -> void:
 	profile.deepest_layer = 4
 	profile.total_sold = YardPlan.TOWN[1]
 	profile.record_heart(CableTable.HEMP, 1, NatureTable.PLAIN)
+	for id: StringName in HomeTable.IDS:
+		profile.home.built[id] = 0
 	var after: YardPlan = YardPlan.of(profile)
 	# Not one line of the shop, no relic and no heart is left out.
 	assert_array(after.grown_since(before)).is_equal(YardPlan.things())

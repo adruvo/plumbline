@@ -63,6 +63,37 @@ func test_money_buys_both_relics_and_mends_the_cable() -> void:
 	assert_int(_saved_profile().money).is_equal(0)
 
 
+func test_the_yard_is_bought_in_the_winch_house_and_stands_when_he_steps_out() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.open_shop()
+	await runner.simulate_frames(3)
+	var shop: ShopScreen = game.overlay()
+	assert_bool(shop.homes_button().visible).is_false()
+	game.profile.deepest_layer = 2
+	game.profile.money = HomeTable.price(HomeTable.FIRE) + HomeTable.price(HomeTable.PAINT)
+	shop.refresh()
+	assert_bool(shop.homes_button().visible).is_true()
+	shop.homes_button().pressed.emit()
+	await runner.simulate_frames(3)
+	var page: HomeScreen = shop.find_child("HomeScreen", false, false)
+	page.card(HomeTable.BALLOON).pressed.emit()
+	page.card(HomeTable.GARDEN).pressed.emit()
+	assert_dict(game.profile.home.built).is_empty()
+	page.card(HomeTable.FIRE).pressed.emit()
+	page.card(HomeTable.PAINT).pressed.emit()
+	assert_int(game.profile.money).is_equal(0)
+	# Once more on the paint is another color and costs nothing.
+	page.card(HomeTable.PAINT).pressed.emit()
+	assert_int(game.profile.home.roof).is_equal(2)
+	await _key(runner, KEY_ESCAPE)
+	assert_bool(is_instance_valid(page) and not page.is_queued_for_deletion()).is_false()
+	assert_object(game.overlay()).is_same(shop)
+	shop.close()
+	await runner.simulate_frames(3)
+	assert_bool(game.view.surface.homes.plan.has_home(HomeTable.FIRE)).is_true()
+	assert_int(_saved_profile().home.built.size()).is_equal(2)
+
 
 func test_the_lost_pack_and_every_other_item_say_something() -> void:
 	var runner: GdUnitSceneRunner = await _start()

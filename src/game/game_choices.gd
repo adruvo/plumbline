@@ -123,6 +123,27 @@ func on_relic_wish(shop: ShopScreen) -> void:
 	Save.save_soon()
 
 
+## The list of the yard. What he orders stands there when he steps out of the winch house.
+func on_homes(shop: ShopScreen) -> void:
+	var screen: HomeScreen = HomeScreen.new()
+	screen.profile = game.profile
+	screen.wanted.connect(_on_home_wish.bind(screen))
+	screen.closed.connect(shop.refresh)
+	shop.open_page(screen)
+
+
+func _on_home_wish(id: StringName, screen: HomeScreen) -> void:
+	var is_paint: bool = id == HomeTable.PAINT and game.profile.home.repaint()
+	if not is_paint and not Homestead.buy(game.profile, id):
+		screen.refuse(id)
+		return
+	Audio.play_sfx(&"buy")
+	screen.refresh()
+	screen.celebrate(id)
+	game.store_progress()
+	Save.save_soon()
+
+
 ## The heart will hang in straps instead of on a hook.
 func on_harness(shop: ShopScreen) -> void:
 	if not PaidHelp.buy_harness(game.sim, game.profile):

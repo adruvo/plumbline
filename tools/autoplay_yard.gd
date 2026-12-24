@@ -15,6 +15,8 @@ func _yard(only: String) -> void:
 		if not only.is_empty() and not only.split(",").has(stage):
 			continue
 		await _yard_stage(stage)
+	if only.is_empty() or only.split(",").has("page"):
+		await _yard_page()
 	if only.is_empty() or only.split(",").has("hours"):
 		await _yard_hours()
 
@@ -53,8 +55,19 @@ static func yard_profile(stage: String) -> Profile:
 		"scanner": 1,
 		"jacket": 1
 	}
+	profile.tales_known = PackedInt32Array(
+		[TaleTable.Tale.MOLE, TaleTable.Tale.EEL, TaleTable.Tale.STOKER, TaleTable.Tale.HERMIT]
+	)
+	profile.home.built = {
+		HomeTable.FIRE: 9, HomeTable.PAINT: 7, HomeTable.GARDEN: 4, HomeTable.ORCHARD: 2
+	}
+	profile.home.roof = 1
 	if stage == "rich":
 		return profile
+	profile.tales_known = PackedInt32Array(range(TaleTable.COUNT))
+	for id: StringName in HomeTable.IDS:
+		profile.home.built[id] = 12
+	profile.home.roof = 2
 	profile.descents = 26
 	profile.deepest_layer = 5
 	profile.best_depth = 214
@@ -107,6 +120,70 @@ func _yard_game(profile: Profile) -> Game:
 	sim.max_depth = profile.best_depth
 	sim.deepest_layer = profile.deepest_layer
 	return await _continue_with(sim, profile)
+
+
+## The list of the winch house, a purchase on it and what then pushes up in the yard.
+func _yard_page() -> void:
+	var profile: Profile = yard_profile("rich")
+	profile.home.built.erase(HomeTable.ORCHARD)
+	profile.money = 5200
+	var game: Game = await _yard_game(profile)
+	if game == null:
+		return
+	await _wait(0.6)
+	await _key(KEY_E)
+	await _wait(0.8)
+	var shop: ShopScreen = game.overlay() as ShopScreen
+	if shop == null:
+		_fail("shop is not open")
+		return
+	await _shot("shop_with_the_yard")
+	shop.homes_button().grab_focus()
+	await _key(KEY_ENTER)
+	await _wait(0.6)
+	await _shot("page")
+	for id: StringName in [HomeTable.ORCHARD, HomeTable.MILL]:
+		var page: HomeScreen = shop.find_child("HomeScreen", false, false)
+		page.card(id).grab_focus()
+		await _key(KEY_ENTER)
+		await _wait(0.4)
+	await _shot("page_bought")
+	Settings.set_language("sk")
+	(shop.find_child("HomeScreen", false, false) as HomeScreen).refresh()
+	await _wait(0.3)
+	await _shot("page_slovak")
+	Settings.set_language("en")
+	await _key(KEY_ESCAPE)
+	await _wait(0.3)
+	await _key(KEY_ESCAPE)
+	for step: int in 3:
+		await _wait(0.2)
+		await _shot("grows_%d" % step)
+	await _wait(1.0)
+	await _shot("grown")
+	await _leave_to_menu()
+	await _tester_rows()
+
+
+## The end of the settings, where the play log is switched on.
+func _tester_rows() -> void:
+	for language: String in ["en", "sk"]:
+		Settings.set_language(language)
+		await _focus_menu("Settings")
+		await _key(KEY_ENTER)
+		await _wait(0.6)
+		var page: Node = get_tree().current_scene.find_child("SettingsScreen", true, false)
+		var last: Control = null
+		for button: Control in page.find_child("*Rows*", true, false).find_children(
+			"*", "BaseButton", true, false
+		):
+			last = button if button.is_visible_in_tree() else last
+		last.grab_focus()
+		await _wait(0.4)
+		await _shot("testers_%s" % language)
+		await _key(KEY_ESCAPE)
+		await _wait(0.5)
+	Settings.set_language("en")
 
 
 ## The richest yard at every hour, then in every weather. A version of the game without them

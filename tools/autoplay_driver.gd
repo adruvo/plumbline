@@ -364,7 +364,10 @@ func _shot(label: String) -> void:
 ## The page that is open over the game, else everything.
 func _top_page() -> Node:
 	var game: Game = get_tree().current_scene as Game
-	return get_tree().root if game == null or game.overlay() == null else game.overlay()
+	if game == null or game.overlay() == null:
+		return get_tree().root
+	var over_the_shop: Node = game.overlay().find_child("HomeScreen", false, false)
+	return game.overlay() if over_the_shop == null else over_the_shop
 
 
 func _check(condition: bool, what: String) -> void:

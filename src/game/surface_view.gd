@@ -44,6 +44,8 @@ var folk: YardFolk = YardFolk.new()
 var frame: HeadFrame = HeadFrame.new()
 var weather: YardWeather = YardWeather.new()
 
+var homes: HomePainter = HomePainter.new(yard)
+
 var _sound: YardSound = YardSound.new()
 var _goal: float = 0.0
 ## True while somebody else says what hour it is.
@@ -62,6 +64,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_art = SurfaceArt.shared()
+	yard.homes = homes
 	add_child(yard)
 	add_child(frame)
 	add_child(folk)
@@ -72,6 +75,7 @@ func _ready() -> void:
 func show_plan(plan: YardPlan, trips: int, grows: bool) -> void:
 	yard.show_plan(plan, grows)
 	folk.plan = plan
+	homes.plan = plan
 	if not grows:
 		_held = false
 		_goal = plan.hour(trips)
@@ -118,6 +122,10 @@ func advance(delta: float, miner: Vector2) -> void:
 	folk.weather = weather.kind
 	folk.miner = (miner - MOUTH) / ART
 	folk.advance()
+	homes.clock = clock
+	homes.light = light
+	homes.weather = weather.kind
+	homes.hour = hour
 	_sound.listen(delta, light, _wetness(), look.y)
 	var is_seen: bool = look.y <= UNSEEN
 	frame.sim = sim
@@ -143,6 +151,7 @@ func _draw() -> void:
 	_draw_sky()
 	_draw_ranges()
 	_draw_town()
+	homes.paint_back(self)
 	_draw_yard()
 	_draw_house()
 
@@ -235,12 +244,15 @@ func _draw_town() -> void:
 
 func _draw_yard() -> void:
 	_stand(_art.pines[0], -232.0)
-	_stand(_art.pines[1], -196.0)
-	_stand(_art.pines[1], 206.0)
-	_stand(_art.pines[0], 226.0)
-	_stand(_art.fence, -182.0)
-	_stand(_art.fence, -302.0)
-	_stand(_art.fence, 178.0)
+	# Mill and dome need the place and the wind of a tree.
+	if not yard.plan.has_home(HomeTable.MILL):
+		_stand(_art.pines[1], -196.0)
+	if not yard.plan.has_home(HomeTable.DOME):
+		_stand(_art.pines[1], 206.0)
+		_stand(_art.pines[0], 226.0)
+	var fence: Texture2D = _art.old_fence if yard.plan.care() == 0 else _art.fence
+	for x: float in [-182.0, -302.0, 178.0]:
+		_stand(fence, x)
 	_stand(_art.lamp_post, -56.0)
 
 
@@ -265,9 +277,6 @@ func _draw_house() -> void:
 		draw_rect(Rect2(at - Vector2(size, size - 2.0), Vector2(size, size - 2.0) * 2.0), tone)
 		draw_rect(Rect2(at - Vector2(size - 2.0, size), Vector2(size - 2.0, 1.0) * 2.0), tone)
 		draw_rect(Rect2(at + Vector2(2.0 - size, size - 2.0), Vector2(size - 2.0, 1.0) * 2.0), tone)
-	draw_texture(_art.hut, HUT, light.yard)
-	# The window burns at night when the house is dark.
-	var panes: float = clampf(light.lamps - 0.9, 0.0, 0.4)
-	draw_rect(Rect2(HUT + Vector2(27.0, 67.0), Vector2(22.0, 17.0)), Color(1.0, 0.76, 0.36, panes))
+	homes.paint_house(self)
 	_glow(HUT + Vector2(38.0, 76.0), 60.0, 0.36, 0.0)
 	_glow(HUT + Vector2(76.0, 61.0), 34.0, 0.34, 4.0)

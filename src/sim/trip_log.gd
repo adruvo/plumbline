@@ -81,6 +81,7 @@ static func note(profile: Profile, sim: MineSim) -> void:
 	CurioTable.note(profile, sim.tally)
 	EndlessRules.fetch_pack(profile, sim)
 	profile.stops = sim.log.stops.duplicate()
+	profile.home.trip_over()
 
 
 func save() -> Dictionary:

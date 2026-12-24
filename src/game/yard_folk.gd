@@ -114,8 +114,15 @@ func _draw_people() -> void:
 		_snores(Vector2(84.0, -38.0))
 	if plan.has_smith() and not dark:
 		_smith()
-	if plan.has_porter():
+	_guests(dark, wet)
+	if plan.has_porter() and dark and _has_fire():
+		_seat(FolkArt.Who.PORTER, HomePainter.HEARTH_X + 45.0, -1.0)
+	elif plan.has_porter():
+		# The clockmaker has the place before the smithy, then he looks after the drums.
+		var crowded: bool = plan.has_guest(TaleTable.Tale.CLOCK) and not dark
 		var way: Vector3 = stroll(clock, -140.0, -52.0, 6.4, 3.6)
+		if crowded:
+			way = stroll(clock, 72.0, 34.0, 3.2, 5.0)
 		_walker(FolkArt.Who.PORTER, way, FolkArt.Pose.STAND)
 	if plan.has_scholar() and not dark:
 		var way: Vector3 = stroll(clock + 5.0, -232.0, -186.0, 5.6, 9.0)
@@ -126,6 +133,48 @@ func _draw_people() -> void:
 		var boy: Vector3 = stroll(clock * 1.25, 118.0, 208.0, 3.6, 1.2)
 		_walker(FolkArt.Who.GIRL, girl, FolkArt.Pose.STAND, 9.0)
 		_walker(FolkArt.Who.BOY, boy, FolkArt.Pose.STAND, 9.0)
+
+
+## Something burns in the yard to sit at.
+func _has_fire() -> bool:
+	return plan.has_home(HomeTable.FIRE) and weather != YardPlan.Weather.RAIN
+
+
+func _seat(who: FolkArt.Who, x: float, side: float) -> void:
+	_person(who, FolkArt.Pose.WAVE if is_cheering() else FolkArt.Pose.SIT, x, side, 0.8)
+
+
+## Those who came up from below. Each of them goes where there is something of his trade.
+func _guests(dark: bool, wet: bool) -> void:
+	if plan.has_guest(TaleTable.Tale.HERMIT) and not (wet and dark):
+		var seat: float = HomePainter.HEARTH_X - 20.0
+		_seat(FolkArt.Who.HERMIT, seat if plan.has_home(HomeTable.FIRE) else 316.0, 1.0)
+	if dark:
+		return
+	if plan.has_guest(TaleTable.Tale.STOKER):
+		var x: float = 212.0 if plan.level(UpgradeTable.WINCH) >= 2 else 262.0
+		_worker(FolkArt.Who.STOKER, x, -1.0)
+	if plan.has_guest(TaleTable.Tale.CLOCK):
+		var x: float = -66.0 if plan.has_home(HomeTable.CLOCK) else -258.0
+		_stander(FolkArt.Who.CLOCKMAKER, x, -1.0)
+	if plan.has_guest(TaleTable.Tale.GARDENER):
+		if plan.has_home(HomeTable.GARDEN) and not wet:
+			var way: Vector3 = stroll(clock + 2.0, -368.0, -272.0, 9.0, 5.0)
+			_walker(FolkArt.Who.GARDENER, way, FolkArt.Pose.STAND)
+		else:
+			_stander(FolkArt.Who.GARDENER, -280.0, 1.0)
+
+
+func _stander(who: FolkArt.Who, x: float, side: float) -> void:
+	_person(who, FolkArt.Pose.WAVE if is_cheering() else FolkArt.Pose.STAND, x, side, 1.1)
+
+
+## Works for a while, then looks at it.
+func _worker(who: FolkArt.Who, x: float, side: float) -> void:
+	if is_cheering() or fposmod(clock, 7.0) > 4.5:
+		_stander(who, x, side)
+	else:
+		_person(who, FolkArt.Pose.WORK, x, side, 2.4)
 
 
 func _walker(who: FolkArt.Who, way: Vector3, rest: FolkArt.Pose, pace: float = 6.0) -> void:

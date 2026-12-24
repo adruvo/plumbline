@@ -1,7 +1,7 @@
 class_name SurfaceArt
 extends RefCounted
 ## The pictures of the world above ground that are always there: sky, mountains, clouds, the
-## winch house, the headframe, trees and fences. What the player earns is in YardArt. Painted
+## headframe, trees and fences. The winch house is in HouseArt, what is earned in YardArt. Painted
 ## once on the pixel grid of the tiles and shared by every mine, in the light of the evening:
 ## the sun stands low on the left.
 
@@ -26,10 +26,11 @@ var sun: ImageTexture
 var moon: ImageTexture
 var ranges: Array[ImageTexture] = []
 var clouds: Array[ImageTexture] = []
-var hut: ImageTexture
 var frame: ImageTexture
 var wheels: Array[ImageTexture] = []
 var fence: ImageTexture
+## The same fence on the first day: rails hang loose and are gone.
+var old_fence: ImageTexture
 var pines: Array[ImageTexture] = []
 var lamp_post: ImageTexture
 var turf: ImageTexture
@@ -54,11 +55,11 @@ func _init() -> void:
 	]
 	for shape: int in CLOUDS:
 		clouds.append(_cloud(shape))
-	hut = _hut()
 	frame = _frame()
 	for step: int in WHEEL_FRAMES:
 		wheels.append(_wheel(float(step) / float(WHEEL_FRAMES) * PI / 3.0))
-	fence = _fence()
+	fence = _fence(false)
+	old_fence = _fence(true)
 	pines = [_pine(3, 60), _pine(5, 44)]
 	lamp_post = _lamp_post()
 	turf = _turf()
@@ -202,115 +203,6 @@ func _cloud(shape: int) -> ImageTexture:
 	return canvas.texture()
 
 
-## The winch house: boards on a stone foot, a shingle roof, a lit window, a door and a sign
-## with a coin on an arm of its own.
-func _hut() -> ImageTexture:
-	var canvas: PixelCanvas = PixelCanvas.new(124, 104, 9)
-	var left: int = 14
-	var wide: int = 88
-	var floor_row: int = 103
-	var eaves: int = 56
-	# Chimney first, the roof covers its foot.
-	for row: int in 7:
-		for brick: int in 3:
-			var tone: Color = STONE[1].lerp(STONE[canvas.rng.randi_range(0, 2)], 0.4)
-			var shift: int = 2 if row % 2 == 0 else 0
-			canvas.rect(80 + brick * 5 - shift, 10 + row * 4, 4, 3, tone)
-	canvas.rect(77, 7, 18, 3, STONE[2])
-	canvas.rect(77, 9, 18, 1, STONE[0])
-	for row: int in 8:
-		canvas.board(left, eaves + row * 5, wide, 5, WOOD)
-	for nail: int in 8:
-		canvas.dot(left + 8, eaves + 2 + nail * 5, WOOD[0])
-		canvas.dot(left + wide - 9, eaves + 2 + nail * 5, WOOD[0])
-	# Shade under the roof.
-	for y: int in range(eaves, eaves + 7):
-		for x: int in range(left, left + wide):
-			if 1.0 - float(y - eaves) / 8.0 > PixelCanvas.threshold(x, y):
-				canvas.dot(x, y, canvas.image.get_pixel(x, y).darkened(0.45))
-	canvas.post(left, eaves, 5, 41, WOOD)
-	canvas.post(left + wide - 5, eaves, 5, 41, WOOD)
-	for x: int in range(left - 2, left + wide + 2, 7):
-		var tone: Color = STONE[1].lerp(STONE[canvas.rng.randi_range(0, 2)], 0.35)
-		canvas.rect(x, floor_row - 6, 6, 6, tone)
-		canvas.rect(x, floor_row - 6, 6, 1, STONE[2])
-		canvas.rect(x + 6, floor_row - 6, 1, 6, STONE[0])
-	_roof(canvas, left - 8, 22, wide + 16, 8)
-	_window(canvas, left + 13, eaves + 11, 22, 17)
-	_door(canvas, left + 53, eaves + 9)
-	_sign(canvas, left - 3, eaves + 6)
-	canvas.outline()
-	return canvas.texture()
-
-
-func _roof(canvas: PixelCanvas, x: int, y: int, width: int, rows: int) -> void:
-	for row: int in rows:
-		var inset: int = (rows - 1 - row) * 2
-		var top: int = y + row * 4 + 2
-		var shift: int = 4 if row % 2 == 0 else 0
-		var at: int = x + inset - shift
-		while at < x + width - inset:
-			var from: int = maxi(at, x + inset)
-			var to: int = mini(at + 7, x + width - inset)
-			if to > from:
-				var tone: Color = WOOD_RED[1].lerp(
-					WOOD_RED[canvas.rng.randi_range(0, 2)], canvas.rng.randf() * 0.5
-				)
-				canvas.rect(from, top, to - from, 5, tone)
-				canvas.rect(from, top, to - from, 1, WOOD_RED[2].lerp(tone, 0.3))
-				canvas.rect(to - 1, top, 1, 5, WOOD_RED[0])
-				canvas.rect(from, top + 4, to - from, 1, WOOD_RED[0])
-			at += 8
-	var ridge: int = x + (rows - 1) * 2 - 2
-	canvas.rect(ridge, y, width - (rows - 1) * 4 + 4, 3, WOOD_RED[2])
-	canvas.rect(ridge, y + 2, width - (rows - 1) * 4 + 4, 1, WOOD_RED[0])
-
-
-func _window(canvas: PixelCanvas, x: int, y: int, width: int, height: int) -> void:
-	canvas.rect(x - 2, y - 2, width + 4, height + 4, WOOD[0])
-	for row: int in height:
-		for column: int in width:
-			var far: float = Vector2(column - width / 2, row - height + 4).length()
-			var tone: Color = PixelCanvas.blend(GLASS, 1.0 - far / 17.0, column, row)
-			canvas.dot(x + column, y + row, tone)
-	# The big drum stands behind the glass.
-	canvas.disc(Vector2(x + 16, y + 11), 4.6, Color("a8602c"))
-	canvas.disc(Vector2(x + 16, y + 11), 1.6, WOOD[0])
-	canvas.rect(x + width / 2 - 1, y, 2, height, WOOD[1])
-	canvas.rect(x, y + height / 2, width, 1, WOOD[1])
-	canvas.rect(x - 3, y + height + 1, width + 6, 2, WOOD[2])
-	canvas.rect(x - 3, y + height + 3, width + 6, 1, WOOD[0])
-
-
-func _door(canvas: PixelCanvas, x: int, y: int) -> void:
-	canvas.rect(x - 2, y - 2, 22, 34, WOOD[0])
-	for plank: int in 3:
-		canvas.post(x + plank * 6, y, 6, 32, WOOD_OLD)
-	canvas.rect(x, y + 5, 18, 2, IRON[0])
-	canvas.rect(x, y + 23, 18, 2, IRON[0])
-	canvas.rect(x + 6, y + 9, 6, 6, GLASS[1])
-	canvas.rect(x + 6, y + 9, 6, 1, GLASS[2])
-	canvas.rect(x + 14, y + 17, 2, 2, Color("e6b94e"))
-	canvas.rect(x - 4, y + 32, 26, 3, STONE[2])
-	canvas.rect(x - 4, y + 34, 26, 1, STONE[0])
-	# A lamp over the door.
-	canvas.rect(x + 6, y - 8, 6, 2, IRON[0])
-	canvas.rect(x + 7, y - 6, 4, 3, GLASS[2])
-
-
-## Hangs on two links from an arm that is bolted to the corner of the house.
-func _sign(canvas: PixelCanvas, x: int, y: int) -> void:
-	canvas.rect(x - 10, y, 15, 2, IRON[1])
-	canvas.rect(x - 10, y + 1, 15, 1, IRON[0])
-	canvas.rect(x - 8, y + 2, 1, 3, IRON[2])
-	canvas.rect(x - 1, y + 2, 1, 3, IRON[2])
-	canvas.rect(x - 11, y + 5, 13, 13, WOOD[0])
-	canvas.rect(x - 10, y + 6, 11, 11, WOOD[1])
-	canvas.disc(Vector2(x - 5, y + 11), 4.1, Color("b87a1e"))
-	canvas.disc(Vector2(x - 5, y + 11), 3.1, Color("f2b33d"))
-	canvas.rect(x - 6, y + 9, 2, 4, Color("ffe9a0"))
-
-
 ## The headframe: a tower over the shaft, a raking leg towards the house that takes the pull,
 ## and the deck that carries the wheel. FRAME_X is the middle of the shaft in the picture.
 func _frame() -> ImageTexture:
@@ -363,12 +255,21 @@ func _wheel(angle: float) -> ImageTexture:
 	return canvas.texture()
 
 
-func _fence() -> ImageTexture:
+func _fence(is_old: bool) -> ImageTexture:
 	var canvas: PixelCanvas = PixelCanvas.new(120, 20, 6)
-	canvas.beam(Vector2i(1, 6), Vector2i(60, 7), 3, WOOD_OLD)
-	canvas.beam(Vector2i(60, 6), Vector2i(119, 8), 3, WOOD_OLD)
-	canvas.beam(Vector2i(1, 13), Vector2i(119, 12), 3, WOOD_OLD)
+	if is_old:
+		canvas.beam(Vector2i(1, 6), Vector2i(26, 7), 3, WOOD_OLD)
+		canvas.beam(Vector2i(28, 6), Vector2i(44, 16), 3, WOOD_OLD)
+		canvas.beam(Vector2i(70, 8), Vector2i(92, 6), 3, WOOD_OLD)
+		canvas.beam(Vector2i(1, 13), Vector2i(48, 13), 3, WOOD_OLD)
+		canvas.beam(Vector2i(74, 17), Vector2i(119, 13), 3, WOOD_OLD)
+	else:
+		canvas.beam(Vector2i(1, 6), Vector2i(60, 7), 3, WOOD_OLD)
+		canvas.beam(Vector2i(60, 6), Vector2i(119, 8), 3, WOOD_OLD)
+		canvas.beam(Vector2i(1, 13), Vector2i(119, 12), 3, WOOD_OLD)
 	for at: int in 6:
+		if is_old and at == 3:
+			continue
 		canvas.post(2 + at * 22 + at % 2, 2 + (at * 5) % 3, 5, 18, WOOD_OLD)
 	canvas.outline()
 	return canvas.texture()

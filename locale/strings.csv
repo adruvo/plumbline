@@ -1038,3 +1038,25 @@ TIP_POCKET_RESIN,"Resin runs down the cable. For a while it slides over every be
 SHOP_HARNESS,A harness for the heart: {price},Popruhy na srdce: {price}
 HINT_HARNESS,Harness: {price},Popruhy: {price}
 TOAST_HARNESS,In its straps the heart pulls half as hard,V popruhoch ťahá srdce o polovicu menej
+SHOP_HOMES,The yard,Dvor
+HINT_BUILD,Have it built,Dať postaviť
+HOME_TITLE,The yard,Dvor
+HOME_SUB,Nothing here helps you in the mine. It is what you come home to.,"V bani ti nič z toho nepomôže. Je to tu preto, aby si sa mal kam vracať."
+HOME_BUILT,It stands in the yard,Stojí na dvore
+HOME_AGAIN,Again: another color,Znova: iná farba
+HOME_FIRE,Fireplace,Ohnisko
+HOME_FIRE_TEXT,At the right end of the yard. In the evening there is always somebody at it.,Na pravom konci dvora. Večer pri ňom vždy niekto sedí.
+HOME_PAINT,Paint for the house,Farba na dom
+HOME_PAINT_TEXT,"Roof, shutters and door in one color. Choose it again and it is another one, for free.","Strecha, okenice a dvere v jednej farbe. Vyber ju znova a zmení sa, zadarmo."
+HOME_GARDEN,Garden beds,Záhony
+HOME_GARDEN_TEXT,"Cabbage, sunflowers and pumpkins. They grow a little with every trip you make.","Kapusta, slnečnice a tekvice. S každou tvojou cestou o kúsok povyrastú."
+HOME_ORCHARD,Orchard,Sad
+HOME_ORCHARD_TEXT,"Three apple trees behind the fence. They flower, bear apples and shed their leaves.","Tri jablone za plotom. Kvitnú, rodia a zhadzujú lístie."
+HOME_MILL,Windmill,Veterný mlyn
+HOME_MILL_TEXT,"It turns with the weather: slowly in the mist, fast in the wind.","Točí sa podľa počasia: v hmle pomaly, vo vetre rýchlo."
+HOME_CLOCK,Clock tower,Hodinová veža
+HOME_CLOCK_TEXT,It shows the hour of the yard. A clockmaker would be pleased with it.,"Ukazuje, koľko je na dvore hodín. Hodinára by potešila."
+HOME_DOME,Observatory,Hvezdáreň
+HOME_DOME_TEXT,It opens on clear nights. The scholar has asked for it since the first relic.,Otvára sa za jasných nocí. Učenkyňa o ňu prosí od prvej relikvie.
+HOME_BALLOON,Balloon,Balón
+HOME_BALLOON_TEXT,You have been down far enough. Something here should go up.,Dole si už bol dosť hlboko. Niečo by tu malo ísť aj hore.

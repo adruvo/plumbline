@@ -31,6 +31,10 @@ const SKIES: Array[Weather] = [
 	Weather.WIND,
 	Weather.CLEAR
 ]
+## People from below who come up to stay once he has met them.
+const GUESTS: Array[int] = [
+	TaleTable.Tale.STOKER, TaleTable.Tale.HERMIT, TaleTable.Tale.CLOCK, TaleTable.Tale.GARDENER
+]
 const RELICS: StringName = &"relics"
 const HEARTS: StringName = &"hearts"
 const DEPTH: StringName = &"depth"
@@ -51,6 +55,13 @@ var town: int = 0
 var descents: int = 0
 ## Somebody was brought up alive, see FirstDives.
 var rescued: bool = false
+## What he has had built, with the trips since then, and the color of the roof.
+var home: Dictionary[StringName, int] = {}
+var roof: int = 0
+## Hunters he has met and got away from, 0 to 4 by their layer.
+var hunters: PackedInt32Array = PackedInt32Array()
+## People he met below who live in the yard now, as tales of TaleTable.
+var guests: PackedInt32Array = PackedInt32Array()
 
 
 static func of(profile: Profile) -> YardPlan:
@@ -70,6 +81,14 @@ static func of(profile: Profile) -> YardPlan:
 	plan.town = town_of(profile.total_sold)
 	plan.descents = profile.descents
 	plan.rescued = profile.rescued
+	plan.home = profile.home.built.duplicate()
+	plan.roof = profile.home.roof
+	for layer: int in range(1, 6):
+		if profile.tales_known.has(TaleTable.hunter_of(layer)):
+			plan.hunters.append(layer - 1)
+	for tale: int in GUESTS:
+		if profile.tales_known.has(tale):
+			plan.guests.append(tale)
 	return plan
 
 
@@ -98,12 +117,15 @@ func amount(id: StringName) -> int:
 			return spools.size() - 1
 		TOWN_ID:
 			return town
+	if HomeTable.is_valid(id):
+		return 1 if has_home(id) else 0
 	return level(id)
 
 
 static func things() -> Array[StringName]:
 	var all: Array[StringName] = UpgradeTable.IDS.duplicate()
 	all.append_array([RELICS, HEARTS, DEPTH, SPOOLS, TOWN_ID])
+	all.append_array(HomeTable.IDS)
 	return all
 
 
@@ -143,6 +165,20 @@ func has_scholar() -> bool:
 
 func has_children() -> bool:
 	return town >= 2
+
+
+func has_home(id: StringName) -> bool:
+	return home.has(id)
+
+
+func has_guest(tale: TaleTable.Tale) -> bool:
+	return guests.has(tale)
+
+
+## How far the winch house is mended: 0 a shack .. 3 with a room under the roof. It goes with
+## the town; nobody paints a roof with holes in it.
+func care() -> int:
+	return maxi(mini(town, 3), 2 if has_home(HomeTable.PAINT) else 0)
 
 
 ## Hens in the yard, a few more as it gets richer.

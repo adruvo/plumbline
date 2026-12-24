@@ -4,7 +4,7 @@ extends RefCounted
 ## from a look (who it is) and a pose (what they do). Animals are small stamps. All of them
 ## look to the right.
 
-## From STOKER on they live below and never come up into the yard.
+## From STOKER on they live below, until he has met them and they come up to stay.
 enum Who { KEEPER, SMITH, PORTER, SCHOLAR, GIRL, BOY, STOKER, HERMIT, CLOCKMAKER, GARDENER }
 enum Pose { STAND, WALK, WAVE, WORK, SIT, READ, NAP }
 enum Pet { DOG_WALK, DOG_SIT, DOG_NAP, HEN, HEN_PECK, CAT, CAT_NAP, CROW, CROW_FLY }
@@ -24,10 +24,10 @@ const POSES: Dictionary[Who, Array] = {
 	Who.SCHOLAR: [Pose.WALK, Pose.READ, Pose.WAVE],
 	Who.GIRL: [Pose.WALK, Pose.STAND, Pose.WAVE],
 	Who.BOY: [Pose.WALK, Pose.STAND, Pose.WAVE],
-	Who.STOKER: [Pose.WORK, Pose.STAND],
+	Who.STOKER: [Pose.WORK, Pose.STAND, Pose.WAVE],
 	Who.HERMIT: [Pose.SIT, Pose.WAVE],
 	Who.CLOCKMAKER: [Pose.STAND, Pose.WAVE],
-	Who.GARDENER: [Pose.STAND, Pose.WAVE]
+	Who.GARDENER: [Pose.WALK, Pose.STAND, Pose.WAVE]
 }
 ## beard: how many rows it hangs under the chin. wide: half of the shoulders.
 const LOOKS: Dictionary[Who, Dictionary] = {

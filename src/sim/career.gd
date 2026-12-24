@@ -172,6 +172,19 @@ func _best_start() -> int:
 	return 0
 
 
+## Things for the yard come after everything that helps in the mine: he keeps the price of the
+## next part, and from the fourth layer on that of the harness.
+func _build_home(sim: MineSim) -> void:
+	var wish: StringName = Homestead.next_wish(profile)
+	while not wish.is_empty():
+		var kept: int = maxi(ShopAdvice.of(profile, profile.money).price, 0)
+		if profile.deepest_layer >= 4 and profile.hearts == 0 and not sim.tally.has("harness"):
+			kept = maxi(kept, PaidHelp.HARNESS_PRICE)
+		if profile.money - HomeTable.price(wish) < kept or not Homestead.buy(profile, wish):
+			return
+		wish = Homestead.next_wish(profile)
+
+
 static func _layer(row: int) -> int:
 	return clampi(MineWorld.layer_of(row), 1, LAYERS) - 1
 
@@ -197,6 +210,7 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			var price: int = PaidHelp.relic_price(sim)
 			if price > 0 and price <= int(float(profile.money) * RELIC_SHARE):
 				PaidHelp.buy_relic(sim, profile)
+			_build_home(sim)
 		MineSim.Ev.LAYER:
 			if event.w >= 2 and event.w <= LAYERS and purse[event.w - 2] < 0:
 				purse[event.w - 2] = profile.money

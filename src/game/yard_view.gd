@@ -39,6 +39,9 @@ var snow: float = 0.0
 ## The colors of the things under the light of the hour.
 var tint: Color = Color.WHITE
 
+## Draws the things he has had built between the others, see SurfaceView.
+var homes: HomePainter
+
 var _art: YardArt
 ## When each new thing began to push up. Not in it: it has always stood here.
 var _born: Dictionary[StringName, float] = {}
@@ -76,13 +79,15 @@ func _draw() -> void:
 	_draw_house_things()
 	_draw_right()
 	_draw_bulbs()
+	if homes != null:
+		homes.paint_front(self)
 	_draw_lights()
 
 
 func _draw_left() -> void:
 	if not plan.relics.is_empty():
 		_stand(YardPlan.RELICS, _art.hall, HALL_X)
-		if _share(YardPlan.RELICS) >= 1.0:
+		if how_far(YardPlan.RELICS) >= 1.0:
 			_draw_relics()
 		_snow(HALL_X + 13.0, 67.0, 42.0)
 	_stand(UpgradeTable.BAG, _art.carts[_loads()], CART_X)
@@ -132,7 +137,7 @@ func _draw_post() -> void:
 	var floors: PackedInt32Array = [
 		MineWorld.LAYER2_ROW, MineWorld.LAYER3_ROW, MineWorld.LAYER4_ROW, MineWorld.LAYER5_ROW
 	]
-	var share: float = _share(YardPlan.DEPTH)
+	var share: float = how_far(YardPlan.DEPTH)
 	if share < 1.0:
 		return
 	for layer: int in plan.layer:
@@ -228,7 +233,7 @@ func _draw_right() -> void:
 func _draw_engine() -> void:
 	_stand(UpgradeTable.WINCH, _art.engine, ENGINE_X)
 	_snow(ENGINE_X + 4.0, 45.0, 32.0)
-	if _share(UpgradeTable.WINCH) < 1.0:
+	if how_far(UpgradeTable.WINCH) < 1.0:
 		return
 	var speed: float = 3.0 + 2.0 * float(plan.level(UpgradeTable.WINCH))
 	var step: int = 0 if Juice.reduced_motion else int(clock * speed) % YardArt.FLYWHEEL_FRAMES
@@ -283,7 +288,7 @@ func _garland(from: Vector2, to: Vector2, strength: float, phase: int) -> void:
 
 func _draw_lights() -> void:
 	_glow(LAMP, 62.0, 0.34, 1.7)
-	if plan.has_smith() and _share(UpgradeTable.DRILL) >= 1.0:
+	if plan.has_smith() and how_far(UpgradeTable.DRILL) >= 1.0:
 		var coals: Rect2 = Rect2(SMITHY_X + 36.0, -14.0, 8.0, 2.0)
 		draw_rect(coals, Color("ff9a3c"))
 		draw_rect(Rect2(coals.position + Vector2(2.0, -1.0), Vector2(4.0, 1.0)), Color("ffd98a"))
@@ -313,7 +318,7 @@ func _glow(at: Vector2, radius: float, strength: float, phase: float) -> void:
 
 
 ## How far a thing has pushed up: 0 it waits, 1 it stands. A little over 1 on the way.
-func _share(id: StringName) -> float:
+func how_far(id: StringName) -> float:
 	if not _born.has(id):
 		return 1.0
 	var age: float = (clock - _born[id]) / GROW
@@ -326,7 +331,7 @@ func _stand(
 	id: StringName, picture: Texture2D, x: float, up: float = 0.0, tone: Color = Color.WHITE
 ) -> void:
 	var size: Vector2 = picture.get_size()
-	var share: float = _share(id)
+	var share: float = how_far(id)
 	if share < 1.0:
 		_puff(Vector2(x + size.x * 0.5, 0.0), size.x, share)
 		# It springs up a little too high and settles.
@@ -338,7 +343,7 @@ func _stand(
 
 ## A thing on a wall or a roof: at its place at once, with a puff around it.
 func _hang(id: StringName, picture: Texture2D, at: Vector2) -> void:
-	var share: float = _share(id)
+	var share: float = how_far(id)
 	if share <= 0.0:
 		return
 	if share < 1.0:

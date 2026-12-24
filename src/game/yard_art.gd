@@ -71,6 +71,9 @@ var flowers: ImageTexture
 var bird_cage: ImageTexture
 var bag_rack: ImageTexture
 var chimes: ImageTexture
+## The winch house and what the player has had built.
+var house: HouseArt
+var homes: HomeArt
 ## The town, one size after the other.
 var towns: Array[TownArt] = []
 
@@ -127,6 +130,8 @@ func _init() -> void:
 	bird_cage = YardTools.bird_cage()
 	bag_rack = YardTools.bag_rack()
 	chimes = YardTools.chimes()
+	house = HouseArt.new()
+	homes = HomeArt.new()
 	for step: int in TownArt.STEPS:
 		towns.append(TownArt.new(step))
 	FolkArt.paint_all()

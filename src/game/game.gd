@@ -287,6 +287,7 @@ func _shelve_shop() -> void:
 	_shop.mend_requested.connect(_choices.on_mend.bind(_shop))
 	_shop.relic_requested.connect(_choices.on_relic_wish.bind(_shop))
 	_shop.harness_requested.connect(_choices.on_harness.bind(_shop))
+	_shop.homes_requested.connect(_choices.on_homes.bind(_shop))
 	_shop.new_mine_requested.connect(_on_new_mine)
 	_shop.closed.connect(close_overlay)
 	add_child(_shop)

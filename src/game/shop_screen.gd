@@ -10,6 +10,8 @@ signal mend_requested
 signal relic_requested
 ## A harness for the heart, in the hall over it.
 signal harness_requested
+## The list of what could be built in the yard.
+signal homes_requested
 signal closed
 
 const UNITS: Dictionary[StringName, String] = {
@@ -78,6 +80,7 @@ var _relic: Button
 var _harness: Button
 var _stage: Control
 var _new_mine: Button
+var _homes: Button
 var _accepts_input: bool = false
 ## Built and laid out, but waiting out of sight for the next visit.
 var _rests: bool = false
@@ -199,6 +202,11 @@ func focus_first() -> void:
 	UiOverlay.focus(first)
 
 
+## Puts a page of the winch house over the wall until it is closed.
+func open_page(page: Control) -> void:
+	UiOverlay.open(_content, page, self)
+
+
 func close() -> void:
 	if is_queued_for_deletion() or _rests:
 		return
@@ -225,6 +233,10 @@ func harness_button() -> Button:
 	return _harness
 
 
+func homes_button() -> Button:
+	return _homes
+
+
 func new_mine_button() -> Button:
 	return _new_mine
 
@@ -245,6 +257,7 @@ func refresh() -> void:
 	rich = profile.money >= harness_price
 	_harness.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
 	var room: float = STAGE_HEIGHT_PHONE if PhonePage.active() else STAGE_HEIGHT
+	_homes.visible = Homestead.is_open(profile)
 	for line: Button in [_mend, _relic, _harness]:
 		room -= EXTRA_LINE if line.visible else 0.0
 	_stage.custom_minimum_size.y = maxf(room, 60.0)
@@ -420,12 +433,22 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_harness.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_harness.theme_type_variation = &"SmallButton"
 	_harness.pressed.connect(harness_requested.emit)
-	_new_mine = Parts.button(left, "SHOP_NEW_MINE", false)
+	# Side by side: the wall has no room for one more line.
+	var pair: HBoxContainer = HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 12)
+	left.add_child(pair)
+	_homes = Parts.button(pair, "SHOP_HOMES", false)
+	_homes.name = "Homes"
+	_homes.pressed.connect(homes_requested.emit)
+	_new_mine = Parts.button(pair, "SHOP_NEW_MINE", false)
+	for button: Button in [_homes, _new_mine]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.theme_type_variation = &"SmallButton"
 	_new_mine.pressed.connect(_on_new_mine)
 	_close = Parts.button(left, "SHOP_CLOSE", true)
 	_close.name = "Close"
 	_close.pressed.connect(close)
-	for button: Button in [_mend, _relic, _harness, _new_mine, _close]:
+	for button: Button in [_mend, _relic, _harness, _homes, _new_mine, _close]:
 		button.custom_minimum_size = Vector2(0.0, 72.0)
 		PhonePage.touch(button)
 	var hints: HintBar = HintBar.new()
