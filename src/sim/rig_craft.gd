@@ -79,6 +79,13 @@ static func hoists(bot: MineBot, sim: MineSim) -> bool:
 	return not bot.must_go(sim, HOIST_AIR)
 
 
+## The irons at the end of the old line: he goes in from the top, where the line begins.
+static func irons_worth(sim: MineSim) -> float:
+	if sim.gear.rig > 0 or sim.cable_cut or sim.rigging.old != null:
+		return 0.0
+	return IRONS_WORTH
+
+
 ## The old line is near, and he has not got the irons: (-1, -1) for no.
 static func old_line(bot: MineBot, sim: MineSim) -> Vector2i:
 	var nowhere: Vector2i = Vector2i(-1, -1)
@@ -89,4 +96,4 @@ static func old_line(bot: MineBot, sim: MineSim) -> Vector2i:
 		return nowhere
 	var gap: Vector2i = line.hitch() - sim.cell
 	var near: bool = absi(gap.x) <= OLD_REACH.x and gap.y >= -4 and gap.y <= OLD_REACH.y
-	return line.hitch() if near else nowhere
+	return line.way[0] if near else nowhere

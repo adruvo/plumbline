@@ -10,12 +10,24 @@ func _career_mine(kit: Dictionary) -> MineSim:
 	return sim
 
 
+## The first mine with room for the old line.
+func _with_the_old_line(kit: Dictionary) -> MineSim:
+	for number: int in range(1, 20):
+		var sim: MineSim = MineSim.new(number, kit, MineWorld.generate_charted(number))
+		sim.goal_layer = 9
+		sim.blind = true
+		sim.tales.open = true
+		RigFinds.next(sim)
+		if sim.rigging.old != null:
+			return sim
+	return null
+
+
 func test_the_old_line_is_laid_for_who_has_sent_a_bag_up() -> void:
 	var sim: MineSim = _career_mine({"cable": 3, "drill": 3})
 	RigFinds.next(sim)
 	assert_object(sim.rigging.old).is_null()
-	sim.set_levels({"cable": 3, "drill": 3, "runner": 1})
-	RigFinds.next(sim)
+	sim = _with_the_old_line({"cable": 3, "drill": 3, "runner": 1})
 	assert_object(sim.rigging.old).is_not_null()
 	var line: FixedLine = sim.rigging.old
 	assert_int(line.bends.size()).is_greater_equal(2)
@@ -26,13 +38,18 @@ func test_the_old_line_is_laid_for_who_has_sent_a_bag_up() -> void:
 
 
 func test_touching_it_ties_his_cable_and_the_irons_are_at_its_end() -> void:
-	var sim: MineSim = _career_mine({"cable": 3, "drill": 5, "tank": 5, "runner": 1})
-	RigFinds.next(sim)
+	var sim: MineSim = _with_the_old_line({"cable": 3, "drill": 5, "tank": 5, "runner": 1})
 	var line: FixedLine = sim.rigging.old
 	var top: Vector2i = line.way[0]
+	var side: int = signi(top.x - sim.cell.x)
+	for y: int in top.y:
+		sim.world.set_tile(sim.cell.x, y, Tiles.EMPTY)
+	for x: int in range(sim.cell.x, top.x + side, side):
+		sim.world.set_tile(x, top.y - 1, Tiles.EMPTY)
 	RigBench.go(sim, Vector2i.DOWN, top.y)
-	while sim.cell.x != top.x:
-		RigBench.go(sim, Vector2i(signi(top.x - sim.cell.x), 0), 1)
+	RigBench.go(sim, Vector2i(side, 0), absi(top.x - sim.cell.x))
+	assert_vector(sim.cell).is_equal(top + Vector2i.UP)
+	assert_bool(sim.cable_cut).is_false()
 	RigBench.go(sim, Vector2i.DOWN, 1)
 	assert_int(sim.rigging.lines.size()).is_equal(2)
 	assert_object(sim.rigging.old).is_null()
@@ -51,7 +68,7 @@ func test_touching_it_ties_his_cable_and_the_irons_are_at_its_end() -> void:
 	assert_int(RigTable.level_of(profile.levels)).is_equal(RigTable.HITCH)
 
 
-func test_the_irons_lie_at_the_winch_after_two_trips_in_vain() -> void:
+func test_the_irons_lie_at_the_winch_after_trips_in_vain() -> void:
 	var sim: MineSim = _career_mine({"cable": 3, "drill": 3, "runner": 1})
 	for trip: int in RigFinds.PATIENCE + 1:
 		RigFinds.next(sim)

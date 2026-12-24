@@ -84,6 +84,19 @@ func _report(label: String, careers: Array[Career]) -> float:
 			% [used[0], used[1], used[2], pairs[0], pairs[pairs.size() / 2]]
 		)
 	)
+	for piece: int in range(1, RigTable.LAST + 1):
+		var when: PackedFloat32Array = PackedFloat32Array()
+		for career: Career in careers:
+			if career.rig_ticks[piece] > 0:
+				when.append(float(career.rig_ticks[piece]) / 3600.0)
+		when.sort()
+		if not when.is_empty():
+			print(
+				(
+					"   piece %d after %.1f min [%.1f..%.1f]"
+					% [piece, BalancePool.middle(when), when[0], when[-1]]
+				)
+			)
 	print("   pairs, careers that met them: ", met)
 	print("   per career: ", _per_career(totals, careers.size()))
 	return middle

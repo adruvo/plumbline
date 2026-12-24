@@ -173,6 +173,7 @@ static func _paint_clouds() -> void:
 	LavaArt.frame(0.0, 0)
 	FindArt.shared()
 	TaleArt.prepare()
+	RigArt.sack()
 
 
 static func atlas_texture() -> ImageTexture:

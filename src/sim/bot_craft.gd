@@ -161,7 +161,7 @@ static func worth_of(sim: MineSim, item: int) -> float:
 		RoomTable.Item.STRONGBOX:
 			return 2000.0
 		RoomTable.Item.IRONS:
-			return RigCraft.IRONS_WORTH if sim.gear.rig <= 0 and not sim.cable_cut else 0.0
+			return RigCraft.irons_worth(sim)
 		RoomTable.Item.CHEST, RoomTable.Item.MAN:
 			# Heavy: only with air for a slow way home, and never without a cable.
 			return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0
@@ -185,6 +185,9 @@ static func wonder(sim: MineSim) -> Vector2i:
 ## Rooms with a light in them that nobody has looked into: the cells of their middles.
 static func lights(sim: MineSim) -> Dictionary[int, float]:
 	var found: Dictionary[int, float] = {}
+	if sim.rigging.old != null and not sim.cable_cut:
+		var top: Vector2i = sim.rigging.old.way[0]
+		found[MineWorld.index(top.x, top.y)] = RigCraft.IRONS_WORTH
 	for room: Vector4i in sim.rooms:
 		if room.x < RoomTable.SMITHY or room.w != 0:
 			continue

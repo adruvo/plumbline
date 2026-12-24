@@ -23,23 +23,16 @@ func _rigging(only: String) -> void:
 
 ## The room of the old line: walk in, the lines join, slide down it.
 func _old_line_shots() -> void:
-	var world: MineWorld = MineWorld.generate_charted(7)
-	var levels: Dictionary = RIG_LEVELS.duplicate()
-	levels["rig"] = 0
-	var sim: MineSim = MineSim.new(7, levels, world, CableTable.LINE)
-	sim.goal_layer = 9
-	sim.begin_at_station(1)
-	RigFinds.lay_out(sim)
-	if sim.rigging.old == null:
-		_check(false, "an old line below the first winch")
+	var sim: MineSim = _mine_with_the_old_line()
+	if sim == null:
+		_check(false, "a mine with the old line and a way to it")
 		return
-	if not _walk_to(sim, sim.rigging.old.way[0] + Vector2i.UP):
-		_check(false, "a way to the old line")
 	var game: Game = await _continue_with(sim, _tool_owner())
 	if game == null:
 		return
 	await _shot("rig_old_line")
 	await _hold(&"move_down", 0.35)
+	await _wait(0.4)
 	await _shot("rig_old_joined")
 	_check(game.sim.rigging.old == null, "the old line has joined")
 	_set_action(&"move_down", true)
@@ -48,6 +41,20 @@ func _old_line_shots() -> void:
 		await _shot("rig_old_ride_%d" % step)
 	_release_all()
 	await _leave_to_menu()
+
+
+func _mine_with_the_old_line() -> MineSim:
+	var levels: Dictionary = RIG_LEVELS.duplicate()
+	levels["rig"] = 0
+	for number: int in range(1, 30):
+		var world: MineWorld = MineWorld.generate_charted(number)
+		var sim: MineSim = MineSim.new(number, levels, world, CableTable.LINE)
+		sim.goal_layer = 9
+		RigFinds.lay_out(sim)
+		var deep: bool = sim.rigging.old != null and sim.rigging.old.way[0].y >= 30
+		if deep and _walk_to(sim, sim.rigging.old.way[0] + Vector2i.UP):
+			return sim
+	return null
 
 
 func _rig_mine(cable: int) -> MineSim:
@@ -98,7 +105,6 @@ func _tie_shots(cable: int) -> void:
 	game.sim.cargo[Tiles.ore_index(Tiles.GOLD)] = 9
 	if cable != CableTable.GLASS:
 		await _key(KEY_R)
-		await _wait(0.5)
 		await _shot("rig_%s_hoist" % id)
 		_check(game.sim.cargo_count() == 0, "%s: the hoist has the bag" % id)
 	game.sim.cargo[Tiles.ore_index(Tiles.COPPER)] = 9
@@ -165,10 +171,12 @@ func _many_lines() -> void:
 
 func _frame_time(game: Game) -> String:
 	var took: PackedInt32Array = PackedInt32Array()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for frame: int in 600:
 		var at: int = Time.get_ticks_usec()
 		await get_tree().process_frame
 		took.append(Time.get_ticks_usec() - at)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	took.sort()
 	var began: int = Time.get_ticks_usec()
 	for tick: int in 600:

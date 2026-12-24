@@ -52,7 +52,7 @@ func _on_hands(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 			to.view.fx.pop(center, RigView.BRASS[2], true)
 		MineRigging.Sign.WEIGHTED:
 			Audio.play_sfx(&"rig_weight")
-			to.view.fx.burst(center + Vector2(0.0, 12.0), RigView.SACK[2], 14, 45.0, 0.6, 0.6)
+			to.view.fx.burst(center + Vector2(0.0, 12.0), RigArt.CLOTH[3], 14, 45.0, 0.6, 0.6)
 			to.say(center, "GAME_RIG_WEIGHT", TWINE)
 		MineRigging.Sign.HOISTED:
 			Audio.play_sfx(&"rig_hoist")

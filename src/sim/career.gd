@@ -55,6 +55,8 @@ var style: MineBot.Style = MineBot.Style.CAREFUL
 var rigs: RigCraft.Use = RigCraft.Use.WELL
 ## Counters of the rigging over all mines.
 var rigged: Dictionary[String, int] = {}
+## When he found each piece of the rigging, in ticks: 0 for never.
+var rig_ticks: PackedInt32Array = [0, 0, 0, 0]
 var shift: int = 0
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
 var burnt: int = 0
@@ -240,6 +242,8 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			if price > 0 and price <= int(float(profile.money) * RELIC_SHARE):
 				PaidHelp.buy_relic(sim, profile)
 			_build_home(sim)
+		MineSim.Ev.RIG_FOUND:
+			rig_ticks[event.w] = total_ticks + sim.ticks
 		MineSim.Ev.LAYER:
 			if event.w >= 2 and event.w <= LAYERS and purse[event.w - 2] < 0:
 				purse[event.w - 2] = profile.money

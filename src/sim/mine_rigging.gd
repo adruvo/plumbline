@@ -169,7 +169,9 @@ func lead(sim: MineSim, move: Vector2i) -> Vector2i:
 		return move
 	var line: FixedLine = line_at(sim.cell)
 	var step: int = step_at(sim.cell)
-	if _sliding and step + 1 < line.way.size():
+	# Down the old line he is led in any case: whoever has never seen one would dig past its bends.
+	var led: bool = _sliding or (line.old and move == Vector2i.DOWN)
+	if led and step + 1 < line.way.size():
 		var straight: Vector2i = sim.cell + move
 		if line_at(straight) == line and step_at(straight) == step + 1:
 			return move

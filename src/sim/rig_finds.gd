@@ -5,8 +5,9 @@ extends RefCounted
 ## mines of a career. Static functions on a MineSim.
 
 const SALT: int = 0x51D3
-## Trips past the old line after which the irons lie at the winch.
-const PATIENCE: int = 2
+## Trips past the old line, or in a mine that has no room for it, after which the irons lie at the
+## winch.
+const PATIENCE: int = 3
 ## Cells of the way through the room of the old line, from its hole to the irons.
 const WAY: Array[Vector2i] = [
 	Vector2i(2, 0),
@@ -25,13 +26,13 @@ const WAY: Array[Vector2i] = [
 ]
 
 
-## He is due for it: he has sent a bag up, or his winch stands below the shale.
+## He is due for it: he has been in the shale, or his winch stands below it.
 static func is_due(sim: MineSim) -> bool:
 	if not sim.tales.open or sim.rigging.closed or sim.gear.rig > 0:
 		return false
 	if sim.anchor != MineSim.ANCHOR:
 		return true
-	return sim.tales.known.has(TaleTable.Tale.RUNNER) or sim.gear.runner > 0
+	return sim.max_depth > MineWorld.LAYER2_ROW + 2 or sim.gear.runner > 0
 
 
 ## The miner is back from a trip.
@@ -66,11 +67,13 @@ static func lay_out(sim: MineSim) -> bool:
 		# A short cable, or a mine full of rooms: over the shale then.
 		at = LateRoom.spot(sim, size, rng, TaleTable.ROWS[0], TaleRules.FAR_GAPS, TaleRules.FAR_END)
 	if at.x < 0:
+		sim.count("rig_nofit")
 		sim.rigging.waited += 1
 		if sim.rigging.waited >= PATIENCE:
 			give(sim, RigTable.HITCH)
 		return false
 	LateRoom.build(sim, RoomTable.OLD_LINE, at, layer)
+	sim.count("rig_laid")
 	var line: FixedLine = FixedLine.new(sim.world, sim.anchor)
 	for cell: Vector2i in WAY:
 		line.way.append(at + cell)

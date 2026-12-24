@@ -19,11 +19,18 @@ var line: FixedLine
 var _run: PackedVector2Array = PackedVector2Array()
 var _swing: float = 0.0
 var _clock: float = 0.0
+var _hitch: RigHitchView = RigHitchView.new()
+
+
+func _ready() -> void:
+	add_child(_hitch)
 
 
 ## busy: something runs on it. looks: it is its turn to look how much light falls on it.
-func advance(clock: float, delta: float, busy: bool, looks: bool) -> void:
+## climbs: it is a bag.
+func advance(clock: float, delta: float, busy: bool, climbs: bool, looks: bool) -> void:
 	_clock = clock
+	_hitch.advance(clock, delta, climbs)
 	var before: float = _swing
 	_swing = move_toward(_swing, 1.0 if busy else 0.0, delta / SWING_SECONDS)
 	if looks or _swing > 0.0 or before > 0.0:
@@ -44,6 +51,9 @@ func lay() -> void:
 			run.append(from.lerp(to, float(step) / float(steps)))
 	_run = run
 	queue_redraw()
+	_hitch.sim = sim
+	_hitch.line = line
+	_hitch.lay()
 
 
 func _draw() -> void:
@@ -64,15 +74,17 @@ func _draw() -> void:
 	draw_polyline(points, COAT, 4.4, true)
 	RopePainter.paint(self, sim.cable, points, colors, maxf(line.wear, 0.0))
 	var every: int = int(WHIPPING / GAP)
-	for at: int in points.size() - 1:
-		if at % every != every / 2:
-			continue
-		var along: Vector2 = (points[at + 1] - points[at]).normalized() * 0.8
-		var across: Vector2 = along.orthogonal().normalized() * 2.1
-		var tone: Color = TWINE.darkened(0.55 * (1.0 - _lit(points[at])))
-		for turn: int in [-1, 1]:
-			var spot: Vector2 = points[at] + along * float(turn) * 1.5
-			draw_line(spot - across, spot + across, tone, 1.0)
+	var twine: PackedVector2Array = PackedVector2Array()
+	var tones: PackedColorArray = PackedColorArray()
+	for at: int in range(every / 2, points.size() - 1, every):
+		var along: Vector2 = (points[at + 1] - points[at]).normalized()
+		var across: Vector2 = along.orthogonal() * 2.1
+		for turn: float in [-1.2, 1.2]:
+			twine.append(points[at] + along * turn - across)
+			twine.append(points[at] + along * turn + across)
+			tones.append(TWINE.darkened(0.55 * (1.0 - _lit(points[at]))))
+	if not tones.is_empty():
+		draw_multiline_colors(twine, tones, 1.0)
 	if line.heat > 0.3:
 		draw_polyline(points, Color(HOT, 0.22 * line.heat), 8.0, true)
 

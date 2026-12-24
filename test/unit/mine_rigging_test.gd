@@ -186,17 +186,20 @@ func test_reaching_a_line_after_a_cut_gives_the_cable_back() -> void:
 
 
 func test_nobody_can_reach_farther_with_lines_than_without() -> void:
-	var sim: MineSim = RigBench.sim_in()
-	# Beside the shaft, so that no other winch comes in his way.
-	RigBench.go(sim, DOWN, 2)
-	RigBench.go(sim, Vector2i.RIGHT, 8)
-	for turn: int in 6:
-		RigBench.go(sim, DOWN, 12)
-		RigBench.press(sim, 2)
-	for tick: int in 4000:
-		sim.step(DOWN, false, false, false)
-	assert_float(sim.cable_used()).is_less_equal(MineCable.limit(sim) + 0.01)
-	assert_int(sim.depth()).is_less_equal(int(MineCable.limit(sim)) + 1)
+	var rows: Array[int] = []
+	for presses: int in [0, 2]:
+		var sim: MineSim = RigBench.sim_in()
+		for turn: int in 6:
+			RigBench.go(sim, DOWN, 12)
+			RigBench.press(sim, presses)
+		for tick: int in 4000:
+			sim.air = float(sim.gear.air_ticks)
+			sim.step(DOWN, false, false, false)
+			assert_float(sim.cable_used()).is_less_equal(MineCable.limit(sim) + 0.01)
+			if sim.anchor != MineSim.ANCHOR:
+				break
+		rows.append(sim.depth())
+	assert_int(rows[1]).is_less_equal(rows[0])
 
 
 func test_there_is_always_a_way_home_and_the_drum_is_whole_there() -> void:
@@ -204,16 +207,16 @@ func test_there_is_always_a_way_home_and_the_drum_is_whole_there() -> void:
 	for round: int in 6:
 		var sim: MineSim = RigBench.sim_in(Tiles.DIRT, round, 3)
 		for turn: int in 30:
+			sim.air = float(sim.gear.air_ticks)
 			RigBench.go(sim, MineSim.DIRS[rng.pick_index(3)], rng.range_int(1, 6))
 			if rng.chance(0.5):
 				RigBench.press(sim, 2)
-		sim.air = float(sim.gear.air_ticks)
 		for tick: int in 20000:
 			sim.air = float(sim.gear.air_ticks)
 			sim.step(Vector2i.ZERO, true, false, false)
 			if sim.at_base():
 				break
-		var where: String = str(sim.cell, sim.rope.points, sim.rigging.save())
+		var where: String = str(sim.state, sim.cell, sim.rope.points, sim.rigging.save())
 		assert_bool(sim.at_base()).override_failure_message(where).is_true()
 		for tick: int in 60:
 			sim.step(Vector2i.ZERO, false, false, false)
