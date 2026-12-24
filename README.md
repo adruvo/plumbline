@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.18.0, release candidate).
+to 1.0 (version 0.19.0, release candidate).
 
 ## What is playable
 
@@ -22,7 +22,7 @@ to 1.0 (version 0.18.0, release candidate).
 - Six cable types, chosen before each mine, each with its own way to fail: a line that can be
   spliced, a spring that stretches, an armored chain, a hemp rope that frays, a root line that grows at its
   bends, a glass line that cracks from too many.
-- After the first win three charts to choose from: seven natures of mine that change the way of
+- Three charts to choose from once the Magnet Vault was reached: seven natures of mine that change the way of
   the cable, each with an order that opens a new relic.
 - Eight shifts of difficulty after the first win, each with one rule, and paid starts deeper
   down.
@@ -31,8 +31,8 @@ to 1.0 (version 0.18.0, release candidate).
 - Seven kinds of ground over the Kiln, from white chalk with bones in it to an old sea floor, each with its
   own color, sound, plants and small things to find.
 - Two tools for the cable: a runner that takes the bag home along the line while you stay down, and a
-  tuning fork that rings the rock loose along it.
-- 32 tales after the first five trips: people down there, hunters that follow the noise of the drill,
+  tuning hammer that rings the rock loose along it.
+- 34 tales after the first five trips: people down there, hunters that follow the noise of the drill,
   floods, a fallen star, bets with the keeper, who has something to say before and after every trip.
 - 60 handmade rooms, 30 relics, 17 upgrade lines, 30 contracts on fixed mines.
 - Three more winches with a shop, in the halls between the layers.

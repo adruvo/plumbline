@@ -48,8 +48,8 @@ the danger of a cut.
 8. Hang the heart on the cable and winch it up. That is the ending. It opens the next shift,
    a harder mine that pays better, and the endless depth.
 
-After the first win every new mine is picked from three charts (see "Charts"), and it takes three
-halls to the heart, not five. So the second career is a choice of a place and a cable for it, not
+Once the Magnet Vault was reached (`Profile.has_charts`), which may be before the first heart, every new mine
+is picked from three charts (see "Charts"). With the lift to the Ember Hall it takes three layers to the heart, not five. So the second career is a choice of a place and a cable for it, not
 the first one again.
 
 Money and upgrades belong to the profile and stay between descents. The mine belongs to
@@ -227,9 +227,10 @@ The reason to play again. Measured before it existed, careers two to five of a b
 straight fall: a lift to the last hall, about 5 minutes, two to four rooms, no more than two relics. The
 upgrades were bought, so nothing was left to choose.
 
-- **Three charts.** With the first heart (or a first shift) the profile draws three charts
+- **Three charts.** From the first visit to layer 4 on the profile draws three charts
   before a mine, each with a real picture of the rock below (`Chart`, `ChartScreen`). The lift
-  goes to the Ember Hall at the deepest, so three layers are played. Leaving and coming back
+  goes to the Ember Hall, so three layers are played; starts in the Iron Hall (4000) and the Living Hall (9000)
+  are sold too, but a heart from there opens no shift (`ShiftTable`). Leaving and coming back
   shows the same three. Three others cost 1000, then 2000, 4000 and so on before the same mine.
   Every card has the same things in the same places: the drawing, the name, six bars (open rock,
   plates, water, heat, magnets, living rock, counted in the real mine by `ChartSignature`) and the
@@ -299,8 +300,8 @@ gauge shows the air the way home needs right now.
 ## Two tools for the cable
 
 Up to 0.16.0 everything a player could do was there after the first hour: dig, reel, pin, blast.
-What came later were rules of the ground and numbers. Two finds change that, one in layer 3 and
-one in layer 5. Both work only through the cable, so a straight, whole cable is worth more than
+What came later were rules of the ground and numbers. Two finds change that, both in
+layer 2 (the hammer may come in layer 3). Both work only through the cable, so a straight, whole cable is worth more than
 before, and both are useful until the end.
 
 **How others do it.** Dome Keeper gives its second hour to machines that carry for the player
@@ -408,6 +409,24 @@ Money must stay a question until the heart, and after it. Five things ask for it
 
 The ores of the layers are closer together than before: the deepest is worth 40 copper, not
 200. One full bag of the Living Rock used to pay for everything left in the shop.
+
+## The yard grows
+
+Coming home must be a reward, and coins that are left over must have a use that is not a better drill.
+
+**By itself** the yard shows what was done: the winch house starts with holes in the roof and is mended as money
+is earned and parts are bought (`YardPlan.care`), gets paint, an attic with a light and window boxes; those who were
+met below (stoker, hermit, clockmaker, gardener) move in and sit by the fire at night; every hunter that was
+shaken off hangs as a plaque on the smithy; rain leaves puddles, snow a snowman. This comes on top of the
+parts, cables, relics, hearts, the depth and the town that were there before.
+
+**For coins** the keeper has eight things built (`HomeTable`, "The yard" in the winch house): a fire 250, paint for
+the roof 450 (then any of five colors for nothing), a garden 800, an orchard 1300, a windmill 2000, a clock
+tower 2800, a dome for the stars 4000 and a balloon 6000, 17600 in all. They open with the layers 2 to 5. Garden and orchard grow with
+the trips. **None of them helps in the mine**, and the page says so.
+
+Kept free: the left end of the yard, 80 art pixels from the wall to the garden beds. That is the place of the
+Great Winch for the hearts.
 
 ## Relics (30)
 
@@ -598,7 +617,7 @@ What "finished" means. Own designs only: no content, names or art from other gam
 | Cable types | 6 | 6 |
 | Relics | 30 | 30 |
 | Contracts | 30 | 30 |
-| Set-piece rooms | 25 | 25 |
+| Set-piece rooms | 60 | 60 |
 | Hazards | 12 | 12 |
 | Difficulty steps | 8 | 8 |
 | Seeded modes | daily and weekly | daily and weekly |

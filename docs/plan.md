@@ -2,6 +2,32 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.19.0, a yard that grows, a kit for testers
+
+An audit of 0.18.0 by somebody who had not worked on it said it plainly: a lot of content, few things to do.
+The last new action comes a third of the way into a career, layer 2 is too long, the shop is a queue. So this version is short,
+and the next ones are about what the player does (see "Next").
+
+1. **The yard grows** ([gdd.md](gdd.md), "The yard grows"; `Homestead`, `HomePainter`). The winch house starts with holes
+   in the roof and is mended with what was earned, those who were met below move in, hunters that were shaken off
+   hang as plaques, the weather leaves puddles and a snowman. Coins that are left over build eight things, 17600 in all, none of them of use in the mine.
+2. **A playtest kit** ([playtest.md](playtest.md)): a switch in the settings, off by default, writes a log into a file on the
+   device and nowhere else; ten questions in English and Slovak, a zip for Windows, a summary of the logs. It
+   knows no game, so the next games can take it. Tried with five bots that play badly on purpose (`PoorMiner`).
+3. **The lost pack** of the endless mine had no line in the table of words for items. The player never saw that: the pack
+   has a banner of its own and the table was not asked. Now the words come from the name of the item, and a
+   test goes through the tables that are read with a number (`parallel_tables_test.gd`): no other gap.
+4. **Three claims in the docs were not true** and are corrected: the charts come with layer 4 and not with the first heart, the rule of
+   the layers is broken in the places named in [architecture.md](architecture.md), both tools lie in layer 2.
+5. **Numbers**. Careers of the bots (32): all won, 46 trips and 19.5 minutes (0.18.0: 44 and 18.5), 0.22 blackouts, both tools
+   met in all. They build 4 of the 8 things on the way to the heart. That does not empty the purse: 17300 coins at the heart, with the
+   8000 it pays (16800), since the last bags are earned after the last visit to a shop. Frames, five rounds in turns with
+   0.18.0 at 1600x900, uncapped, with music, on a PC that was 25 to 91 percent busy: mean 4.97 ms (5.37), p95 7.83
+   (8.51), worst 17.8 (22.7). Read it only as "not slower". 819 tests.
+
+**Left for later:** easing the places where bad players give up (the bots are there, the measuring is not done), store
+texts and pictures (a local branch).
+
 ## Done: 0.18.0, calm ground, tools in time, one device from start to end
 
 1. **The two tools come in time.** The runner lies in layer 2 as soon as the cable is worth it, the hammer once a bag went up
@@ -930,7 +956,13 @@ No new content. The first ten minutes were looked at like a new player would, th
 12. The two tools for the cable were only used by bots. Whether people understand them from the find, one hint and
     the keeper is not known, nor whether the runner makes the way home too harmless.
 
-## Next: what blocks 1.0
+## Next
+
+Content first, in this order: (1) a board with two jobs at every winch, one dealer for all trips, a winch in layer 2 and an earlier
+Ember Hall; (2) rigging: lines that stay in the mine; (3) five hunters that read the cable, and something to lose; (4) patents
+instead of price lists; (5) seven hearts and the Great Winch in the yard. With (1) a test for the layers of the code.
+
+## What else blocks 1.0
 
 1. Playtest with people (at least five who never saw it): the real time to the first heart,
    where they stop, whether they read the charts and the ledger. Retune from their runs.

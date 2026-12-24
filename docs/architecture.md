@@ -14,14 +14,24 @@ src/core/       Engine helpers without game rules: object pool, juice, screen sh
                 input glyphs, procedural sounds, dev tool hook.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
                 PlatformLobby with LocalLobby (ENet on localhost) and SteamLobby (co-op).
+src/music/      The own music: themes as notes, the voices that render them, the player that mixes.
+src/playtest/   The play log for testers. Knows no game, see [playtest.md](playtest.md).
 src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap, PlayBillingIap).
 src/autoload/   Thin singletons that connect the layers to the engine.
 src/ui/         Theme, screens and widgets.
 src/game/       The game view. Reads input, steps the sim, draws, adds juice.
 ```
 
-Allowed direction of dependencies: `game` and `ui` may use everything. `autoload` may use
+The direction of dependencies we want: `game` and `ui` may use everything. `autoload` may use
 `core`, `data`, `platform`, `store`. `sim` may use only `sim` (and plain data classes).
+
+**Where the code does not keep to it today** (no test checks it yet, both come with the next version):
+
+- `sim` uses `Loose` from `core`, eleven files, to read saves. It has no engine in it and belongs into `data`.
+- `data` and `sim` know each other: `AchievementTable`, `BedTable` and `TaleTable` use rows of `MineWorld`,
+  `CurioTable` and `YardPlan` read a `Profile`, `SaveMigrations` uses `FirstDives`.
+- `SceneRouter` uses `DescentStart`, `LiftDoors` and `Toast` of `game` and `ui`, `Settings` uses `Palette`.
+
 Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
 Steam. `tools/steam_check.gd` is the one tool that does, to check the adapter.
 
@@ -292,6 +302,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `GameMood` | Ambience loop and tint per layer, the edge of the screen in danger, the lamp going out on a blackout, the grinding of the bends while the winch pulls (`grind_db`) |
 | `SurfaceView`, `SurfaceArt`, `SurfaceFront` | The surface: sky, hills, headframe and winch house painted once in code (`SurfaceArt`), drawn with parallax and small motion, birds over the hills; turf, hatch, flowers and the waiting miner lie in front. It turns the hour with every trip and hands light and weather to its children |
 | `HeadFrame` | The headframe with its wheel, in front of all that was earned. The fuller the yard (`YardPlan.fullness`), the more the things and people behind it step back and the more light falls on the winch and the miner |
+| `HomeTable`, `Homestead` | Things the player has built for the yard: price, the layer they open in, how garden and orchard grow with the trips. Part of the profile (`home`), changes no rule of the mine |
+| `HomePainter`, `HomeArt`, `HouseArt`, `HomeScreen`, `HomePicture` | How they and the state of the winch house are drawn, and the page in the winch house that sells them |
+| `MineNotes` | Tells the play log what happens in the mine, in the words of this game |
 | `YardPlan` | What the yard shows of a player: every part, cable, relic, heart, the depth record and the wealth of the town, read from the profile and never written back; also the hour and the weather of a trip |
 | `SkyHour` | The light of an hour (evening, night, dawn, day, gold): sky ramps, sun, moon, stars, lamps and the tint of hills, town, yard and ground |
 | `YardView`, `YardArt`, `YardTools`, `TownArt` | The things that were earned, standing in the yard, and the five sizes of the town behind it. Painted on a worker thread (`YardArt.prepare`), which may never read a texture back. What is new pushes up out of the ground |

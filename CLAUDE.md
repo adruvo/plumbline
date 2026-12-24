@@ -44,6 +44,8 @@ tools\balance.cmd again [profiles]   careers 1 to 5 of one profile; "relics [min
 tools\music_export.cmd [theme]        every theme as WAV and spectrogram in out\music, with measures
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
+tools\playtest_zip.cmd              zip of the Windows build for testers, after the export; docs\playtest.md
+tools\playtest.cmd <folder>|bots     short summary of play logs; bots: five bad bots write some
 tools\android.cmd debug|run|log       Android debug APK, install and start, see docs\mobile.md
 tools\build_icon.cmd                 redraw assets\icon from tools\icon_art.gd
 tools\fetch_godotsteam.cmd           download the GodotSteam binaries (once per clone)

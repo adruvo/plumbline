@@ -143,7 +143,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
 | `walls` | the miner along both walls: he may never lie under a panel |
 | `look` | the same moments at the same depths on every run, for before and after shots: every layer, dig, reel and landing as contact sheets, low air, then every menu. `look_mines` and `look_menus` are its halves. Not part of `smoke` |
-| `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those. Not part of `smoke` |
+| `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those, `yard_page` buys an orchard and a mill in the winch house. Not part of `smoke` |
 | `trips` | the first five trips: what the keeper says, the thing itself, taking it and what comes of it. `trips_4` plays one. Not part of `smoke` |
 | `tales` | the tales of the later trips, one after the other: what the keeper says, the way there, the thing, what comes of it. `tales_mole,flood` plays only those. Not part of `smoke` |
 | `ground` | the ground over the Kiln: every bed and every room of it at the same places. Not part of `smoke` |
