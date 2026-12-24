@@ -35,7 +35,7 @@ static func dig(sim: MineSim, target: Vector2i) -> void:
 
 ## Damage the next hit does to this kind of tile.
 static func strength(sim: MineSim, kind: int) -> int:
-	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim) + sim.board.edge
+	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim) + JobRules.edge(sim, kind)
 	if sim.gear.has_relic(RelicTable.WORM):
 		power += mini(sim.rope.total_corners() / RelicTable.WORM_BENDS, RelicTable.WORM_MOST)
 	var hit: int = Tiles.hit_damage(kind, power)

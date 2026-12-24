@@ -106,6 +106,7 @@ func refresh(sim: MineSim) -> void:
 		_pressed = &""
 	var board: JobBoard = sim.board
 	visible = sim.at_base() and not board.slips.is_empty() and not board.built
+	visible = visible and board.deck.is_empty()
 	if not visible:
 		return
 	var state: String = (

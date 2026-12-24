@@ -224,6 +224,8 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	log.update(self)
 	if state != State.PLAYING:
 		return
+	if not board.deck.is_empty() and at_base():
+		TripDealer.hang(self)
 	MineCable.handle(self)
 	if move_left > 0:
 		move_left -= 1

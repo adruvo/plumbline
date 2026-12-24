@@ -56,6 +56,13 @@ static func _add_all(to: PackedInt32Array, from: PackedInt32Array) -> void:
 
 ## The miner is back at a winch: how the trip ended, and what the next one brings.
 static func next(sim: MineSim) -> void:
+	open_trip(sim)
+	_hang_all(sim)
+
+
+## The same without the slips: they are hung up one a tick, see MineSim.step. A place for one can
+## take a few milliseconds to find.
+static func open_trip(sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	if tales.opening < TaleTable.OPENINGS:
 		if sim.anchor.y < MineWorld.LAYER3_ROW:
@@ -65,7 +72,7 @@ static func next(sim: MineSim) -> void:
 		return
 	tales.close()
 	_deal(sim)
-	_deal_slips(sim)
+	_shuffle_slips(sim)
 
 
 ## Something nobody has met before, in ground nobody has seen, as deep as his cable goes.
@@ -144,7 +151,8 @@ static func move(sim: MineSim) -> void:
 	tales.last = TaleTable.NONE
 	tales.trip = 1
 	_deal(sim)
-	_deal_slips(sim)
+	_shuffle_slips(sim)
+	_hang_all(sim)
 
 
 static func _deal(sim: MineSim) -> void:
@@ -241,6 +249,8 @@ static func _deck(
 	for tale: int in range(TaleTable.OPENINGS, TaleTable.COUNT):
 		var home: int = TaleTable.layer_of(tale)
 		var fits: bool = home == layer or (layer == 2 and home == 1)
+		# Under the heart everybody from above may turn up.
+		fits = fits or (tales.deeper and home > 1 and home < layer)
 		if TaleTable.FIRST.has(tale):
 			# He hears of a tool until he has it.
 			if TaleRules.is_due(sim, tale, layer):
@@ -266,18 +276,15 @@ static func _deck(
 	return fresh
 
 
-## Two slips of two kinds for the board: one nobody has had yet first, never the one he took last,
-## and not the pair he just saw as long as there are others.
-static func _deal_slips(sim: MineSim) -> void:
+## The kinds for the board in the order they are tried: one nobody has had yet first, never the
+## one he took last, and not the pair he just saw as long as there are others.
+static func _shuffle_slips(sim: MineSim) -> void:
 	var board: JobBoard = sim.board
 	if board.built and board.job() != null:
 		# He came in at another winch and is still on his way with it.
 		return
-	var layer: int = layer_of_trip(sim)
-	if sim.anchor == MineSim.ANCHOR and int(MineCable.limit(sim)) < JOB_REACH:
-		layer = 1
-	var salt: int = JOB_SALT * (sim.tales.trip + 1)
-	var rng: SimRng = SimRng.new(sim.world.seed_value ^ salt ^ (sim.tales.told.size() * 104729))
+	var layer: int = _job_layer(sim)
+	var rng: SimRng = _job_rng(sim, JobTable.COUNT)
 	var before: PackedInt32Array = board.kinds()
 	board.clear()
 	var fresh: Array[int] = []
@@ -296,15 +303,36 @@ static func _deal_slips(sim: MineSim) -> void:
 	rng.shuffle(known)
 	rng.shuffle(again)
 	# One new kind a trip: the other slip is something he has done before, if there is anything.
-	var deck: Array[int] = fresh.slice(0, 1)
-	deck.append_array(known)
-	deck.append_array(again)
-	deck.append_array(fresh.slice(1))
-	for kind: int in deck:
-		if board.slips.size() >= JobTable.SLIPS:
-			break
-		var slip: JobSlip = JobPlaces.prepare(sim, kind, layer, rng)
-		if slip != null and not board.meets(slip):
-			board.slips.append(slip)
-	if board.slips.size() == JobTable.SLIPS and rng.chance(0.5):
+	board.deck = PackedInt32Array(fresh.slice(0, 1) + known + again + fresh.slice(1))
+
+
+## Tries the next kind of the deck: the slip is on the board when this mine has a place for it.
+static func hang(sim: MineSim) -> void:
+	var board: JobBoard = sim.board
+	var kind: int = board.deck[0]
+	board.deck.remove_at(0)
+	var rng: SimRng = _job_rng(sim, kind)
+	var slip: JobSlip = JobPlaces.prepare(sim, kind, _job_layer(sim), rng)
+	if slip != null and not board.meets(slip):
+		board.slips.append(slip)
+	if board.slips.size() < JobTable.SLIPS:
+		return
+	board.deck.clear()
+	if rng.chance(0.5):
 		board.slips.reverse()
+
+
+static func _hang_all(sim: MineSim) -> void:
+	while not sim.board.deck.is_empty():
+		hang(sim)
+
+
+static func _job_layer(sim: MineSim) -> int:
+	if sim.anchor == MineSim.ANCHOR and int(MineCable.limit(sim)) < JOB_REACH:
+		return 1
+	return layer_of_trip(sim)
+
+
+static func _job_rng(sim: MineSim, kind: int) -> SimRng:
+	var salt: int = JOB_SALT * (sim.tales.trip + 1) ^ (sim.tales.told.size() * 104729)
+	return SimRng.new(sim.world.seed_value ^ salt ^ (kind * 15485863))

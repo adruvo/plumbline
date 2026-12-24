@@ -17,11 +17,17 @@ const MAN_TICKS: Vector2i = Vector2i(1800, 90)
 ## How far away from the rattle the beast sleeps.
 const DEN: Vector2i = Vector2i(8, 13)
 const TRIES: int = 60
-## Where a room may lie when there is no place for it close to the way down.
-const FAR_GAPS: Vector2i = Vector2i(6, 11)
+## Where a room may lie, one after the other until there is a place for it: tiles beside the way
+## down from and to, and rows over the end of the cable.
+const PLACES: Array[Vector3i] = [
+	Vector3i(TripDealer.GAPS.x, TripDealer.GAPS.y, TripDealer.NEAR_END),
+	Vector3i(6, 11, TripDealer.NEAR_END),
+	Vector3i(TripDealer.GAPS.x, TripDealer.GAPS.y, 22),
+	Vector3i(6, 11, 22),
+]
 ## Rows from the lake down to the wheel, and tiles beside it.
-const FALL_ROWS: Vector2i = Vector2i(2, 5)
-const FALL_SIDE: int = 6
+const FALL_ROWS: Vector2i = Vector2i(2, 7)
+const FALL_SIDE: int = 9
 ## The other lamp hangs this far on the other side.
 const LAMP_SIDE: Vector2i = Vector2i(5, 9)
 const STONE_SIDE: Vector2i = Vector2i(1, 4)
@@ -59,8 +65,9 @@ static func _settle(sim: MineSim, slip: JobSlip, room: int, rng: SimRng) -> bool
 		rows.y = mini(rows.y, _end_of(sim)) - slip.need - 3
 	if rows.y <= rows.x + RoomTable.size(room).y:
 		return false
-	for gaps: Vector2i in [TripDealer.GAPS, FAR_GAPS, TripDealer.GAPS]:
-		slip.corner = LateRoom.spot(sim, RoomTable.size(room), rng, rows, gaps, TripDealer.NEAR_END)
+	for place: Vector3i in PLACES:
+		var gaps: Vector2i = Vector2i(place.x, place.y)
+		slip.corner = LateRoom.spot(sim, RoomTable.size(room), rng, rows, gaps, place.z)
 		if slip.corner.x < 0:
 			continue
 		slip.spot = slip.corner + mark_in(room)
@@ -122,11 +129,13 @@ static func _is_hidden(sim: MineSim, cell: Vector2i, rows: Vector2i) -> bool:
 	return LateRoom.splits(sim, cell, rows) and not sim.light.is_explored(cell.x, cell.y)
 
 
-## Nothing no drill bites in this many rows over a cell.
+## Nothing his drill cannot bite in this many rows over a cell.
 static func _is_open_down(sim: MineSim, end: Vector2i, rows: int) -> bool:
 	for y: int in range(end.y - rows, end.y + 1):
 		var kind: int = sim.world.tile(end.x, y)
-		if kind != Tiles.EMPTY and (Tiles.hp(kind) <= 0 or LateRoom.KEPT.has(kind)):
+		if kind == Tiles.EMPTY:
+			continue
+		if LateRoom.KEPT.has(kind) or Tiles.hit_damage(kind, sim.gear.drill_power) <= 0:
 			return false
 	return true
 
@@ -152,8 +161,9 @@ static func _find_stone(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRng
 		var cell: Vector2i = Vector2i(x, rng.range_int(maxi(from, end - 14), end))
 		# There has to be a way down beside it and one under it.
 		var beside: Vector2i = cell + Vector2i(-side, 1)
-		var under: Vector2i = cell + Vector2i(side * 2, 1)
-		var open: bool = _is_open_down(sim, beside, 3) and _is_open_down(sim, under, 0)
+		var open: bool = _is_open_down(sim, beside, 3)
+		for step: int in 4:
+			open = open and _is_open_down(sim, cell + Vector2i(side * step, 1), 0)
 		if open and _is_hidden(sim, cell, rows):
 			slip.spot = cell
 			slip.corner = cell
@@ -185,16 +195,15 @@ static func _find_den(sim: MineSim, slip: JobSlip, rng: SimRng) -> Vector2i:
 
 static func _find_lake(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRng) -> bool:
 	var size: Vector2i = RoomTable.size(RoomTable.LAKE)
-	for attempt: int in TRIES:
-		var gap: Vector2i = Vector2i(
-			rng.range_int(-FALL_SIDE, FALL_SIDE), rng.range_int(FALL_ROWS.x, FALL_ROWS.y)
-		)
-		var corner: Vector2i = slip.corner + Vector2i(gap.x, -gap.y - size.y)
-		var area: Rect2i = Rect2i(corner, size)
-		if corner.y >= rows.x and LateRoom.is_free(sim, area, attempt * 2 < TRIES):
-			slip.other = corner
-			return true
-	return false
+	var corners: Array[Vector2i] = []
+	for up: int in range(FALL_ROWS.x, FALL_ROWS.y + 1):
+		for aside: int in range(-FALL_SIDE, FALL_SIDE + 1):
+			var corner: Vector2i = slip.corner + Vector2i(aside, -up - size.y)
+			if corner.y >= rows.x:
+				corners.append(corner)
+	rng.shuffle(corners)
+	slip.other = LateRoom.first_free(sim, corners, size)
+	return slip.other.x >= 0
 
 
 ## He leaves the winch with a slip: its place is there now. False when he has dug it up himself.

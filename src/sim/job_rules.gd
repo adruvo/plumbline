@@ -92,8 +92,20 @@ static func _ring(sim: MineSim, slip: JobSlip) -> void:
 	if slip.left > 0:
 		return
 	slip.runs = false
-	sim.tales.hunter.lure = Vector2i(-1, -1)
+	sim.tales.hunter.be_called(Vector2i(-1, -1))
 	sim.items[MineWorld.index(slip.spot.x, slip.spot.y)] = RoomTable.Item.RATTLE
+
+
+## Something hunts here that can come to the rattle: one that sleeps where no way leads from
+## moves to a den that has one.
+static func _call_the_beast(sim: MineSim, slip: JobSlip) -> void:
+	var hunter: MineHunter = sim.tales.hunter
+	hunter.be_called(slip.spot)
+	if hunter.comes(sim):
+		return
+	var den: Vector2i = HunterRoad.den(sim, hunter.road, slip.other, JobPlaces.DEN.x)
+	if den.x >= 0:
+		hunter.sleep_at(den, slip.layer)
 
 
 ## The beast stands in the trap.
@@ -116,6 +128,12 @@ static func reeled(sim: MineSim) -> void:
 		if sim.rope.corner_tile(at) == slip.spot:
 			advance(sim, slip)
 			return
+
+
+## What the bit of the smith adds to his drill on this kind of rock: the doors between the layers
+## want a drill of his own.
+static func edge(sim: MineSim, kind: int) -> int:
+	return 0 if LateRoom.KEPT.has(kind) else sim.board.edge
 
 
 ## The miner broke a tile himself.
@@ -161,9 +179,7 @@ static func use(sim: MineSim, item: int) -> void:
 				slip.runs = true
 				slip.left = RATTLE_TICKS
 				slip.total = RATTLE_TICKS
-				sim.tales.hunter.lure = slip.spot
-				if sim.tales.hunter.mood == MineHunter.Mood.NONE:
-					sim.tales.hunter.sleep_at(slip.other, slip.layer)
+				_call_the_beast(sim, slip)
 				sim.emit(MineSim.Ev.JOB, sim.cell, Sign.RINGS)
 		RoomTable.Item.SCHOLAR, RoomTable.Item.LANTERN:
 			var slip: JobSlip = board.doing(JobTable.Kind.LAMPS)

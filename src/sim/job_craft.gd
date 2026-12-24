@@ -11,7 +11,7 @@ enum Taste { JUDGEMENT, BLIND, RICHEST, NEVER }
 const AIM: float = 4000.0
 const STONE: float = 700.0
 ## What a kind comes to for somebody who knows it, as a share of its pay, in the order of JobTable.
-const ODDS: PackedFloat32Array = [1.0, 0.9, 0.8, 0.9, 0.9, 0.7, 1.0, 0.8, 1.1, 1.0, 0.9]
+const ODDS: PackedFloat32Array = [0.7, 0.7, 0.8, 0.85, 0.55, 0.65, 0.7, 0.8, 0.8, 0.5, 0.6]
 ## He would like to see what he has never done.
 const CURIOUS: float = 1.35
 ## Ticks a cell off the straight way costs him with a plumb line.
@@ -22,7 +22,7 @@ const SAFE: int = 4
 ## Takes a slip while he stands at the winch, once a trip.
 static func choose(bot: MineBot, sim: MineSim) -> void:
 	var board: JobBoard = sim.board
-	if sim.away > 0:
+	if sim.away > 0 or not board.deck.is_empty():
 		return
 	if bot.chose_at == sim.tales.trip or board.slips.is_empty() or board.taken >= 0:
 		return
@@ -100,7 +100,7 @@ static func aim(sim: MineSim) -> Vector2i:
 static func _past_the_stone(sim: MineSim, slip: JobSlip) -> Vector2i:
 	var side: int = 1 if slip.spot.x > sim.anchor.x else -1
 	if _bends_there(sim, slip.spot):
-		return slip.spot + Vector2i(side * (slip.need + 1), 1)
+		return slip.spot + Vector2i(side * (slip.need + 2), 1)
 	if sim.cell.x == slip.spot.x - side and sim.cell.y >= slip.spot.y:
 		return slip.spot + Vector2i(side, 1)
 	return slip.spot + Vector2i(-side, 0)
@@ -119,7 +119,7 @@ static func is_far_enough(sim: MineSim) -> bool:
 	if slip == null or slip.is_done() or sim.cable_cut:
 		return false
 	var gap: Vector2i = (sim.cell - slip.spot).abs()
-	return gap.x + gap.y > slip.need and _bends_there(sim, slip.spot)
+	return gap.x + gap.y > slip.need + 1 and _bends_there(sim, slip.spot)
 
 
 ## He stands clear of the trap and lets the beast come.
@@ -170,7 +170,7 @@ static func _light_the_far_side(sim: MineSim, found: Dictionary[int, float]) -> 
 		return
 	var side: int = 1 if slip.spot.x > sim.anchor.x else -1
 	for down: int in range(1, slip.need + 2):
-		var x: int = slip.spot.x + side * (slip.need + 2 - down)
+		var x: int = slip.spot.x + side * (slip.need + 3 - down)
 		if x > 0 and x < MineWorld.WIDTH - 1:
 			found[MineWorld.index(x, slip.spot.y + down)] = AIM
 

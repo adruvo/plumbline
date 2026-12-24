@@ -238,8 +238,8 @@ func test_the_keeper_speaks_of_a_tool_until_it_is_found() -> void:
 func test_the_runner_waits_for_a_longer_cable_and_the_hammer_for_some_bags() -> void:
 	var runner: int = TaleTable.Tale.RUNNER
 	var fork: int = TaleTable.Tale.FORK
-	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 2}), runner, 2)).is_false()
-	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 3}), runner, 2)).is_true()
+	assert_bool(TaleRules.is_due(MineSim.new(4, {}), runner, 2)).is_false()
+	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 2}), runner, 2)).is_true()
 	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 3}), fork, 3)).is_false()
 	var sim: MineSim = MineSim.new(4, {"cable": 3, "runner": 1})
 	assert_bool(TaleRules.is_due(sim, fork, 2)).is_false()

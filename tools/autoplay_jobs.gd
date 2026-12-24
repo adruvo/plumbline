@@ -44,7 +44,8 @@ func _one_job(kind: int, film: bool) -> void:
 	await _wait(0.8)
 	await _shot("job_%s_board" % id)
 	var slip: JobSlip = game.sim.board.slips[0]
-	await _press(MinerHands.SEND)
+	# A real key: an action pressed from here would come too late in its frame to be seen.
+	await _key(KEY_R)
 	await _wait(0.3)
 	_check(game.sim.board.job() == slip, "the slip of %s is taken" % id)
 	await _shot("job_%s_taken" % id)
@@ -79,11 +80,15 @@ func _job_mine(kind: int) -> MineSim:
 		sim.tales.open = true
 		sim.tales.trip = 7
 		var rng: SimRng = SimRng.new(world.seed_value)
-		for one: int in [kind, posmod(kind + 4, JobTable.COUNT)]:
+		for step: int in [0, 4, 5, 6, 7]:
+			var one: int = posmod(kind + step, JobTable.COUNT)
 			var slip: JobSlip = JobPlaces.prepare(sim, one, 2, rng)
-			if slip != null and not sim.board.meets(slip):
+			if slip == null:
+				slip = JobPlaces.prepare(sim, one, 1, rng)
+			var more: bool = sim.board.slips.size() < JobTable.SLIPS
+			if slip != null and more and not sim.board.meets(slip):
 				sim.board.slips.append(slip)
-		if sim.board.slips.size() == JobTable.SLIPS:
+		if sim.board.slips.size() == JobTable.SLIPS and sim.board.slips[0].kind == kind:
 			return sim
 	return null
 

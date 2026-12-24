@@ -15,16 +15,16 @@ const SLIPS: int = 2
 ## none), how much of it he has to do, and its pay as a share of PAY.
 const DATA: Array[Array] = [
 	["plumb", Who.KEEPER, 1, 5, -1, 1, 1.1],
-	["stone", Who.KEEPER, 1, 5, -1, 8, 1.0],
-	["bell", Who.KEEPER, 1, 5, RoomTable.HEAVY, 1, 1.3],
-	["knock", Who.KEEPER, 1, 5, RoomTable.TRAPPED, 1, 1.2],
-	["trap", Who.HERMIT, 1, 5, RoomTable.TRAP, 1, 1.2],
-	["wheel", Who.STOKER, 1, 4, RoomTable.WHEEL, 1, 1.3],
+	["stone", Who.KEEPER, 1, 5, -1, 8, 1.2],
+	["bell", Who.KEEPER, 1, 5, RoomTable.HEAVY, 1, 1.2],
+	["knock", Who.KEEPER, 1, 5, RoomTable.TRAPPED, 1, 1.1],
+	["trap", Who.HERMIT, 1, 5, RoomTable.TRAP, 1, 1.6],
+	["wheel", Who.STOKER, 1, 4, RoomTable.WHEEL, 1, 1.6],
 	["dark", Who.CLOCKMAKER, 2, 5, -1, 1, 0.2],
 	["star", Who.SCHOLAR, 1, 5, RoomTable.CRATER, 1, 1.3],
 	["digger", Who.SMITH, 2, 5, RoomTable.SHED, 14, 1.2],
-	["bit", Who.SMITH, 1, 5, RoomTable.SMITHY, 6, 1.1],
-	["lamps", Who.SCHOLAR, 1, 5, RoomTable.STUDY, 2, 1.2],
+	["bit", Who.SMITH, 1, 5, RoomTable.SMITHY, 6, 1.5],
+	["lamps", Who.SCHOLAR, 1, 5, RoomTable.STUDY, 2, 1.4],
 ]
 ## Coins by layer, and what every metre under the winch adds, as a share of them.
 const PAY: PackedInt32Array = [40, 180, 750, 1700, 2600]

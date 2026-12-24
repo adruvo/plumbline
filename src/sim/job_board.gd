@@ -4,6 +4,8 @@ extends RefCounted
 ## one came to. TripDealer hangs the slips up, JobRules has what the jobs do. It is MineSim.board.
 
 var slips: Array[JobSlip] = []
+## Kinds that are still to be tried for the board, see TripDealer.hang.
+var deck: PackedInt32Array = PackedInt32Array()
 ## Number of the slip he took, -1 for none, and whether its place in the mine is laid out.
 var taken: int = -1
 var built: bool = false
@@ -42,7 +44,7 @@ func kinds() -> PackedInt32Array:
 ## Takes a slip, or puts back the one he has. False when there is no such slip, and once he has
 ## been down with it.
 func choose(index: int) -> bool:
-	if index < 0 or index >= slips.size() or built:
+	if index < 0 or index >= slips.size() or built or not deck.is_empty():
 		return false
 	taken = -1 if taken == index else index
 	return true
@@ -69,6 +71,7 @@ static func _area(slip: JobSlip) -> Rect2i:
 ## The trip is over: the slips come down.
 func clear() -> void:
 	slips.clear()
+	deck.clear()
 	taken = -1
 	built = false
 	edge = 0
@@ -81,6 +84,7 @@ func save() -> Dictionary:
 		rows.append(slip.save())
 	return {
 		"slips": rows,
+		"deck": ids_of(deck),
 		"taken": taken,
 		"built": built,
 		"last": JobTable.id_of(last),
@@ -99,6 +103,7 @@ func restore(data: Dictionary, old: Dictionary = {}) -> void:
 		var slip: JobSlip = JobSlip.from(Loose.dict(raw))
 		if slip != null:
 			slips.append(slip)
+	deck = numbers_of(data.get("deck", []))
 	taken = clampi(Loose.whole(data.get("taken", -1)), -1, slips.size() - 1)
 	built = data.get("built", false) == true
 	last = JobTable.find(str(data.get("last", "")))

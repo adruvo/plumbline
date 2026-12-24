@@ -25,7 +25,7 @@ static func spot(
 	sim: MineSim, size: Vector2i, rng: SimRng, rows: Vector2i, gaps: Vector2i, near_end: int
 ) -> Vector2i:
 	var reach: int = maxi(sim.anchor.y, 0) + int(MineCable.limit(sim))
-	# Places that were no good even with holes in them: the same ones are drawn again and again.
+	# Places that were no good, true when even with holes in them: the same are drawn again and again.
 	var bad: Dictionary[Vector2i, bool] = {}
 	var taken: Array[Rect2i] = _taken(sim)
 	for attempt: int in TRIES:
@@ -39,13 +39,23 @@ static func spot(
 		var y: int = rng.range_int(maxi(low - near_end, rows.x), low)
 		# The second half of the tries takes ground with a cave or a boulder in it as well.
 		var corner: Vector2i = Vector2i(x, y)
-		if bad.has(corner):
-			continue
 		var whole: bool = attempt * 2 < TRIES
+		if bad.has(corner) and (whole or bad[corner]):
+			continue
 		if _fits(sim, Rect2i(corner, size), whole, taken):
 			return corner
-		if not whole:
-			bad[corner] = true
+		bad[corner] = not whole
+	return Vector2i(-1, -1)
+
+
+## The first of these corners with whole ground for a room of this size, then the first with
+## holes in it. (-1, -1) when there is none.
+static func first_free(sim: MineSim, corners: Array[Vector2i], size: Vector2i) -> Vector2i:
+	var taken: Array[Rect2i] = _taken(sim)
+	for whole: bool in [true, false]:
+		for corner: Vector2i in corners:
+			if _fits(sim, Rect2i(corner, size), whole, taken):
+				return corner
 	return Vector2i(-1, -1)
 
 

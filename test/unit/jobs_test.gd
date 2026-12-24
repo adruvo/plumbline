@@ -138,6 +138,23 @@ func test_two_slips_of_two_kinds_and_never_the_same_job_twice_in_a_row() -> void
 	assert_int(profile.jobs_known.size()).is_greater_equal(9)
 
 
+func test_the_slips_are_hung_up_one_a_tick_and_a_save_between_them_loses_none() -> void:
+	for world_seed: int in 4:
+		var sim: MineSim = _mine(world_seed + 1, 0, WHOLE)
+		TripDealer.open_trip(sim)
+		assert_array(sim.board.slips).is_empty()
+		assert_bool(sim.board.choose(0)).is_false()
+		sim.step(Vector2i.ZERO, false, false, false)
+		assert_int(sim.board.slips.size()).is_less_equal(1)
+		var other: MineSim = MineSnapshot.restore(MineSnapshot.save(sim))
+		for one: MineSim in [sim, other]:
+			for tick: int in JobTable.COUNT:
+				one.step(Vector2i.ZERO, false, false, false)
+			assert_int(one.board.slips.size()).is_equal(JobTable.SLIPS)
+		assert_array(Array(other.board.kinds())).is_equal(Array(sim.board.kinds()))
+		assert_vector(other.board.slips[1].spot).is_equal(sim.board.slips[1].spot)
+
+
 func test_only_the_mine_of_a_career_has_slips() -> void:
 	var sim: MineSim = MineSim.new(4, WHOLE)
 	TripDealer.next(sim)
@@ -196,7 +213,7 @@ func test_the_cable_has_to_run_over_the_marked_stone() -> void:
 	_go(sim, slip.spot + Vector2i(-side, -1))
 	_go(sim, slip.spot + Vector2i(-side, 1))
 	assert_int(sim.world.tile(slip.spot.x, slip.spot.y)).is_equal(Tiles.BEDROCK)
-	_go(sim, slip.spot + Vector2i(side * (slip.need + 1), 1))
+	_go(sim, slip.spot + Vector2i(side * (slip.need + 2), 1))
 	assert_int(slip.have).is_equal(0)
 	assert_bool(JobCraft.is_far_enough(sim)).is_true()
 	_home(sim)
@@ -269,7 +286,8 @@ func test_the_rattle_calls_the_beast_into_the_trap() -> void:
 		# It can be wound again.
 		assert_bool(slip.is_done() or sim.items.values().has(RoomTable.Item.RATTLE)).is_true()
 	assert_int(tried).is_greater_equal(SEEDS / 2)
-	assert_int(caught * 3).is_greater_equal(tried * 2)
+	# It finds a way round water, wood and boulders, see HunterRoad.
+	assert_int(caught * 10).is_greater_equal(tried * 9)
 
 
 func test_water_turns_the_wheel() -> void:
@@ -350,6 +368,8 @@ func test_the_bit_of_the_smith_bites_what_nobody_digs() -> void:
 	assert_int(slip.have).is_equal(0)
 	_go(sim, slip.spot)
 	assert_int(sim.board.edge).is_equal(JobRules.EDGE)
+	assert_int(JobRules.edge(sim, JobTable.HARD[1])).is_equal(JobRules.EDGE)
+	assert_int(JobRules.edge(sim, Tiles.SEAL)).is_equal(0)
 	JobRules.broke(sim, Tiles.DIRT)
 	assert_int(slip.have).is_equal(0)
 	for stone: int in slip.need:

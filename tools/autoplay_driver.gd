@@ -336,13 +336,6 @@ func _hold(action: StringName, seconds: float) -> void:
 	Input.action_release(action)
 
 
-func _press(action: StringName) -> void:
-	Input.action_press(action)
-	await _wait(0.1)
-	Input.action_release(action)
-	await _wait(0.1)
-
-
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	if blind:

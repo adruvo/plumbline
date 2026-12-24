@@ -61,6 +61,8 @@ var tries: int = 0
 var steps: int = 0
 ## Something louder than the drill calls it here, (-1, -1) for nothing, see JobRules.
 var lure: Vector2i = Vector2i(-1, -1)
+## Its way there, looked for when it is needed, see HunterRoad.
+var road: Dictionary[Vector2i, int] = {}
 ## Ticks its claws still hold the cable.
 var clamp_left: int = 0
 
@@ -137,8 +139,25 @@ func sleep_at(cell: Vector2i, layer: int) -> void:
 
 func leave() -> void:
 	mood = Mood.NONE
-	lure = Vector2i(-1, -1)
+	be_called(Vector2i(-1, -1))
 	clamp_left = 0
+
+
+## A rattle calls it here, (-1, -1) once that is silent.
+func be_called(cell: Vector2i) -> void:
+	lure = cell
+	road = {}
+
+
+## It hears nothing but the rattle now: true when a way leads there from where it is.
+func comes(sim: MineSim) -> bool:
+	road = HunterRoad.to(sim, lure)
+	if mood == Mood.NONE or not road.has(at):
+		return false
+	tries = 0
+	left = 0
+	mood = Mood.SLEEP if mood == Mood.SLEEP else Mood.SEEK
+	return true
 
 
 ## Rock it can push through and tunnels it can cross. It shuns water, lava and wood.
@@ -209,13 +228,32 @@ func _seek(sim: MineSim) -> void:
 	if lure.x >= 0 and maxi(absi(lure.x - at.x), absi(lure.y - at.y)) <= 1:
 		JobRules.snap(sim)
 		return
-	if _reaches(sim):
+	# On its way to a rattle it bites once, whatever hangs in its way.
+	if _reaches(sim) and (lure.x < 0 or tries == 0):
 		mood = Mood.LUNGE
 		total = GNAW_TICKS if bites_cable() else LUNGE_TICKS
 		left = total
 		sim.emit(MineSim.Ev.HUNTER, at, Sign.LUNGE)
 		return
-	_step(sim, lure if lure.x >= 0 else target(sim))
+	if lure.x >= 0:
+		_follow(sim)
+	else:
+		_step(sim, target(sim))
+
+
+## One step on its way to the rattle. It looks again when the way is shut.
+func _follow(sim: MineSim) -> void:
+	var on: Vector2i = HunterRoad.nearer(sim, road, at)
+	if on == at:
+		road = HunterRoad.to(sim, lure)
+		on = HunterRoad.nearer(sim, road, at)
+	if on == at:
+		_step(sim, lure)
+		return
+	total = PACE[kind - 1]
+	left = total
+	from = at
+	at = on
 
 
 ## True when what it is after is beside it.
@@ -333,6 +371,10 @@ func _spoil() -> int:
 
 func _make_off(sim: MineSim) -> void:
 	tries += 1
+	if lure.x >= 0:
+		mood = Mood.SEEK
+		left = 0
+		return
 	mood = Mood.FLEE
 	steps = FLEE_STEPS
 	left = 0

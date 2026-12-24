@@ -149,7 +149,7 @@ func decide(sim: MineSim) -> void:
 			move = Vector2i(signi(MineWorld.SHAFT_X - sim.cell.x), 0)
 		else:
 			move = Vector2i.DOWN
-		if sim.away > 0:
+		if (sim.away > 0 and sim.move_left > 0) or not sim.board.deck.is_empty():
 			# The last step home: he looks at the board before he goes again.
 			move = Vector2i.ZERO
 		JobCraft.choose(self, sim)
@@ -275,7 +275,10 @@ func _next_is_valid(sim: MineSim) -> bool:
 	if absi(delta.x) + absi(delta.y) != 1 or sim.rock_at(next):
 		return false
 	var kind: int = sim.world.tile(next.x, next.y)
-	return kind == Tiles.EMPTY or Tiles.hit_damage(kind, sim.gear.drill_power + sim.board.edge) > 0
+	return (
+		kind == Tiles.EMPTY
+		or Tiles.hit_damage(kind, sim.gear.drill_power + JobRules.edge(sim, kind)) > 0
+	)
 
 
 func _plan(sim: MineSim, to_surface: bool) -> void:
@@ -378,7 +381,7 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 	var kind: int = sim.world.tile(x, y)
 	var price: int = sim.gear.walk_ticks + JobCraft.toll(sim, x)
 	if kind != Tiles.EMPTY:
-		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + sim.board.edge)
+		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + JobRules.edge(sim, kind))
 		if hit <= 0 or Tiles.hp(kind) <= 0:
 			return -1
 		price += ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS

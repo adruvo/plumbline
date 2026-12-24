@@ -140,7 +140,8 @@ func test_the_summary_reads_a_whole_game_of_a_bot() -> void:
 	summary.add(_lines)
 	assert_int(summary.rounds).is_equal(_kinds().count("round"))
 	assert_int(summary.rounds).is_greater(3)
-	assert_int(summary.best).is_equal(bot.profile.best_depth)
+	# The log ends in the middle of a trip, which may be the deepest one.
+	assert_int(summary.best).is_between(10, bot.profile.best_depth)
 	assert_float(summary.areas["layer 1"]).is_greater(10.0)
 	assert_int(summary.bought.size()).is_greater(1)
 	assert_float(summary.seconds).is_equal_approx(bot.minutes() * 60.0, 2.0)

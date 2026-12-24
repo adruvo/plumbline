@@ -139,12 +139,12 @@ func test_it_says_to_wait_only_when_nothing_else_comes_close() -> void:
 		profile.levels[String(id)] = UpgradeTable.max_level(id)
 	profile.levels["tank"] = 1
 	profile.levels["survey"] = 0
-	profile.money = 150
-	assert_str(String(ShopAdvice.of(profile, 150).id)).is_equal("tank")
-	assert_bool(ShopAdvice.of(profile, 150).buy).is_true()
-	profile.levels["survey"] = 0
-	profile.levels["tank"] = 2
-	var advice: ShopAdvice = ShopAdvice.of(profile, 150)
+	var tank: int = UpgradeTable.cost(UpgradeTable.TANK, 1)
+	profile.money = tank
+	assert_str(String(ShopAdvice.of(profile, tank).id)).is_equal("tank")
+	assert_bool(ShopAdvice.of(profile, tank).buy).is_true()
+	# One coin short: the survey could be had today, but it is not what he lacks.
+	var advice: ShopAdvice = ShopAdvice.of(profile, tank - 1)
 	assert_str(String(advice.id)).is_equal("tank")
 	assert_bool(advice.buy).is_false()
 	assert_int(advice.why).is_equal(ShopAdvice.NEXT)

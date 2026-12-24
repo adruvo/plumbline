@@ -145,6 +145,6 @@ static func arrive(sim: MineSim, comes_in: bool = false) -> void:
 			sim.empty_dives = 0 if pays else sim.empty_dives + 1
 		sim.ore_streak = 0
 		if is_dive:
-			TripDealer.next(sim)
+			TripDealer.open_trip(sim)
 			sim.log.close()
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)

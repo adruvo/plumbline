@@ -99,9 +99,12 @@ var _lights_from: Vector2 = Vector2.ZERO
 var _lights_age: float = INF
 
 
+func _init() -> void:
+	add_child(jobs)
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(jobs)
 
 
 ## Call for every event of the sim, after the feedback has had it.
