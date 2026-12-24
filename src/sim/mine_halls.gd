@@ -93,13 +93,15 @@ static func arrive(sim: MineSim) -> void:
 		if is_dive:
 			sim.empty_dives = 0 if pays else sim.empty_dives + 1
 		sim.ore_streak = 0
+		# With the whole drum tied off he can never get far enough for a dive.
+		if is_dive or sim.cable_left() < float(MineSim.DIVE_REACH + 1):
+			RigHands.wind_in(sim)
 		if is_dive:
 			var over: bool = sim.first.opening >= FirstDives.COUNT
 			if near < 0:
 				FirstDives.next(sim)
 			if over:
 				MineTales.next(sim)
-			RigHands.wind_in(sim)
 			RigFinds.next(sim)
 			sim.log.close()
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)

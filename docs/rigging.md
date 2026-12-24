@@ -15,7 +15,8 @@ the ring. The line costs its length from the drum until you untie it.
   magnets of a line belong to the line. Cable used = all lines of this winch + the live part + grip.
 - Touching any cell of a line clips the ring there, and the live cable is pulled in behind it.
 - A line nothing ran on for two trips is wound in at the winch by itself, irons and ore with it:
-  whoever forgets a line does not pay for it for long.
+  whoever forgets a line does not pay for it for long. A step out of the winch counts as a trip when
+  the whole drum is tied off.
 - Every winch has its own net. The net of another winch rests: nothing happens to it.
 
 ## Pieces

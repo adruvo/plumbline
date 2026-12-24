@@ -8,6 +8,7 @@ const CELL: float = 16.0
 const BRASS: PackedColorArray = [Color("5a3d14"), Color("d9a441"), Color("ffe9a8")]
 ## Seconds he stands still before the picture shows.
 const ICON_WAIT: float = 0.18
+const WORDS: float = 1.1
 ## Frames between two lines that are painted anew for the light on them.
 const LOOK_EVERY: int = 5
 
@@ -21,6 +22,8 @@ var _still: float = 0.0
 var _was_moving: bool = false
 ## He has tied it just now and not moved since.
 var _fresh: bool = false
+## There is a weight on the line he stands on.
+var _heavy: bool = false
 var _lines: Dictionary[FixedLine, RigLineView] = {}
 var _made_of: int = -1
 var _made_in: MineSim
@@ -40,7 +43,13 @@ func advance(now: float) -> void:
 	if _made_of != sim.rigging.changes or _made_in != sim:
 		_make_lines()
 	_still = 0.0 if sim.move_left > 0 else _still + delta
-	_fresh = _fresh and _still > 0.0
+	_fresh = _fresh and sim.move_left == 0
+	var under: FixedLine = sim.rigging.line_at(sim.cell)
+	var heavy: bool = under != null and under.has_weight()
+	if heavy != _heavy and sim.move_left == 0:
+		# The words about the weight stand where the picture comes.
+		_still = -WORDS
+	_heavy = heavy
 	if _lines.is_empty():
 		if _still > 0.0 or _was_moving:
 			queue_redraw()

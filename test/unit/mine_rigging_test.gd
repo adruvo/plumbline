@@ -152,6 +152,22 @@ func test_a_line_nobody_uses_comes_in_after_two_trips() -> void:
 	assert_int(sim.pitons_left).is_equal(sim.gear.pitons - 1)
 
 
+func test_a_drum_that_is_tied_off_to_the_end_comes_free_by_itself() -> void:
+	var sim: MineSim = RigBench.bent()
+	RigBench.press(sim, 2)
+	RigBench.reel(sim, 3)
+	RigBench.go(sim, Vector2i.LEFT, 5)
+	RigBench.press(sim, 2)
+	RigBench.reel(sim, 30)
+	sim.gear.cable_length = sim.rigging.tied() + 1.0
+	assert_int(sim.rigging.lines.size()).is_equal(2)
+	for trip: int in 4:
+		RigBench.go(sim, Vector2i.DOWN, 1)
+		RigBench.reel(sim, 1)
+		assert_bool(sim.at_base()).is_true()
+	assert_int(sim.rigging.lines.size()).is_equal(1)
+
+
 func test_a_restock_does_not_hand_out_the_irons_of_a_line_again() -> void:
 	var sim: MineSim = RigBench.bent()
 	RigBench.press(sim, 2)

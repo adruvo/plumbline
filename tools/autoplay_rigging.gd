@@ -27,7 +27,9 @@ func _old_line_shots() -> void:
 	if sim == null:
 		_check(false, "a mine with the old line and a way to it")
 		return
-	var game: Game = await _continue_with(sim, _tool_owner())
+	var digger: Profile = _tool_owner()
+	digger.feats.assign(AchievementTable.IDS)
+	var game: Game = await _continue_with(sim, digger)
 	if game == null:
 		return
 	await _shot("rig_old_line")
