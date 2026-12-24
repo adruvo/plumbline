@@ -229,7 +229,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the eight shifts and the prices of deeper starts, what the demo holds |
 | `MineWorld`, `MineGenerator`, `VaultGenerator`, `DeepGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layers 4 and 5 have their own generators and random numbers, so a change there leaves the upper layers and the contracts alone |
 | `NatureTable`, `NatureGenerator` | The seven natures of a mine. The generator goes over a finished mine, adds the newer rooms and nests and then the nature, with its own random numbers and only on plain ground, so old seeds keep their shape |
-| `BedTable`, `MineBeds`, `TopsoilGenerator`, `CurioTable` | The beds of ground over the Kiln: what they are made of, where they lie in a mine (worked out of its seed alone, so sim and view agree without a word in the save), laid into a finished mine together with the eight rooms near the surface and the small finds. Never in a contract |
+| `BedTable`, `MineBeds`, `TopsoilGenerator`, `LivingGenerator`, `CurioTable` | The beds of ground over the Kiln and in the Living Rock: what they are made of, where they lie in a mine (worked out of its seed and `MineWorld.bed_plan`; the plan is saved, so a mine of 0.17.0 keeps its thin beds), laid into a finished mine together with the eight rooms near the surface and the small finds. Never in a contract |
 | `VerbGenerator`, `RoomSpot` | The last pass over a finished mine: bunkers for the runner, drums for the tuning hammer; and the search for free ground both passes use |
 | `MineRunner` | The bag that climbs the cable alone: loads with their place on the cable, slowed, sawing and wearing at every bend, dropped by a cut, paid at the winch. State in `MineSim.runner`, saved |
 | `MineFork` | The tone that runs up the cable from the miner: how far bends let it carry, and what each thing beside the cable does when it hears it. State in `MineSim.fork`, saved |
@@ -242,7 +242,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineStrand` | What the strand does while it lies: roots, cracks of a brittle cable, grubs, ore on the trolley |
 | `MineMagnets` | Layer 4: what magnet rock holds, sparks, pulse stones |
 | `MineDig` | What the miner does with his hands: digging, loosening rock, pitons, dynamite |
-| `MineLiving` | Layer 5: holes that heal, glands, valves |
+| `MineLiving` | Layer 5: holes that heal, glands, valves, and what sits in the rock of a bed: air sacs, knots, resin |
 | `MineHeart` | The finale: strain of the cable while the heart hangs on it |
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, shorter cable, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
@@ -252,7 +252,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
 | `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
-| `MineFluids` | Water, lava and steam vents |
+| `MineFluids` | Water, lava and steam vents. Water falls, and on flat ground runs up to 12 cells to a lower place, so it rests level |
 | `MineItems`, `MineAir` | Drops, things in rooms, selling; air use and blackouts |
 | `ContractRules` | Starts the mine of a contract and judges it from the counters |
 | `WeeklyRules` | The daily and the weekly mine: seed, kit, cable, shift, board names |
@@ -310,7 +310,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineWater` | The water: one body with a skin that swells, runs down at an open side and shades with the depth, light on its ground, threads where it falls |
 | `SaleShow` | A sale: the ore jumps from the bag into the cart piece by piece and flies to the purse as coins. The money is counted by the sim at once, `GameHud.hold_money` only lets the number wait for the first coin |
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
-| `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`) |
+| `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`, `LivingDecor`) |
 | `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
 | `OreGlow` | The halo of ore in its own color, stronger the deeper it lies. Drawn only when the camera reaches other cells or the rock changes, it breathes in its shader |

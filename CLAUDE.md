@@ -142,8 +142,10 @@ tools\steam_check.cmd                check the Steam adapter against the running
   fixed mines. Every hot seam must keep a cool column (`mine_world_test.gd`).
 - `NatureGenerator` goes over a finished mine with its own random numbers. Every nature must keep
   a way down on every seed (`chart_test.gd`). The old contracts do not use it.
-- `TopsoilGenerator` and `VerbGenerator` go over a finished mine too, never over a contract. The beds move
-  no ore; every soft bed digs like dirt.
+- `TopsoilGenerator`, `LivingGenerator` and `VerbGenerator` go over a finished mine too, never over a contract.
+  The beds move no ore; every soft bed digs like dirt, every living one like bone.
+- Open space is dark and rock is light, in every bed. A new bed or wall color: run the tours `ground_beds` and
+  `ground_living`, read the `AUTOPLAY CONTRAST` lines and look at the frames in greyscale.
 - A new relic has to fit `RelicTable` as "changes how the cable is laid"; add it to
   `MineBot.RELIC_TASTE` and run `tools\balance.cmd relics`.
 - What the demo holds is decided only in `DemoRules`.

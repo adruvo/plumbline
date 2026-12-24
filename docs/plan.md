@@ -2,6 +2,43 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.18.0, calm ground, tools in time, one device from start to end
+
+1. **The two tools come in time.** The runner lies in layer 2 as soon as the cable is worth it, the hammer once a bag went up
+   on it. The keeper speaks of a tool until it is found, and after two trips in vain he has it himself. Hoist rooms beside
+   the runner and belfries for the hammer are places where it is plainly the best answer. Bots met both in 32 of 32 careers: the runner with 71 percent of the game left (at least 49), the hammer with 63 (at least 35), and used them 12 and 17 times in the middle, never not at all.
+2. **The Living Rock** (`LivingGenerator`, `LivingTiles`, `LivingDecor`): muscle, gills, nerves, a comb and old bone, three of
+   them in a mine, each with hollows, a wall and, but for two, something in the rock that answers the drill: a sac of air,
+   a knot of nerves that lights up the ore, resin that lets the cable slide over its bends.
+3. **Money.** Deep ore pays less, the last parts cost more, and a harness for the heart (9000) can be bought at the winch
+   or sent down while the heart hangs on the cable. Coins at the heart, with the 8000 it pays: 16800 in the middle (9000 to 29300), 33900 in 0.17.0. The harness is bought in 20 of 32 careers.
+4. **Readability** (`MineBeds.Plan.THICK`). Four beds over the Kiln instead of nine, each higher than a screen, with one calm
+   border. Walls are dark and almost grey, rock is lighter than the hole in it in every bed: rock to wall in 27 places of three
+   mines 1.02 to 2.47, in the middle 1.54 (0.17.0: 0.73 to 1.51, 1.04). Looked at in grey and for two kinds of color
+   blindness. A mine of 0.17.0 keeps its thin beds.
+5. **The 65 ms after the settings** never came back in a dozen walks, so this is a conclusion and no recording: it was the
+   graphics card. In every late frame of the drawing call since then the engine worked for 1 to 2 ms and
+   the card for 0 to 1, the rest was waiting for a card that another program held. Proof: with a program that keeps the card
+   busy on purpose the same walk has 329 late frames of 160 ms, without it 2 to 5 of 20 to 50 ms at places that change
+   from run to run. `FrameWatch` now says both numbers. If so, the game can not fix it.
+6. **One device alone** (`career_pad`, `career_touch`, see [testing.md](testing.md)): with a pad alone the heart is up after 17.8 minutes, 10 bags and 21 strikes; with fingers alone at 1600x720 after 17.4 minutes, 8 bags and 20 strikes. No frame over the limit in either.
+7. **Frames**: five rounds in turns with 0.17.0, 1600x900, uncapped, with music: mean 3.32 ms (3.29), p95 5.24 (5.44), worst 13.3 (15.1). The step into the next round of the endless mine has one more frame for itself: 24 ms instead of 55.
+8. **Careers of the bots** (32 each): all of them won, 44 trips, 18.5 minutes (0.17.0: 45 trips, 19.1 minutes), 0.22 blackouts in each.
+
+### Ten worst things of a film of the first fourteen minutes and a play to the heart
+
+1. A white square flashed at every broken tile. *Fixed: it shrinks in its own color.*
+2. Water that ran out of a room came to rest as a hill or a slope. *Fixed: it runs on until it is level.*
+3. A cable cut in lava was spliced and cut again three times a second, with a star each time. *Fixed.*
+4. With a relic, a repair and the harness on offer the shop was taller than the screen. *Fixed.*
+5. The healed rock of the last layer was a wall of pink spirals, the loudest thing in the picture. *Fixed: quiet folds.*
+6. On a phone an empty little frame hung under the miner at every winch. *Fixed.*
+7. The healed holes make the way back to the heart look dug by nobody: nothing shows an old tunnel.
+8. About 8800 coins are still in the purse before the heart is paid: less than half of 0.17.0, but not none.
+9. The touch buttons stayed on the picture of the ending, and between the choice of the chart and of the cable the yard
+   flashed up for two pictures. *Fixed, both.*
+10. The yard is the same picture on every one of forty returns, but for the light and the guests.
+
 ## Done: 0.17.0, what the ten worst things of 0.16.0 asked for
 
 1. **Sound.** The click was one voice, the plucked string: it began with a period of raw noise at full loudness and put one
