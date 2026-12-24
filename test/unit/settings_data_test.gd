@@ -48,6 +48,7 @@ func test_round_trip_of_every_value() -> void:
 	data.fewer_flashes = true
 	data.simple_effects = true
 	data.first_launch_done = true
+	data.playtest_log = true
 	assert_int(data.save_to(_path)).is_equal(OK)
 	var loaded: SettingsData = SettingsData.new()
 	assert_int(loaded.load_from(_path)).is_equal(OK)
@@ -56,6 +57,7 @@ func test_round_trip_of_every_value() -> void:
 	assert_float(loaded.sfx_volume).is_equal_approx(0.55, 0.0001)
 	assert_int(loaded.window_mode).is_equal(SettingsData.WindowMode.BORDERLESS_FULLSCREEN)
 	assert_bool(loaded.vsync).is_false()
+	assert_bool(loaded.playtest_log).is_true()
 	assert_float(loaded.ui_scale).is_equal_approx(1.25, 0.0001)
 	assert_str(loaded.language).is_equal("sk")
 	assert_bool(loaded.reduced_motion).is_true()

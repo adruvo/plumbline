@@ -182,6 +182,12 @@ func set_haptics(on: bool) -> void:
 	_changed(&"haptics")
 
 
+## The autoload Playtest hears of it and starts or ends the file.
+func set_playtest_log(on: bool) -> void:
+	data.playtest_log = on
+	_changed(&"playtest_log")
+
+
 ## Language in use right now ("en", "sk").
 func current_language() -> String:
 	return data.resolve_language(OS.get_locale(), GameConfig.SUPPORTED_LOCALES)

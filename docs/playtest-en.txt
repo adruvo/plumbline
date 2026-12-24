@@ -1,0 +1,26 @@
+PLUMBLINE - a test version. Thank you for playing it.
+
+1. Unpack the whole folder and start Plumbline.exe. Windows may warn you about an unknown
+   program: More info, Run anyway.
+2. Menu, Settings, all the way down: For testers. Switch "Write a play log" on.
+   The log is a file on your computer. It holds times, depths, purchases and where you stopped.
+   It does not hold your name. Of your computer it notes only that it runs Windows, the
+   language and whether you use keys or a pad. The game sends nothing.
+3. Play as long as you enjoy it. Stop when you stop enjoying it, that is what we want to know.
+   Please do not ask us how things work while you play.
+4. Settings, For testers, "Show the folder". Send us the files from there, with your answers.
+
+QUESTIONS (a word or a sentence is enough)
+
+ 1. What did you think the game was about after the first minute?
+ 2. When did you first not know what to do? What did you try?
+ 3. Why did your miner run out of air the last time? Was it your fault or the game's?
+ 4. What did you want to buy next when you stopped?
+ 5. Which place or moment do you remember?
+ 6. Was anything unpleasant: too small, too loud, too fast, too much of the same?
+ 7. Did you change anything in the yard? Did you look at it when you came up?
+ 8. Why did you stop playing just then?
+ 9. Would you start it again tomorrow? (yes / maybe / no) Why?
+10. What would you pay for it? (nothing / 3 / 5 / 8 / 12 euros)
+
+What do you play otherwise, and how often?

@@ -1060,3 +1060,7 @@ HOME_DOME,Observatory,Hvezdáreň
 HOME_DOME_TEXT,It opens on clear nights. The scholar has asked for it since the first relic.,Otvára sa za jasných nocí. Učenkyňa o ňu prosí od prvej relikvie.
 HOME_BALLOON,Balloon,Balón
 HOME_BALLOON_TEXT,You have been down far enough. Something here should go up.,Dole si už bol dosť hlboko. Niečo by tu malo ísť aj hore.
+SETTINGS_PLAYTEST,For testers,Pre testerov
+SETTINGS_PLAYTEST_LOG,Write a play log,Zapisovať priebeh hry
+SETTINGS_PLAYTEST_TEXT,"Writes down how long you are in each layer, how and where you run out of air, what you buy, where you stand still for long and where you stop playing. Nothing about you, and of this device only its system, the language and whether you use keys, a pad or a finger. Nothing is sent anywhere: it is a file here, and you decide whether to pass it on. It lies in {folder}","Zapisuje, ako dlho si v ktorej vrstve, kde a prečo ti došiel vzduch, čo kupuješ, kde dlho stojíš a kde s hrou skončíš. Nič o tebe a o zariadení len jeho systém, jazyk a to, či hráš na klávesnici, ovládači alebo prstom. Nikam sa nič neposiela: je to súbor tu u teba a len ty rozhodneš, či ho niekomu dáš. Nájdeš ho v {folder}"
+SETTINGS_PLAYTEST_FOLDER,Show the folder,Ukázať priečinok

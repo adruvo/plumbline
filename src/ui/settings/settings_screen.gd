@@ -152,6 +152,7 @@ func _build_rows() -> void:
 	_later(_switch.bind("SETTINGS_COLOR_SAFE", safe, Settings.set_color_safe_palette))
 	if phone:
 		_later(_switch.bind("SETTINGS_HAPTICS", data.haptics, Settings.set_haptics))
+		_build_playtest_rows()
 		return
 
 	_later(_section.bind("SETTINGS_CONTROLS"))
@@ -159,10 +160,47 @@ func _build_rows() -> void:
 		_later(_binding.bind(action))
 	_later(_mouse_row)
 	_later(_reset_row)
+	_build_playtest_rows()
 
 
 func _later(step: Callable) -> void:
 	_steps.append(step)
+
+
+## The play log, and in plain words what is in it and where it lies.
+func _build_playtest_rows() -> void:
+	_later(_section.bind("SETTINGS_PLAYTEST"))
+	var on: bool = Settings.data.playtest_log
+	# The words come first: whoever reaches the switch with a key has them above it.
+	_later(_playtest_words)
+	_later(_switch.bind("SETTINGS_PLAYTEST_LOG", on, Settings.set_playtest_log))
+	if not Mobile.is_phone():
+		_later(_playtest_folder)
+
+
+func _playtest_words() -> void:
+	var words: Label = Label.new()
+	words.theme_type_variation = &"DimLabel"
+	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	words.name = "PlaytestWords"
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(words)
+	_say_where_the_log_is()
+
+
+## The folder stands in the middle of the words, so the engine cannot translate them by itself.
+func _say_where_the_log_is() -> void:
+	var words: Label = _rows.find_child("PlaytestWords", false, false)
+	if words != null:
+		words.text = tr("SETTINGS_PLAYTEST_TEXT").format({"folder": Playtest.folder()})
+
+
+func _playtest_folder() -> void:
+	var button: Button = Button.new()
+	button.theme_type_variation = &"SmallButton"
+	button.text = "SETTINGS_PLAYTEST_FOLDER"
+	button.pressed.connect(Playtest.show_folder)
+	_row("", button)
 
 
 ## The mouse needs no keys: it says here what it can do.
@@ -333,6 +371,7 @@ func _on_ui_scale(index: int) -> void:
 func _on_language(index: int) -> void:
 	Settings.set_language(LANGUAGE_CODES[index])
 	_refresh_bindings()
+	_say_where_the_log_is()
 
 
 func _on_reset_controls() -> void:

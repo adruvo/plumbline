@@ -75,6 +75,8 @@ var sees_the_winch: bool = true
 var stretch_use: float = 0.5
 ## Strain at which it lets the cable rest while the heart hangs on it.
 var strain_limit: float = 0.62
+## Sends bags up on the runner and strikes the fork.
+var uses_tools: bool = true
 
 var _path: Array[Vector2i] = []
 ## Where and when it planned last: something in the way there is waited for, not planned
@@ -189,8 +191,8 @@ func decide(sim: MineSim) -> void:
 		move = foe
 		reel = false
 		return
-	sim.send_now = BotCraft.wants_to_send(self, sim)
-	sim.strike_now = BotCraft.wants_to_strike(self, sim)
+	sim.send_now = uses_tools and BotCraft.wants_to_send(self, sim)
+	sim.strike_now = uses_tools and BotCraft.wants_to_strike(self, sim)
 	if sim.send_now:
 		# The next tick decides anew, with an empty bag.
 		return

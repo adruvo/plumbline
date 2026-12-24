@@ -32,6 +32,7 @@ var hud: GameHud
 var feedback: MineFeedback = MineFeedback.new()
 var ending: DescentEnd = DescentEnd.new()
 
+var _notes: MineNotes = MineNotes.new()
 var _start: DescentStart = DescentStart.new()
 var _choices: GameChoices
 var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND)
@@ -97,6 +98,14 @@ func _ready() -> void:
 		_later.append(_choices.open_first)
 	_choices.introduce()
 	_later.append(_choices.reopen_chest)
+	Playtest.follow(_take_notes)
+
+
+## For the play log of a tester, every frame while it is on.
+func _take_notes(book: PlaytestLog, delta: float) -> void:
+	var page: String = "mine" if _overlay == null else String(_overlay.name)
+	_notes.book = book
+	_notes.watch(delta, "pause" if is_pause_open() else page, sim, profile)
 
 
 ## Hands the sim to everything that shows it.
@@ -411,6 +420,7 @@ func _greet_round() -> void:
 
 func _on_event(event: Vector4i) -> void:
 	feedback.handle(event)
+	_notes.hear(event, sim)
 	view.moments.handle(event, feedback)
 	match event.x:
 		MineSim.Ev.PITON_SET:

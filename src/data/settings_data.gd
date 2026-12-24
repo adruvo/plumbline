@@ -30,6 +30,8 @@ var simple_effects: bool = false
 var first_launch_done: bool = false
 ## Phones only.
 var haptics: bool = true
+## Writes a play log into a file on this device, see Playtest. Only for who wants to help.
+var playtest_log: bool = false
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
 var input_bindings: Dictionary[String, Array] = {}
 
@@ -49,6 +51,7 @@ func reset() -> void:
 	fewer_flashes = fresh.fewer_flashes
 	simple_effects = fresh.simple_effects
 	haptics = fresh.haptics
+	playtest_log = fresh.playtest_log
 	input_bindings = {}
 
 
@@ -85,6 +88,7 @@ func read_config(config: ConfigFile) -> void:
 	simple_effects = _bool(config.get_value(SECTION_GAME, "simple_effects", false), false)
 	first_launch_done = _bool(config.get_value(SECTION_GAME, "first_launch_done", false), false)
 	haptics = _bool(config.get_value(SECTION_GAME, "haptics", haptics), true)
+	playtest_log = _bool(config.get_value(SECTION_GAME, "playtest_log", false), false)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
 		for action: String in config.get_section_keys(SECTION_INPUT):
@@ -109,6 +113,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "simple_effects", simple_effects)
 	config.set_value(SECTION_GAME, "first_launch_done", first_launch_done)
 	config.set_value(SECTION_GAME, "haptics", haptics)
+	config.set_value(SECTION_GAME, "playtest_log", playtest_log)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])
 	return config

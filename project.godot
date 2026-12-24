@@ -37,6 +37,7 @@ Audio="*res://src/autoload/audio.gd"
 InputHints="*res://src/autoload/input_hints.gd"
 Mobile="*res://src/autoload/mobile.gd"
 SceneRouter="*res://src/autoload/scene_router.gd"
+Playtest="*res://src/playtest/playtest.gd"
 
 [debug]
 

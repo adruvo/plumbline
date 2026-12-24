@@ -5,6 +5,11 @@ extends RefCounted
 ## Used for file names and logs. Lower snake case.
 const GAME_ID: String = "plumbline"
 
+## The words of the play log for testers (docs/playtest.md): what one round of this game is
+## called, and what its reach is counted in.
+const PLAYTEST_ROUND: String = "trip"
+const PLAYTEST_UNIT: String = "m"
+
 ## Steam app id of the full game. 480 is Valve's public test app (Spacewar).
 const STEAM_APP_ID: int = 480
 

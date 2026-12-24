@@ -429,5 +429,5 @@ func test_keys_reach_every_row_of_the_phone_settings() -> void:
 		rows += 1
 		await _key(runner, KEY_DOWN)
 		await runner.simulate_frames(2)
-	# Three volumes, size, language, motion, shake, flashes, colors, vibration.
-	assert_int(rows).is_equal(11)
+	# Three volumes, size, language, motion, shake, flashes, colors, vibration, play log.
+	assert_int(rows).is_equal(12)

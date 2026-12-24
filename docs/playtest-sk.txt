@@ -1,0 +1,26 @@
+PLUMBLINE - testovacia verzia. Ďakujeme, že si ju zahráš.
+
+1. Rozbaľ celý priečinok a spusti Plumbline.exe. Windows môže varovať pred neznámym programom:
+   Ďalšie informácie, Aj tak spustiť.
+2. Menu, Nastavenia, úplne dole: Pre testerov. Zapni "Zapisovať priebeh hry".
+   Záznam je súbor v tvojom počítači. Sú v ňom časy, hĺbky, nákupy a miesto, kde si skončil.
+   Nie je v ňom tvoje meno. O počítači je tam len to, že má Windows, aký má jazyk a či hráš
+   na klávesnici alebo ovládači. Hra nič neposiela.
+3. Hraj, kým ťa to baví. Keď ťa to prestane baviť, skonči, práve to chceme vedieť.
+   Počas hrania sa nás, prosím, nepýtaj, ako čo funguje.
+4. Nastavenia, Pre testerov, "Ukázať priečinok". Súbory odtiaľ nám pošli aj s odpoveďami.
+
+OTÁZKY (stačí slovo alebo veta)
+
+ 1. O čom si po prvej minúte myslel, že tá hra je?
+ 2. Kedy si prvýkrát nevedel, čo robiť? Čo si skúsil?
+ 3. Prečo tvojmu baníkovi naposledy došiel vzduch? Bola to tvoja chyba alebo chyba hry?
+ 4. Čo si chcel kúpiť ako ďalšie, keď si skončil?
+ 5. Ktoré miesto alebo ktorú chvíľu si pamätáš?
+ 6. Bolo niečo nepríjemné: primalé, prihlasné, prirýchle, stále to isté?
+ 7. Zmenil si niečo na dvore? Všímal si si ho, keď si vyšiel hore?
+ 8. Prečo si skončil práve vtedy?
+ 9. Zapol by si ju zajtra znova? (áno / možno / nie) Prečo?
+10. Koľko by si za ňu dal? (nič / 3 / 5 / 8 / 12 eur)
+
+Čo hrávaš inokedy a ako často?

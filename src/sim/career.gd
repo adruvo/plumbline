@@ -72,15 +72,33 @@ var longest_still: int = 0
 ## Runs until a win or until max_ticks of play. Returns true when the bot won.
 func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	var seeds: SimRng = SimRng.new(career_seed)
-	while not won and total_ticks < max_ticks:
+	while not won and not has_enough() and total_ticks < max_ticks:
 		var sim: MineSim = open_mine(seeds)
 		var start: int = _best_start() if lifts else 0
 		if start > 0 and profile.pay_start(start):
 			sim.begin_at_station(start)
-		var bot: MineBot = MineBot.of(style)
+		var bot: MineBot = _player()
 		bot.caution = caution
 		play_descent(sim, bot, max_ticks - total_ticks)
 	return won
+
+
+## Who plays, what he buys, and whether he would switch the game off now. PoorCareer has other
+## answers.
+func _player() -> MineBot:
+	return MineBot.of(style)
+
+
+func _shop() -> Array[StringName]:
+	return MineBot.shop(profile)
+
+
+func has_enough() -> bool:
+	return false
+
+
+func _watch(_sim: MineSim) -> void:
+	pass
 
 
 ## A fresh mine: a plain one at first, later one of the charts on offer.
@@ -110,7 +128,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	var used: int = 0
 	var last_cargo: int = 0
 	var still: int = 0
-	while sim.state == MineSim.State.PLAYING and used < budget:
+	while sim.state == MineSim.State.PLAYING and used < budget and not has_enough():
 		if sim.empty_dives >= GIVE_UP_DIVES:
 			abandoned += 1
 			break
@@ -126,6 +144,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		layer_ticks[_layer(sim.cell.y)] += 1
 		for event: Vector4i in sim.events:
 			_on_event(sim, event)
+		_watch(sim)
 	total_ticks += used
 	descents += 1
 	income.append(sim.banked)
@@ -204,7 +223,7 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 		MineSim.Ev.SURFACE:
 			if PaidHelp.metres_lost(sim) >= MEND_FROM:
 				PaidHelp.mend(sim, profile)
-			if not MineBot.shop(profile).is_empty():
+			if not _shop().is_empty():
 				sim.set_levels(profile.levels)
 			PaidHelp.buy_harness(sim, profile)
 			var price: int = PaidHelp.relic_price(sim)
