@@ -233,7 +233,16 @@ func test_feedback_counts_ore_and_survives_every_event() -> void:
 	assert_float(feedback.flash).is_greater(0.0)
 	assert_str(hud.banner_text()).is_not_empty()
 	hud.refresh(0.016)
+	var prompt: Control = hud.find_child("Prompt", true, false)
 	hud.set_prompt(&"open_shop", "HINT_SHOP")
+	assert_bool(prompt.visible).is_true()
+	# Another word on the same key, and no empty box for fingers.
+	hud.set_prompt(&"open_shop", "HINT_FINISH")
+	assert_str(hud.prompt_label()).is_equal("HINT_FINISH")
+	InputHints.set_device(InputGlyphs.Device.TOUCH)
+	hud.set_prompt(&"open_shop", "HINT_FINISH")
+	assert_bool(prompt.visible).is_false()
+	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 	hud.set_prompt(&"", "")
 
 

@@ -24,7 +24,8 @@ static func open(blocked: Control, overlay: Control, parent: Node) -> void:
 	FrameWatch.span("page %s built" % overlay.name, began)
 
 
-static func close(overlay: Control) -> void:
+## linger: seconds it stays in sight, deaf, for the overlay that slides in over it at once.
+static func close(overlay: Control, linger: float = 0.0) -> void:
 	var blocked: Control = overlay.get_meta(META_BLOCKED, null)
 	if is_instance_valid(blocked):
 		blocked.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
@@ -32,6 +33,11 @@ static func close(overlay: Control) -> void:
 	var before: Variant = overlay.get_meta(META_FOCUS, null)
 	if overlay.has_meta(META_KEPT):
 		overlay.hide()
+	elif linger > 0.0 and overlay.is_inside_tree():
+		overlay.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		overlay.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		var timer: SceneTreeTimer = overlay.get_tree().create_timer(linger, true, false, true)
+		timer.timeout.connect(overlay.queue_free)
 	else:
 		overlay.queue_free()
 	if not is_instance_valid(before):

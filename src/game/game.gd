@@ -209,9 +209,11 @@ func _show_the_heart() -> void:
 	scene.sim = sim
 	scene.view = view
 	hud.visible = false
+	_touch.visible = false
 	add_child(scene)
 	await scene.finished
 	hud.visible = true
+	_touch.visible = hud.counts_on_buttons
 
 
 ## The panel or button that covers the miner, an empty rectangle when he is in plain sight.

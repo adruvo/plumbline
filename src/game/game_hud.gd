@@ -201,13 +201,15 @@ func banner_text() -> String:
 	return _banner.title()
 
 
-## The key prompt above the miner's head at the surface. Empty action hides it.
+## The key prompt above the miner's head at the surface. Empty action hides it, and so do
+## fingers: a button of TouchControls says the same.
 func set_prompt(action: StringName, label: String) -> void:
-	if action == _prompt_action:
+	var shown: bool = action != &"" and InputHints.device != InputGlyphs.Device.TOUCH
+	if action == _prompt_action and label == _prompt_label and shown == _prompt.visible:
 		return
 	_prompt_action = action
 	_prompt_label = label
-	_prompt.visible = action != &""
+	_prompt.visible = shown
 	if action != &"":
 		_prompt_hints.set_hints([action], [label])
 

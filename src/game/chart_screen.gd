@@ -7,6 +7,8 @@ extends Control
 ## world is the mine that was dug for the drawing.
 signal chosen(chart: Chart, world: MineWorld)
 
+## The yard must not flash up between this page and the choice of the cable.
+const LINGER: float = 0.5
 const CARD: Vector2 = Vector2(566.0, 862.0)
 ## On a phone a card is lower: what the mine is like and its order stand under the cards for the
 ## chosen one, and a tap chooses a card before a second tap or "Dig here" takes it.
@@ -18,6 +20,8 @@ const ORDER_ROOM: float = 284.0
 
 var charts: Array[Chart] = []
 var profile: Profile
+
+var _is_picked: bool = false
 
 var _panel: VBoxContainer
 var _row: HBoxContainer
@@ -139,12 +143,13 @@ func is_drawn() -> bool:
 
 
 func pick(at: int) -> void:
-	if is_queued_for_deletion():
+	if _is_picked:
 		return
+	_is_picked = true
 	if _tasks.has(at):
 		_collect(at)
 	Audio.play_ui(&"ui_confirm")
-	UiOverlay.close(self)
+	UiOverlay.close(self, LINGER)
 	chosen.emit(charts[at], _worlds[at])
 
 

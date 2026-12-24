@@ -188,6 +188,8 @@ func test_who_knows_the_vault_picks_a_chart_and_gets_its_order() -> void:
 	var picked: Chart = screen.charts[1]
 	await _key(runner, KEY_RIGHT)
 	await _key(runner, KEY_ENTER)
+	# The charts stay under the next page until it covers them: no glimpse of the yard.
+	assert_bool(screen.visible and not screen.is_queued_for_deletion()).is_true()
 	await runner.simulate_frames(3)
 	assert_object(game.overlay()).is_instanceof(CableScreen)
 	await _key(runner, KEY_ENTER)
@@ -271,7 +273,9 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	await _fall_to(runner, MineWorld.LAYER3_ROW)
 	assert_int(game.sim.state).is_equal(MineSim.State.PLAYING)
 	assert_int(game.sim.stations).is_greater(0)
-	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS)
+	# And what lay in his way.
+	var picked: int = game.sim.tally.get("sold", 0)
+	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS + picked)
 	assert_int(game.profile.deepest_layer).is_equal(3)
 	assert_str(game.hud.banner_text()).is_equal("Ember Hall")
 	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.EMBER_HALL)).is_true()
