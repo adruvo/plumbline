@@ -6,7 +6,6 @@ extends RefCounted
 ## their full contrast, the wall behind the tunnels is cool, dark and falls away in depth.
 
 ## Role of an atlas cell, kept in the alpha of the role texture.
-const OVERLAY: float = 0.0
 const CALM: float = 0.35
 const BACK: float = 0.65
 ## Danger that shines by itself: it must not outshine the ore.

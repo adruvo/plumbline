@@ -229,10 +229,6 @@ func relic_button() -> Button:
 	return _relic
 
 
-func harness_button() -> Button:
-	return _harness
-
-
 func homes_button() -> Button:
 	return _homes
 

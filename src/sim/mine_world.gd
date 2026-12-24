@@ -4,33 +4,27 @@ extends RefCounted
 ## the miner walks on. Outside the grid everything is bedrock, above it everything is open
 ## sky. MineGenerator fills it from a seed.
 
-const WIDTH: int = 31
-const HEIGHT: int = 232
-const SHAFT_X: int = 15
-const SURFACE_ROW: int = -1
-const LAYER2_ROW: int = 28
-const SEAL_ROW: int = 60
-## The Ember Hall, the open cavern at the top of layer 3.
-const LAYER3_ROW: int = 62
-const HALL_ROWS: int = 3
-## First row of rock of the Kiln, under the hall.
-const KILN_ROW: int = 65
-const GATE_ROW: int = 116
-## The Iron Hall, the open cavern at the top of layer 4.
-const LAYER4_ROW: int = 118
-## First row of rock of the Magnet Vault, under the hall.
-const VAULT_ROW: int = 121
-const LOCK_ROW: int = 168
-## The Living Hall, the open cavern at the top of layer 5.
-const LAYER5_ROW: int = 170
-## First row of the Living Rock, under the hall, and first row of the chamber of the heart.
-const LIVING_ROW: int = 173
-const HEART_ROW: int = 221
-## Where the lower winches stand: in the Ember Hall, the Iron Hall and the Living Hall.
-const STATION: Vector2i = Vector2i(SHAFT_X, 64)
-const DEEP_STATION: Vector2i = Vector2i(SHAFT_X, 120)
-const HEART_STATION: Vector2i = Vector2i(SHAFT_X, 172)
-const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION, HEART_STATION]
+## See MineRows.
+const WIDTH: int = MineRows.WIDTH
+const HEIGHT: int = MineRows.HEIGHT
+const SHAFT_X: int = MineRows.SHAFT_X
+const SURFACE_ROW: int = MineRows.SURFACE_ROW
+const LAYER2_ROW: int = MineRows.LAYER2_ROW
+const SEAL_ROW: int = MineRows.SEAL_ROW
+const LAYER3_ROW: int = MineRows.LAYER3_ROW
+const HALL_ROWS: int = MineRows.HALL_ROWS
+const KILN_ROW: int = MineRows.KILN_ROW
+const GATE_ROW: int = MineRows.GATE_ROW
+const LAYER4_ROW: int = MineRows.LAYER4_ROW
+const VAULT_ROW: int = MineRows.VAULT_ROW
+const LOCK_ROW: int = MineRows.LOCK_ROW
+const LAYER5_ROW: int = MineRows.LAYER5_ROW
+const LIVING_ROW: int = MineRows.LIVING_ROW
+const HEART_ROW: int = MineRows.HEART_ROW
+const STATION: Vector2i = MineRows.STATION
+const DEEP_STATION: Vector2i = MineRows.DEEP_STATION
+const HEART_STATION: Vector2i = MineRows.HEART_STATION
+const STATIONS: Array[Vector2i] = MineRows.STATIONS
 
 var tiles: PackedByteArray = PackedByteArray()
 ## Counts every changed tile, so that answers about the rock can be kept until it changes.
@@ -78,13 +72,7 @@ static func in_grid(x: int, y: int) -> bool:
 
 ## Layer number 1..5 of a row.
 static func layer_of(y: int) -> int:
-	if y >= LAYER5_ROW:
-		return 5
-	if y >= LAYER4_ROW:
-		return 4
-	if y >= LAYER3_ROW:
-		return 3
-	return 2 if y >= LAYER2_ROW else 1
+	return MineRows.layer_of(y)
 
 
 ## First row in which magnet rock grips a cable: none lies above it.

@@ -38,7 +38,7 @@ no path, no address and no name of the computer is in it (`playtest_log_test.gd`
 The kit does not know Plumbline (a test guards that). To take it over:
 
 1. Copy `src/playtest/` (the file and the log), `tools/playtest.gd`, `tools/playtest_summary.gd`,
-   `tools/playtest.cmd`, `tools/playtest_zip.cmd` and `.ps1`, and `src/core/loose.gd`.
+   `tools/playtest.cmd`, `tools/playtest_zip.cmd` and `.ps1`, and `src/data/loose.gd`.
 2. Add the autoload `Playtest` after `Settings`, and `PLAYTEST_ROUND` and `PLAYTEST_UNIT` to `GameConfig`
    (here "trip" and "m"; "night" and "guests" would do as well).
 3. Add the setting `playtest_log` (off) with its row, the words with the folder, and the button that shows

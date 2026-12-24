@@ -59,11 +59,6 @@ func wet(new_send: float) -> MusicPart:
 	return self
 
 
-func dragging(seconds: float) -> MusicPart:
-	late = seconds
-	return self
-
-
 ## Everything that changes the sound, as text. Part of the cache key.
 func describe() -> String:
 	return str([voice, octave, gain, bars, in_chord, pan, width, send, late, human])

@@ -79,7 +79,7 @@ tools\steam_check.cmd                check the Steam adapter against the running
 - gdUnit4 `scene_runner` scenes must not call `SceneRouter.go_to`: it would replace the
   test runner's scene. Scene changes are covered by the autoplay smoke run.
 - Typed parameters reject freed objects at the call site. Hold possibly freed nodes in a
-  `Variant` and check `is_instance_valid` first (see `ObjectPool.acquire`).
+  `Variant` and check `is_instance_valid` first.
 - `Array(SOME_CONST)` is folded into one constant array for every call. Add `.duplicate()` before
   changing it (`MineBeds` lost a bed with every mine until it did).
 - gdtoolkit 4.5.0 parses everything used here, including typed dictionaries. If a newer

@@ -20,7 +20,7 @@ extends RefCounted
 ## v9: mine gains redraws, how often the charts on the table were paid for.
 ## v10: mine gains feats (achievements earned), cable_shift and natures_won (the ledger) and
 ##      seeded (daily and weekly digs finished, counted from the best lists that are there).
-## v11: mine gains first_dives (first trips made, see FirstDives) and rescued. Who has dug
+## v11: mine gains first_dives (first trips made) and rescued. Who has dug
 ##      before knows them all.
 ## v12: mine gains tales_told and tales_known, what the trips after the first five told so far
 ##      (see TaleTable). Nobody has heard any of them yet.
@@ -230,7 +230,7 @@ static func _v10_to_v11(data: Dictionary) -> Dictionary:
 		var run: Variant = result.get("run", {})
 		var digs: bool = run is Dictionary and not Loose.dict(run).is_empty()
 		if _int_of(mine.get("descents", 0)) > 0 or digs:
-			mine["first_dives"] = FirstDives.COUNT
+			mine["first_dives"] = 5
 			# The porter of their yard is that man.
 			mine["rescued"] = true
 	return result

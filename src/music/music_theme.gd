@@ -6,8 +6,6 @@ extends RefCounted
 const MAJOR: PackedInt32Array = [0, 2, 4, 5, 7, 9, 11]
 const DORIAN: PackedInt32Array = [0, 2, 3, 5, 7, 9, 10]
 const MINOR: PackedInt32Array = [0, 2, 3, 5, 7, 8, 10]
-const MIXOLYDIAN: PackedInt32Array = [0, 2, 4, 5, 7, 9, 10]
-const PENTATONIC: PackedInt32Array = [0, 2, 4, 7, 9]
 const ACCENT: float = 1.3
 const GHOST: float = 0.55
 

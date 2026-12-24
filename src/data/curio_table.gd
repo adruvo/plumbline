@@ -70,13 +70,6 @@ static func at(world_seed: int, bed: int, cell: Vector2i) -> int:
 	return choice[(roll / 7) % choice.size()]
 
 
-## The profile keeps one of every kind that came up in this mine.
-static func note(profile: Profile, tally: Dictionary[String, int]) -> void:
-	for curio: int in COUNT:
-		if tally.has(TALLY + IDS[curio]) and not profile.curios.has(curio):
-			profile.curios.append(curio)
-
-
 ## Saved by name, so the table may grow.
 static func ids_of(curios: PackedInt32Array) -> Array[String]:
 	var ids: Array[String] = []

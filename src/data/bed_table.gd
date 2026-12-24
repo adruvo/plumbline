@@ -133,9 +133,9 @@ static func is_living(bed: int) -> bool:
 
 ## The ground ore can lie in at this depth: soil, shale or living rock.
 static func is_ground(kind: int, row: int) -> bool:
-	if row >= MineWorld.LAYER5_ROW:
+	if row >= MineRows.LAYER5_ROW:
 		return kind == Tiles.BONE or (kind >= Tiles.FLESH and kind <= Tiles.COMB)
-	return kind == Tiles.SHALE if row >= MineWorld.LAYER2_ROW else is_soil(kind)
+	return kind == Tiles.SHALE if row >= MineRows.LAYER2_ROW else is_soil(kind)
 
 
 ## A color of shale the way the rock of this bed has it, the same as RockShader does it.

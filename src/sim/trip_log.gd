@@ -78,10 +78,17 @@ func was_narrow() -> bool:
 static func note(profile: Profile, sim: MineSim) -> void:
 	FirstDives.note(profile, sim)
 	MineTales.note(profile, sim)
-	CurioTable.note(profile, sim.tally)
+	note_curios(profile, sim.tally)
 	EndlessRules.fetch_pack(profile, sim)
 	profile.stops = sim.log.stops.duplicate()
 	profile.home.trip_over()
+
+
+## Keeps one of every small find that came up in this mine.
+static func note_curios(profile: Profile, tally: Dictionary[String, int]) -> void:
+	for curio: int in CurioTable.COUNT:
+		if tally.has(CurioTable.TALLY + CurioTable.IDS[curio]) and not profile.curios.has(curio):
+			profile.curios.append(curio)
 
 
 func save() -> Dictionary:

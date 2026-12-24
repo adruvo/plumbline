@@ -81,7 +81,7 @@ const PLUMB_METRES: int = 40
 const KNOTS_COUNT: int = 3
 const RICH_SOLD: int = 100000
 ## The endless depth counts: past the second heart, one full round below the first.
-const ENDLESS_DEPTH: int = MineWorld.HEART_ROW * 2 - MineWorld.LAYER3_ROW
+const ENDLESS_DEPTH: int = MineRows.HEART_ROW * 2 - MineRows.LAYER3_ROW
 
 
 static func text_key(id: String) -> String:

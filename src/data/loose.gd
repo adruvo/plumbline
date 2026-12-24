@@ -30,3 +30,18 @@ static func pair(value: Variant) -> Vector2i:
 		if list.size() == 2:
 			return Vector2i(maxi(whole(list[0]), 0), maxi(whole(list[1]), 0))
 	return Vector2i.ZERO
+
+
+static func list(value: Variant) -> Array:
+	if value is Array:
+		var result: Array = value
+		return result
+	return []
+
+
+## A cell saved as two numbers, the fallback for anything else.
+static func cell(value: Variant, fallback: Vector2i) -> Vector2i:
+	var row: Array = list(value)
+	if row.size() < 2:
+		return fallback
+	return Vector2i(whole(row[0]), whole(row[1]))

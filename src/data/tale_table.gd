@@ -223,10 +223,10 @@ const MORE: PackedInt32Array = [0, 1, 1, 2, 2]
 ## Rows a room of a layer may lie in.
 const ROWS: Array[Vector2i] = [
 	Vector2i(7, 26),
-	Vector2i(30, MineWorld.SEAL_ROW - 3),
-	Vector2i(MineWorld.KILN_ROW + 4, MineWorld.GATE_ROW - 3),
-	Vector2i(MineWorld.VAULT_ROW + 4, MineWorld.LOCK_ROW - 3),
-	Vector2i(MineWorld.LIVING_ROW + 4, MineWorld.HEART_ROW - 5),
+	Vector2i(30, MineRows.SEAL_ROW - 3),
+	Vector2i(MineRows.KILN_ROW + 4, MineRows.GATE_ROW - 3),
+	Vector2i(MineRows.VAULT_ROW + 4, MineRows.LOCK_ROW - 3),
+	Vector2i(MineRows.LIVING_ROW + 4, MineRows.HEART_ROW - 5),
 ]
 ## What a won bet pays, by layer.
 const BET_PAY: PackedInt32Array = [50, 110, 380, 800, 1300]

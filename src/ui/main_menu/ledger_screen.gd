@@ -110,11 +110,6 @@ func close() -> void:
 	UiOverlay.close(self)
 
 
-func feat_row(index: int) -> Button:
-	_add_rows(index + 1 - _rows.size())
-	return _rows[index]
-
-
 ## One line per cable: its name and a seal for every shift up to the best heart.
 func _build_seals(body: HBoxContainer) -> void:
 	var panel: PanelContainer = PanelContainer.new()

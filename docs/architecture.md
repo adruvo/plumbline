@@ -22,15 +22,24 @@ src/ui/         Theme, screens and widgets.
 src/game/       The game view. Reads input, steps the sim, draws, adds juice.
 ```
 
-The direction of dependencies we want: `game` and `ui` may use everything. `autoload` may use
-`core`, `data`, `platform`, `store`. `sim` may use only `sim` (and plain data classes).
+Which folder may use which (`layer_test.gd` reads it from the code in every CI run, so a wrong
+use does not get in):
 
-**Where the code does not keep to it today** (no test checks it yet, both come with the next version):
+| Folder | may use besides itself |
+| --- | --- |
+| `data` | nothing |
+| `sim` | `data` |
+| `core` | `data` |
+| `music` | `core`, `data` |
+| `platform` | `core`, `data` |
+| `store` | `core`, `data`, `platform` |
+| `autoload` | `core`, `data`, `platform`, `store`, `music` |
+| `playtest` | `autoload`, `core`, `data` |
+| `ui`, `game` | everything |
 
-- `sim` uses `Loose` from `core`, eleven files, to read saves. It has no engine in it and belongs into `data`.
-- `data` and `sim` know each other: `AchievementTable`, `BedTable` and `TaleTable` use rows of `MineWorld`,
-  `CurioTable` and `YardPlan` read a `Profile`, `SaveMigrations` uses `FirstDives`.
-- `SceneRouter` uses `DescentStart`, `LiftDoors` and `Toast` of `game` and `ui`, `Settings` uses `Palette`.
+The same test keeps `Input`, `Time`, `OS` and the global random numbers out of `sim`, and every file
+under 500 lines. The older files that are longer: their length today is written down there as their limit,
+so they can only shrink.
 
 Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
 Steam. `tools/steam_check.gd` is the one tool that does, to check the adapter.
@@ -60,7 +69,7 @@ Order in `project.godot` matters (later ones use earlier ones).
 | `Audio` | `src/autoload/audio.gd` | Pooled SFX and UI players, music player, automatic button sounds. |
 | `InputHints` | `src/autoload/input_hints.gd` | Tracks the last used device for glyph hints. |
 | `Mobile` | `src/autoload/mobile.gd` | Android back button, safe area changes, phone UI switch. See `docs/mobile.md`. |
-| `SceneRouter` | `src/autoload/scene_router.gd` | Scene changes behind the cage door (`LiftDoors`, a plain fade with reduced motion), global toast, dev tools hook. |
+| `SceneRouter` | `src/ui/scene_router.gd` | Scene changes behind the cage door (`LiftDoors`, a plain fade with reduced motion), global toast, dev tools hook. |
 
 None of them contain game rules. Each keeps its logic in a plain class that is unit tested
 (`SettingsData`, `SaveStore`, `SaveMigrations`, `InputGlyphs`, `PlatformFactory`, ...).

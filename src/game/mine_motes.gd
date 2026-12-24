@@ -10,9 +10,8 @@ extends Node2D
 const COUNT: int = 72
 ## The second kind, see the shader.
 const GRAINS: int = 46
-## Share of the motes that lie deeper, and how much slower those move with the camera.
+## Share of the motes that lie deeper.
 const FAR_SHARE: float = 0.45
-const FAR_DEPTH: float = 0.18
 ## World units per art pixel.
 const ART: float = 16.0 / 28.0
 ## Per layer (MineChunk.back_of): color, drift in world units a second, size in art pixels.
