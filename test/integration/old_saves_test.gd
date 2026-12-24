@@ -51,7 +51,14 @@ func test_a_dive_of_0_16_goes_on_in_the_mine_it_began_in() -> void:
 	assert_int(game.sim.runner.count()).is_equal(0)
 	assert_that(game.profile.pack).is_equal(Vector2i.ZERO)
 	# The mine after it has everything.
-	assert_bool(MineWorld.generate_charted(91).tiles.has(Tiles.CLAY)).is_true()
+	var next: MineWorld = MineWorld.generate_charted(91)
+	assert_int(next.bed_plan).is_equal(MineBeds.Plan.THICK)
+	var ground: int = 0
+	for kind: int in BedTable.GROUND:
+		if kind == Tiles.HUMUS or kind == Tiles.SHALE:
+			continue
+		ground += 1 if next.tiles.has(kind) else 0
+	assert_int(ground).is_greater_equal(4)
 
 
 ## A pulled plug writes half a file: the copy before it is taken.

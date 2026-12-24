@@ -78,6 +78,10 @@ var _light: MineLight = MineLight.new()
 var _open_image: Image
 var _open_texture: ImageTexture
 var _bed_texture: ImageTexture
+## What prepare() worked out, and the mine it did it for.
+var _bed_picture: Image
+var _hosts: PackedByteArray = PackedByteArray()
+var _ready_for: MineWorld
 var _clock: float = 0.0
 var _was_up: bool = true
 var _camera_ready: bool = false
@@ -191,10 +195,12 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	show_yard(false)
 	if _chunks.is_empty():
 		_make_chunks()
-	var hosts: PackedByteArray = (
-		MineChunk.hosts_of(sim.world) if sim.depth_offset == 0 else NO_HOSTS
-	)
-	var beds: PackedInt32Array = _show_beds(hosts)
+	if _ready_for != sim.world:
+		prepare(sim.world)
+	var hosts: PackedByteArray = _hosts
+	var beds: PackedInt32Array = sim.world.beds().map()
+	_show_beds()
+	_ready_for = null
 	for chunk: MineChunk in _chunks.values():
 		chunk.sim = sim
 		chunk.beds = beds
@@ -246,18 +252,20 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	_light.update(1.0)
 
 
-## The colors of the ground over the Kiln. An endless mine never comes up there.
-func _show_beds(hosts: PackedByteArray) -> PackedInt32Array:
-	if sim.depth_offset > 0:
-		return PackedInt32Array()
-	var beds: PackedInt32Array = sim.world.beds().map()
-	var picture: Image = RockShader.bed_picture(beds, sim.world, hosts)
+## The slow half of bind(), nothing of it is seen: can be done a frame before it.
+func prepare(world: MineWorld) -> void:
+	_ready_for = world
+	_hosts = MineChunk.hosts_of(world)
+	_bed_picture = RockShader.bed_picture(world.beds().map(), world, _hosts)
+
+
+## The colors of the beds.
+func _show_beds() -> void:
 	if _bed_texture == null:
-		_bed_texture = ImageTexture.create_from_image(picture)
+		_bed_texture = ImageTexture.create_from_image(_bed_picture)
 		_material.set_shader_parameter("bed_tex", _bed_texture)
 	else:
-		_bed_texture.update(picture)
-	return beds
+		_bed_texture.update(_bed_picture)
 
 
 ## The same chunks serve every mine: all mines have the same size.

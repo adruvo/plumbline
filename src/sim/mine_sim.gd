@@ -88,6 +88,7 @@ enum Ev {
 	HUNTER,
 	RUNNER,
 	FORK,
+	POCKET,
 }
 
 const HIT_TICKS: int = 9

@@ -22,6 +22,9 @@ func handle(event: Vector4i, to: MineFeedback) -> bool:
 		MineSim.Ev.FORK:
 			_on_fork(event.w, center, to)
 			return true
+		MineSim.Ev.POCKET:
+			_on_pocket(event.w, center, to)
+			return true
 		MineSim.Ev.SOLD:
 			# The bag came up without him: he is told, the show at the winch stays away.
 			if Vector2i(event.y, event.z) == to.sim.cell or to.sim.at_base():
@@ -43,6 +46,26 @@ func handle(event: Vector4i, to: MineFeedback) -> bool:
 			if event.w == RoomTable.BUNKER and to.sim.gear.runner > 0:
 				to.tip.call("TIP_BUNKER", MinerHands.SEND)
 	return false
+
+
+## Something in a bed of the Living Rock answered the drill.
+func _on_pocket(kind: int, center: Vector2, to: MineFeedback) -> void:
+	var tone: Color = Color("a8f0cc")
+	var sound: StringName = &"pocket_air"
+	var words: String = "GAME_POCKET_AIR"
+	match kind:
+		Tiles.KNOT:
+			tone = Color("b8c4ff")
+			sound = &"pocket_light"
+			words = "GAME_POCKET_LIGHT"
+		Tiles.RESIN:
+			tone = Color("ffc04a")
+			sound = &"pocket_resin"
+			words = "GAME_POCKET_RESIN"
+			to.tip.call("TIP_POCKET_RESIN", &"")
+	Audio.play_sfx(sound)
+	to.view.fx.burst(center, tone, 18, 80.0, -0.1, 0.8)
+	to.say(center, words, tone)
 
 
 func _on_pack(center: Vector2, to: MineFeedback) -> void:

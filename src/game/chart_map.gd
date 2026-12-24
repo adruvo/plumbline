@@ -26,6 +26,10 @@ const MARKS: Dictionary[int, Color] = {
 	Tiles.NEST: Color("f3e3b8"),
 	Tiles.SINEW: Color("a8506a"),
 	Tiles.BUD: Color("ff9aa0"),
+	Tiles.FLESH: Color("7a3640"),
+	Tiles.GILL: Color("2f6a62"),
+	Tiles.NERVE: Color("4a5290"),
+	Tiles.COMB: Color("8a6424"),
 }
 
 ## Screen units per tile. A phone card is lower and draws the map smaller.

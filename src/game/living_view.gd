@@ -26,7 +26,6 @@ const DRIP_ONE_IN: int = 6
 ## Seconds from one drop of a ceiling to the next.
 const DRIP_SECONDS: float = 3.4
 const BLOOD: Color = Color("c22338")
-const BLOOD_LIGHT: Color = Color("ff7a70")
 
 ## The cable around the heart: down both sides to the tip, and a belt across.
 static var _sling: Array[PackedVector2Array] = [
@@ -132,7 +131,11 @@ func _draw_drips(middle: Vector2i) -> void:
 		if Juice.reduced_motion:
 			age = 0.9
 		var foot: Vector2 = Vector2(float(drip.x) * CELL + 3.0 + offset * 10.0, drip.y * CELL + 1.0)
-		var tone: Color = BLOOD.darkened(0.55 * (1.0 - seen))
+		# What drips is what runs in the vessels of the bed: blood, nectar, light, honey.
+		var bed: int = sim.world.beds().at(drip.x, drip.y)
+		var blood: Color = Color(BedTable.dye_of(bed, 0), 1.0) if BedTable.is_living(bed) else BLOOD
+		var bright: Color = blood.lightened(0.45)
+		var tone: Color = blood.darkened(0.55 * (1.0 - seen))
 		# The wet stain it comes from.
 		_pixel(foot + Vector2(-2.0, 0.0) * ART, Vector2(5.0, 1.0), tone)
 		_pixel(foot + Vector2(-1.0, 1.0) * ART, Vector2(3.0, 1.0), tone.darkened(0.15))
@@ -143,13 +146,13 @@ func _draw_drips(middle: Vector2i) -> void:
 		var dropped: float = 120.0 * fall * fall
 		if fall > 0.0 and dropped < tall:
 			_pixel(foot + Vector2(0.0, dropped + 2.0), Vector2(1.0, 3.0), tone)
-			_pixel(foot + Vector2(0.0, dropped + 2.0), Vector2(1.0, 1.0), BLOOD_LIGHT)
+			_pixel(foot + Vector2(0.0, dropped + 2.0), Vector2(1.0, 1.0), bright)
 		var since: float = fall - sqrt(tall / 120.0)
 		if since > 0.0 and since < 0.35:
 			var wide: float = 1.0 + since * 14.0
 			for side: float in [-1.0, 1.0]:
 				var spot: Vector2 = Vector2(side * wide, tall - sin(since / 0.35 * PI) * 3.0)
-				_pixel(foot + spot, Vector2(1.0, 1.0), BLOOD_LIGHT)
+				_pixel(foot + spot, Vector2(1.0, 1.0), bright)
 			_pixel(foot + Vector2(-2.0 * ART, tall + 1.0), Vector2(5.0, 1.0), tone)
 
 

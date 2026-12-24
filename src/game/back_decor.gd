@@ -9,8 +9,10 @@ extends RefCounted
 enum Rest { FREE, CEILING, FLOOR, BOTH }
 
 const KINDS: int = 3
-## One set of pictures per layer and one per bed over the Kiln, see set_of.
-const SETS: int = 14
+## The first set of LivingDecor.
+const LIVING_SET: int = 14
+## One set of pictures per layer and one per bed, see set_of.
+const SETS: int = 18
 ## Layer by layer (TileAtlas.BACKS), what each of the three pictures needs around it.
 const RESTS: PackedInt32Array = [
 	Rest.BOTH,
@@ -55,10 +57,22 @@ const RESTS: PackedInt32Array = [
 	Rest.FLOOR,
 	Rest.CEILING,
 	Rest.FREE,
+	Rest.FREE,
+	Rest.FLOOR,
+	Rest.CEILING,
+	Rest.FLOOR,
+	Rest.FLOOR,
+	Rest.FREE,
+	Rest.FLOOR,
+	Rest.CEILING,
+	Rest.FREE,
+	Rest.FREE,
+	Rest.CEILING,
+	Rest.FLOOR,
 ]
 ## One open cell in this many gets a picture, if it fits there.
 const EVERY: int = 5
-## The same in the beds near the surface, where a player sees the mine for the first time.
+## The same in the beds, where most of the picture is a wall.
 const EVERY_IN_BED: int = 3
 
 const WOOD: Array[Color] = [Color("2c1c12"), Color("4a3020"), Color("664330"), Color("80573a")]
@@ -68,9 +82,11 @@ const GREY_WOOD: Array[Color] = [Color("1e1c1c"), Color("34302c"), Color("4b453e
 
 ## The set of pictures for a layer of the wall (TileAtlas.BACKS) or, near the surface, its bed.
 static func set_of(layer: int, bed: int) -> int:
-	if bed == BedTable.NONE or bed == BedTable.Bed.HUMUS or bed == BedTable.Bed.SLATE:
+	if [BedTable.NONE, BedTable.Bed.HUMUS, BedTable.Bed.SLATE, BedTable.Bed.MUSCLE].has(bed):
 		return clampi(layer, 0, TileAtlas.BACK_LAYERS - 1)
 	var number: int = bed - 1 if bed < BedTable.Bed.SLATE else bed - 2
+	if bed > BedTable.Bed.MUSCLE:
+		number -= 1
 	return TileAtlas.BACK_LAYERS + number
 
 
@@ -112,6 +128,7 @@ static func paint(atlas: TileAtlas) -> void:
 	_pores(atlas, first + 16, rng)
 	_tendrils(atlas, first + 17, rng)
 	SoilDecor.paint(atlas, first + TileAtlas.BACK_LAYERS * KINDS, rng)
+	LivingDecor.paint(atlas, first + LIVING_SET * KINDS, rng)
 
 
 ## A mine prop: a cap beam under the ceiling on two posts. charred: burnt black in spots.

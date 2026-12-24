@@ -70,7 +70,17 @@ const HUMUS: int = 50
 const MOSS: int = 51
 ## Skin stretched over a hole in the Living Rock. No drill bites it, a struck cable opens it.
 const SKIN: int = 52
-const COUNT: int = 53
+## The beds of the Living Rock, see BedTable: muscle, gills, nerves and a comb. Bone is the fifth.
+const FLESH: int = 53
+const GILL: int = 54
+const NERVE: int = 55
+const COMB: int = 56
+## What sits in them, see MineLiving.open_pocket: a sac full of air, a knot of nerves that lights up
+## what is near, and a cell of resin that runs down the cable and lets it slide over its bends.
+const AIRSAC: int = 57
+const KNOT: int = 58
+const RESIN: int = 59
+const COUNT: int = 60
 
 const ORE_COUNT: int = 11
 
@@ -128,7 +138,14 @@ const HP: PackedInt32Array = [
 	4,
 	3,
 	5,
-	0
+	0,
+	32,
+	30,
+	36,
+	28,
+	12,
+	12,
+	12
 ]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
 const ARMOR: PackedInt32Array = [
@@ -184,7 +201,14 @@ const ARMOR: PackedInt32Array = [
 	0,
 	0,
 	0,
-	99
+	99,
+	3,
+	3,
+	3,
+	3,
+	2,
+	2,
+	2
 ]
 ## What the Wire saw relic lets a cable cut besides ore.
 const ANY_ROCK: PackedInt32Array = [
@@ -208,7 +232,11 @@ const ANY_ROCK: PackedInt32Array = [
 	SAND,
 	COAL,
 	HUMUS,
-	MOSS
+	MOSS,
+	FLESH,
+	GILL,
+	NERVE,
+	COMB
 ]
 ## Sale value per ore index (COPPER is ore 0).
 const ORE_VALUE: PackedInt32Array = [6, 14, 32, 60, 110, 120, 160, 175, 220, 240, 320]

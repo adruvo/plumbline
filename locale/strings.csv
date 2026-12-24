@@ -1028,3 +1028,7 @@ KEEPER_CLOSE_2,"Your lips are blue. Sit down, the ore will not run away.","Máš
 KEEPER_CLOSE_3,"I had my hand on the bell already. Come up sooner, will you.","Už som mal ruku na zvone. Príď hore skôr, dobre?"
 KEEPER_RICH_2,So that is what the drum was groaning about. Well done.,Tak preto ten bubon tak stenal. Dobrá práca.
 KEEPER_RICH_3,I weighed it twice. The scales think I am joking.,"Vážil som to dvakrát. Váha si myslí, že žartujem."
+GAME_POCKET_AIR,A lungful of air,Plné pľúca vzduchu
+GAME_POCKET_LIGHT,The nerves light up the ore,Nervy rozsvietili rudu
+GAME_POCKET_RESIN,Bends do not slow the winch,Ohyby už navijak nebrzdia
+TIP_POCKET_RESIN,"Resin runs down the cable. For a while it slides over every bend: go round corners now.","Po lane steká živica. Chvíľu sa kĺže cez každý ohyb: teraz môžeš ísť aj okolo rohov."

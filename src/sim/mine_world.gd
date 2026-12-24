@@ -54,6 +54,9 @@ var heart: Vector2i = Vector2i(SHAFT_X, HEART_ROW)
 ## A skin is stretched over a hole somewhere, see MineFork.
 var has_skin: bool = false
 
+## How its beds are laid, see MineBeds.
+var bed_plan: MineBeds.Plan = MineBeds.Plan.THICK
+
 var _beds: MineBeds
 
 
@@ -141,7 +144,7 @@ func beside_hot(x: int, y: int) -> bool:
 ## Where its beds lie. Worked out once, when somebody asks.
 func beds() -> MineBeds:
 	if _beds == null:
-		_beds = MineBeds.new(seed_value)
+		_beds = MineBeds.new(seed_value, bed_plan)
 	return _beds
 
 
@@ -169,6 +172,8 @@ func duplicate_world() -> MineWorld:
 	copy.loot = loot.duplicate(true)
 	copy.valves = valves.duplicate()
 	copy.heart = heart
+	copy.has_skin = has_skin
+	copy.bed_plan = bed_plan
 	return copy
 
 
@@ -191,7 +196,10 @@ static func generate_charted(
 	fixed: bool = false
 ) -> MineWorld:
 	var world: MineWorld = NatureGenerator.new(generate(world_seed), kind, wanted_rooms).build()
-	return world if fixed else VerbGenerator.build(TopsoilGenerator.new(world).build())
+	if fixed:
+		return world
+	TopsoilGenerator.new(world).build()
+	return VerbGenerator.build(LivingGenerator.new(world).build())
 
 
 ## One round of the endless mine, see EndlessRules. Every round has another nature.
@@ -200,4 +208,4 @@ static func generate_endless(world_seed: int, number: int) -> MineWorld:
 	var world: MineWorld = DeepGenerator.new(upper).build(true)
 	NatureGenerator.new(world, EndlessRules.nature(number)).build()
 	EndlessRules.mix(world, number)
-	return VerbGenerator.build(world)
+	return VerbGenerator.build(LivingGenerator.new(world).build())

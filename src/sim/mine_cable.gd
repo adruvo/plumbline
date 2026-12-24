@@ -71,7 +71,7 @@ static func drag(sim: MineSim, length: float, move: Vector2i) -> int:
 
 ## Ticks the winch needs for the next tile.
 static func reel_ticks(sim: MineSim) -> int:
-	var ticks: float = float(sim.gear.reel_ticks(sim.rope.corner_count()))
+	var ticks: float = float(sim.gear.reel_ticks(sim.strand.braking(sim.rope.corner_count())))
 	ticks += sim.gear.lift * sim.rope.length()
 	ticks *= 1.0 + sim.grip * MineMagnets.GRIP_SLOW
 	if strain(sim, sim.cable_used()) > 0.0:

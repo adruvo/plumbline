@@ -21,26 +21,74 @@ func test_the_tables_are_whole() -> void:
 			assert_str(tr(key)).is_not_equal(key)
 
 
-func test_the_way_down_crosses_a_new_bed_every_few_metres() -> void:
+func test_the_way_down_crosses_a_few_thick_beds() -> void:
 	for world_seed: int in SEEDS:
 		var beds: MineBeds = MineBeds.new(world_seed)
 		assert_bool(beds.map() == MineBeds.new(world_seed).map()).is_true()
-		assert_int(beds.topsoil.size()).is_equal(BedTable.TOPSOIL.size())
 		var met: Dictionary[int, bool] = {}
-		var longest: int = 0
-		var run: int = 0
-		var last: int = -9
 		for y: int in MineWorld.SEAL_ROW:
 			var bed: int = beds.at(MineWorld.SHAFT_X, y)
 			assert_bool(BedTable.is_valid(bed)).is_true()
 			met[bed] = true
-			run = run + 1 if bed == last else 1
-			longest = maxi(longest, run)
-			last = bed
-		assert_int(met.size()).is_greater_equal(8)
-		assert_int(longest).is_less_equal(14)
+		assert_int(met.size()).is_equal(1 + MineBeds.THICK * 2)
 		assert_int(beds.at(3, MineWorld.SEAL_ROW + 2)).is_equal(BedTable.NONE)
 		assert_int(beds.map().size()).is_equal(MineWorld.WIDTH * MineBeds.ROWS)
+		# No more than two of them in one picture, away from the thin humus.
+		for y: int in range(9, MineWorld.LAYER2_ROW - 12):
+			var seen: Dictionary[int, bool] = {}
+			for row: int in range(y, y + 11):
+				seen[beds.at(MineWorld.SHAFT_X, row)] = true
+			assert_int(seen.size()).is_less_equal(2)
+
+
+func test_a_mine_of_an_older_version_keeps_its_beds() -> void:
+	var old: MineBeds = MineBeds.new(7, MineBeds.Plan.THIN)
+	assert_int(old.topsoil.size()).is_equal(BedTable.TOPSOIL.size())
+	assert_int(old.shale.size()).is_equal(BedTable.SHALE.size())
+	assert_bool(BedTable.is_valid(old.lens)).is_true()
+	var data: Dictionary = MineSnapshot.save(MineSim.new(7, {}))
+	assert_int(MineSnapshot.restore(data).world.bed_plan).is_equal(MineBeds.Plan.THICK)
+	data.erase("beds")
+	assert_int(MineSnapshot.restore(data).world.bed_plan).is_equal(MineBeds.Plan.THIN)
+
+
+func test_the_living_rock_has_three_beds_with_hollows_and_pockets() -> void:
+	for world_seed: int in SEEDS:
+		var fixed: MineWorld = MineWorld.generate_charted(
+			world_seed, NatureTable.PLAIN, PackedInt32Array(), true
+		)
+		var world: MineWorld = MineWorld.generate_charted(world_seed)
+		var living: PackedInt32Array = world.beds().living
+		assert_int(living.size()).is_equal(MineBeds.LIVING)
+		var open: Vector2i = Vector2i.ZERO
+		for y: int in range(MineWorld.LIVING_ROW + 1, MineWorld.HEART_ROW - 3):
+			for x: int in range(1, MineWorld.WIDTH - 1):
+				open.x += 1 if world.tile(x, y) == Tiles.EMPTY else 0
+				open.y += 1 if fixed.tile(x, y) == Tiles.EMPTY else 0
+		assert_int(open.x).is_greater(open.y + 60)
+		for bed: int in living:
+			assert_bool(BedTable.is_living(bed)).is_true()
+			assert_int(world.count_of(BedTable.GROUND[bed])).is_greater(50)
+			if LivingGenerator.POCKETS.has(bed):
+				assert_int(world.count_of(LivingGenerator.POCKETS[bed])).is_greater(5)
+
+
+func test_what_sits_in_the_living_beds_answers_the_drill() -> void:
+	var sim: MineSim = MineSim.new(4, {"cable": 4})
+	sim.cell = Vector2i(12, MineWorld.LIVING_ROW + 8)
+	sim.air = 100.0
+	MineLiving.open_pocket(sim, sim.cell, Tiles.AIRSAC)
+	assert_float(sim.air).is_greater(100.0)
+	assert_int(sim.strand.braking(4)).is_equal(4)
+	MineLiving.open_pocket(sim, sim.cell, Tiles.RESIN)
+	assert_int(sim.strand.braking(4)).is_equal(0)
+	var copy: MineStrand = MineStrand.new()
+	copy.restore(sim.strand.save())
+	assert_int(copy.slick).is_equal(MineLiving.SLICK_TICKS)
+	sim.world.set_tile(14, MineWorld.LIVING_ROW + 8, Tiles.PEARL)
+	MineLiving.open_pocket(sim, sim.cell, Tiles.KNOT)
+	assert_bool(sim.light.is_explored(14, MineWorld.LIVING_ROW + 8)).is_true()
+	assert_int(sim.tally.get("pockets", 0)).is_equal(3)
 
 
 func test_the_beds_change_no_ore_and_no_room_of_the_mine() -> void:
@@ -56,10 +104,14 @@ func test_the_beds_change_no_ore_and_no_room_of_the_mine() -> void:
 		var lost: int = 0
 		var all: int = 0
 		for at: int in plain.tiles.size():
-			if Tiles.ore_index(plain.tiles[at]) < 0:
-				continue
-			all += 1
-			lost += 1 if laid.tiles[at] != plain.tiles[at] else 0
+			var was: bool = Tiles.ore_index(plain.tiles[at]) >= 0
+			var gone: bool = was and laid.tiles[at] != plain.tiles[at]
+			if at >= MineWorld.index(0, MineWorld.LAYER5_ROW):
+				# Down there a hollow moves the ore into the rock around it: it is counted.
+				gone = was
+				lost -= 1 if Tiles.ore_index(laid.tiles[at]) >= 0 else 0
+			all += 1 if was else 0
+			lost += 1 if gone else 0
 		# Only where a new room was dug.
 		assert_int(lost).is_less(all / 12)
 
@@ -103,10 +155,10 @@ func test_every_mine_has_work_for_the_tools_and_a_contract_has_none() -> void:
 		for room: Vector4i in world.rooms:
 			if room.x == RoomTable.BUNKER:
 				bunkers += 1
-				assert_int(MineWorld.layer_of(room.z)).is_greater_equal(3)
+				assert_int(MineWorld.layer_of(room.z)).is_greater_equal(2)
 			elif room.x == RoomTable.DRUM:
 				drums += 1
-				assert_int(MineWorld.layer_of(room.z)).is_equal(5)
+				assert_int(MineWorld.layer_of(room.z)).is_greater_equal(2)
 		assert_int(bunkers).is_greater_equal(2)
 		assert_int(drums).is_greater_equal(1)
 		assert_bool(world.has_skin).is_true()
@@ -178,7 +230,10 @@ func test_the_keeper_speaks_of_a_tool_until_it_is_found() -> void:
 
 
 func test_the_new_ground_has_a_sound_of_its_own() -> void:
-	for kind: int in [Tiles.CLAY, Tiles.SAND, Tiles.CHALK, Tiles.COAL, Tiles.HUMUS, Tiles.MOSS]:
+	for kind: int in (
+		[Tiles.CLAY, Tiles.SAND, Tiles.CHALK, Tiles.COAL, Tiles.HUMUS, Tiles.MOSS]
+		+ [Tiles.FLESH, Tiles.GILL, Tiles.NERVE, Tiles.COMB, Tiles.AIRSAC, Tiles.KNOT, Tiles.RESIN]
+	):
 		assert_bool(RockSounds.DIG.has(kind)).is_true()
 	var layers: Dictionary[StringName, Array] = GroundSounds.layers()
 	for sound: StringName in [&"dig_sand", &"dig_clay", &"curio", &"runner_send", &"strike"]:

@@ -35,6 +35,8 @@ var gnaw: Dictionary[int, int] = {}
 var trolley: PackedInt32Array = PackedInt32Array()
 ## Most bends of this trip.
 var trip_bends: int = 0
+## Ticks the cable still slides over its bends as if there were none, see MineLiving.open_pocket.
+var slick: int = 0
 
 
 func _init() -> void:
@@ -42,6 +44,7 @@ func _init() -> void:
 
 
 func update(sim: MineSim) -> void:
+	slick = 0 if sim.at_base() else maxi(slick - 1, 0)
 	if sim.ticks % STEP != 0:
 		return
 	if sim.cable_cut or sim.at_base():
@@ -141,6 +144,11 @@ func drop_trolley(sim: MineSim) -> void:
 	trolley.fill(0)
 
 
+## Bends that slow the winch down right now.
+func braking(bends: int) -> int:
+	return 0 if slick > 0 else bends
+
+
 ## Multiplier of the price of ore on this trip.
 func pay(sim: MineSim) -> float:
 	if not sim.gear.has_relic(RelicTable.BEADS):
@@ -224,10 +232,12 @@ func save() -> Dictionary:
 		"stress": stress,
 		"trolley": Array(trolley),
 		"trip_bends": trip_bends,
+		"slick": slick,
 	}
 
 
 func restore(data: Dictionary) -> void:
+	slick = clampi(Loose.whole(data.get("slick", 0)), 0, MineLiving.SLICK_TICKS)
 	var standing: Variant = data.get("roots", [])
 	if standing is Array:
 		var rows: Array = standing

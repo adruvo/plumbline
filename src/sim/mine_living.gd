@@ -27,6 +27,11 @@ const VALVE_PERIOD: int = 480
 const VALVE_WARN: int = 60
 const VALVE_SHUT: int = 96
 const PINCH_AIR_LOSS: float = 0.1
+## What sits in the beds: the share of the tank in a sac of air, how far a knot of nerves lights
+## the rock up, and how long the resin of a comb lets the cable slide over its bends.
+const SAC_AIR: float = 0.16
+const KNOT_REACH: int = 8
+const SLICK_TICKS: int = 1500
 ## Rows around the miner in which valves and glands matter.
 const REACH: int = 40
 
@@ -236,3 +241,19 @@ static func open_gland(sim: MineSim, at: Vector2i) -> void:
 	var gap: Vector2i = (at - sim.cell).abs()
 	if maxi(gap.x, gap.y) <= 1:
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * SPLASH_AIR_LOSS, 1.0)
+
+
+## The drill or a bomb has opened something that sits in a bed of the Living Rock.
+static func open_pocket(sim: MineSim, at: Vector2i, kind: int) -> void:
+	match kind:
+		Tiles.AIRSAC:
+			MineAir.gain(sim, SAC_AIR)
+		Tiles.KNOT:
+			var ores: PackedInt32Array = TaleRules.ore_tiles()
+			ores.append(Tiles.RELIC)
+			LateRoom.chart_around(sim, at, KNOT_REACH, ores)
+			sim.light_dirty = true
+		Tiles.RESIN:
+			sim.strand.slick = SLICK_TICKS
+	sim.count("pockets")
+	sim.emit(MineSim.Ev.POCKET, at, kind)

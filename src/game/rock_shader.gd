@@ -23,8 +23,8 @@ uniform sampler2D light_tex : filter_linear, repeat_disable;
 uniform sampler2D open_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : filter_nearest, repeat_disable;
 uniform sampler2D role_tex : filter_nearest, repeat_disable;
-// The beds over the Kiln, see MineBeds: the left third has the color of the wall, the
-// middle the dye of the shale, the right one says which tiles take it.
+// The beds, see MineBeds: the left third has the color of the wall, the middle the dye of the
+// rock, the right one says in red which tiles take it and in green where there is a bed.
 uniform sampler2D bed_tex : filter_linear, repeat_disable;
 uniform sampler2D cave_tex : filter_nearest, repeat_enable;
 uniform vec2 grid_size = vec2(31.0, 68.0);
@@ -92,27 +92,35 @@ void fragment() {
 	// Broad patches of lighter and darker ground, so calm rock is not one flat color.
 	float patch_tone = texture(cave_tex, floor(px * art / 3.0) * 3.0 / 520.0).r;
 	rock *= mix(0.80, 1.14, edge) * (0.84 + 0.32 * patch_tone);
+	// The last pixels before a tunnel are the lightest: that is where the way ends.
+	rock *= 1.0 + 0.30 * smoothstep(0.30, 0.48, open);
 	albedo.rgb = mix(albedo.rgb, rock, is_calm);
 
-	// Near the surface every bed has a color of its own: its shale, its wall and its air.
+	// Every bed has a color of its own: its rock, its wall and its air.
 	vec3 tone = vec3(1.0);
 	vec3 far_wall = role.rgb;
-	if (tile.y < 60.0) {
-		vec2 at = tile / vec2(grid_size.x * 3.0, 60.0);
+	vec3 blood_color = vec3(1.0, 0.24, 0.20);
+	ivec2 mask = ivec2(int(tile.x + grid_size.x * 2.0), int(clamp(tile.y, 0.0, grid_size.y - 1.0)));
+	vec4 bedded = texelFetch(bed_tex, mask, 0);
+	if (bedded.g > 0.5) {
+		vec2 at = tile / vec2(grid_size.x * 3.0, grid_size.y);
 		// The border of two beds runs over pixels, not along the edge of a tile.
 		vec2 grain = floor(tile * 28.0 / 3.0);
 		vec2 loose = fract(sin(grain * mat2(vec2(12.99, 78.23), vec2(39.3, 11.1))) * 43758.5) - 0.5;
-		at += loose * 0.8 / vec2(grid_size.x * 3.0, 60.0);
+		at += loose * 0.8 / vec2(grid_size.x * 3.0, grid_size.y);
 		vec3 bed_wall = texture(bed_tex, at).rgb;
 		vec4 dye = texture(bed_tex, at + vec2(1.0 / 3.0, 0.0));
-		ivec2 mask = ivec2(int(tile.x + grid_size.x * 2.0), int(max(tile.y, 0.0)));
-		float takes = texelFetch(bed_tex, mask, 0).r;
+		blood_color = dye.rgb;
+		float takes = bedded.r;
 		// Gas is no calm rock and takes a part of the dye all the same.
 		dye.a *= takes * max(is_calm, 1.0 - step(0.9, takes)) * (1.0 - is_ore);
 		float rock_luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
 		albedo.rgb = mix(albedo.rgb, dye.rgb * rock_luma * 1.9, dye.a);
-		albedo.rgb = mix(albedo.rgb, bed_wall * rock_luma * 4.4, is_back);
-		far_wall = mix(role.rgb, bed_wall * dot(role.rgb, vec3(0.3, 0.5, 0.2)) * 4.4, is_back);
+		// The wall is one dark, quiet plane: little of its own pattern, so it is never taken for rock.
+		float depth_of_wall = mix(2.9, 4.0, living);
+		float plain = dot(role.rgb, vec3(0.3, 0.5, 0.2));
+		albedo.rgb = mix(albedo.rgb, bed_wall * mix(plain, rock_luma, 0.55) * depth_of_wall, is_back);
+		far_wall = mix(role.rgb, bed_wall * plain * depth_of_wall, is_back);
 		tone = mix(vec3(1.0), bed_wall / max(dot(bed_wall, vec3(0.34)), 0.01), 0.55);
 	}
 
@@ -201,7 +209,7 @@ void fragment() {
 		float vessel = smoothstep(0.016, 0.004, abs(path - 0.5)) * step(0.46, thin);
 		float wave = 0.5 + 0.5 * sin(path * 9.0 + tile.y * 0.55 + tile.x * 0.3 - clock * 5.2);
 		float blood = 0.16 + 0.26 * wave * wave + 0.35 * beat * wave;
-		vec3 red = mix(vec3(0.62, 0.05, 0.10), vec3(1.0, 0.24, 0.20), wave * beat);
+		vec3 red = blood_color * mix(0.62, 1.0, wave * beat);
 		color = mix(color, red * (0.35 + 0.65 * reveal), vessel * blood * living * (1.0 - 0.6 * light.r));
 	}
 	if (wave_power > 0.0) {
@@ -244,7 +252,7 @@ static func caves() -> ImageTexture:
 	return _caves
 
 
-## The colors of the beds of a mine for the shader. Only shale is dyed, and ore that lies in it.
+## The colors of the beds of a mine for the shader. Only some rock is dyed, and ore that lies in it.
 static func bed_picture(beds: PackedInt32Array, world: MineWorld, hosts: PackedByteArray) -> Image:
 	var wide: int = MineWorld.WIDTH
 	var image: Image = Image.create_empty(wide * 3, MineBeds.ROWS, false, Image.FORMAT_RGBA8)
@@ -255,11 +263,20 @@ static func bed_picture(beds: PackedInt32Array, world: MineWorld, hosts: PackedB
 			continue
 		image.set_pixel(cell.x, cell.y, BedTable.WALLS[bed])
 		image.set_pixel(wide + cell.x, cell.y, BedTable.dye_of(bed, world.seed_value))
+		var takes: float = 0.0
 		if BedTable.takes_dye(hosts[at]) or BedTable.takes_dye(MineChunk.material(world.tiles[at])):
-			image.set_pixel(wide * 2 + cell.x, cell.y, Color.WHITE)
+			takes = 1.0
 		elif world.tiles[at] == Tiles.GAS:
 			# Its pale threads stay what one sees first.
-			image.set_pixel(wide * 2 + cell.x, cell.y, Color(0.6, 0.6, 0.6))
+			takes = 0.6
+		image.set_pixel(wide * 2 + cell.x, cell.y, Color(takes, 1.0, 0.0))
+	# The rows beside the beds have their color too, so no border fades to black.
+	for edge: Vector2i in [
+		Vector2i(MineBeds.UPPER_ROWS - 1, MineBeds.UPPER_ROWS),
+		Vector2i(MineWorld.LAYER5_ROW, MineWorld.LAYER5_ROW - 1)
+	]:
+		for x: int in wide * 2:
+			image.set_pixel(x, edge.y, image.get_pixel(x, edge.x))
 	return image
 
 
@@ -268,9 +285,11 @@ static func role_of(kind: int) -> float:
 	match kind:
 		Tiles.BOULDER, Tiles.GRAVEL, Tiles.GAS, Tiles.RELIC, Tiles.EMBER, Tiles.SEAL:
 			return FEATURE
-		Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.PULSE, Tiles.LOCK, Tiles.BUD:
+		Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.PULSE, Tiles.LOCK:
 			return FEATURE
 		Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK, Tiles.SKIN:
+			return FEATURE
+		Tiles.AIRSAC, Tiles.KNOT, Tiles.RESIN:
 			return FEATURE
 		Tiles.HOTROCK, Tiles.MAGMA, Tiles.CRYSTAL, Tiles.MAGNET, Tiles.SPARK:
 			return LOUD
@@ -298,9 +317,9 @@ static func roles(color_image: Image) -> ImageTexture:
 		mean.a = role
 		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
 	# Ore and chests without their rock are lit like those that have one.
-	for cell: int in range(TileAtlas.GEM_FIRST, TileAtlas.CHEST_CELL + 1):
+	for cell: int in range(TileAtlas.GEM_FIRST, TileAtlas.SAC_CELL + 1):
 		var mean: Color = _mean(color_image, Tiles.HUMUS * TileAtlas.VARIANTS)
-		mean.a = FEATURE if cell == TileAtlas.CHEST_CELL else CALM
+		mean.a = FEATURE if cell >= TileAtlas.CHEST_CELL else CALM
 		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
 	return ImageTexture.create_from_image(image)
 

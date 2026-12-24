@@ -73,6 +73,7 @@ static func save(sim: MineSim) -> Dictionary:
 		"lava": _pairs(sim.lava),
 		"lava_volume": sim.lava_volume,
 		"seed": str(sim.world.seed_value),
+		"beds": int(sim.world.bed_plan),
 		"tiles": Marshalls.raw_to_base64(sim.world.tiles),
 		"explored": Marshalls.raw_to_base64(sim.light.explored),
 		"levels": sim.levels.duplicate(),
@@ -190,6 +191,9 @@ static func restore(source: Dictionary) -> MineSim:
 	world.tiles = tiles
 	world.seed_value = str(data.get("seed", "0")).to_int()
 	world.has_skin = tiles.has(Tiles.SKIN)
+	# A descent from before there were two plans has the first one.
+	var plan: int = clampi(Loose.whole(data.get("beds", 0)), 0, MineBeds.Plan.THICK)
+	world.bed_plan = plan as MineBeds.Plan
 	world.nature = maxi(NatureTable.IDS.find(str(data.get("nature", "plain"))), 0)
 	var cable: int = maxi(CableTable.IDS.find(str(data.get("cable", "line"))), 0)
 	var shift: int = clampi(Loose.whole(data.get("shift", 0)), 0, ShiftTable.LAST)

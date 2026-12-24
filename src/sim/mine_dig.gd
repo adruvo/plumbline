@@ -76,6 +76,8 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 			MineHazards.shatter_crystals(sim, target)
 		Tiles.GLAND:
 			MineLiving.open_gland(sim, target)
+		Tiles.AIRSAC, Tiles.KNOT, Tiles.RESIN:
+			MineLiving.open_pocket(sim, target, kind)
 		Tiles.BUD:
 			if sim.gear.has_relic(RelicTable.GREENLUNG):
 				MineAir.gain(sim, RelicTable.BUD_AIR)

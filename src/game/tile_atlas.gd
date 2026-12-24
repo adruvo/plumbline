@@ -6,7 +6,7 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 21
+const ROWS: int = 25
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
 ## Rock behind the tunnels: dirt, shale, the Ember Hall, the Kiln, the Vault, living rock.
@@ -27,11 +27,12 @@ const CORNER_FIRST: int = DECOR_FIRST + BackDecor.SETS * BackDecor.KINDS
 const SEAM_FIRST: int = CORNER_FIRST + 4
 ## A load of gravel on its way down, loose stones without the dirt between them.
 const SCREE_CELL: int = SEAM_FIRST + 4
-## Ore without the rock around it, for the beds of the topsoil: there the ground of the bed is
-## painted first. The first GEMS ores in VARIANTS shapes, then the chest of a relic.
-const GEMS: int = 3
+## Ore without the rock around it, for the beds: there the ground of the bed is painted first.
+## These ores in VARIANTS shapes, then the chest of a relic and the sac of a gland.
+const GEMS: PackedInt32Array = [0, 1, 2, 9, 10, 7, 8]
 const GEM_FIRST: int = SCREE_CELL + 1
-const CHEST_CELL: int = GEM_FIRST + GEMS * VARIANTS
+const CHEST_CELL: int = GEM_FIRST + 7 * VARIANTS
+const SAC_CELL: int = CHEST_CELL + 1
 ## Stones of a heap of gravel that lie across the border of its tile, the same on every
 ## variant, so a heap has no grid. The rest of the stones lie inside.
 const SCREE_RIM: Array[Vector3] = [
@@ -73,13 +74,16 @@ func _init() -> void:
 		at += Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
 		BoulderArt.block(self, SCREE_CELL, at, rng.randf_range(4.2, 5.4), 5)
 	_finish(SCREE_CELL)
-	for gem: int in GEMS * VARIANTS:
+	for gem: int in GEMS.size() * VARIANTS:
 		_begin()
-		_paint_gems(GEM_FIRST + gem, gem / VARIANTS, gem % VARIANTS)
+		_paint_gems(GEM_FIRST + gem, GEMS[gem / VARIANTS], gem % VARIANTS)
 		_finish(GEM_FIRST + gem)
 	_begin()
 	_paint_chest(CHEST_CELL)
 	_finish(CHEST_CELL)
+	_begin()
+	LivingTiles.sac(self, SAC_CELL)
+	_finish(SAC_CELL)
 	TileOverlays.paint(self)
 	BackDecor.paint(self)
 
@@ -203,6 +207,8 @@ func paint_rock(cell: int, kind: int, variant: int) -> void:
 					level = VaultTiles.slab_level(kind, x, y, variant, small)
 				Tiles.BONE, Tiles.SINEW, Tiles.MARROW, Tiles.CAUL:
 					level = LivingTiles.level(kind, x, y, variant, big, small)
+				Tiles.FLESH, Tiles.GILL, Tiles.NERVE, Tiles.COMB:
+					level = LivingTiles.level(kind, x, y, variant, big, small)
 				Tiles.CLAY, Tiles.CHALK, Tiles.SAND, Tiles.COAL, Tiles.HUMUS, Tiles.MOSS, Tiles.SKIN:
 					level = SoilTiles.level(kind, x, y, variant, big, small)
 				Tiles.HARDROCK, Tiles.OBSIDIAN:
@@ -314,7 +320,7 @@ func _paint_kind(kind: int, variant: int) -> void:
 			paint_rock(cell, Tiles.BASALT, variant)
 			_paint_magma(cell)
 		_:
-			if kind >= Tiles.CLAY:
+			if kind >= Tiles.CLAY and kind < Tiles.FLESH:
 				SoilTiles.paint(self, cell, kind, variant)
 			elif kind >= Tiles.BONE:
 				LivingTiles.paint(self, cell, kind, variant)
@@ -337,7 +343,7 @@ func _paint_scree(cell: int, variant: int) -> void:
 	paint_rock(cell, Tiles.BEDROCK, variant)
 	for at: int in CELL * CELL:
 		var shade: float = 0.55 + 0.45 * _height[at]
-		_dot(cell, at % CELL, at / CELL, Color(0.115 * shade, 0.1 * shade, 0.105 * shade))
+		_dot(cell, at % CELL, at / CELL, Color(0.27 * shade, 0.25 * shade, 0.26 * shade))
 		_height[at] *= 0.3
 	var side: float = float(CELL)
 	for stone: Vector3 in SCREE_RIM:

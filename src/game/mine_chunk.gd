@@ -3,6 +3,8 @@ extends Node2D
 ## Draws one block of tiles from the atlas. Redrawn only when a tile in it changes;
 ## the lighting shader on the material does the rest every frame.
 
+## Pictures on the wall stay behind the ore and the dangers: darker and a little cool.
+const DECOR_TINT: Color = Color(0.56, 0.58, 0.64)
 const SIZE: int = 8
 ## The rock around things that are painted into it.
 const HOSTS: Dictionary[int, int] = {
@@ -19,7 +21,7 @@ const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vect
 var sim: MineSim
 var atlas: Texture2D
 var origin: Vector2i = Vector2i.ZERO
-## The bed of every tile over the Kiln, and the ground around ore that lies in one, see
+## The bed of every tile, and the ground around ore that lies in one, see
 ## MineView.bind. Shared by all chunks.
 var beds: PackedInt32Array = PackedInt32Array()
 var hosts: PackedByteArray = PackedByteArray()
@@ -64,7 +66,7 @@ func _draw_open(x: int, y: int, rect: Rect2) -> void:
 	if y > 0:
 		var decor: int = BackDecor.pick(_decor_set(x, y), x, y, not open[0], not open[2])
 		if decor >= 0:
-			_tile(rect, decor)
+			_tile(rect, decor, DECOR_TINT)
 	for side: int in 4:
 		if not open[side]:
 			_tile(rect, TileAtlas.SHADE_FIRST + side)
@@ -198,38 +200,45 @@ func _host(x: int, y: int) -> int:
 	return hosts[at] if _gem(_kind(x, y), 0) >= 0 else 0
 
 
-## The cell of what lies in a bed, -1 for anything that is not ore of the topsoil or a chest.
+## The cell of what lies in a bed, -1 for anything that is its own rock.
 static func _gem(kind: int, variant: int) -> int:
 	if kind == Tiles.RELIC:
 		return TileAtlas.CHEST_CELL
-	var ore: int = Tiles.ore_index(kind)
-	if ore < 0 or ore >= TileAtlas.GEMS:
-		return -1
-	return TileAtlas.GEM_FIRST + ore * TileAtlas.VARIANTS + variant
+	if kind == Tiles.GLAND:
+		return TileAtlas.SAC_CELL
+	var ore: int = TileAtlas.GEMS.find(Tiles.ore_index(kind))
+	return TileAtlas.GEM_FIRST + ore * TileAtlas.VARIANTS + variant if ore >= 0 else -1
 
 
-## The ground around every piece of ore over the Kiln: what most of its neighbours are.
+## The ground around every piece of ore, chest and gland in a bed: what most of its neighbours
+## are.
 static func hosts_of(world: MineWorld) -> PackedByteArray:
 	var hosts: PackedByteArray = PackedByteArray()
 	hosts.resize(MineWorld.WIDTH * MineBeds.ROWS)
 	for at: int in hosts.size():
-		if _gem(world.tiles[at], 0) < 0:
+		var kind: int = world.tiles[at]
+		if kind != Tiles.RELIC and kind != Tiles.GLAND and Tiles.ore_index(kind) < 0:
 			continue
-		var votes: Dictionary[int, int] = {}
-		var best: int = 0
 		var cell: Vector2i = MineWorld.cell_of(at)
-		var deep: bool = cell.y >= MineWorld.LAYER2_ROW
-		for dy: int in range(-2, 3):
-			for dx: int in range(-2, 3):
-				var kind: int = world.tile(cell.x + dx, cell.y + dy)
-				if not (kind == Tiles.SHALE if deep else BedTable.is_soil(kind)):
-					continue
-				var before: int = votes.get(kind, 0)
-				votes[kind] = before + (3 if absi(dx) + absi(dy) == 1 else 1)
-				if best == 0 or votes[kind] > votes[best]:
-					best = kind
-		hosts[at] = best
+		var in_bed: bool = cell.y < MineBeds.UPPER_ROWS or cell.y >= MineWorld.LAYER5_ROW
+		if in_bed and _gem(kind, 0) >= 0:
+			hosts[at] = _ground_around(world, cell)
 	return hosts
+
+
+static func _ground_around(world: MineWorld, cell: Vector2i) -> int:
+	var votes: Dictionary[int, int] = {}
+	var best: int = 0
+	for dy: int in range(-2, 3):
+		for dx: int in range(-2, 3):
+			var kind: int = world.tile(cell.x + dx, cell.y + dy)
+			if not BedTable.is_ground(kind, cell.y):
+				continue
+			var before: int = votes.get(kind, 0)
+			votes[kind] = before + (3 if absi(dx) + absi(dy) == 1 else 1)
+			if best == 0 or votes[kind] > votes[best]:
+				best = kind
+	return best
 
 
 func _decor_set(x: int, y: int) -> int:

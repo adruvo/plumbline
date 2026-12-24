@@ -58,7 +58,7 @@ func update(sim: MineSim) -> void:
 	for at: int in range(loads.size() - 1, -1, -1):
 		var before: float = minf(places[at], long)
 		var bends: PackedInt32Array = bends_over(sim.rope, before)
-		var slow: float = 1.0 + sim.gear.corner_friction * float(bends.size())
+		var slow: float = 1.0 + sim.gear.corner_friction * float(sim.strand.braking(bends.size()))
 		var speed: float = sim.gear.reel_speed * SPEED / slow
 		places[at] = before - speed / float(Loadout.TICKS_PER_SECOND)
 		if not bends.is_empty():
