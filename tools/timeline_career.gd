@@ -1,0 +1,133 @@
+class_name TimelineCareer
+extends Career
+## A bot career that notes the minute at which every new rule, tool, enemy or place is met first,
+## and what became of the slips on the board. For tools/balance_timeline.gd.
+
+## The events that are something new the first time they happen, and what they are called.
+const FIRSTS: Dictionary[MineSim.Ev, String] = {
+	MineSim.Ev.TAUT: "the end of the cable",
+	MineSim.Ev.ROCK_HIT: "falling rock",
+	MineSim.Ev.GAS: "gas",
+	MineSim.Ev.CUT: "a cut",
+	MineSim.Ev.PITON_SET: "a piton",
+	MineSim.Ev.BOOM: "dynamite",
+	MineSim.Ev.RIFT: "the rift",
+	MineSim.Ev.KNOCK: "knocking",
+	MineSim.Ev.HAUL: "something heavy",
+	MineSim.Ev.LANDING: "Slate Landing",
+	MineSim.Ev.RUNNER: "the runner at work",
+	MineSim.Ev.OFFER: "two relics",
+	MineSim.Ev.HEAT_WARN: "a hot cable",
+	MineSim.Ev.LAVA: "lava",
+	MineSim.Ev.SCALD: "steam",
+	MineSim.Ev.PULSE_WARN: "a pulse stone",
+	MineSim.Ev.GRIPPED: "the grip of a magnet",
+	MineSim.Ev.SPARK: "a spark vein",
+	MineSim.Ev.HEAL: "rock that heals",
+	MineSim.Ev.GLAND_WARN: "a gland",
+	MineSim.Ev.VALVE_SHUT: "a valve",
+	MineSim.Ev.POCKET: "a bed that answers",
+	MineSim.Ev.ORDER_DONE: "an order",
+	MineSim.Ev.HEART_TAKEN: "the heart",
+}
+
+## Minute of every first.
+var seen: Dictionary[String, float] = {}
+## By kind of JobTable: slips offered, taken and done, coins paid, and ticks on the way with them.
+var hung: PackedInt32Array = _zeros()
+var took: PackedInt32Array = _zeros()
+var done: PackedInt32Array = _zeros()
+var paid: PackedInt32Array = _zeros()
+var spent: PackedInt32Array = _zeros()
+## Trips with the same kind of job as the one before.
+var repeated: int = 0
+var gap_end: String = ""
+
+var _trip: Vector2i = Vector2i(-1, -1)
+var _last: int = JobTable.NONE
+var _slip: JobSlip
+
+
+static func _zeros() -> PackedInt32Array:
+	var list: PackedInt32Array = PackedInt32Array()
+	list.resize(JobTable.COUNT)
+	return list
+
+
+## The longest time without anything new before this minute. gap_end tells what ended it.
+func longest_gap(until: float = INF) -> float:
+	var most: float = 0.0
+	var before: float = 0.0
+	for name: String in seen:
+		if before >= until:
+			break
+		if seen[name] - before > most:
+			most = seen[name] - before
+			gap_end = name
+		before = seen[name]
+	return most
+
+
+func _meet(what: String, sim: MineSim) -> void:
+	if not seen.has(what):
+		seen[what] = float(total_ticks + sim.ticks) / float(Loadout.TICKS_PER_SECOND) / 60.0
+
+
+func _on_event(sim: MineSim, event: Vector4i) -> void:
+	super(sim, event)
+	var kind: MineSim.Ev = event.x as MineSim.Ev
+	if FIRSTS.has(kind):
+		_meet(FIRSTS[kind], sim)
+	match kind:
+		MineSim.Ev.LAYER:
+			_meet("layer %d" % event.w, sim)
+		MineSim.Ev.ROOM:
+			_meet("room %s" % RoomTable.IDS[event.w], sim)
+		MineSim.Ev.HUNTER:
+			_meet("hunter %s" % TaleTable.id_of(TaleTable.hunter_of(sim.tales.hunter.kind)), sim)
+		MineSim.Ev.ITEM:
+			if event.w == RoomTable.Item.RUNNER or event.w == RoomTable.Item.FORK:
+				_meet("tool %s" % ("runner" if event.w == RoomTable.Item.RUNNER else "hammer"), sim)
+		MineSim.Ev.SURFACE:
+			for id: StringName in UpgradeTable.IDS:
+				if profile.level(id) > 0:
+					_meet("part %s" % id, sim)
+		MineSim.Ev.JOB:
+			_on_job(sim, event.w)
+
+
+func _on_job(sim: MineSim, sign: int) -> void:
+	if sign == JobRules.Sign.PAID:
+		done[sim.board.last] += 1
+		paid[sim.board.last] += sim.board.last_pay
+
+
+func _watch(sim: MineSim) -> void:
+	if sim.ticks == 1:
+		_meet("mine %s" % NatureTable.IDS[natures[natures.size() - 1]], sim)
+	if sim.at_base():
+		return
+	var slip: JobSlip = sim.board.job()
+	var trip: Vector2i = Vector2i(descents, sim.tales.trip)
+	if trip != _trip and slip != null and slip == _slip:
+		# He came in at another winch and goes on with it.
+		_trip = trip
+	if trip != _trip and (sim.board.built or slip == null):
+		_trip = trip
+		_leave_with(sim, slip)
+		_slip = slip
+	if slip != null:
+		spent[slip.kind] += 1
+
+
+## He leaves the winch: what hung there, and what he has with him.
+func _leave_with(sim: MineSim, slip: JobSlip) -> void:
+	for one: JobSlip in sim.board.slips:
+		hung[one.kind] += 1
+	if slip == null:
+		_last = JobTable.NONE
+		return
+	took[slip.kind] += 1
+	repeated += 1 if slip.kind == _last else 0
+	_last = slip.kind
+	_meet("job %s" % JobTable.id_of(slip.kind), sim)

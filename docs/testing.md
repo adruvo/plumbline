@@ -146,6 +146,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `yard` | the yard of four players (new, early, rich, master), each in the menu, before a trip, at a sale and at the next trip, then every hour and weather and a walk to both ends. `yard_new,hours` plays only those, `yard_page` buys an orchard and a mill in the winch house. Not part of `smoke` |
 | `trips` | the first five trips: what the keeper says, the thing itself, taking it and what comes of it. `trips_4` plays one. Not part of `smoke` |
 | `tales` | the tales of the later trips, one after the other: what the keeper says, the way there, the thing, what comes of it. `tales_mole,flood` plays only those. Not part of `smoke` |
+| `jobs` | the board at the winch: every kind of job from its slip to the pay, played by the bot, and Slate Landing. `jobs_star,bell` plays only those, `jobs_film_star` takes a picture every quarter of a second, `jobs_landing` is the winch alone. Not part of `smoke` |
 | `ground` | the ground over the Kiln: every bed and every room of it at the same places. Not part of `smoke` |
 | `ground_beds`, `ground_living` | the beds alone, from three mines at the same rows, above the Kiln and in the Living Rock. Prints how much lighter the rock is than the wall behind the tunnels. Not part of `smoke` |
 | `career_pad`, `career_touch` | a whole career from the first launch to the heart with nothing but pad buttons, or nothing but fingers on the glass (with `--phone` at 1600x720). Not part of `smoke` |
@@ -195,6 +196,9 @@ the PC does; the mean of a single run does (4.9 to 8.1 ms for the same version o
 purse at every layer, what was spent, and how often each relic was picked when it lay next to another.
 `tools\balance.cmd dives [careers] [cable] [style]` is the table of the first ten trips (money, depth, seconds,
 what was met) and of the way to the shale and the first heart.
+`tools\balance.cmd timeline [careers] [taste]` prints the minute at which every new rule, tool, enemy and place
+is met first, the longest time without anything new, and how often every slip of the board was taken and done.
+Taste is how the bot chooses: 0 with judgement, 1 blindly, 2 always the richer, 3 never any.
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.

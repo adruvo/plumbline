@@ -5,6 +5,7 @@ rem   tools\balance.cmd again [profiles]        the first five careers of a prof
 rem   tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]  the same mines with every relic and without
 rem   tools\balance.cmd matrix [careers] [shifts 048] [cables 012345] [styles 01]  a table of all of them
 rem   tools\balance.cmd dives [careers] [cable] [bot]   money, depth and time of the first eight trips
+rem   tools\balance.cmd timeline [careers] [taste 0 judgement 1 blind 2 richest 3 never]  the minute of every new thing
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
@@ -13,6 +14,7 @@ if "%~1"=="matrix" set "REPORT=balance_matrix"
 if "%~1"=="again" set "REPORT=balance_replay"
 if "%~1"=="relics" set "REPORT=balance_replay"
 if "%~1"=="dives" set "REPORT=balance_dives"
+if "%~1"=="timeline" set "REPORT=balance_timeline"
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1
 "%GODOT_BIN%" --headless --path . -s res://tools/%REPORT%.gd -- %1 %2 %3 %4 %5
 exit /b %ERRORLEVEL%
