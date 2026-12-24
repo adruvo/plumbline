@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_rigging.gd"
+extends "res://tools/autoplay_lodes.gd"
 ## A whole career with one device alone, from the first launch to the heart: "career_pad" with
 ## a pad, "career_touch" with fingers on the controls of a phone. The bot decides where to dig,
 ## but every step, every button of every page goes in as an event of that device. A button the

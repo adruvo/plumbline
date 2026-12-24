@@ -50,6 +50,10 @@ static func _look(sim: MineSim, line: FixedLine) -> void:
 			eater = cell
 		elif sim.has_nests and sim.world.beside(cell.x, cell.y, Tiles.NEST):
 			eater = cell
+	if line.parent != null:
+		# Hot cells of the lines it hangs from count too: cutting a cable up does not cool it.
+		load_sum += maxf(line.parent.load, 0.0)
+	line.load = load_sum
 	_warm(sim, line, load_sum, hottest)
 	if sim.rigging.lines.has(line):
 		_eat(sim, line, eater)
@@ -81,6 +85,8 @@ static func _warm(sim: MineSim, line: FixedLine, load_sum: float, at: Vector2i) 
 	if before < RigTable.HEAT_WARN and line.heat >= RigTable.HEAT_WARN:
 		note(sim, "line", "heat")
 		sim.emit(MineSim.Ev.RIG, at, MineRigging.Sign.WARN)
+	if line == sim.rigging.line_at(MineRigging.ring(sim)) and not sim.cable_cut:
+		sim.heat = maxf(sim.heat, line.heat * RigTable.HEAT_RUNS)
 	if line.heat >= 1.0:
 		sim.count("rig_burnt")
 		line.heat = 0.0 if part(sim, line, at, MineRigging.Sign.BURNT) else 0.5
@@ -194,7 +200,7 @@ static func part(sim: MineSim, line: FixedLine, at: Vector2i, how: MineRigging.S
 		rig.loads.fall(sim, other, 0)
 		RigHands.drop_weight(sim, other)
 		rig.lines.erase(other)
-		rig.lost_irons += other.irons.size() - other.lent
+		_lose(sim, other, other.irons.size() - other.lent)
 		if not other.old:
 			rig.lost_length += other.length * cost(sim, other)
 	if keeps:
@@ -225,10 +231,23 @@ static func _shorten(sim: MineSim, line: FixedLine, step: int) -> void:
 	line.irons = kept
 	line.lent = mini(line.lent, kept.size())
 	line.lay(sim.rigging.junctions(line))
-	sim.rigging.lost_irons += maxi(torn, 0)
+	_lose(sim, line, maxi(torn, 0))
+	# The iron of the hitch is gone with what hung below, a new one holds the end.
+	sim.rigging.owes += iron_price(line)
 	if not line.old:
 		sim.rigging.lost_length += maxf(before - line.length, 0.0)
 	note(sim, "line", "splice")
+
+
+## Irons that went with a line: new ones wait at the winch, and are not free.
+static func _lose(sim: MineSim, line: FixedLine, irons: int) -> void:
+	sim.rigging.lost_irons += irons
+	sim.rigging.owes += irons * iron_price(line)
+
+
+static func iron_price(line: FixedLine) -> int:
+	var layer: int = MineWorld.layer_of(maxi(line.hitch().y, 0))
+	return RigTable.IRON_PRICE[clampi(layer, 1, 5) - 1]
 
 
 static func _step_beside(line: FixedLine, at: Vector2i) -> int:

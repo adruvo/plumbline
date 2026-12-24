@@ -84,6 +84,7 @@ static func tie(sim: MineSim) -> FixedLine:
 	if line.held > 0:
 		RigRules.note(sim, "line", "magnets")
 	sim.emit(MineSim.Ev.RIG, sim.cell, MineRigging.Sign.TIED)
+	RigLodes.touch(sim)
 	return line
 
 
@@ -118,11 +119,11 @@ static func untie(sim: MineSim, line: FixedLine) -> void:
 ## At the winch: everything that is tied off below it is wound up, and paid what hung on it.
 static func pull_in(sim: MineSim) -> void:
 	var rig: MineRigging = sim.rigging
+	rig.loads.come_home(sim, true)
 	for line: FixedLine in rig.net():
 		if line.has_weight():
 			MineItems.pay(sim, line.weight, sim.anchor)
 		rig.lines.erase(line)
-	rig.loads.come_home(sim)
 	sim.restock_irons()
 	rig.renew(sim)
 	sim.count("rig_pulled")
@@ -136,7 +137,7 @@ static func wind_in(sim: MineSim) -> void:
 	var gone: int = 0
 	for line: FixedLine in rig.net():
 		line.idle += 1
-		if line.idle < RigTable.IDLE_TRIPS:
+		if line.idle < RigTable.IDLE_TRIPS or rig.loads.is_on(line):
 			continue
 		if line.has_weight():
 			MineItems.pay(sim, line.weight, sim.anchor)
@@ -176,7 +177,7 @@ static func gather(sim: MineSim) -> void:
 		sim.fray = maxf(sim.fray, line.wear)
 		drop_weight(sim, line)
 		rig.lines.erase(line)
-	rig.loads.come_home(sim)
+	rig.loads.come_home(sim, true)
 	sim.rope = CableRope.new(sim.world, sim.anchor)
 	for cell: Vector2i in path:
 		sim.rope.move_end(cell)
@@ -217,3 +218,14 @@ static func drop_weight(sim: MineSim, line: FixedLine) -> void:
 	for ore: int in line.weight.size():
 		MineItems.add_drop(sim, line.hitch(), ore, line.weight[ore])
 	line.weight.clear()
+
+
+## The keeper takes what new irons cost out of a sale, never more than half of it.
+static func after_the_bill(sim: MineSim, value: int) -> int:
+	var part: int = mini(sim.rigging.owes, value / 2)
+	if part <= 0:
+		return value
+	sim.rigging.owes -= part
+	sim.count("rig_bill", part)
+	sim.emit(MineSim.Ev.RIG, sim.anchor, MineRigging.Sign.PAID)
+	return value - part

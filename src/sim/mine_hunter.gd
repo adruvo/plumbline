@@ -57,6 +57,8 @@ var heard: Vector2i = Vector2i.ZERO
 var quiet: int = 0
 var tries: int = 0
 var steps: int = 0
+## The place on a fixed line it goes for, see RigPrey.
+var prey: Vector2i = RigPrey.NOWHERE
 ## Ticks its claws still hold the cable.
 var clamp_left: int = 0
 
@@ -113,19 +115,25 @@ func settle(sim: MineSim, layer: int, rng: SimRng) -> bool:
 		var cell: Vector2i = Vector2i(x, rng.range_int(maxi(low - 12, rows.x), low))
 		if not sim.world.is_solid(cell.x, cell.y) or not passes(sim, cell):
 			continue
-		kind = layer
-		mood = Mood.SLEEP
-		at = cell
-		from = cell
-		left = 0
-		tries = 0
-		quiet = 0
+		sleep_at(cell, layer)
 		return true
 	return false
 
 
+## One sleeps in this den now, whatever hunted here before.
+func sleep_at(cell: Vector2i, layer: int) -> void:
+	kind = layer
+	mood = Mood.SLEEP
+	at = cell
+	from = cell
+	left = 0
+	tries = 0
+	quiet = 0
+
+
 func leave() -> void:
 	mood = Mood.NONE
+	prey = RigPrey.NOWHERE
 	clamp_left = 0
 
 
@@ -154,6 +162,8 @@ func update(sim: MineSim) -> void:
 		mood = Mood.SLEEP
 		return
 	_listen(sim)
+	if mood == Mood.SLEEP or mood == Mood.SEEK:
+		RigPrey.announce(sim, self)
 	match mood:
 		Mood.SLEEP:
 			if quiet == 0 and _far(heard) <= HEARS:
@@ -172,6 +182,9 @@ func _listen(sim: MineSim) -> void:
 	var loud: bool = sim.dig_cooldown > 0 or (sim.reeling and sim.move_left > 0)
 	if loud:
 		heard = sim.cell
+		quiet = 0
+	elif prey != RigPrey.NOWHERE:
+		heard = prey
 		quiet = 0
 	else:
 		quiet += 1
@@ -194,6 +207,7 @@ func _seek(sim: MineSim) -> void:
 	if _reaches(sim):
 		mood = Mood.LUNGE
 		total = GNAW_TICKS if bites_cable() else LUNGE_TICKS
+		total = RigPrey.GNAW_TICKS if prey != RigPrey.NOWHERE else total
 		left = total
 		sim.emit(MineSim.Ev.HUNTER, at, Sign.LUNGE)
 		return
@@ -202,7 +216,7 @@ func _seek(sim: MineSim) -> void:
 
 ## True when what it is after is beside it.
 func _reaches(sim: MineSim) -> bool:
-	if bites_cable() and sim.cable_cut:
+	if bites_cable() and sim.cable_cut and prey == RigPrey.NOWHERE:
 		return false
 	var gap: Vector2i = ((target(sim) if bites_cable() else sim.cell) - at).abs()
 	return gap.x + gap.y <= 1
@@ -210,6 +224,8 @@ func _reaches(sim: MineSim) -> bool:
 
 ## What it is after: the miner, or the stretch of cable over his head that is nearest to it.
 func target(sim: MineSim) -> Vector2i:
+	if prey != RigPrey.NOWHERE:
+		return prey
 	if not bites_cable() or sim.cable_cut:
 		return sim.cell if quiet == 0 else heard
 	var best: Vector2i = sim.cell
@@ -324,6 +340,7 @@ func _spoil() -> int:
 func _make_off(sim: MineSim) -> void:
 	tries += 1
 	mood = Mood.FLEE
+	prey = RigPrey.NOWHERE
 	steps = FLEE_STEPS
 	left = 0
 	heard = sim.cell

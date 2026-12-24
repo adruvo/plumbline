@@ -1067,6 +1067,23 @@ SETTINGS_PLAYTEST_TEXT,"Writes down how long you are in each layer, how and wher
 SETTINGS_PLAYTEST_FOLDER,Show the folder,Ukázať priečinok
 ROOM_OLD_LINE,An old line,Staré lano
 ROOM_OLD_LINE_TEXT,Somebody left the way open,Niekto tu nechal cestu otvorenú
+ROOM_SUMP,The big lump,Veľká hruda
+ROOM_SUMP_TEXT,A whole vein in one piece,Celá žila v jednom kuse
+ROOM_FURNACE_NEST,A lump in the embers,Hruda v pahrebe
+ROOM_FURNACE_NEST_TEXT,The way out runs along hot rock,Cesta von vedie popri žeravej skale
+ROOM_COIL_PIT,A lump between magnets,Hruda medzi magnetmi
+ROOM_COIL_PIT_TEXT,Every bend holds your cable,Každý ohyb ti drží lano
+ROOM_GULLET,A lump behind a valve,Hruda za chlopňou
+ROOM_GULLET_TEXT,Glands wait beside the way,Pri ceste čakajú žľazy
+ROOM_SEAM,A rich seam,Bohatá žila
+ROOM_SEAM_TEXT,More than one trip can carry,Viac než sa odnesie na jednu cestu
+GAME_LUMP_HEAVY,Too heavy. Tie a line here.,Priťažké. Uviaž tu lano.
+GAME_LUMP_UP,Up it goes,A už ide hore
+GAME_LUMP_MORE,Up it goes. There is more behind it.,A už ide hore. Za ňou je ďalšia.
+GAME_LUMP_FELL,The lump fell,Hruda spadla
+GAME_RIG_BILL,New irons are paid off the bag,Nové skoby sa platia z batoha
+GAME_RIG_HUNTED,Something is after your line,Niečo ti ide po lane
+GAME_LUMP_HOME,The lump is up,Hruda je hore
 RIG_HITCH,Irons for a line,Skoby na uväz
 RIG_HITCH_TEXT,Tie your cable off and leave it here,Uviaž lano a nechaj ho tu
 RIG_HOIST,The hoist,Kladka
@@ -1074,12 +1091,6 @@ RIG_HOIST_TEXT,A bag goes up a tied line by itself,Batoh vylezie po uviazanom la
 RIG_WEIGHT,The sandbag,Závažie
 RIG_WEIGHT_TEXT,Hang ore on a line and it saws for you,Zaves rudu na lano a bude píliť za teba
 TIP_RIG_HITCH,"Hammer a piton in with {key}, press again and the cable stays here.","Zatlč skobu cez {key}, stlač ešte raz a lano tu ostane."
-TIP_RIG_HOIST,On a tied line {key} hangs the bag on the hoist. It takes no hook.,Na uviazanom lane {key} zavesí batoh na kladku. Hák na to netreba.
-TIP_RIG_WEIGHT,"With 8 pieces in the bag, {key} at the end of a line hangs them on it.","S 8 kusmi v batohu ich {key} na konci uviazaného lana zavesí."
-TIP_RIG_OLD,Your cable is tied to it now. Hold on and slide down.,Tvoje lano je k nemu uviazané. Drž smer a skĺzni sa dolu.
-TIP_RIG_TIED,Along a tied line you slide down fast and {key} pulls you up past every bend.,Po uviazanom lane sa rýchlo skĺzneš a {key} ťa vytiahne cez každý ohyb.
-TIP_RIG_WARN,A tied line has nobody to pull it out of trouble. Untie it or keep it off heat and glands.,"Uviazané lano nikto neodtiahne. Odviaž ho, alebo ho drž ďalej od žiaru a žliaz."
-TIP_RIG_PARTED,A line is gone. Its irons and its length are back at the winch.,O lano si prišiel. Jeho skoby a dĺžku dostaneš späť pri navijaku.
 GAME_RIG_TIED,Tied off,Uviazané
 GAME_RIG_UNTIED,Untied,Odviazané
 GAME_RIG_WEIGHT,It pulls,Ťahá

@@ -559,6 +559,7 @@ func _arrive() -> void:
 ## The descent is over and won: sells the bag and pays the bonus.
 func win(bonus: int) -> void:
 	runner.come_home(self)
+	rigging.loads.come_home(self, true)
 	MineItems.sell(self)
 	banked += bonus
 	state = State.WON

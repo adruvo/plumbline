@@ -35,6 +35,7 @@ static func is_due(sim: MineSim) -> bool:
 
 ## The miner is back from a trip.
 static func next(sim: MineSim) -> void:
+	RigLodes.next(sim)
 	if not is_due(sim):
 		return
 	if _hangs_already(sim):
@@ -72,6 +73,9 @@ static func lay_out(sim: MineSim) -> bool:
 	line.lent = 1
 	line.lay([])
 	sim.rigging.old = line
+	# A small lump lies right before the irons: it goes up by itself, and he sees how that works.
+	var pile: PackedInt32Array = RigLodes.gather(sim, at + size / 2, LodeTable.SMALL)
+	sim.rigging.lodes.put(line.way[-2], pile)
 	# Its end shows through the rock, like the light of the rooms.
 	for y: int in size.y:
 		for x: int in size.x:
@@ -104,11 +108,17 @@ static func join(sim: MineSim) -> void:
 	sim.emit(MineSim.Ev.RIG, sim.cell, MineRigging.Sign.JOINED)
 
 
-## The keeper of the hall has a piece for him: the hoist in the Ember Hall, the weight in the Iron
-## Hall. near: number of the winch, -1 for the surface.
+## Every lump that came up is worth the next piece, and the keepers of the halls have what he has
+## not got by then: the hoist in the Ember Hall, the weight in the Iron Hall. near: number of the
+## winch, -1 for the surface.
 static func at_winch(sim: MineSim, near: int) -> void:
-	if sim.tales.open and near >= 0 and not sim.rigging.closed:
+	if not sim.tales.open or sim.rigging.closed:
+		return
+	if near >= 0:
 		give(sim, mini(RigTable.HOIST + near, RigTable.LAST))
+	if sim.rigging.lodes.owed:
+		sim.rigging.lodes.owed = false
+		give(sim, mini(sim.gear.rig + 1, RigTable.LAST))
 
 
 static func give(sim: MineSim, piece: int) -> void:

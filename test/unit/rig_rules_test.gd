@@ -118,6 +118,16 @@ func test_a_common_line_holds_over_the_tear_and_others_are_gone() -> void:
 		assert_float(sim.rigging.lost_length).is_equal(0.0)
 
 
+func test_new_irons_come_off_the_sale_but_never_more_than_half() -> void:
+	var sim: MineSim = _tied(Tiles.STONE)
+	RigRules.part(sim, sim.rigging.lines[0], sim.rigging.lines[0].way[1], MineRigging.Sign.PARTED)
+	var bill: int = sim.rigging.owes
+	assert_int(bill).is_greater(0)
+	assert_int(RigHands.after_the_bill(sim, bill)).is_equal(bill - bill / 2)
+	assert_int(RigHands.after_the_bill(sim, bill * 10)).is_equal(bill * 10 - (bill - bill / 2))
+	assert_int(RigHands.after_the_bill(sim, 100)).is_equal(100)
+
+
 func test_no_rock_parts_a_chain() -> void:
 	var sim: MineSim = _tied(Tiles.STONE, CableTable.CHAIN)
 	RigRules.strike(sim, sim.rigging.lines[0].way[4])

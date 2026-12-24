@@ -75,6 +75,11 @@ static func is_free(sim: MineSim, area: Rect2i, whole: bool) -> bool:
 	return _fits(sim, area, whole, _taken(sim))
 
 
+## Unseen ground where something may be built, holes in it or not, and none of these rooms in it.
+static func is_open(sim: MineSim, area: Rect2i, taken: Array[Rect2i]) -> bool:
+	return _fits(sim, area, false, taken)
+
+
 ## Every room of the mine with a tile of rock round it.
 static func _taken(sim: MineSim) -> Array[Rect2i]:
 	var taken: Array[Rect2i] = []

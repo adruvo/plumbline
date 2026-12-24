@@ -9,17 +9,15 @@ const BRASS: PackedColorArray = [Color("5a3d14"), Color("d9a441"), Color("ffe9a8
 ## Seconds he stands still before the picture shows.
 const ICON_WAIT: float = 0.18
 const WORDS: float = 1.1
-## Frames between two lines that are painted anew for the light on them.
-const LOOK_EVERY: int = 5
 
 var sim: MineSim
 var view: MineView
 var clock: float = 0.0
 ## The picture lies over the miner and his cable: MineView hangs it in after them.
 var over: Node2D = Node2D.new()
+var lodes: RigLodeView = RigLodeView.new()
 
 var _still: float = 0.0
-var _was_moving: bool = false
 ## He has tied it just now and not moved since.
 var _fresh: bool = false
 ## There is a weight on the line he stands on.
@@ -27,12 +25,15 @@ var _heavy: bool = false
 var _lines: Dictionary[FixedLine, RigLineView] = {}
 var _made_of: int = -1
 var _made_in: MineSim
-var _turn: int = 0
+## Rings and bags were drawn like this last: nothing is painted twice.
+var _shown: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	over.draw.connect(_draw_icon)
+	lodes.show_behind_parent = true
+	add_child(lodes)
 
 
 func advance(now: float) -> void:
@@ -40,6 +41,8 @@ func advance(now: float) -> void:
 		return
 	var delta: float = clampf(now - clock, 0.0, 0.1)
 	clock = now
+	lodes.sim = sim
+	lodes.advance(now, view.camera)
 	if _made_of != sim.rigging.changes or _made_in != sim:
 		_make_lines()
 	_still = 0.0 if sim.move_left > 0 else _still + delta
@@ -50,28 +53,25 @@ func advance(now: float) -> void:
 		# The words about the weight stand where the picture comes.
 		_still = -WORDS
 	_heavy = heavy
-	if _lines.is_empty():
-		if _still > 0.0 or _was_moving:
-			queue_redraw()
-		_was_moving = _still > 0.0
-		return
-	var busy: Dictionary[FixedLine, bool] = {}
-	var climbs: Dictionary[FixedLine, bool] = {}
-	if sim.move_left > 0 and sim.rigging.rides(sim):
-		busy[sim.rigging.line_at(sim.cell)] = true
-	for bag: RigLoads.Load in sim.rigging.loads.all:
-		busy[bag.line] = true
-		climbs[bag.line] = true
-	# A line that hangs still is painted anew only now and then, for the light on it: all of them
-	# in every frame would cost more than the rest of the mine.
-	_turn = (_turn + 1) % (_lines.size() * LOOK_EVERY)
-	var number: int = 0
+	var loads: Array[RigLoads.Load] = sim.rigging.loads.all
+	var rides: bool = sim.move_left > 0 and sim.rigging.rides(sim)
 	for line: FixedLine in _lines:
-		_lines[line].advance(
-			clock, delta, busy.has(line), climbs.has(line), number * LOOK_EVERY == _turn
-		)
-		number += 1
-	queue_redraw()
+		var climbs: bool = not loads.is_empty() and sim.rigging.loads.is_on(line)
+		_lines[line].advance(clock, delta, climbs or (rides and line == under), climbs)
+	# The rings and the picture over him stand still most of the time.
+	var ring: Vector2i = MineRigging.ring(sim)
+	var rise: float = clampf((_still - ICON_WAIT) * 6.0, -0.1, 1.0)
+	var shown: Vector3 = Vector3(float(ring.x), float(ring.y + sim.cell.y * 1000), rise)
+	if rides or not loads.is_empty() or shown != _shown:
+		_shown = shown if not rides and loads.is_empty() else Vector3.INF
+		queue_redraw()
+
+
+## The weight on a line has bitten into this rock.
+func bite(tile: Vector2i) -> void:
+	for line: FixedLine in _lines:
+		if line.has_weight():
+			_lines[line].bite(tile)
 
 
 func _make_lines() -> void:
@@ -87,7 +87,7 @@ func _make_lines() -> void:
 	for line: FixedLine in shown:
 		if not _lines.has(line):
 			_fresh = _fresh or line.hitch() == sim.cell
-			var drawn: RigLineView = RigLineView.new()
+			var drawn: RigLineView = RigLineView.new(view.light().texture)
 			drawn.line = line
 			drawn.show_behind_parent = true
 			add_child(drawn)
@@ -100,6 +100,8 @@ func _draw() -> void:
 	if sim == null or view == null:
 		return
 	for bag: RigLoads.Load in sim.rigging.loads.all:
+		if bag.heavy:
+			continue
 		var at: Vector2 = (RigLoads.place(bag) * CELL).round()
 		CableToolsView.paint_bag(self, at, int(bag.step * 3.0) % 2, bag.ores)
 	_draw_ring()

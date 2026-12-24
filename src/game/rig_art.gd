@@ -24,6 +24,7 @@ static var _wheel: ImageTexture
 
 
 static func prepare() -> void:
+	RigLodeView.prepare()
 	sack()
 	iron()
 	knot()

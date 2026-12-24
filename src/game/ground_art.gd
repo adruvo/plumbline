@@ -55,6 +55,9 @@ static func furnish(canvas: PixelCanvas, kind: int) -> void:
 			_last_lamp(canvas)
 		RoomTable.OLD_LINE:
 			_old_line(canvas)
+		_:
+			if LodeTable.is_lode_room(kind):
+				LodeArt.furnish(canvas, kind)
 
 
 ## A frond that bends over, leaves on both sides.

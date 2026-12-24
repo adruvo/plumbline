@@ -111,7 +111,14 @@ const BELFRY: int = 58
 const LAST_LAMP: int = 59
 ## The gallery of the old line, see RigFinds.
 const OLD_LINE: int = 60
-const COUNT: int = 61
+## The lodes, see RigLodes: a lump too heavy to carry in every layer from the second on, and a
+## gallery with more ore than a bag holds.
+const SUMP: int = 61
+const FURNACE_NEST: int = 62
+const COIL_PIT: int = 63
+const GULLET: int = 64
+const SEAM: int = 65
+const COUNT: int = 66
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -174,7 +181,12 @@ const IDS: PackedStringArray = [
 	"hoist",
 	"belfry",
 	"last_lamp",
-	"old_line"
+	"old_line",
+	"sump",
+	"furnace_nest",
+	"coil_pit",
+	"gullet",
+	"seam"
 ]
 
 const SHAPES: Array[Array] = [
@@ -256,6 +268,11 @@ const SHAPES: Array[Array] = [
 	["#NNNNNNN#", "N...NbbbN", "..x.DbbbN", "NNNNNNNNN"],
 	["##OOO##", "......#", "...x..#", "#######"],
 	["W.WWW", "W...W", "WWW.W", "W...W", "WxWWW", "WWWWW"],
+	["B.BBBB", "B....B", "BBBB.B", "B....B", "B.BBBB", "B...BB", "BBBBBB"],
+	["B.BBBBB", "B....BB", "BHB..BB", "BBBB.HB", "BH...BB", "BB.BBBB", "BBBBBBB"],
+	["BBBBB.B", "B.....B", "B.BMBBB", "B....MB", "BBBB.BB", "BM...BB", "BBBBBBB"],
+	["BBvBBBB", "B....GB", "BBBB.BB", "BG...BB", "BB.BBBB", "BB..BBB", "BBBBBBB"],
+	["B.BBBBBBB", "B..aaabbB", "BB.aaaabB", "BB....abB", "Baaa.aabB", "Bbaa.aaaB", "BBBBBBBBB"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -338,6 +355,11 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.FORK, -1),
 	Vector2i(Item.PACK, -1),
 	Vector2i(Item.IRONS, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.

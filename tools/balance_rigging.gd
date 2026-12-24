@@ -1,12 +1,13 @@
 extends SceneTree
-## Bot careers with the fixed lines used well, badly and not at all, on the same seeds. Prints what
+## Bot careers in mines without the rigging, and with it never used, used well and badly, on the
+## same seeds. Prints what
 ## the measures in docs/rigging.md ask for: the time of the three, how many careers used each
 ## piece, and how many pairs of the table met.
 ## Run: tools\balance.cmd rigging [careers] [cable 0-5] [first seed]
 
 const BUDGET: int = 60 * 60 * 90
 const PIECES: PackedStringArray = ["rig_tied", "rig_hoists", "rig_weights"]
-const NAMES: PackedStringArray = ["without", "well", "badly"]
+const NAMES: PackedStringArray = ["never", "well", "badly"]
 
 
 func _init() -> void:
@@ -17,18 +18,19 @@ func _init() -> void:
 			numbers[at] = raw.to_int()
 			at += 1
 	var base: float = 0.0
-	for use: int in RigCraft.Use.size():
+	for use: int in range(-1, RigCraft.Use.size()):
 		var careers: Array[Career] = []
 		for number: int in numbers[0]:
 			var career: Career = Career.new()
-			career.rigs = use as RigCraft.Use
+			career.rigs = maxi(use, 0) as RigCraft.Use
+			career.bare = use < 0
 			career.cable = numbers[1]
 			career.lifts = true
 			careers.append(career)
 		var first: int = numbers[2]
 		BalancePool.run(func(who: int) -> void: careers[who].run(who + first, BUDGET), numbers[0])
-		var middle: float = _report(NAMES[use], careers)
-		base = middle if use == 0 else base
+		var middle: float = _report("without" if use < 0 else NAMES[use], careers)
+		base = middle if use < 0 else base
 		print("   against without: %+.1f %%" % (100.0 * (middle / maxf(base, 0.01) - 1.0)))
 	quit(0)
 

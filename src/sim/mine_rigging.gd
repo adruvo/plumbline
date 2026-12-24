@@ -20,12 +20,19 @@ enum Sign {
 	BURNT,
 	PARTED,
 	SAWED,
-	WOUND
+	WOUND,
+	TOO_HEAVY,
+	LUMP_UP,
+	LUMP_FELL,
+	LUMP_HOME,
+	HUNTED,
+	PAID
 }
 
 ## Lines of every winch, each after the one it hangs from.
 var lines: Array[FixedLine] = []
 var loads: RigLoads = RigLoads.new()
+var lodes: RigLodes = RigLodes.new()
 ## The line of an earlier miner that waits for somebody, null for none.
 var old: FixedLine = null
 ## Pieces he has found by now, see RigTable, and trips on which he went past the old line.
@@ -36,6 +43,8 @@ var waited: int = 0
 ## Cable and irons that went with torn lines, until he stands at a winch.
 var lost_length: float = 0.0
 var lost_irons: int = 0
+## Coins he owes the keeper for new irons: they come off what he sells.
+var owes: int = 0
 ## The player holds a direction on: a slide follows the line round its corners.
 var follows: bool = false
 ## Counts every change of the net, for the picture.
@@ -183,8 +192,14 @@ func let_go() -> void:
 	_sliding = false
 
 
-## He has come to a cell: the ring is with him wherever a line runs.
+## He has come to a cell: the ring is with him wherever a line runs, and a lump there hangs itself
+## onto it.
 func arrive(sim: MineSim) -> void:
+	_clip(sim)
+	RigLodes.touch(sim)
+
+
+func _clip(sim: MineSim) -> void:
 	if old != null and not sim.cable_cut and old.way.has(sim.cell):
 		RigFinds.join(sim)
 	if _rail.is_empty() or sim.carries_heart or not is_rail(sim.cell):
@@ -362,8 +377,9 @@ func save() -> Dictionary:
 	return {
 		"lines": rows,
 		"old": old.save(-1) if old != null else {},
-		"lost": [lost_length, lost_irons],
+		"lost": [lost_length, lost_irons, owes],
 		"loads": loads.save(lines),
+		"lodes": lodes.save(),
 		"found": found,
 		"waited": waited,
 	}
@@ -394,12 +410,14 @@ func restore(sim: MineSim, data: Dictionary) -> void:
 	var lost: Variant = data.get("lost", [])
 	if lost is Array:
 		var pair: Array = lost
-		if pair.size() == 2:
+		if pair.size() == 3:
+			owes = maxi(Loose.whole(pair[2]), 0)
 			lost_length = maxf(Loose.number(pair[0]), 0.0)
 			lost_irons = maxi(Loose.whole(pair[1]), 0)
 	found = clampi(Loose.whole(data.get("found", 0)), 0, RigTable.LAST)
 	waited = maxi(Loose.whole(data.get("waited", 0)), 0)
 	loads.restore(data.get("loads", []), lines)
+	lodes.restore(Loose.dict(data.get("lodes", {})))
 	renew(sim)
 	if not sim.cable_cut and ring(sim) != sim.anchor and not is_rail(ring(sim)):
 		# The net was broken, and with it what his cable hung from.

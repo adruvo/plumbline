@@ -51,8 +51,9 @@ var left: PackedInt32Array = PackedInt32Array()
 ## Digs mines of this nature from the start, -1 for the charts a player gets.
 var nature: int = -1
 var style: MineBot.Style = MineBot.Style.CAREFUL
-## How it uses the rigging. NONE never finds any of it: the game without the fixed lines.
+## How it uses the rigging, and mines that have none of it: the game before the fixed lines.
 var rigs: RigCraft.Use = RigCraft.Use.WELL
+var bare: bool = false
 ## Counters of the rigging over all mines.
 var rigged: Dictionary[String, int] = {}
 ## When he found each piece of the rigging, in ticks: 0 for never.
@@ -127,7 +128,7 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.blind = true
 	FirstDives.begin(sim, profile.first_dives)
 	MineTales.begin(sim, profile)
-	sim.rigging.closed = rigs == RigCraft.Use.NONE
+	sim.rigging.closed = bare
 	return sim
 
 

@@ -2,7 +2,8 @@ class_name RigHitchView
 extends Node2D
 ## The end of a fixed line: its irons, the knot, the wheel of the hoist and the sack that weighs it
 ## down. Painted once and only again when something about it changes. The sack hangs from a node of
-## its own, so that it sways without being painted.
+## its own, one cell up the line where the miner does not hide it, so that it sways and drops
+## without being painted.
 
 const IRON: PackedColorArray = [Color("20262c"), Color("7d8894"), Color("dfe7ee")]
 
@@ -10,6 +11,7 @@ var sim: MineSim
 var line: FixedLine
 
 var _wheel: float = 0.0
+var _dip: float = 0.0
 var _sack: Node2D = Node2D.new()
 
 
@@ -27,10 +29,17 @@ func lay() -> void:
 func advance(clock: float, delta: float, climbs: bool) -> void:
 	if line.has_weight():
 		var far: float = 0.4 if Juice.reduced_motion else 1.3
+		_dip = move_toward(_dip, 0.0, delta * 1.8)
 		_sack.position.x = sin(clock * 1.7 + float(line.hitch().x)) * far
+		_sack.position.y = sin(_dip * PI) * 4.0
 	if climbs:
 		_wheel += delta * 7.0
 		queue_redraw()
+
+
+## The line gave a little: the weight on it drops.
+func dip() -> void:
+	_dip = 1.0
 
 
 func _draw() -> void:
@@ -54,18 +63,24 @@ func _put(picture: Texture2D, at: Vector2, tint: Color = Color.WHITE) -> void:
 	draw_texture_rect(picture, Rect2(at - wide * 0.5, wide), false, tint)
 
 
-## A sack of ore: under the hitch where the shaft goes on, else on its floor.
+## Where the sack is tied on: a cell above the hitch, on the side with room.
+func sack_place() -> Vector2:
+	var step: int = maxi(line.way.size() - 2, 0)
+	var cell: Vector2i = line.way[step]
+	var side: float = 1.0
+	if sim.world.is_solid(cell.x + 1, cell.y) and not sim.world.is_solid(cell.x - 1, cell.y):
+		side = -1.0
+	return RigView.middle(cell) + Vector2(3.5 * side, -7.0)
+
+
 func _draw_sack() -> void:
 	if not line.has_weight():
 		return
-	var cell: Vector2i = line.hitch()
-	var at: Vector2 = RigView.middle(cell)
-	var top: Vector2 = at + Vector2(0.0, 7.0)
-	if sim.world.is_solid(cell.x, cell.y + 1):
-		top = at + Vector2(1.0, -6.0)
-	_sack.draw_line(at, top + Vector2(0.0, 3.0), RigLineView.COAT, 3.0)
-	_sack.draw_line(at, top + Vector2(0.0, 3.0), RigLineView.TWINE, 1.0)
-	var wide: Vector2 = Vector2(RigArt.SIZE) * MinerPainter.ART
+	var top: Vector2 = sack_place()
+	var from: Vector2 = Vector2(RigView.middle(line.way[maxi(line.way.size() - 2, 0)]).x, top.y)
+	_sack.draw_line(from, top + Vector2(0.0, 3.0), RigLineView.COAT, 3.0)
+	_sack.draw_line(from, top + Vector2(0.0, 3.0), RigLineView.TWINE, 1.2)
+	var wide: Vector2 = Vector2(RigArt.SIZE) * MinerPainter.ART * 1.15
 	_sack.draw_texture_rect(RigArt.sack(), Rect2(top - Vector2(wide.x * 0.5, 0.0), wide), false)
 	# What is in it looks out over the cord.
 	var shown: int = 0

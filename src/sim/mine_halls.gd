@@ -42,7 +42,7 @@ static func enter(sim: MineSim) -> void:
 		if sim.anchor != winch or sim.cable_cut:
 			var was_cut: bool = sim.cable_cut
 			sim.runner.come_home(sim)
-			sim.rigging.loads.come_home(sim)
+			sim.rigging.loads.come_home(sim, true)
 			sim.cable_cut = false
 			MineCable.restring(sim, winch)
 			if was_cut:

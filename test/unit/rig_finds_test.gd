@@ -128,6 +128,7 @@ func test_careers_play_with_it_against_it_and_without() -> void:
 	for use: RigCraft.Use in [RigCraft.Use.NONE, RigCraft.Use.WELL, RigCraft.Use.BADLY]:
 		var career: Career = Career.new()
 		career.rigs = use
+		career.bare = use == RigCraft.Use.NONE
 		career.goal_layer = 4
 		assert_bool(career.run(2, 60 * 60 * 60)).is_true()
 		var tied: int = career.rigged.get("rig_tied", 0)

@@ -12,6 +12,8 @@ class Load:
 	var step: float = 0.0
 	## Hung there by the miner, not by a runner.
 	var hoisted: bool = false
+	## A lump, see RigLodes: slow, and it stays on the line whether he is at the winch or not.
+	var heavy: bool = false
 
 
 var all: Array[Load] = []
@@ -34,6 +36,22 @@ func take(sim: MineSim, ores: PackedInt32Array, hoisted: bool = false) -> bool:
 	if not hoisted:
 		RigRules.note(sim, "line", "runner")
 	return true
+
+
+## A lump hangs itself onto a line at this step.
+func hang(line: FixedLine, step: int, ores: PackedInt32Array) -> void:
+	var bag: Load = Load.new()
+	bag.ores = ores
+	bag.line = line
+	bag.step = float(step)
+	bag.heavy = true
+	line.use()
+	all.append(bag)
+
+
+## Something hangs on this line.
+func is_on(line: FixedLine) -> bool:
+	return all.any(func(bag: Load) -> bool: return bag.line == line)
 
 
 ## Why the hoist does not take his bag now, "" when it does.
@@ -69,6 +87,7 @@ func update(sim: MineSim) -> void:
 		if bag.line.root != sim.anchor or bag.line.clamped > 0:
 			continue
 		var speed: float = RigTable.HOIST_SPEED if bag.hoisted else RigTable.RUNNER_SPEED
+		speed = LodeTable.SPEED if bag.heavy else speed
 		speed *= RigTable.WEIGHT_UP if bag.line.has_weight() else 1.0
 		var before: int = ceili(bag.step)
 		bag.step -= sim.gear.reel_speed * speed / float(Loadout.TICKS_PER_SECOND)
@@ -86,13 +105,19 @@ func update(sim: MineSim) -> void:
 
 func _pay(sim: MineSim, bag: Load) -> void:
 	MineItems.pay(sim, bag.ores, sim.anchor)
+	if bag.heavy:
+		sim.rigging.lodes.delivered(bag.ores)
+		sim.count("rig_lumps_home")
+		sim.emit(MineSim.Ev.RIG, sim.anchor, MineRigging.Sign.LUMP_HOME)
+		return
 	sim.emit(MineSim.Ev.RUNNER, sim.anchor, MineRunner.Sign.HOME)
 
 
-## All of it is taken off the lines of this winch: the miner is there himself.
-func come_home(sim: MineSim) -> void:
+## The bags are taken off the lines of this winch: the miner is there himself. A lump goes on
+## climbing, unless the lines themselves come in.
+func come_home(sim: MineSim, lumps_too: bool = false) -> void:
 	for bag: Load in all.duplicate():
-		if bag.line.root == sim.anchor:
+		if bag.line.root == sim.anchor and (lumps_too or not bag.heavy):
 			all.erase(bag)
 			_pay(sim, bag)
 
@@ -100,8 +125,12 @@ func come_home(sim: MineSim) -> void:
 ## The line becomes his live cable again: what climbs it hangs on that now.
 func leave(sim: MineSim, line: FixedLine) -> void:
 	for bag: Load in all.duplicate():
-		if bag.line == line:
-			all.erase(bag)
+		if bag.line != line:
+			continue
+		all.erase(bag)
+		if bag.heavy:
+			sim.rigging.lodes.put(cell_of(bag), bag.ores)
+		else:
 			sim.runner.loads.append(bag.ores)
 			sim.runner.places.append(maxf(bag.step, 0.1))
 
@@ -115,6 +144,11 @@ func fall(sim: MineSim, line: FixedLine, step: int) -> void:
 		var cell: Vector2i = cell_of(bag)
 		if cell.y < 0:
 			_pay(sim, bag)
+			continue
+		if bag.heavy:
+			# It lies where the line let go of it and waits for another one.
+			sim.rigging.lodes.put(cell, bag.ores)
+			sim.emit(MineSim.Ev.RIG, cell, MineRigging.Sign.LUMP_FELL)
 			continue
 		for ore: int in Tiles.ORE_COUNT:
 			MineItems.add_drop(sim, cell, ore, bag.ores[ore])
@@ -144,6 +178,7 @@ func save(lines: Array[FixedLine]) -> Array:
 					"line": lines.find(bag.line),
 					"step": bag.step,
 					"hoisted": bag.hoisted,
+					"heavy": bag.heavy,
 				}
 			)
 		)
@@ -164,10 +199,17 @@ func restore(raw: Variant, lines: Array[FixedLine]) -> void:
 		bag.line = lines[number]
 		bag.step = clampf(Loose.number(row.get("step", 0.0)), 0.0, float(bag.line.way.size() - 1))
 		bag.hoisted = row.get("hoisted", false) == true
-		bag.ores.resize(Tiles.ORE_COUNT)
-		var pieces: Variant = row.get("ores", [])
-		if pieces is Array:
-			var list: Array = pieces
-			for ore: int in mini(list.size(), Tiles.ORE_COUNT):
-				bag.ores[ore] = maxi(Loose.whole(list[ore]), 0)
+		bag.heavy = row.get("heavy", false) == true
+		bag.ores = pieces(row.get("ores", []))
 		all.append(bag)
+
+
+## Pieces of every ore out of a save.
+static func pieces(raw: Variant) -> PackedInt32Array:
+	var ores: PackedInt32Array = PackedInt32Array()
+	ores.resize(Tiles.ORE_COUNT)
+	if raw is Array:
+		var list: Array = raw
+		for ore: int in mini(list.size(), Tiles.ORE_COUNT):
+			ores[ore] = maxi(Loose.whole(list[ore]), 0)
+	return ores

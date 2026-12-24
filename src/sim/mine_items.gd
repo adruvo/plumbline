@@ -16,6 +16,7 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 	var value: int = roundi(float(sim.cargo_value()) * share)
 	if share >= 1.0:
 		value += value_of(sim, sim.strand.trolley) + FirstDives.deliver(sim) + sim.tales.deliver()
+	value = RigHands.after_the_bill(sim, value)
 	if value > 0:
 		sim.banked += value
 		sim.count("sold", value)
@@ -31,7 +32,7 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 
 ## Ore that came up without the miner is paid like his own.
 static func pay(sim: MineSim, ores: PackedInt32Array, at: Vector2i) -> void:
-	var value: int = value_of(sim, ores)
+	var value: int = RigHands.after_the_bill(sim, value_of(sim, ores))
 	sim.banked += value
 	sim.count("sold", value)
 	for ore: int in Tiles.ORE_COUNT:

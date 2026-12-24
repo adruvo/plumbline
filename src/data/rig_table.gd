@@ -10,6 +10,8 @@ const WEIGHT: int = 3
 const LAST: int = 3
 ## Irons that come with every piece, on top of the pitons.
 const IRONS: PackedInt32Array = [0, 2, 3, 4]
+## Coins for a new iron in place of one that went with a line, by the layer it went in.
+const IRON_PRICE: PackedInt32Array = [15, 60, 400, 600, 800]
 ## Fixed lines one winch can hold, and tiles of live cable it takes to tie one.
 const MOST_LINES: int = 12
 const LEAST: float = 4.0
@@ -33,6 +35,8 @@ const SAW_TICKS: int = 60
 ## Hot cells a line bears without getting hotter.
 const HEAT_FREE: float = 4.0
 const HEAT_WARN: float = 0.55
+## Share of the heat of a line that runs into the live cable hanging from it.
+const HEAT_RUNS: float = 0.9
 ## Threads a line of hemp loses for each bend a ride or a bag runs over, in bends of the winch.
 const RIDE_WEAR: float = 14.0
 ## How fast glands and grubs eat a line, from 0 to EATEN_FULL.

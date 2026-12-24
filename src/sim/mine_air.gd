@@ -26,6 +26,7 @@ static func update(sim: MineSim) -> void:
 	if sim.gear.has_relic(RelicTable.BELL) and not sim.bell_used:
 		_ring_bell(sim)
 		return
+	sim.rigging.loads.come_home(sim, true)
 	if sim.gear.rescue_share > 0.0:
 		MineItems.sell(sim, sim.gear.rescue_share)
 	sim.state = MineSim.State.LOST

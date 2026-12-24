@@ -18,6 +18,8 @@ var lent: int = 0
 ## Ore that hangs on the hitch, empty for none.
 var weight: PackedInt32Array = PackedInt32Array()
 var heat: float = 0.0
+## Hot cells it and the lines above it lie beside, as of the last look.
+var load: float = 0.0
 var wear: float = 0.0
 var eaten: int = 0
 var age: int = 0

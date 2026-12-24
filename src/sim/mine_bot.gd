@@ -203,7 +203,7 @@ func decide(sim: MineSim) -> void:
 		# The next tick decides anew, with an empty bag.
 		_returning = _returning and not lifts
 		return
-	piton = BotCraft.wants_a_piton(self, sim)
+	piton = BotCraft.wants_a_piton(self, sim) and RigCraft.may_hammer(self, sim)
 	dynamite = BotCraft.wants_a_blast(self, sim)
 	if sim.cable_cut:
 		reel = false
@@ -242,7 +242,7 @@ func _rests(sim: MineSim) -> bool:
 func _should_return(sim: MineSim) -> bool:
 	if sim.carries_heart or sim.first.haul > 0:
 		return true
-	return _is_full(sim) or must_go(sim)
+	return (_is_full(sim) and RigCraft.lump(self, sim).x < 0) or must_go(sim)
 
 
 func _is_full(sim: MineSim) -> bool:
@@ -323,12 +323,13 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		high = Vector2i(
 			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2), mini(sim.cell.y + WINDOW_DOWN, bottom)
 		)
-		var wonder: Vector2i = RigCraft.old_line(self, sim)
+		var wonder: Vector2i = RigCraft.goal(self, sim)
 		wonder = BotCraft.wonder(sim) if wonder.x < 0 else wonder
 		if wonder.x >= 0:
 			low = low.min(wonder - Vector2i.ONE).max(Vector2i(1, top))
 			high = high.max(wonder + Vector2i.ONE).min(Vector2i(MineWorld.WIDTH - 2, bottom))
 	_lights = BotCraft.lights(sim)
+	RigCraft.add_lumps(self, sim, _lights)
 	var rush: bool = not to_surface and BotCraft.is_at_the_door(sim)
 	if rush:
 		low = Vector2i(1, top)
@@ -341,6 +342,11 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 			goal = -1
 	elif rush:
 		goal = _deepest(sim, low, high)
+	elif _is_full(sim):
+		# There is no room for more ore: only the lump is worth going on for.
+		var lump: Vector2i = RigCraft.lump(self, sim)
+		goal = MineWorld.index(lump.x, lump.y) if lump.x >= 0 else -1
+		goal = goal if goal >= 0 and _cost[goal] < UNREACHED else -1
 	else:
 		goal = _best_goal(sim, low, high, true)
 		if goal < 0:
