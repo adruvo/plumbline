@@ -139,6 +139,8 @@ func _tour() -> void:
 		await _ground(argument.trim_prefix("ground").trim_prefix("_"))
 	if argument.begins_with("tools"):
 		await _tools(argument.trim_prefix("tools").trim_prefix("_"))
+	if argument.begins_with("rigging"):
+		await _rigging(argument.trim_prefix("rigging").trim_prefix("_"))
 	if argument == "surface":
 		await _surface_only()
 	if argument.begins_with("look"):

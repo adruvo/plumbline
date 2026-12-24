@@ -1,0 +1,261 @@
+extends "res://tools/autoplay_tools.gd"
+## The rigging: the old line in the hoist room and the first own hitch, the hoist, a weight that
+## saws, a line that parts, and twelve lines at once.
+
+const RIG_LEVELS: Dictionary = {
+	"cable": 5, "drill": 5, "tank": 5, "bag": 3, "lamp": 3, "winch": 3, "pitons": 3, "rig": 3
+}
+
+
+func _rigging(only: String) -> void:
+	if only.is_empty() or only == "old":
+		await _old_line_shots()
+	if only.is_empty() or only == "tie":
+		for cable: int in CableTable.COUNT if only.is_empty() else 1:
+			await _tie_shots(cable)
+	if only.is_empty() or only == "weight":
+		await _weight_shots()
+	if only.is_empty() or only == "many":
+		await _many_lines()
+	if only == "film":
+		await _rig_film()
+
+
+## The room of the old line: walk in, the lines join, slide down it.
+func _old_line_shots() -> void:
+	var world: MineWorld = MineWorld.generate_charted(7)
+	var levels: Dictionary = RIG_LEVELS.duplicate()
+	levels["rig"] = 0
+	var sim: MineSim = MineSim.new(7, levels, world, CableTable.LINE)
+	sim.goal_layer = 9
+	sim.begin_at_station(1)
+	RigFinds.lay_out(sim)
+	if sim.rigging.old == null:
+		_check(false, "an old line below the first winch")
+		return
+	if not _walk_to(sim, sim.rigging.old.way[0] + Vector2i.UP):
+		_check(false, "a way to the old line")
+	var game: Game = await _continue_with(sim, _tool_owner())
+	if game == null:
+		return
+	await _shot("rig_old_line")
+	await _hold(&"move_down", 0.35)
+	await _shot("rig_old_joined")
+	_check(game.sim.rigging.old == null, "the old line has joined")
+	_set_action(&"move_down", true)
+	for step: int in 3:
+		await _wait(0.5)
+		await _shot("rig_old_ride_%d" % step)
+	_release_all()
+	await _leave_to_menu()
+
+
+func _rig_mine(cable: int) -> MineSim:
+	var sim: MineSim = MineSim.new(43, RIG_LEVELS, null, cable)
+	sim.goal_layer = 9
+	var way: Array[Vector2i] = []
+	for y: int in range(1, 13):
+		way.append(Vector2i(MineWorld.SHAFT_X, y))
+	for x: int in range(1, 6):
+		way.append(Vector2i(MineWorld.SHAFT_X + x, 12))
+	for y: int in range(13, 21):
+		way.append(Vector2i(MineWorld.SHAFT_X + 5, y))
+	for cell: Vector2i in way:
+		sim.world.set_tile(cell.x, cell.y, Tiles.EMPTY)
+	for cell: Vector2i in way:
+		_step_to(sim, cell)
+	sim.events.clear()
+	return sim
+
+
+## Lets him walk to the cell beside him without drawing.
+func _step_to(sim: MineSim, cell: Vector2i) -> void:
+	for tick: int in 300:
+		if sim.cell == cell and sim.move_left == 0:
+			return
+		sim.air = float(sim.gear.air_ticks)
+		sim.heat = 0.0
+		sim.step((cell - sim.cell).sign(), false, false, false)
+
+
+## Piton, tie, weight, untie: the four presses, and a bag on the hoist.
+func _tie_shots(cable: int) -> void:
+	var id: String = CableTable.IDS[cable]
+	var game: Game = await _continue_with(_rig_mine(cable), _rig_owner(cable))
+	if game == null:
+		return
+	await _wait(0.6)
+	await _key(KEY_SHIFT)
+	await _wait(0.7)
+	await _shot("rig_%s_piton" % id)
+	await _key(KEY_SHIFT)
+	await _wait(0.5)
+	_check(game.sim.rigging.lines.size() == 1, "%s: the line is tied" % id)
+	await _shot("rig_%s_tied" % id)
+	await _hold(&"move_right", 1.3)
+	await _shot("rig_%s_off_the_line" % id)
+	await _back_to_the_line(game)
+	game.sim.cargo[Tiles.ore_index(Tiles.GOLD)] = 9
+	if cable != CableTable.GLASS:
+		await _key(KEY_R)
+		await _wait(0.5)
+		await _shot("rig_%s_hoist" % id)
+		_check(game.sim.cargo_count() == 0, "%s: the hoist has the bag" % id)
+	game.sim.cargo[Tiles.ore_index(Tiles.COPPER)] = 9
+	await _wait(0.4)
+	await _key(KEY_SHIFT)
+	await _wait(0.6)
+	await _shot("rig_%s_weight" % id)
+	_set_action(&"action_primary", true)
+	await _wait(0.8)
+	await _shot("rig_%s_ride_up" % id)
+	_release_all()
+	await _leave_to_menu()
+
+
+func _back_to_the_line(game: Game) -> void:
+	_set_action(&"move_left", true)
+	for frame: int in 2000:
+		if game.sim.rigging.is_rail(game.sim.cell):
+			break
+		await get_tree().process_frame
+	_release_all()
+	await _wait(0.4)
+
+
+## A line that saws through what it lies on, and one that parts.
+func _weight_shots() -> void:
+	var sim: MineSim = _rig_mine(CableTable.LINE)
+	for x: int in range(1, 5):
+		sim.world.set_tile(MineWorld.SHAFT_X + x, 13, Tiles.CLAY)
+	sim.cargo[Tiles.ore_index(Tiles.COPPER)] = 12
+	var game: Game = await _continue_with(sim, _rig_owner(CableTable.LINE))
+	if game == null:
+		return
+	for press: int in 3:
+		await _key(KEY_SHIFT)
+		await _wait(0.6)
+	_check(game.sim.rigging.lines[0].has_weight(), "the ore hangs on the line")
+	for step: int in 4:
+		await _wait(1.2)
+		await _shot("rig_saw_%d" % step)
+	var line: FixedLine = game.sim.rigging.lines[0]
+	RigRules.part(game.sim, line, line.way[9], MineRigging.Sign.PARTED)
+	await _wait(0.3)
+	await _shot("rig_parted")
+	await _leave_to_menu()
+
+
+## Twelve lines, and how long a frame takes with them and without.
+func _many_lines() -> void:
+	var sim: MineSim = twelve_lines()
+	var game: Game = await _continue_with(sim, _rig_owner(CableTable.LINE))
+	if game == null:
+		return
+	await _wait(0.8)
+	await _shot("rig_twelve")
+	print("AUTOPLAY: twelve lines %s" % await _frame_time(game))
+	for line: FixedLine in game.sim.rigging.lines.duplicate():
+		game.sim.rigging.lines.erase(line)
+	game.sim.rigging.renew(game.sim)
+	await _wait(0.8)
+	print("AUTOPLAY: no lines %s" % await _frame_time(game))
+	await _leave_to_menu()
+
+
+func _frame_time(game: Game) -> String:
+	var took: PackedInt32Array = PackedInt32Array()
+	for frame: int in 600:
+		var at: int = Time.get_ticks_usec()
+		await get_tree().process_frame
+		took.append(Time.get_ticks_usec() - at)
+	took.sort()
+	var began: int = Time.get_ticks_usec()
+	for tick: int in 600:
+		game.sim.air = float(game.sim.gear.air_ticks)
+		game.sim.step(Vector2i.ZERO, false, false, false)
+	return (
+		"frame %.2f ms middle, %.2f of the slowest hundredth; sim %.1f us a tick"
+		% [
+			float(took[300]) / 1000.0,
+			float(took[594]) / 1000.0,
+			float(Time.get_ticks_usec() - began) / 600.0
+		]
+	)
+
+
+## A shaft with a gallery on both sides every two rows, each with a line of its own.
+static func twelve_lines() -> MineSim:
+	var levels: Dictionary = RIG_LEVELS.duplicate()
+	levels["pitons"] = 9
+	var sim: MineSim = MineSim.new(43, levels, null, CableTable.LINE)
+	sim.goal_layer = 9
+	sim.blind = true
+	sim.pitons_left = 40
+	sim.gear.cable_length = 900.0
+	for number: int in 12:
+		var side: int = 1 if number % 2 == 0 else -1
+		var row: int = 6 + number / 2 * 3
+		for y: int in range(1, row + 1):
+			sim.world.set_tile(MineWorld.SHAFT_X, y, Tiles.EMPTY)
+		for x: int in 7:
+			sim.world.set_tile(MineWorld.SHAFT_X + side * x, row, Tiles.EMPTY)
+		_drive(sim, Vector2i(MineWorld.SHAFT_X, row))
+		_drive(sim, Vector2i(MineWorld.SHAFT_X + side * 6, row))
+		sim.step(Vector2i.ZERO, false, true, false)
+		sim.step(Vector2i.ZERO, false, true, false)
+		_drive(sim, Vector2i(MineWorld.SHAFT_X, row))
+	sim.events.clear()
+	return sim
+
+
+static func _drive(sim: MineSim, goal: Vector2i) -> void:
+	for tick: int in 4000:
+		if sim.cell == goal and sim.move_left == 0:
+			return
+		sim.air = float(sim.gear.air_ticks)
+		sim.heat = 0.0
+		var off: Vector2i = goal - sim.cell
+		var way: Vector2i = Vector2i(signi(off.x), 0) if off.x != 0 else Vector2i(0, signi(off.y))
+		if off.y != 0 and sim.world.is_solid(sim.cell.x + signi(off.x), sim.cell.y):
+			way = Vector2i(0, signi(off.y))
+		sim.step(way, false, false, false)
+
+
+## One dive at the speed of the game, for godot --write-movie.
+func _rig_film() -> void:
+	var sim: MineSim = _rig_mine(CableTable.LINE)
+	for x: int in range(1, 5):
+		sim.world.set_tile(MineWorld.SHAFT_X + x, 13, Tiles.CLAY)
+	var game: Game = await _continue_with(sim, _rig_owner(CableTable.LINE))
+	if game == null:
+		return
+	await _wait(0.8)
+	await _key(KEY_SHIFT)
+	await _wait(1.0)
+	await _key(KEY_SHIFT)
+	await _wait(1.2)
+	await _hold(&"move_right", 2.4)
+	await _back_to_the_line(game)
+	game.sim.cargo[Tiles.ore_index(Tiles.GOLD)] = 9
+	await _wait(0.6)
+	await _key(KEY_R)
+	await _wait(1.4)
+	_set_action(&"action_primary", true)
+	await _wait(3.6)
+	_release_all()
+	await _wait(0.8)
+	_set_action(&"move_down", true)
+	await _wait(3.2)
+	_release_all()
+	game.sim.cargo[Tiles.ore_index(Tiles.COPPER)] = 9
+	await _wait(0.8)
+	await _key(KEY_SHIFT)
+	await _wait(5.0)
+	await _leave_to_menu()
+
+
+func _rig_owner(cable: int) -> Profile:
+	var profile: Profile = _tool_owner()
+	profile.take_cable(cable)
+	return profile
