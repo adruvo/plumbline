@@ -96,7 +96,7 @@ func refresh(delta: float) -> void:
 	# Whoever has come up a few times knows the keys.
 	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES and not counts_on_buttons
 	_items.visible = not counts_on_buttons
-	_pitons.visible = sim.gear.pitons > 0
+	_pitons.visible = sim.gear.pitons > 0 or sim.pitons_left > 0
 	_bombs.visible = sim.gear.dynamite > 0
 	_refresh_tool(_pitons, &"pitons", sim.pitons_left)
 	_refresh_tool(_bombs, &"bombs", sim.dynamite_left)

@@ -974,6 +974,7 @@ CURIO_TEAR,A violet tear,Fialová slza
 CURIO_TEAR_TEXT,Warm in the hand,V ruke hreje
 ITEM_CURIO,A small find,Malý nález
 ITEM_RUNNER,The runner is yours,Bežec je tvoj
+ITEM_IRONS,Irons and twine,Skoby a motúz
 ITEM_PACK,Your own pack,Tvoj vlastný batoh
 ITEM_FORK,The tuning hammer is yours,Ladiace kladivko je tvoje
 GAME_CURIO_NEW,New on the shelf,Nové na poličke
@@ -1064,3 +1065,29 @@ SETTINGS_PLAYTEST,For testers,Pre testerov
 SETTINGS_PLAYTEST_LOG,Write a play log,Zapisovať priebeh hry
 SETTINGS_PLAYTEST_TEXT,"Writes down how long you are in each layer, how and where you run out of air, what you buy, where you stand still for long and where you stop playing. Nothing about you, and of this device only its system, the language and whether you use keys, a pad or a finger. Nothing is sent anywhere: it is a file here, and you decide whether to pass it on. It lies in {folder}","Zapisuje, ako dlho si v ktorej vrstve, kde a prečo ti došiel vzduch, čo kupuješ, kde dlho stojíš a kde s hrou skončíš. Nič o tebe a o zariadení len jeho systém, jazyk a to, či hráš na klávesnici, ovládači alebo prstom. Nikam sa nič neposiela: je to súbor tu u teba a len ty rozhodneš, či ho niekomu dáš. Nájdeš ho v {folder}"
 SETTINGS_PLAYTEST_FOLDER,Show the folder,Ukázať priečinok
+ROOM_OLD_LINE,An old line,Staré lano
+ROOM_OLD_LINE_TEXT,Somebody left the way open,Niekto tu nechal cestu otvorenú
+RIG_HITCH,Irons for a line,Skoby na uväz
+RIG_HITCH_TEXT,Tie your cable off and leave it here,Uviaž lano a nechaj ho tu
+RIG_HOIST,The hoist,Kladka
+RIG_HOIST_TEXT,A bag goes up a tied line by itself,Batoh vylezie po uviazanom lane sám
+RIG_WEIGHT,The sandbag,Závažie
+RIG_WEIGHT_TEXT,Hang ore on a line and it saws for you,Zaves rudu na lano a bude píliť za teba
+TIP_RIG_HITCH,"Hammer a piton in with {key}, press again and the cable stays here.","Zatlč skobu cez {key}, stlač ešte raz a lano tu ostane."
+TIP_RIG_HOIST,On a tied line {key} hangs the bag on the hoist. It takes no hook.,Na uviazanom lane {key} zavesí batoh na kladku. Hák na to netreba.
+TIP_RIG_WEIGHT,"With 8 pieces in the bag, {key} at the end of a line hangs them on it.","S 8 kusmi v batohu ich {key} na konci uviazaného lana zavesí."
+TIP_RIG_OLD,Your cable is tied to it now. Hold on and slide down.,Tvoje lano je k nemu uviazané. Drž smer a skĺzni sa dolu.
+TIP_RIG_TIED,Along a tied line you slide down fast and {key} pulls you up past every bend.,Po uviazanom lane sa rýchlo skĺzneš a {key} ťa vytiahne cez každý ohyb.
+TIP_RIG_WARN,A tied line has nobody to pull it out of trouble. Untie it or keep it off heat and glands.,"Uviazané lano nikto neodtiahne. Odviaž ho, alebo ho drž ďalej od žiaru a žliaz."
+TIP_RIG_PARTED,A line is gone. Its irons and its length are back at the winch.,O lano si prišiel. Jeho skoby a dĺžku dostaneš späť pri navijaku.
+GAME_RIG_TIED,Tied off,Uviazané
+GAME_RIG_UNTIED,Untied,Odviazané
+GAME_RIG_WEIGHT,It pulls,Ťahá
+GAME_RIG_PULLED,All lines are in,Všetky laná sú vytiahnuté
+GAME_RIG_WOUND,A line nobody used is back,Lano bez využitia je späť
+GAME_RIG_ASK,Once more pulls every line in,Ešte raz a vytiahneš všetky laná
+GAME_RIG_PARTED,A line tore,Lano sa pretrhlo
+GAME_RIG_NO,Not here,Tu nie
+GAME_HOIST_NONE,No hoist yet,Kladku ešte nemáš
+GAME_HOIST_LINE,Only on a tied line,Iba na uviazanom lane
+GAME_HOIST_BUSY,The hoist is on its way,Kladka je práve na ceste

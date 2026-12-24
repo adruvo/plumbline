@@ -22,6 +22,7 @@ const CORD: PackedColorArray = [Color("8a6a3c"), Color("d8b070")]
 
 static var _curios: Array[ImageTexture] = []
 static var _pack: ImageTexture
+static var _irons: ImageTexture
 
 
 static func furnish(canvas: PixelCanvas, kind: int) -> void:
@@ -52,6 +53,8 @@ static func furnish(canvas: PixelCanvas, kind: int) -> void:
 			_belfry(canvas)
 		RoomTable.LAST_LAMP:
 			_last_lamp(canvas)
+		RoomTable.OLD_LINE:
+			_old_line(canvas)
 
 
 ## A frond that bends over, leaves on both sides.
@@ -355,6 +358,38 @@ static func _last_lamp(canvas: PixelCanvas) -> void:
 		canvas.rect(TILE * 4 + 8 - (knot % 3), TILE + knot * 2, 2, 2, CORD[knot % 2])
 	canvas.rect(TILE * 4 + 5, TILE + 24, 1, 5, CORD[1])
 	canvas.rect(TILE * 4 + 9, TILE + 24, 1, 4, CORD[0])
+
+
+## Props over the bends of the old line, a rung ladder nobody trusts, and chalk marks for the
+## bags that went up here once.
+static func _old_line(canvas: PixelCanvas) -> void:
+	canvas.board(TILE + 2, TILE * 2 + 2, TILE * 4 + 8, 4, OLD)
+	canvas.post(TILE + 5, TILE * 2 + 4, 4, TILE - 6, OLD)
+	canvas.post(TILE * 5 + 2, TILE * 3, 3, TILE * 2, OLD)
+	for rung: int in 6:
+		canvas.board(TILE * 5 + 5, TILE * 3 + 4 + rung * 9, 18, 2, OLD)
+	canvas.board(TILE + 2, TILE * 5 + 2, TILE * 5, 3, OLD)
+	for mark: int in 9:
+		var tall: int = 9 if mark % 5 != 4 else 11
+		canvas.rect(TILE * 2 + 8 + mark * 5, TILE * 5 + 9, 1, tall, STONE_MARK)
+	canvas.disc(Vector2(TILE + 12, TILE * 6 + 14), 6.0, OLD[0])
+	canvas.disc(Vector2(TILE + 12, TILE * 6 + 14), 3.6, CORD[0])
+
+
+## Two irons and a coil of twine on the floor.
+static func irons() -> ImageTexture:
+	if _irons == null:
+		var canvas: PixelCanvas = PixelCanvas.new(24, 16, 337)
+		canvas.beam(Vector2i(2, 13), Vector2i(12, 2), 2, IRON)
+		canvas.beam(Vector2i(6, 14), Vector2i(17, 5), 2, IRON)
+		canvas.rect(10, 1, 5, 2, IRON[2])
+		canvas.rect(15, 4, 5, 2, IRON[2])
+		canvas.disc(Vector2(18.0, 11.0), 4.6, Color("b8a888"))
+		canvas.disc(Vector2(18.0, 11.0), 3.2, Color("f2e8cf"))
+		canvas.disc(Vector2(18.0, 11.0), 1.4, Color("5a4a34"))
+		canvas.outline()
+		_irons = canvas.texture()
+	return _irons
 
 
 ## A pack that leans against its helmet, the lamp on it alight.

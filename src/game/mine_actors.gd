@@ -141,6 +141,8 @@ func rope_color() -> Color:
 
 ## In a hall, level with the winch or above it, the cable comes straight off the drum.
 static func runs_off_the_drum(mine: MineSim) -> bool:
+	if MineRigging.ring(mine) != mine.anchor:
+		return false
 	return mine.anchor.y > 0 and mine.rope.points.size() == 1 and mine.cell.y <= mine.anchor.y
 
 
@@ -165,7 +167,9 @@ func _draw_rope(at_miner: Vector2) -> void:
 	base = base.lerp(ROPE_HOT, sim.heat * 0.55)
 	for at: int in count - 1:
 		var from: Vector2 = line[at] * CELL
-		if at == 0 and sim.anchor == MineSim.ANCHOR:
+		if at == 0 and sim.rigging.is_rail(MineRigging.ring(sim)) and not sim.at_base():
+			from = view.rigging.ring_place()
+		elif at == 0 and sim.anchor == MineSim.ANCHOR:
 			# Up to the wheel of the headframe, straight over the shaft.
 			from = SurfaceView.MOUTH + Vector2(0.0, SurfaceView.HUB.y * ART)
 		elif at == 0 and runs_off_the_drum(sim):

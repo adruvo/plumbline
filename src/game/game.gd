@@ -423,7 +423,7 @@ func _on_event(event: Vector4i) -> void:
 	_notes.hear(event, sim)
 	view.moments.handle(event, feedback)
 	match event.x:
-		MineSim.Ev.PITON_SET:
+		MineSim.Ev.PITON_SET, MineSim.Ev.RIG:
 			_hands.piton_is_set()
 		MineSim.Ev.BOMB_SET:
 			_hands.bomb_is_set()

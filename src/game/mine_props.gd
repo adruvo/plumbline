@@ -164,6 +164,8 @@ func _draw_item(item: int, at: Vector2, dark: float) -> void:
 			_hang(UpgradeTable.RUNNER, at, dark)
 		RoomTable.Item.PACK:
 			_stand(GroundArt.pack(), at, dark)
+		RoomTable.Item.IRONS:
+			_stand(GroundArt.irons(), at, dark)
 		RoomTable.Item.FORK:
 			_hang(UpgradeTable.FORK, at, dark)
 

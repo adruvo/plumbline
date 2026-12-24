@@ -131,6 +131,7 @@ static func _build() -> void:
 	var strand: Dictionary[StringName, Array] = StrandSounds.layers()
 	strand.merge(TaleSounds.layers())
 	strand.merge(GroundSounds.layers())
+	strand.merge(RigSounds.layers())
 	for sound: StringName in strand:
 		_cache[sound] = _make(StrandSounds.seconds_of(strand[sound]), strand[sound])
 	for loop: StringName in AMBIENT:

@@ -29,10 +29,11 @@ var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
 var _cable: CableFeedback = CableFeedback.new()
+var _rig: RigFeedback = RigFeedback.new()
 
 
 func handle(event: Vector4i) -> void:
-	if _cable.handle(event, self):
+	if _cable.handle(event, self) or _rig.handle(event, self):
 		return
 	var at: Vector2i = Vector2i(event.y, event.z)
 	var center: Vector2 = (Vector2(at) + Vector2(0.5, 0.5)) * CELL
