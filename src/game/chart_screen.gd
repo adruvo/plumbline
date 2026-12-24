@@ -154,7 +154,7 @@ func pick(at: int) -> void:
 
 
 func _dig(at: int) -> void:
-	_worlds[at] = MineWorld.generate_charted(charts[at].world_seed, charts[at].nature)
+	_worlds[at] = MineWorld.generate_career(charts[at].world_seed, charts[at].nature)
 	_shares[at] = ChartSignature.measure(_worlds[at])
 
 

@@ -13,15 +13,15 @@ const TALE_ROWS: Dictionary[int, int] = {
 	TaleTable.Tale.FLOOD: MineWorld.LAYER2_ROW - 1,
 	TaleTable.Tale.ERUPTION: MineWorld.KILN_ROW + 3,
 	TaleTable.Tale.STILL: MineWorld.VAULT_ROW,
-	TaleTable.Tale.DRIFT: MineWorld.VAULT_ROW + TaleRules.DRIFT_ROWS - 2,
+	TaleTable.Tale.DRIFT: MineWorld.VAULT_ROW + GroundRules.DRIFT_ROWS - 2,
 	TaleTable.Tale.GUIDE: MineWorld.LIVING_ROW + 3,
-	TaleTable.Tale.BREATH: MineWorld.LIVING_ROW + TaleRules.BREATH_ROWS - 2,
+	TaleTable.Tale.BREATH: MineWorld.LIVING_ROW + GroundRules.BREATH_ROWS - 2,
 }
 
 
 func _tales(only: String) -> void:
-	for tale: int in TaleTable.COUNT:
-		var id: String = TaleTable.IDS[tale]
+	for tale: int in range(TaleTable.OPENINGS, TaleTable.COUNT):
+		var id: String = TaleTable.id_of(tale)
 		if not only.is_empty() and not only.split(",").has(id):
 			continue
 		print("AUTOPLAY: tale %s" % id)
@@ -44,8 +44,8 @@ func _tales(only: String) -> void:
 
 func _tale_profile(tale: int) -> Profile:
 	var profile: Profile = _veteran()
-	profile.first_dives = FirstDives.COUNT
-	profile.deepest_layer = TaleTable.LAYER[tale]
+	profile.first_dives = TaleTable.OPENINGS
+	profile.deepest_layer = TaleTable.layer_of(tale)
 	profile.total_sold = 900
 	return profile
 
@@ -53,7 +53,7 @@ func _tale_profile(tale: int) -> Profile:
 ## A mine whose next trip tells this tale, the miner at the winch.
 func _tale_mine(tale: int) -> MineSim:
 	var began: int = Time.get_ticks_usec()
-	var layer: int = TaleTable.LAYER[tale]
+	var layer: int = TaleTable.layer_of(tale)
 	var levels: Dictionary = {"cable": 3, "drill": 1} if layer < 3 else LATE_LEVELS
 	var sim: MineSim = MineSim.new(TALE_SEED, levels, null, CableTable.LINE)
 	sim.goal_layer = 9
@@ -62,7 +62,7 @@ func _tale_mine(tale: int) -> MineSim:
 	sim.tales.open = true
 	sim.tales.trip = 7
 	var rng: SimRng = SimRng.new(TALE_SEED + tale)
-	_check(TaleRules.lay_out(sim, tale, layer, rng), "%s has room" % TaleTable.IDS[tale])
+	_check(TaleRules.lay_out(sim, tale, layer, rng), "%s has room" % TaleTable.id_of(tale))
 	sim.tales.now = tale
 	sim.tales.told.append(tale)
 	FrameWatch.exclude(began)
@@ -78,7 +78,7 @@ func _go_near(sim: MineSim, tale: int) -> void:
 	if sim.tales.spot.x >= 0:
 		goal = sim.tales.spot
 		for room: Vector4i in sim.rooms:
-			if room.x == TaleTable.ROOM[tale]:
+			if room.x == TaleTable.room_of(tale):
 				goal = TaleView.heart_of(room)
 		goal.x -= signi(goal.x - shaft) * TALE_GAP
 	elif TaleTable.is_hunter(tale):
@@ -108,7 +108,7 @@ func _go_near(sim: MineSim, tale: int) -> void:
 
 func _meet_tale(game: Game, tale: int) -> void:
 	var sim: MineSim = game.sim
-	var id: String = TaleTable.IDS[tale]
+	var id: String = TaleTable.id_of(tale)
 	if TaleTable.is_hunter(tale):
 		await _meet_hunter(game, id)
 		return

@@ -73,13 +73,15 @@ static func beats_open(sim: MineSim, row: int) -> int:
 	if is_alive(row):
 		return HEAL_BEATS
 	var hall: bool = row < 2 or row >= MineWorld.HEART_ROW - 1
+	if sim.world.has_landing:
+		hall = hall or absi(row - MineWorld.LANDING.y) <= 2
 	for winch: Vector2i in MineWorld.STATIONS:
 		hall = hall or (row >= winch.y - 5 and row <= winch.y)
 	if hall:
 		return 0
 	if sim.shift >= ShiftTable.CLOSING:
 		return SLOW_BEATS
-	if sim.first.roused > 0 and row <= FirstDives.ROWS.y + FirstDives.ROUSED_REACH.y:
+	if sim.tales.roused > 0 and row <= TaleTable.ROWS[1].y + GroundRules.ROUSED_REACH.y:
 		return HEAL_BEATS
 	var living: bool = sim.world.nature == NatureTable.LIVING
 	return SLOW_BEATS if living and row >= MineWorld.LAYER2_ROW else 0
@@ -140,7 +142,7 @@ static func heal(sim: MineSim) -> void:
 			continue
 		sim.scars.erase(key)
 		# A drill of the first trips does not bite a bud.
-		sim.world.set_tile(cell.x, cell.y, Tiles.DIRT if sim.first.roused > 0 else Tiles.BUD)
+		sim.world.set_tile(cell.x, cell.y, Tiles.DIRT if sim.tales.roused > 0 else Tiles.BUD)
 		sim.light_dirty = true
 		sim.count("healed")
 		sim.emit(MineSim.Ev.HEAL, cell)

@@ -74,7 +74,7 @@ func refresh(delta: float, view: MineView, hud: GameHud, quiet: bool) -> void:
 			return
 		if _next.is_empty():
 			# The fifth trip stays the opening of its mine: from then on the tales count.
-			var early: bool = sim.tales.trip == 0 and sim.first.opening <= KEYS.size()
+			var early: bool = sim.tales.trip == 0 and sim.tales.opening <= KEYS.size()
 			_next = _first_words(sim, hud) if early else _words_for(sim)
 		if not _next.is_empty():
 			_begin(_next[0], sim)
@@ -125,7 +125,7 @@ func _begin(words: String, sim: MineSim) -> void:
 
 ## One line before each of the first trips.
 func _first_words(sim: MineSim, hud: GameHud) -> PackedStringArray:
-	var trip: int = sim.first.opening - 1
+	var trip: int = sim.tales.opening - 1
 	if trip >= KEYS.size() or not sim.at_surface() or not hud.profile.claim_hint(KEYS[trip]):
 		return PackedStringArray()
 	return PackedStringArray([tr(KEYS[trip])])
@@ -158,10 +158,10 @@ static func keys_for(
 	var keys: PackedStringArray = PackedStringArray()
 	if pulled_up:
 		keys.append("KEEPER_BACK")
-	elif TaleTable.is_valid(tales.last) and tales.last_end != MineTales.End.MISSED:
-		var met: bool = tales.last_end == MineTales.End.MET
-		var after: String = TaleTable.after_key(tales.last, met)
-		keys.append(after if met else _varied(after, sim))
+	elif JobTable.is_valid(sim.board.last):
+		keys.append(_varied("KEEPER_JOB_WON" if sim.board.last_won else "KEEPER_JOB_LOST", sim))
+	elif TaleTable.is_valid(tales.last) and tales.last_end == MineTales.End.MET:
+		keys.append(TaleTable.after_key(tales.last))
 	elif tales.trip > 1:
 		if sim.tally.get("cuts", 0) > cuts:
 			keys.append(_varied("KEEPER_CUT", sim))
@@ -198,10 +198,8 @@ func _facts(sim: MineSim) -> Dictionary:
 	return {
 		"depth": tales.depth_told(sim.depth_offset),
 		"side": tr("KEEPER_LEFT" if left else "KEEPER_RIGHT"),
-		"goal": tales.goal + 1 + sim.depth_offset,
 		"pack": sim.tally.get(EndlessRules.PACK, 0),
-		"pay": TaleTable.BET_PAY[MineTales.layer_of_trip(sim) - 1],
-		"bends": TaleRules.BET_BENDS,
+		"job": tr(JobTable.name_key(maxi(sim.board.last, 0))),
 	}
 
 

@@ -259,4 +259,4 @@ func test_the_taste_for_a_relic_follows_the_kit_the_cable_and_the_mine() -> void
 	assert_float(RelicTaste.of(RelicTable.POLE, iron)).is_greater(
 		RelicTaste.of(RelicTable.POLE, poor)
 	)
-	assert_int(MineBot.RELIC_TASTE.size()).is_equal(RelicTable.COUNT)
+	assert_int(RelicTaste.WORTH.size()).is_equal(RelicTable.COUNT)

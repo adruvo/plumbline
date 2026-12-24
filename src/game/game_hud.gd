@@ -34,14 +34,10 @@ var _money_panel: PanelContainer
 var _shown_money: float = -1.0
 ## Seconds until the coins of a sale reach the purse.
 var _money_waits: float = 0.0
-var _goal_panel: PanelContainer
+var _goal: HudGoal
+var _cards: BoardCards
 ## The purse, the pause button and the goal.
 var _right: Control
-var _goal_name: Label
-var _goal_bar: GaugeBar
-var _goal_cost: Label
-var _goal_coin: HudIcon
-var _goal_limit: Label
 var _items: HBoxContainer
 var _pitons: HudDial
 var _bombs: HudDial
@@ -54,7 +50,6 @@ var _tip: Label
 var _tip_left: float = 0.0
 ## The tip on screen was given below: up at the winch it is old news.
 var _tip_is_from_below: bool = false
-var _is_dark: bool = false
 var _prompt: PanelContainer
 var _prompt_hints: HintBar
 var _prompt_action: StringName = &""
@@ -92,7 +87,9 @@ func refresh(delta: float) -> void:
 	_gauges.refresh(sim, best, mode, profile.descents == 0)
 	_gauges.advance(delta, _banner.visible)
 	_refresh_money(delta)
-	_refresh_goal()
+	_goal.contract = contract
+	_goal.refresh(sim, profile, daily)
+	_cards.refresh(sim)
 	# Whoever has come up a few times knows the keys.
 	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES and not counts_on_buttons
 	_items.visible = not counts_on_buttons
@@ -188,8 +185,7 @@ func take_back() -> void:
 ## The air is gone: nothing more to be told or bought down here.
 func go_dark() -> void:
 	take_back()
-	_is_dark = true
-	_goal_panel.visible = false
+	_goal.go_dark()
 
 
 ## Where the banner stands, so rising words can keep out of it.
@@ -219,8 +215,8 @@ func prompt_label() -> String:
 	return _prompt_label
 
 
-## The action a click on this point of the screen stands for: a tool, or what the panel over
-## the winch offers. Empty for none.
+## The action a click on this point of the screen stands for: a tool, a slip of the board, or
+## what the panel over the winch offers. Empty for none.
 func action_at(point: Vector2) -> StringName:
 	var ways: Dictionary[Control, StringName] = {
 		_pitons: &"action_secondary",
@@ -229,6 +225,9 @@ func action_at(point: Vector2) -> StringName:
 		_fork: MinerHands.STRIKE,
 		_prompt: &"open_shop"
 	}
+	var slip: StringName = _cards.action_at(point)
+	if not slip.is_empty():
+		return slip
 	for part: Control in ways:
 		if part.is_visible_in_tree() and part.get_global_rect().has_point(point):
 			return ways[part]
@@ -248,7 +247,7 @@ func blockers() -> Array[Rect2]:
 func goal_foot() -> float:
 	var row: Control = _money_panel.get_parent()
 	var column: Control = row.get_parent()
-	var high: float = _goal_panel.get_combined_minimum_size().y
+	var high: float = _goal.get_combined_minimum_size().y
 	high += float(column.get_theme_constant(&"separation"))
 	return row.get_global_rect().end.y + high * row.get_global_transform().get_scale().y
 
@@ -296,120 +295,6 @@ func _refresh_money(delta: float) -> void:
 	var speed: float = maxf(absf(target - _shown_money) * 5.0, 40.0)
 	_shown_money = move_toward(_shown_money, target, speed * delta)
 	_show(_money, &"money", str(roundi(_shown_money)))
-
-
-## The goal panel of a contract: what is asked for, how far it is, and what may go wrong.
-func _refresh_contract() -> void:
-	_goal_panel.visible = true
-	var done: Vector2i = ContractRules.progress(contract, sim)
-	_show(_goal_name, &"goal", tr(ContractTable.name_key(contract)))
-	_show(_goal_cost, &"goal_cost", "%d / %d" % [done.x, done.y])
-	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
-	var limits: PackedStringArray = PackedStringArray()
-	var seconds: int = ContractRules.seconds_left(contract, sim)
-	if seconds >= 0:
-		limits.append("%d:%02d" % [seconds / 60, seconds % 60])
-	var dives: int = ContractRules.dives_left(contract, sim)
-	if dives >= 0:
-		limits.append(tr("CONTRACT_DIVES").format({"count": dives}))
-	var cap: Vector2i = ContractRules.cap(contract, sim)
-	if cap.x >= 0:
-		var pattern: String = tr("CONTRACT_LIMIT_%s" % ContractTable.id_of(contract).to_upper())
-		limits.append(pattern.format({"now": cap.x, "most": cap.y}))
-	_show(_goal_limit, &"goal_limit", "   ".join(limits))
-	_goal_limit.visible = not limits.is_empty()
-	_warn_limit((seconds >= 0 and seconds < 30) or (cap.y > 0 and cap.x * 4 >= cap.y * 3))
-
-
-## The bet of this trip, for as long as it can be won. False when there is none.
-func _refresh_bet() -> bool:
-	if not TaleRules.bet_stands(sim):
-		return false
-	var done: Vector3i = TaleRules.bet_progress(sim)
-	var key: String = "%s_GOAL" % TaleTable.IDS[sim.tales.now].to_upper()
-	_goal_panel.visible = true
-	_show(_goal_name, &"goal", tr(key).format({"goal": done.y}))
-	_show(_goal_cost, &"goal_cost", "%d / %d" % [mini(done.x, done.y), done.y])
-	_goal_bar.visible = true
-	_goal_coin.visible = false
-	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
-	_goal_bar.color = Palette.gold()
-	_goal_limit.visible = done.z >= 0
-	if done.z >= 0:
-		var fast: bool = sim.tales.now == TaleTable.Tale.BET_FAST
-		var bends: String = tr("BET_PLUMB_LEFT").format({"count": done.z})
-		_show(_goal_limit, &"goal_limit", "%d:%02d" % [done.z / 60, done.z % 60] if fast else bends)
-		_warn_limit(done.z < 15 if fast else done.z == 0)
-	return true
-
-
-## The order of this mine, for as long as it can be filled. False when there is none.
-func _refresh_order() -> bool:
-	var cap: Vector2i = Vector2i(-1, 0)
-	var open: bool = OrderRules.status(sim) == OrderRules.Status.OPEN
-	if open:
-		cap = OrderRules.cap(sim)
-	_goal_limit.visible = cap.x >= 0
-	if not open:
-		return false
-	_goal_panel.visible = true
-	var done: Vector2i = OrderRules.progress(sim)
-	var title: String = tr(OrderTable.name_key(sim.order))
-	_show(_goal_name, &"goal", tr("ORDER_TITLE").format({"name": title}))
-	_show(_goal_cost, &"goal_cost", "%d / %d" % [done.x, done.y])
-	_goal_bar.visible = true
-	_goal_coin.visible = false
-	_goal_bar.value = float(done.x) / float(maxi(done.y, 1))
-	_goal_bar.color = Palette.lamp()
-	if cap.x >= 0:
-		var pattern: String = tr("ORDER_LIMIT_%s" % OrderTable.id_of(sim.order).to_upper())
-		_show(_goal_limit, &"goal_limit", pattern.format({"now": cap.x, "most": cap.y}))
-		_warn_limit(cap.x * 4 >= cap.y * 3 and cap.y > 0)
-	return true
-
-
-func _warn_limit(close: bool) -> void:
-	_goal_limit.add_theme_color_override(
-		"font_color", Palette.negative() if close else Palette.lamp()
-	)
-
-
-func _refresh_goal() -> void:
-	if _is_dark:
-		return
-	if contract >= 0:
-		_refresh_contract()
-		return
-	if _refresh_bet() or _refresh_order():
-		return
-	# The first ore brings the first goal.
-	_goal_panel.visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)
-	if not _goal_panel.visible:
-		return
-	var full_game: bool = Platform.entitlements.is_full_game()
-	var goal: GoalRules = GoalRules.next(profile, sim.cargo_value(), sim.depth(), full_game)
-	var title: String = "GAME_NEXT_GOAL"
-	var what: String = tr(UpgradeTable.name_key(goal.upgrade))
-	var progress: String = "%d / %d" % [mini(goal.have, goal.need), goal.need]
-	match goal.kind:
-		GoalRules.Kind.BUY:
-			# Paid for only with the ore still in the bag: it has to be sold first.
-			title = "GAME_GOAL_BUY" if profile.money >= goal.need else "GAME_GOAL_SELL"
-			progress = str(goal.need)
-		GoalRules.Kind.CABLE:
-			what = tr(CableTable.name_key(goal.cable))
-		GoalRules.Kind.HEART:
-			what = tr("GAME_GOAL_HEART")
-			progress = "%d m" % goal.have
-		GoalRules.Kind.DEPTH:
-			what = tr("GAME_GOAL_DEPTH").format({"depth": goal.need})
-			progress = "%d m" % goal.have
-	_show(_goal_name, &"goal", tr(title).format({"name": what}))
-	_show(_goal_cost, &"goal_cost", progress)
-	_goal_bar.visible = goal.kind != GoalRules.Kind.BUY
-	_goal_coin.visible = not _goal_bar.visible
-	_goal_bar.value = goal.share()
-	_goal_bar.color = Palette.gold() if goal.share() >= 1.0 else Palette.TEXT_DIM
 
 
 func _panel(parent: Control) -> PanelContainer:
@@ -478,25 +363,9 @@ func _build_right() -> void:
 	pause.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pause.pressed.connect(pause_pressed.emit)
 	top.add_child(pause)
-	_goal_panel = _panel(column)
-	_goal_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var goal_box: VBoxContainer = VBoxContainer.new()
-	goal_box.add_theme_constant_override("separation", 4)
-	_goal_panel.add_child(goal_box)
-	_goal_name = _label(goal_box, &"DimLabel")
-	var goal_row: HBoxContainer = HBoxContainer.new()
-	goal_box.add_child(goal_row)
-	_goal_bar = GaugeBar.create(Palette.gold(), 10, 200.0)
-	_goal_bar.custom_minimum_size.y = 16.0
-	goal_row.add_child(_goal_bar)
-	_goal_coin = HudIcon.create(HudIcon.Kind.COIN, 30.0)
-	goal_row.add_child(_goal_coin)
-	_goal_coin.visible = false
-	_goal_cost = _label(goal_row, &"DimLabel")
-	_goal_cost.add_theme_color_override("font_color", Palette.gold())
-	_goal_limit = _label(goal_box, &"DimLabel")
-	_goal_limit.visible = false
-	_solid.append_array([_money_panel, _goal_panel])
+	_goal = HudGoal.new()
+	column.add_child(_goal)
+	_solid.append_array([_money_panel, _goal])
 
 
 func _build_bottom() -> void:
@@ -549,6 +418,8 @@ func _build_center() -> void:
 		Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, PHONE_TIPS
 	)
 	low.alignment = BoxContainer.ALIGNMENT_END
+	_cards = BoardCards.new()
+	low.add_child(_cards)
 	_prompt = _panel(low)
 	_prompt.name = "Prompt"
 	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -1,8 +1,8 @@
 class_name TaleView
 extends Node2D
-## The trips after the first five as they are seen, see MineTales: rooms with somebody or
-## something in them, the light that tells from far away where they are, the old machine at
-## work, the canary on the shoulder and the warnings of the ground.
+## The trips after the first five as they are seen, see TripDealer: rooms with somebody or
+## something in them, the light that tells from far away where they are, the canary on the
+## shoulder and the warnings of the ground.
 
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
@@ -49,6 +49,9 @@ const LIGHTS: PackedColorArray = [
 	WARM,
 	ROSE,
 	WARM,
+	WARM,
+	WATER,
+	WATER,
 ]
 ## Who stands in a room, and what he does before and after the miner came: FolkArt.
 const FOLK: Dictionary[int, Array] = {
@@ -73,6 +76,8 @@ const SOUNDS: Dictionary[int, StringName] = {
 	RoomTable.Item.GARDENER: &"order",
 	RoomTable.Item.RUNNER: &"runner_home",
 	RoomTable.Item.FORK: &"strike",
+	RoomTable.Item.RATTLE: &"clock",
+	RoomTable.Item.LANTERN: &"order",
 }
 ## What the ground does on its own, in the order of TaleRules.Sign from STILL on.
 const CHANGES: PackedStringArray = ["STILL", "DRIFT", "GUIDE", "BREATH"]
@@ -83,10 +88,11 @@ const LIGHTS_SECONDS: float = 16.0
 var sim: MineSim
 var view: MineView
 var clock: float = 0.0
+## The board and what a job brings, over the rooms.
+var jobs: JobView = JobView.new()
 
 var _was_drawn: bool = false
 var _song: float = 0.0
-var _machine_row: int = -1
 ## Small lights: where each goes to, and since when they fly.
 var _lights: PackedVector2Array = PackedVector2Array()
 var _lights_from: Vector2 = Vector2.ZERO
@@ -95,11 +101,13 @@ var _lights_age: float = INF
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(jobs)
 
 
 ## Call for every event of the sim, after the feedback has had it.
 func handle(event: Vector4i, feedback: MineFeedback) -> void:
 	var center: Vector2 = (Vector2(event.y, event.z) + Vector2(0.5, 0.5)) * CELL
+	jobs.handle(event, feedback)
 	match event.x:
 		MineSim.Ev.ITEM:
 			_on_item(event.w, center, feedback)
@@ -126,7 +134,6 @@ func _on_item(item: int, center: Vector2, feedback: MineFeedback) -> void:
 			view.moments.wave(center, MOSS, 1.0, 1.4)
 		RoomTable.Item.STAR:
 			view.moments.wave(center, COLD, 1.0, 1.4)
-			_pays(center)
 		RoomTable.Item.CRUCIBLE:
 			view.moments.wave(center, HOT, 0.8, 1.4)
 			_pays(center)
@@ -147,8 +154,6 @@ func _on_tale(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 		TaleRules.Sign.SING:
 			_song = 1.0
 			Audio.play_sfx_pitched(&"canary", randf_range(0.94, 1.08), -5.0)
-		TaleRules.Sign.LOST:
-			feedback.say(center, "GAME_BET_LOST", Palette.negative())
 		TaleRules.Sign.WARN:
 			var flood: bool = tale == TaleTable.Tale.FLOOD
 			Audio.play_sfx(&"rumble")
@@ -164,10 +169,7 @@ func _on_tale(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 			else:
 				view.moments.wave(center, CHANGE_TONES[at], 1.2, 1.8)
 		TaleRules.Sign.DONE:
-			if TaleTable.is_bet(tale):
-				Audio.play_sfx(&"order")
-				_announce(feedback, "GAME_BET_WON", Palette.gold())
-			elif tale == TaleTable.Tale.FLOOD:
+			if tale == TaleTable.Tale.FLOOD:
 				Audio.play_sfx(&"water_break")
 			elif tale == TaleTable.Tale.ERUPTION:
 				Audio.play_sfx(&"rift")
@@ -182,7 +184,7 @@ func _send_lights(from: Vector2) -> void:
 	_lights = PackedVector2Array()
 	_lights_from = from
 	_lights_age = 0.0
-	var reach: int = TaleRules.GUIDE_REACH
+	var reach: int = GroundRules.GUIDE_REACH
 	for dy: int in range(-reach, reach + 1):
 		for dx: int in range(-reach, reach + 1):
 			var kind: int = sim.world.tile(sim.cell.x + dx, sim.cell.y + dy)
@@ -195,13 +197,13 @@ func advance(now: float) -> void:
 	clock = now
 	_song = move_toward(_song, 0.0, delta * 1.4)
 	_lights_age += delta
+	jobs.sim = sim
+	jobs.view = view
+	jobs.advance(now)
 	var tales: MineTales = sim.tales
 	if tales.left > 0 and tales.met:
 		_warn(delta)
-	if tales.engine.z > 0 and tales.engine.y != _machine_row:
-		_machine_row = tales.engine.y
-		_grind()
-	var draws: bool = tales.canary or tales.engine.x >= 0 or _lights_age < LIGHTS_SECONDS
+	var draws: bool = tales.canary or _lights_age < LIGHTS_SECONDS
 	draws = draws or not tales.cracks.is_empty()
 	for room: Vector4i in sim.rooms:
 		draws = draws or (room.x >= RoomTable.SMITHY and _is_near(room))
@@ -212,15 +214,6 @@ func advance(now: float) -> void:
 
 func _is_near(room: Vector4i) -> bool:
 	return Vector2(room.y, room.z).distance_to(view.camera / CELL) < REACH
-
-
-## The machine bites into the next row.
-func _grind() -> void:
-	var spot: Vector2 = (Vector2(sim.tales.engine.x, sim.tales.engine.y) + Vector2(0.5, 1.0)) * CELL
-	var away: float = spot.distance_to(view.miner_position() * CELL) / CELL
-	Audio.play_sfx_pitched(&"machine", randf_range(0.9, 1.1), -2.0 - away * 0.7)
-	view.debris.dust(spot, 5, MineActors.DUST, Vector2.UP * 14.0, 9.0)
-	view.debris.sparks(spot, 5, Vector2.UP, Color("ffd98a"))
 
 
 ## Drops out of the ceiling before the water comes. Glowing rock is drawn, see _draw.
@@ -242,12 +235,10 @@ func _draw() -> void:
 			_draw_room(room)
 	var tales: MineTales = sim.tales
 	for crack: Vector2i in tales.cracks:
-		var share: float = 1.0 - float(tales.left) / float(TaleRules.WARN_TICKS)
+		var share: float = 1.0 - float(tales.left) / float(GroundRules.WARN_TICKS)
 		var spot: Vector2 = (Vector2(crack) + Vector2(0.5, 1.0)) * CELL
 		LampGlow.draw(self, spot, 16.0 + 14.0 * share, Color(HOT, 0.25 + 0.6 * share))
 		_draw_crack(spot, share)
-	if tales.engine.x >= 0:
-		_draw_machine(tales.engine)
 	if tales.canary:
 		_draw_canary()
 	if _lights_age < LIGHTS_SECONDS:
@@ -296,9 +287,6 @@ func _draw_room(room: Vector4i) -> void:
 		RoomTable.LAMPROOM:
 			if waits:
 				_draw_cage(Vector2(middle.x, corner.y + 27.0), tint)
-		RoomTable.CRATER:
-			if waits:
-				_draw_star(floor_at)
 		RoomTable.STUDY:
 			LampGlow.draw(self, corner + Vector2(59.0, 35.0), 20.0, Color(WARM, 0.55 * seen))
 		RoomTable.FOUNDRY:
@@ -418,31 +406,6 @@ func _draw_cage(at: Vector2, tint: Color) -> void:
 		_block(at + Vector2(-5.0 + float(bar) * 2.0, -5.0), Vector2(1.0, 19.0), Color("c08a34"))
 	_block(at + Vector2(-5.6, -5.6), Vector2(21.0, 1.0), Color("ffd980"))
 	_block(at + Vector2(-5.6, 5.6), Vector2(21.0, 2.0), Color("ffd980"))
-
-
-## White at first, then gold, then red, and in the end a stone.
-func _draw_star(floor_at: Vector2) -> void:
-	var share: float = float(sim.tales.left) / float(TaleRules.STAR_TICKS)
-	var heat: int = ceili(share * 3.0)
-	var middle: Vector2 = floor_at - Vector2(0.0, 6.0)
-	var tone: Color = HOT.lerp(COLD, smoothstep(0.4, 1.0, share))
-	LampGlow.draw(self, middle, 22.0 + 40.0 * share, Color(tone, 0.2 + 0.5 * share))
-	_stand(TaleArt.star(heat), floor_at + Vector2(0.0, 0.6), Color.WHITE)
-	for spark: int in ceili(share * 5.0):
-		var age: float = fposmod(clock * 0.4 + float(spark) * 0.23, 1.0)
-		var way: float = sin(float(spark) * 2.7) * 9.0
-		_block(middle + Vector2(way, 2.0 - age * 22.0), Vector2.ONE, Color(tone, 1.0 - age))
-
-
-func _draw_machine(engine: Vector3i) -> void:
-	var foot: Vector2 = (Vector2(engine.x, engine.y) + Vector2(0.5, 1.0)) * CELL
-	var runs: bool = engine.z > 0
-	var beat: float = float(sim.ticks % TaleRules.ENGINE_TICKS) / float(TaleRules.ENGINE_TICKS)
-	if runs:
-		foot.y += roundf(beat * CELL / ART) * ART
-		LampGlow.draw(self, foot - Vector2(0.0, 16.0), 34.0, Color(WARM, 0.5))
-	var tint: Color = Color.WHITE if runs else Color.WHITE.darkened(0.35)
-	_stand(TaleArt.machine(), foot + Vector2(0.0, 5.0), tint)
 
 
 ## On his shoulder, looking to where it smells of gas.

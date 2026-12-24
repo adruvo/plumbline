@@ -10,8 +10,7 @@ extends RefCounted
 ## w  water   x  the room's item   y  its second item   s  strongbox when a contract asks
 
 ## Things lying in rooms that the miner picks up by walking over them.
-## MAP to VEIN belong to the first trips, see FirstDives, what follows to the later ones, see
-## MineTales.
+## MAP to GARDENER belong to the trips, see TripDealer, and BELL to LANTERN to jobs, see JobRules.
 enum Item {
 	AIR,
 	SPARE_CABLE,
@@ -39,6 +38,9 @@ enum Item {
 	RUNNER,
 	FORK,
 	PACK,
+	BELL,
+	RATTLE,
+	LANTERN,
 }
 
 const CAMP: int = 0
@@ -67,12 +69,12 @@ const SLALOM: int = 21
 const LIFT: int = 22
 const GARDEN: int = 23
 const THROAT: int = 24
-## The rooms of the first trips. No generator picks them, FirstDives lays them out.
+## The rooms of the first trips. No generator picks them, TripDealer lays them out.
 const KEEPSAKE: int = 25
 const HEAVY: int = 26
 const TRAPPED: int = 27
 const VEIN: int = 28
-## The rooms of the trips after them. No generator picks them either, MineTales lays them out.
+## The rooms of the trips after them. No generator picks them either, TripDealer lays them out.
 const SMITHY: int = 29
 const LAMPROOM: int = 30
 const CRATER: int = 31
@@ -101,14 +103,18 @@ const HULL: int = 52
 const GLOWWORMS: int = 53
 const WHALE: int = 54
 ## More ore than a bag holds, and ore behind a drumskin: made for the runner and for the tuning
-## fork, see VerbGenerator. The other two are where the miner finds them, see MineTales.
+## fork, see VerbGenerator. The other two are where the miner finds them, see TripDealer.
 const BUNKER: int = 55
 const DRUM: int = 56
 const HOIST: int = 57
 const BELFRY: int = 58
 ## Where the last endless descent of this miner ended, see EndlessRules.
 const LAST_LAMP: int = 59
-const COUNT: int = 60
+## What the jobs of the board need, see JobRules: a trap, the pit of a mill wheel, a lake over it.
+const TRAP: int = 60
+const WHEEL: int = 61
+const LAKE: int = 62
+const COUNT: int = 63
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -170,7 +176,10 @@ const IDS: PackedStringArray = [
 	"drum",
 	"hoist",
 	"belfry",
-	"last_lamp"
+	"last_lamp",
+	"trap",
+	"wheel",
+	"lake"
 ]
 
 const SHAPES: Array[Array] = [
@@ -251,6 +260,9 @@ const SHAPES: Array[Array] = [
 	["WWWWWWW", "WLLLL.W", "WLL.x..", "WWWWWWW"],
 	["#NNNNNNN#", "N...NbbbN", "..x.DbbbN", "NNNNNNNNN"],
 	["##OOO##", "......#", "...x..#", "#######"],
+	["#.....#", "...x...", "#######"],
+	[".....", "W...W", "WWxWW", "#WWW#"],
+	["#wwwww#", "#wwwww#", "#######"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -332,6 +344,9 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.RUNNER, -1),
 	Vector2i(Item.FORK, -1),
 	Vector2i(Item.PACK, -1),
+	Vector2i(Item.RATTLE, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.

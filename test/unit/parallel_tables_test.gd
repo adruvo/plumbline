@@ -31,12 +31,16 @@ func test_rooms_tales_cables_beds_and_finds_have_whole_tables() -> void:
 		"BY_LAYER", "PER_LAYER", "NEW_BY_LAYER", "NEW_PER_LAYER", "GOOD_ORE", "BEST_ORE"
 	]
 	_check_lengths(RoomTable, RoomTable.COUNT, by_layer)
-	_check_lengths(TaleTable, TaleTable.COUNT, ["AGAIN", "FIRST", "MORE", "ROWS", "BET_PAY"])
+	_check_lengths(TaleTable, TaleTable.COUNT, ["FIRST", "MORE", "ROWS"])
+	_check_lengths(JobTable, JobTable.COUNT, ["PAY", "HARD"])
+	assert_int(JobArt.ICONS.size()).is_equal(JobTable.COUNT)
+	assert_int(JobCraft.ODDS.size()).is_equal(JobTable.COUNT)
 	_check_lengths(CableTable, CableTable.COUNT, [])
 	_check_lengths(BedTable, BedTable.COUNT, ["TOPSOIL", "SHALE", "LIVING", "EARTH_DYE"])
 	_check_lengths(CurioTable, CurioTable.COUNT, [])
 	_check_lengths(NatureTable, NatureTable.COUNT, ["DAILY"])
-	assert_int(TaleTable.BET_PAY.size()).is_equal(5)
+	assert_int(JobTable.PAY.size()).is_equal(5)
+	assert_int(JobTable.HARD.size()).is_equal(5)
 	assert_int(TaleTable.ROWS.size()).is_equal(5)
 	assert_int(ShiftTable.START_LAYER.size()).is_equal(ShiftTable.START_PRICE.size())
 
@@ -47,6 +51,10 @@ func test_everything_with_a_number_has_words() -> void:
 	for room: int in RoomTable.COUNT:
 		_has_words(RoomTable.name_key(room))
 		_has_words(RoomTable.text_key(room))
+	for kind: int in JobTable.COUNT:
+		_has_words(JobTable.name_key(kind))
+		_has_words(JobTable.goal_key(kind))
+		_has_words(JobTable.tip_key(kind))
 	for mode: int in RunEndScreen.Mode.size():
 		var page: RunEndScreen = auto_free(RunEndScreen.new())
 		page.mode = mode as RunEndScreen.Mode

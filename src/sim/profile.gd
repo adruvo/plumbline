@@ -46,12 +46,14 @@ var cable_shift: PackedInt32Array = PackedInt32Array()
 var natures_won: PackedInt32Array = PackedInt32Array()
 ## Daily and weekly digs finished.
 var seeded: int = 0
-## First trips made, see FirstDives, and whether the man behind the rock was brought up.
+## First trips made, see TaleTable, and whether the man behind the rock was brought up.
 var first_dives: int = 0
 var rescued: bool = false
 ## Tales of the later trips that were told, and the ones the miner met, see TaleTable.
 var tales_told: PackedInt32Array = PackedInt32Array()
 var tales_known: PackedInt32Array = PackedInt32Array()
+## Kinds of jobs he took at least once, see JobTable.
+var jobs_known: PackedInt32Array = PackedInt32Array()
 ## Small finds on the shelf at home, see CurioTable.
 var curios: PackedInt32Array = PackedInt32Array()
 ## What held him back on his last trip, see TripLog.
@@ -101,10 +103,11 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.chart_seed = Loose.whole(data.get("chart_seed", 0))
 	profile.last_nature = maxi(NatureTable.IDS.find(str(data.get("last_nature", "plain"))), 0)
 	profile.redraws = maxi(Loose.whole(data.get("redraws", 0)), 0)
-	profile.first_dives = clampi(Loose.whole(data.get("first_dives", 0)), 0, FirstDives.COUNT)
+	profile.first_dives = clampi(Loose.whole(data.get("first_dives", 0)), 0, TaleTable.OPENINGS)
 	profile.rescued = data.get("rescued", false) == true
 	profile.tales_told = MineTales.numbers_of(data.get("tales_told", []))
 	profile.tales_known = MineTales.numbers_of(data.get("tales_known", []))
+	profile.jobs_known = JobBoard.numbers_of(data.get("jobs_known", []))
 	profile.curios = CurioTable.numbers_of(data.get("curios", []))
 	profile.stops = TripLog.numbers_of(data.get("stops", []))
 	profile.home = Homestead.from_dict(data.get("home", {}))
@@ -183,6 +186,7 @@ func to_dict() -> Dictionary:
 		"rescued": rescued,
 		"tales_told": MineTales.ids_of(tales_told),
 		"tales_known": MineTales.ids_of(tales_known),
+		"jobs_known": JobBoard.ids_of(jobs_known),
 		"curios": CurioTable.ids_of(curios),
 		"stops": TripLog.ids_of(stops),
 		"home": home.to_dict(),

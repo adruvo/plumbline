@@ -71,7 +71,7 @@ static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	MineItems.sell(deeper)
 	deeper.banked += sim.tales.deliver()
 	if sim.tales.open:
-		MineTales.fall(sim, deeper)
+		TripDealer.fall(sim, deeper)
 	return deeper
 
 

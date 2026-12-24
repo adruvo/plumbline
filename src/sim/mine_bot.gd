@@ -23,41 +23,6 @@ const REFUSALS: int = 2
 const NERVE: float = 0.1
 ## Ticks it waits for a way that was open a moment ago.
 const PATIENCE: int = 12
-## What each relic is worth to the bot, in the order of RelicTable, from what
-## tools\balance.cmd relics measured. RelicTaste adds what the miner has with him.
-const RELIC_TASTE: PackedFloat32Array = [
-	6.6,
-	4.9,
-	4.9,
-	6.4,
-	4.5,
-	5.5,
-	5.5,
-	6.5,
-	5.6,
-	6.0,
-	3.8,
-	5.4,
-	6.0,
-	5.0,
-	4.4,
-	4.0,
-	5.9,
-	4.0,
-	6.0,
-	6.0,
-	4.1,
-	6.5,
-	5.5,
-	3.2,
-	5.0,
-	6.5,
-	6.2,
-	4.5,
-	5.1,
-	4.0
-]
-
 var move: Vector2i = Vector2i.ZERO
 var reel: bool = false
 var piton: bool = false
@@ -77,6 +42,9 @@ var stretch_use: float = 0.5
 var strain_limit: float = 0.62
 ## Sends bags up on the runner and strikes the fork.
 var uses_tools: bool = true
+## How it chooses from the board, and the trip it did that for last.
+var taste: JobCraft.Taste = JobCraft.Taste.JUDGEMENT
+var chose_at: int = -1
 
 var _path: Array[Vector2i] = []
 ## Where and when it planned last: something in the way there is waited for, not planned
@@ -181,6 +149,10 @@ func decide(sim: MineSim) -> void:
 			move = Vector2i(signi(MineWorld.SHAFT_X - sim.cell.x), 0)
 		else:
 			move = Vector2i.DOWN
+		if sim.away > 0:
+			# The last step home: he looks at the board before he goes again.
+			move = Vector2i.ZERO
+		JobCraft.choose(self, sim)
 		return
 	if BotCraft.takes_cover(sim):
 		reel = BotCraft.is_in_the_blast(sim)
@@ -193,6 +165,11 @@ func decide(sim: MineSim) -> void:
 		return
 	sim.send_now = uses_tools and BotCraft.wants_to_send(self, sim)
 	sim.strike_now = uses_tools and BotCraft.wants_to_strike(self, sim)
+	var back: bool = JobCraft.goes_back(sim)
+	if (back or JobCraft.waits(sim)) and not _returning and not _should_return(sim):
+		_path.clear()
+		reel = back
+		return
 	if sim.send_now:
 		# The next tick decides anew, with an empty bag.
 		return
@@ -230,13 +207,13 @@ func _rests(sim: MineSim) -> bool:
 
 
 func _should_return(sim: MineSim) -> bool:
-	if sim.carries_heart or sim.first.haul > 0:
+	if sim.carries_heart or sim.haul.item > 0 or JobCraft.is_far_enough(sim):
 		return true
 	return _is_full(sim) or must_go(sim)
 
 
 func _is_full(sim: MineSim) -> bool:
-	if BotCraft.is_at_the_door(sim):
+	if BotCraft.is_at_the_door(sim) or JobCraft.aim(sim).x >= 0 or JobCraft.is_breaking(sim):
 		return false
 	return sim.cargo_count() + sim.strand.trolley_count() >= BotCraft.room_for_ore(sim)
 
@@ -298,7 +275,7 @@ func _next_is_valid(sim: MineSim) -> bool:
 	if absi(delta.x) + absi(delta.y) != 1 or sim.rock_at(next):
 		return false
 	var kind: int = sim.world.tile(next.x, next.y)
-	return kind == Tiles.EMPTY or Tiles.hit_damage(kind, sim.gear.drill_power) > 0
+	return kind == Tiles.EMPTY or Tiles.hit_damage(kind, sim.gear.drill_power + sim.board.edge) > 0
 
 
 func _plan(sim: MineSim, to_surface: bool) -> void:
@@ -363,7 +340,7 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 	var reach: float = MineCable.limit(sim) * (1.0 + sim.gear.stretch * stretch_use)
 	var slack: float = reach - sim.cable_used() - 0.6
 	var hall: bool = sim.anchor != MineSim.ANCHOR
-	var base_end: int = sim.anchor.y + 3
+	var base_end: int = MineHalls.base_end(sim.anchor)
 	var queue: Array[int] = [start]
 	var head: int = 0
 	while head < queue.size():
@@ -399,9 +376,9 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 ## Ticks to get into a cell, -1 when the bot cannot or will not go there.
 func _price(sim: MineSim, x: int, y: int) -> int:
 	var kind: int = sim.world.tile(x, y)
-	var price: int = sim.gear.walk_ticks
+	var price: int = sim.gear.walk_ticks + JobCraft.toll(sim, x)
 	if kind != Tiles.EMPTY:
-		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power)
+		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + sim.board.edge)
 		if hit <= 0 or Tiles.hp(kind) <= 0:
 			return -1
 		price += ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS

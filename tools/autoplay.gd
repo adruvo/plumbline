@@ -22,6 +22,8 @@ extends "res://tools/autoplay_career.gd"
 ##   first_en, first_sk  the first ten minutes from an empty save, a picture every few seconds
 ##   trips   the first five trips: what the keeper says, the thing itself, what comes of it
 ##   tales   what the trips after them bring, one after the other; tales_mole,flood are only some
+##   jobs    the board at the winch: every kind of job from the slip to the pay; jobs_star,bell are
+##           some of them, jobs_film_star every quarter of a second, jobs_landing the new winch
 ##   look    the same moments on every run (mines, motion, menus), to compare two versions;
 ##           look_mines and look_menus are its halves
 ##   moments the first descent, a relic, a new layer, a cut, the blackout, the heart and the
@@ -104,6 +106,8 @@ func _tour() -> void:
 		await _trips(argument.trim_prefix("trips").trim_prefix("_"))
 	if argument.begins_with("tales"):
 		await _tales(argument.trim_prefix("tales").trim_prefix("_"))
+	if argument.begins_with("jobs"):
+		await _jobs(argument.trim_prefix("jobs").trim_prefix("_"))
 	if all or argument == "quick" or argument == "start":
 		await _menu_and_settings()
 		await _first_dive()

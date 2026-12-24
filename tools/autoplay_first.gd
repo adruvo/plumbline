@@ -149,7 +149,7 @@ func _surface_only() -> void:
 ## The first five trips one after the other: what the keeper says, the thing itself, and what
 ## comes of it. "trips_3" is only the third.
 func _trips(only: String) -> void:
-	for trip: int in FirstDives.COUNT:
+	for trip: int in TaleTable.OPENINGS:
 		if not only.is_empty() and only != str(trip + 1):
 			continue
 		print("AUTOPLAY: first trip %d" % (trip + 1))
@@ -180,10 +180,14 @@ func _trip_profile(trip: int) -> Profile:
 ## A mine with this first trip in it. there: the miner has dug his way to the thing.
 func _trip_mine(trip: int, there: bool) -> MineSim:
 	var sim: MineSim = MineSim.new(4, {"cable": 2}, null, CableTable.LINE)
-	FirstDives.begin(sim, trip)
+	var whose: Profile = Profile.new()
+	whose.first_dives = trip
+	TripDealer.begin(sim, whose)
 	if not there:
 		return sim
-	var goal: Vector2i = Vector2i(MineWorld.SHAFT_X, FirstDives.TREMOR_ROW - 1)
+	var goal: Vector2i = Vector2i(
+		MineWorld.SHAFT_X, (MineSim.ANCHOR.y + GroundRules.TREMOR_ROWS) - 1
+	)
 	for key: int in sim.items:
 		if sim.items[key] >= RoomTable.Item.MAP:
 			goal = MineWorld.cell_of(key)
@@ -207,7 +211,7 @@ func _trip_mine(trip: int, there: bool) -> MineSim:
 func _play_trip(game: Game, trip: int) -> void:
 	var sim: MineSim = game.sim
 	var name: String = "trip_%d_" % (trip + 1)
-	if trip == FirstDives.Beat.TREMOR:
+	if trip == TaleTable.Tale.TREMOR:
 		await _hold(&"move_down", 0.5)
 		await _shot(name + "warning")
 		await _wait(2.6)
@@ -220,8 +224,8 @@ func _play_trip(game: Game, trip: int) -> void:
 	_check(item >= 0, "trip %d has its thing" % (trip + 1))
 	if item < 0:
 		return
-	if trip == FirstDives.Beat.KNOCK:
-		await _bot_wait(func() -> bool: return sim.ticks % FirstDives.KNOCK_TICKS == 12)
+	if trip == TaleTable.Tale.KNOCK:
+		await _bot_wait(func() -> bool: return sim.ticks % GroundRules.KNOCK_TICKS == 12)
 		await _shot(name + "knock")
 	var right: bool = MineWorld.cell_of(item).x > MineWorld.SHAFT_X
 	_set_action(&"move_right" if right else &"move_left", true)
@@ -232,7 +236,7 @@ func _play_trip(game: Game, trip: int) -> void:
 	await _shot(name + "met")
 	await _wait(1.6)
 	await _shot(name + "after")
-	if sim.first.haul == 0:
+	if sim.haul.item == 0:
 		return
 	_set_action(&"action_primary", true)
 	await _bot_wait(func() -> bool: return sim.cell.y < 5)

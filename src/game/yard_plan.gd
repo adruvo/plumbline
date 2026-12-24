@@ -53,7 +53,7 @@ var layer: int = 1
 var town: int = 0
 ## Mines finished: with the trips of this one they turn the day.
 var descents: int = 0
-## Somebody was brought up alive, see FirstDives.
+## Somebody was brought up alive, see TripDealer.
 var rescued: bool = false
 ## What he has had built, with the trips since then, and the color of the roof.
 var home: Dictionary[StringName, int] = {}

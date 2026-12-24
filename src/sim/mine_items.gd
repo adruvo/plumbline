@@ -15,7 +15,7 @@ static func value_of(sim: MineSim, ores: PackedInt32Array) -> int:
 static func sell(sim: MineSim, share: float = 1.0) -> void:
 	var value: int = roundi(float(sim.cargo_value()) * share)
 	if share >= 1.0:
-		value += value_of(sim, sim.strand.trolley) + FirstDives.deliver(sim) + sim.tales.deliver()
+		value += value_of(sim, sim.strand.trolley) + sim.haul.deliver(sim) + sim.tales.deliver()
 	if value > 0:
 		sim.banked += value
 		sim.count("sold", value)
@@ -32,6 +32,7 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 ## Ore that came up without the miner is paid like his own.
 static func pay(sim: MineSim, ores: PackedInt32Array, at: Vector2i) -> void:
 	var value: int = value_of(sim, ores)
+	JobRules.note_sent(sim, ores, value)
 	sim.banked += value
 	sim.count("sold", value)
 	for ore: int in Tiles.ORE_COUNT:
@@ -87,8 +88,8 @@ static func arrive(sim: MineSim) -> void:
 	var key: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	if sim.items.has(key):
 		var item: int = sim.items[key]
-		if FirstDives.is_heavy(item):
-			if FirstDives.hook(sim, item):
+		if MineHaul.is_heavy(item):
+			if sim.haul.hook(sim, item):
 				sim.items.erase(key)
 		elif item == RoomTable.Item.CRUCIBLE and sim.cargo_count() == 0:
 			# Nothing to melt: it waits for him.
@@ -155,16 +156,19 @@ static func _use(sim: MineSim, item: int) -> void:
 		RoomTable.Item.STRONGBOX:
 			sim.carries_strongbox = true
 		RoomTable.Item.MAP:
-			FirstDives.read_map(sim)
+			GroundRules.read_map(sim)
 		RoomTable.Item.VEIN:
-			FirstDives.cut_vein(sim)
+			GroundRules.cut_vein(sim)
 		RoomTable.Item.CURIO:
 			_keep_curio(sim)
 		RoomTable.Item.PACK:
 			sim.tales.purse += sim.tally.get(EndlessRules.PACK, 0)
 			sim.count(EndlessRules.PACK_FOUND)
 		_:
-			TaleRules.use(sim, item)
+			if JobRules.is_mine(item):
+				JobRules.use(sim, item)
+			else:
+				TaleRules.use(sim, item)
 	sim.emit(MineSim.Ev.ITEM, sim.cell, item)
 
 

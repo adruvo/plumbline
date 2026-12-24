@@ -45,7 +45,7 @@ static func dig_early() -> void:
 	elif not saved.is_empty():
 		_dig_in_background("run", MineSnapshot.restore.bind(saved.duplicate(true)))
 	else:
-		_dig_in_background("mine %d" % _early_seed, MineWorld.generate_charted.bind(_early_seed))
+		_dig_in_background("mine %d" % _early_seed, MineWorld.generate_career.bind(_early_seed))
 
 
 static func _dig_in_background(key: String, dig: Callable) -> void:
@@ -88,7 +88,7 @@ static func _deeper_mine(profile: Profile) -> MineSim:
 	)
 	below.relics_open = profile.relics_open()
 	EndlessRules.lay_pack(below, profile.pack)
-	MineTales.begin(below, profile)
+	TripDealer.begin(below, profile)
 	return below
 
 
@@ -120,7 +120,7 @@ func load_or_create() -> MineSim:
 			var full_game: bool = Platform.entitlements.is_full_game()
 			if not EndlessRules.runs(restored):
 				restored.goal_layer = goal_layer()
-			MineTales.join(restored, game.profile)
+			TripDealer.join(restored, game.profile)
 			if full_game or not EndlessRules.runs(restored):
 				restored.set_levels(game.profile.levels)
 				return restored
@@ -154,7 +154,7 @@ func take_chart(picked: Chart, world: MineWorld) -> void:
 
 func _mine(world_seed: int) -> MineSim:
 	if _untouched == null or _untouched.seed_value != world_seed:
-		var dig: Callable = MineWorld.generate_charted.bind(world_seed)
+		var dig: Callable = MineWorld.generate_career.bind(world_seed)
 		_untouched = _early_or("mine %d" % world_seed, dig)
 	var world: MineWorld = _untouched.duplicate_world()
 	var fresh: MineSim = MineSim.new(
@@ -163,8 +163,7 @@ func _mine(world_seed: int) -> MineSim:
 	fresh.goal_layer = goal_layer()
 	fresh.relics_open = game.profile.relics_open()
 	fresh.order = chart.order if chart != null else OrderTable.NONE
-	FirstDives.begin(fresh, game.profile.first_dives)
-	MineTales.begin(fresh, game.profile)
+	TripDealer.begin(fresh, game.profile)
 	return fresh
 
 

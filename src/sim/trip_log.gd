@@ -76,8 +76,7 @@ func was_narrow() -> bool:
 ## What the profile keeps from a trip besides the money: who he met, and what held him back.
 ## The winch house is asked between two mines as well.
 static func note(profile: Profile, sim: MineSim) -> void:
-	FirstDives.note(profile, sim)
-	MineTales.note(profile, sim)
+	TripDealer.note(profile, sim)
 	note_curios(profile, sim.tally)
 	EndlessRules.fetch_pack(profile, sim)
 	profile.stops = sim.log.stops.duplicate()

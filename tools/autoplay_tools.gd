@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_tales.gd"
+extends "res://tools/autoplay_jobs.gd"
 ## The two tools for the cable at work: a bag on its way up, a bag that falls with the cut, a
 ## bunker, the tone on the cable, a drum that opens and closes, and the shelf in the shop.
 
@@ -76,7 +76,7 @@ func _tool_shop() -> void:
 
 func _tool_owner() -> Profile:
 	var profile: Profile = _veteran()
-	profile.first_dives = FirstDives.COUNT
+	profile.first_dives = TaleTable.OPENINGS
 	profile.deepest_layer = 5
 	profile.hearts = 1
 	profile.money = 4000

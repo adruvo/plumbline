@@ -15,13 +15,10 @@ const COMFORT: float = 170.0
 ## Rows above and below the miner that a new mine lights at once, and rows per frame after it.
 const FIRST_ROWS: int = 20
 const ROWS_PER_FRAME: int = 16
-## Chunks painted for the first time in one frame, at most.
-const CHUNKS_PER_FRAME: int = 10
 ## Tiles the glow of the heart reaches on its way up.
 const RIDE_LIGHT: float = 9.0
 ## Keeps the cable over the heart in the picture.
 const RIDE_FOCUS: Vector2 = Vector2(0.0, -1.2)
-const NO_HOSTS: PackedByteArray = []
 const NO_RIDE: Vector2 = Vector2(-1000.0, -1000.0)
 static var _atlas_texture: ImageTexture
 static var _normal_texture: ImageTexture
@@ -70,8 +67,7 @@ var motes: MineMotes
 var profile: Profile
 
 var _material: ShaderMaterial
-var _chunks: Dictionary[Vector2i, MineChunk] = {}
-var _chunk_root: Node2D
+var _rock: RockSheet
 var _front: SurfaceFront
 var _light: MineLight = MineLight.new()
 ## Which cells are open, for the edge of the rock in the shader.
@@ -85,9 +81,6 @@ var _ready_for: MineWorld
 var _clock: float = 0.0
 var _was_up: bool = true
 var _camera_ready: bool = false
-var _shown_rows: Vector2i = Vector2i(1, 0)
-## Chunks that should be on screen and wait for their turn to be painted, nearest first.
-var _to_show: Array[Vector2i] = []
 ## First row whose light a new mine still waits for: all of them at once would cost a frame.
 var _glow_is_old: bool = false
 var _row_to_light: int = MineWorld.HEIGHT
@@ -115,9 +108,9 @@ func _ready() -> void:
 	back.atlas = _atlas_texture
 	back.material = _material
 	add_child(back)
-	_chunk_root = Node2D.new()
-	_chunk_root.material = _material
-	add_child(_chunk_root)
+	_rock = RockSheet.new()
+	_rock.material = _material
+	add_child(_rock)
 	_front = SurfaceFront.new()
 	add_child(_front)
 	add_child(surface.weather)
@@ -193,21 +186,11 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 		profile = whose
 	_was_up = sim.cell.y < 0
 	show_yard(false)
-	if _chunks.is_empty():
-		_make_chunks()
 	if _ready_for != sim.world:
 		prepare(sim.world)
-	var hosts: PackedByteArray = _hosts
-	var beds: PackedInt32Array = sim.world.beds().map()
 	_show_beds()
 	_ready_for = null
-	for chunk: MineChunk in _chunks.values():
-		chunk.sim = sim
-		chunk.beds = beds
-		chunk.hosts = hosts
-		# Drawn when the camera comes near, see _show_chunks.
-		chunk.visible = false
-		chunk.queue_redraw()
+	_rock.bind(sim, _atlas_texture, _hosts)
 	actors.sim = sim
 	moments.sim = sim
 	actors.view = self
@@ -245,7 +228,6 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	_read_open()
 	_light.bind(sim)
 	_camera_ready = false
-	_shown_rows = Vector2i(1, 0)
 	_light.update_sky()
 	_light.light_rows(sim.cell.y - FIRST_ROWS, sim.cell.y + FIRST_ROWS)
 	_row_to_light = 0
@@ -268,21 +250,6 @@ func _show_beds() -> void:
 		_bed_texture.update(_bed_picture)
 
 
-## The same chunks serve every mine: all mines have the same size.
-func _make_chunks() -> void:
-	var first: int = -MARGIN_TILES / MineChunk.SIZE
-	var last_x: int = (MineWorld.WIDTH + MARGIN_TILES) / MineChunk.SIZE
-	var last_y: int = (MineWorld.HEIGHT + 8) / MineChunk.SIZE
-	for chunk_y: int in range(0, last_y + 1):
-		for chunk_x: int in range(first, last_x + 1):
-			var chunk: MineChunk = MineChunk.new()
-			chunk.atlas = _atlas_texture
-			chunk.origin = Vector2i(chunk_x, chunk_y) * MineChunk.SIZE
-			chunk.use_parent_material = true
-			_chunk_root.add_child(chunk)
-			_chunks[Vector2i(chunk_x, chunk_y)] = chunk
-
-
 ## Where the miner is drawn, in tile units (cell centers are n + 0.5).
 func miner_position() -> Vector2:
 	if sim == null:
@@ -293,20 +260,14 @@ func miner_position() -> Vector2:
 	return Vector2(sim.prev_cell).lerp(Vector2(sim.cell), progress) + Vector2(0.5, 0.5)
 
 
+## Opens the lift shaft from the winch the cable hangs on up to the sky, or closes it.
+func open_lift(open: bool) -> void:
+	_rock.open_lift(open)
+
+
 ## Position on screen (in the parent's space) of a point given in tile units.
 func to_screen(tile_point: Vector2) -> Vector2:
 	return position + tile_point * CELL * zoom
-
-
-## Opens the lift shaft from the winch the cable hangs on up to the sky, or closes it.
-func open_lift(open: bool) -> void:
-	for chunk: MineChunk in _chunks.values():
-		chunk.lift_row = sim.anchor.y if open else -1
-		if (
-			chunk.origin.x <= MineWorld.SHAFT_X
-			and chunk.origin.x + MineChunk.SIZE >= MineWorld.SHAFT_X
-		):
-			chunk.queue_redraw()
 
 
 ## Call every frame: follows the miner, updates light and redraws changed chunks.
@@ -315,7 +276,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 		return
 	_clock += delta
 	for cell: Vector2i in sim.dirty_cells:
-		_redraw_around(cell)
+		_rock.redraw_around(cell)
 		_mark_open(cell.x, cell.y)
 	if not sim.dirty_cells.is_empty():
 		_open_texture.update(_open_image)
@@ -334,7 +295,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	var miner: Vector2 = miner_position()
 	_follow(miner if ride == NO_RIDE else ride, delta, screen_size)
 	var lamp: Vector2 = (miner + Vector2(sim.facing) * 0.2) * CELL
-	var reach: float = sim.gear.lamp_radius
+	var reach: float = JobRules.lamp(sim)
 	if ride != NO_RIDE:
 		lamp = ride * CELL
 		reach = RIDE_LIGHT
@@ -482,38 +443,7 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 	scale = Vector2(zoom, zoom)
 	position = (screen_size * 0.5 - camera * zoom + shake_offset).round()
 	back.follow(camera, visible_size)
-	_show_chunks(visible_size.y)
-
-
-## Only rows of chunks near the screen are shown, and so drawn: painting all of a deep mine
-## at once would stop the game for a moment. One row ahead, so nothing pops up. A chunk is
-## painted when it is first shown, so a new mine shows a few per frame, nearest first.
-func _show_chunks(height: float) -> void:
-	var span: float = CELL * float(MineChunk.SIZE)
-	var rows: Vector2i = Vector2i(
-		floori((camera.y - height * 0.5) / span) - 1, floori((camera.y + height * 0.5) / span) + 1
-	)
-	if rows != _shown_rows:
-		_shown_rows = rows
-		_to_show.clear()
-		for key: Vector2i in _chunks:
-			var wanted: bool = key.y >= rows.x and key.y <= rows.y
-			if not wanted:
-				_chunks[key].visible = false
-			elif not _chunks[key].visible:
-				_to_show.append(key)
-		var middle: Vector2 = camera / span
-		_to_show.sort_custom(
-			func(a: Vector2i, b: Vector2i) -> bool:
-				return (
-					Vector2(a).distance_squared_to(middle) < Vector2(b).distance_squared_to(middle)
-				)
-		)
-	# A row that is still below the screen has time: two of it a frame.
-	var most: int = CHUNKS_PER_FRAME if _to_show.size() > CHUNKS_PER_FRAME else 2
-	for key: Vector2i in _to_show.slice(0, most):
-		_chunks[key].visible = true
-	_to_show = _to_show.slice(most)
+	_rock.follow(camera, visible_size.y)
 
 
 ## The camera nearest to x that keeps the miner out of the side margins.
@@ -541,15 +471,3 @@ func _mark_open(x: int, y: int) -> void:
 	var kind: int = sim.world.tile(x, y)
 	var open: bool = MineChunk.is_gap(kind)
 	_open_image.set_pixel(x, y, Color.WHITE if open else Color.BLACK)
-
-
-func _redraw_around(cell: Vector2i) -> void:
-	for offset: Vector2i in [
-		Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT
-	]:
-		var at: Vector2i = cell + offset
-		var key: Vector2i = Vector2i(
-			floori(float(at.x) / float(MineChunk.SIZE)), floori(float(at.y) / float(MineChunk.SIZE))
-		)
-		if _chunks.has(key):
-			_chunks[key].queue_redraw()

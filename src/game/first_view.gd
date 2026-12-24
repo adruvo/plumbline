@@ -1,6 +1,6 @@
 class_name FirstView
 extends Node2D
-## What the first trips of a new player bring, see FirstDives: the lamp beside the map, the man
+## What the first trips of a new player bring, see TripDealer: the lamp beside the map, the man
 ## behind the rock, the vein that beats, and the heavy finds that hang on the cable. Each of
 ## them can be told from far away, through the rock: by its light, by knocking or by its beat.
 
@@ -45,10 +45,10 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			view.moments.wave(center, KNOCK, 0.55, RING_SECONDS)
 			feedback.tip.call("TIP_KNOCK", &"")
 		MineSim.Ev.QUAKE_WARN:
-			if event.w == FirstDives.TREMOR:
+			if event.w == GroundRules.TREMOR:
 				feedback.tip.call("TIP_TREMOR", &"")
 		MineSim.Ev.QUAKE:
-			if event.w == FirstDives.TREMOR:
+			if event.w == GroundRules.TREMOR:
 				Audio.play_sfx(&"rift")
 		MineSim.Ev.RIFT:
 			view.debris.shatter(center, Tiles.STONE, 7, Vector2.ZERO, 7.0, 60.0)
@@ -59,15 +59,17 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			Audio.play_sfx(&"sheath")
 			var item: int = event.w
 			feedback.say(center, RoomTable.item_key(item), Palette.lamp())
-			if item == RoomTable.Item.CHEST:
-				feedback.tip.call("TIP_CHEST", &"action_primary")
-			else:
-				feedback.tip.call("TIP_MAN", &"action_primary")
+			var tips: Dictionary[int, String] = {
+				RoomTable.Item.CHEST: "TIP_CHEST", RoomTable.Item.BELL: "TIP_BELL"
+			}
+			feedback.tip.call(tips.get(item, "TIP_MAN"), &"action_primary")
 			view.actors.cheer(0.9)
 		MineSim.Ev.HAUL_HOME:
 			_yard_due = true
 			Audio.play_sfx(&"station")
 			var man: bool = event.w == RoomTable.Item.MAN
+			if event.w == RoomTable.Item.BELL:
+				return
 			feedback.hud.show_banner(
 				tr("GAME_MAN_HOME" if man else "GAME_CHEST_HOME"),
 				tr("GAME_MAN_HOME_SUB" if man else "GAME_CHEST_HOME_SUB"),
@@ -93,7 +95,7 @@ func advance(now: float) -> void:
 		view.show_yard()
 	_ring_age += delta
 	_beat = move_toward(_beat, 0.0, delta * 1.5)
-	if sim.first.tremor > 0:
+	if sim.tales.tremor > 0:
 		_let_dust_fall(delta)
 	var draws: bool = _has_something()
 	if draws or _was_drawn:
@@ -114,14 +116,12 @@ func _let_dust_fall(delta: float) -> void:
 
 
 func _has_something() -> bool:
-	if sim.first.haul > 0 or _ring_age < RING_SECONDS:
+	if sim.haul.item > 0 or _ring_age < RING_SECONDS:
 		return true
-	if sim.first.opening >= FirstDives.OVER and sim.items.is_empty():
-		return false
 	for item: int in range(RoomTable.Item.MAP, RoomTable.Item.VEIN + 1):
 		if sim.items.find_key(item) != null:
 			return true
-	return sim.first.roused > 0
+	return sim.tales.roused > 0
 
 
 func _draw() -> void:
@@ -145,7 +145,7 @@ func _draw() -> void:
 				_draw_vein(cell)
 	if _ring_age < RING_SECONDS:
 		_draw_rings()
-	if sim.first.haul > 0:
+	if sim.haul.item > 0:
 		_draw_haul(view.miner_position() * CELL)
 
 
@@ -278,23 +278,26 @@ func _draw_rings() -> void:
 ## The find hangs under him, with rock under his boots it stands at his side.
 func _draw_haul(at: Vector2) -> void:
 	var stands: bool = sim.world.is_solid(sim.cell.x, sim.cell.y + 1)
+	var is_box: bool = sim.haul.item != RoomTable.Item.MAN
 	var wanted: Vector2 = Vector2(-13.0 * view.actors.miner.flip, 8.0)
 	if not stands:
-		wanted = Vector2(0.0, 24.0 if sim.first.haul == RoomTable.Item.CHEST else 29.0)
+		wanted = Vector2(0.0, 24.0 if is_box else 29.0)
 	_hang = _hang.lerp(wanted, 0.14)
 	var foot: Vector2 = at + _hang
-	var top: Vector2 = foot - Vector2(0.0, 9.0 if sim.first.haul == RoomTable.Item.CHEST else 15.0)
+	var top: Vector2 = foot - Vector2(0.0, 9.0 if is_box else 15.0)
 	var cord: Color = MineActors.cable_color(sim.cable)
 	var steps: int = maxi(int(at.distance_to(top) / ART), 1)
 	for step: int in steps:
 		var spot: Vector2 = (at + Vector2(0.0, 3.0)).lerp(top, float(step) / float(steps))
 		_block(spot - Vector2(ART, 0.0), Vector2(3.0, 1.0), PixelCanvas.OUTLINE)
 		_block(spot, Vector2(1.0, 1.0), cord if step % 3 > 0 else cord.darkened(0.35))
-	if sim.first.haul == RoomTable.Item.MAN:
+	if sim.haul.item == RoomTable.Item.MAN:
 		var pose: FolkArt.Pose = FolkArt.Pose.STAND if stands else FolkArt.Pose.WAVE
 		_person(foot, pose, view.actors.miner.flip, Color.WHITE)
 		return
 	var box: Texture2D = FindArt.shared().strongbox
+	if sim.haul.item == RoomTable.Item.BELL:
+		box = JobArt.bell()
 	var size: Vector2 = box.get_size() * ART
 	var corner: Vector2 = ((foot - Vector2(size.x * 0.5, size.y)) / ART).round() * ART
 	draw_texture_rect(box, Rect2(corner, size), false)

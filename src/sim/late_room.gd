@@ -1,7 +1,7 @@
 class_name LateRoom
 extends RefCounted
 ## Rooms that are laid into a mine that is already being dug, always while the miner stands at
-## a winch and in ground nobody has seen: see FirstDives and MineTales. The seed of the mine
+## a winch and in ground nobody has seen: see TripDealer. The seed of the mine
 ## stays what it was. Static functions on a MineSim.
 
 enum Ground { KEPT, HOLE, PLAIN }
@@ -47,6 +47,12 @@ static func spot(
 		if not whole:
 			bad[corner] = true
 	return Vector2i(-1, -1)
+
+
+## The cable reaches this cell from the winch he hangs on, down first and then aside.
+static func is_in_reach(sim: MineSim, at: Vector2i) -> bool:
+	var way: Vector2i = (at - sim.anchor).abs()
+	return way.x + way.y + SPARE <= int(MineCable.limit(sim))
 
 
 static func is_free(sim: MineSim, area: Rect2i, whole: bool) -> bool:
@@ -117,9 +123,14 @@ static func build(sim: MineSim, kind: int, corner: Vector2i, layer: int = 1) -> 
 				var many: int = HOIST_PIECES if kind == RoomTable.HOIST else 1
 				MineItems.add_drop(sim, at, Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1]), many)
 			elif mark == "x":
-				sim.items[MineWorld.index(at.x, at.y)] = RoomTable.ITEMS[kind].x
+				_lay(sim, at, RoomTable.ITEMS[kind].x)
 	sim.rooms.append(Vector4i(kind, corner.x, corner.y, 0))
 	sim.light_dirty = true
+
+
+static func _lay(sim: MineSim, at: Vector2i, item: int) -> void:
+	if item >= 0:
+		sim.items[MineWorld.index(at.x, at.y)] = item
 
 
 ## Plain rock that nothing hangs over: a boulder must not come down into a new hole.

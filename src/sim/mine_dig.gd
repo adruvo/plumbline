@@ -35,7 +35,7 @@ static func dig(sim: MineSim, target: Vector2i) -> void:
 
 ## Damage the next hit does to this kind of tile.
 static func strength(sim: MineSim, kind: int) -> int:
-	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim) + sim.tales.edge
+	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim) + sim.board.edge
 	if sim.gear.has_relic(RelicTable.WORM):
 		power += mini(sim.rope.total_corners() / RelicTable.WORM_BENDS, RelicTable.WORM_MOST)
 	var hit: int = Tiles.hit_damage(kind, power)
@@ -63,6 +63,7 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 	elif by_miner:
 		sim.ore_streak = 0
 	if by_miner:
+		JobRules.broke(sim, kind)
 		_hook_beside(sim, target)
 	match kind:
 		Tiles.RELIC:

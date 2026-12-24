@@ -51,6 +51,8 @@ var left: PackedInt32Array = PackedInt32Array()
 ## Digs mines of this nature from the start, -1 for the charts a player gets.
 var nature: int = -1
 var style: MineBot.Style = MineBot.Style.CAREFUL
+## How it chooses from the board at the winch.
+var taste: JobCraft.Taste = JobCraft.Taste.JUDGEMENT
 var shift: int = 0
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
 var burnt: int = 0
@@ -86,7 +88,9 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 ## Who plays, what he buys, and whether he would switch the game off now. PoorCareer has other
 ## answers.
 func _player() -> MineBot:
-	return MineBot.of(style)
+	var bot: MineBot = MineBot.of(style)
+	bot.taste = taste
+	return bot
 
 
 func _shop() -> Array[StringName]:
@@ -112,14 +116,13 @@ func open_mine(seeds: SimRng) -> MineSim:
 		chart = charts[seeds.pick_index(charts.size())]
 		profile.last_nature = chart.nature
 	natures.append(chart.nature)
-	var world: MineWorld = MineWorld.generate_charted(chart.world_seed, chart.nature)
+	var world: MineWorld = MineWorld.generate_career(chart.world_seed, chart.nature)
 	var sim: MineSim = MineSim.new(chart.world_seed, profile.levels, world, cable, shift)
 	sim.order = chart.order
 	sim.relics_open = profile.relics_open()
 	sim.goal_layer = goal_layer
 	sim.blind = true
-	FirstDives.begin(sim, profile.first_dives)
-	MineTales.begin(sim, profile)
+	TripDealer.begin(sim, profile)
 	return sim
 
 

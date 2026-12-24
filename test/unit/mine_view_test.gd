@@ -329,18 +329,18 @@ func test_only_the_chunks_near_the_screen_are_shown() -> void:
 	view.update_view(0.016, Vector2(1920.0, 1080.0))
 	# A new mine is painted a few chunks per frame, nearest first.
 	var first: int = 0
-	for chunk: Node in view._chunk_root.get_children():
+	for chunk: Node in view._rock.get_children():
 		var early: MineChunk = chunk
 		first += 1 if early.visible else 0
-	assert_int(first).is_less_equal(MineView.CHUNKS_PER_FRAME)
+	assert_int(first).is_less_equal(RockSheet.PER_FRAME)
 	for frame: int in 8:
 		view.update_view(0.016, Vector2(1920.0, 1080.0))
 	var shown: int = 0
-	for chunk: Node in view._chunk_root.get_children():
+	for chunk: Node in view._rock.get_children():
 		var node: MineChunk = chunk
 		shown += 1 if node.visible else 0
 	assert_int(shown).is_between(16, 60)
-	assert_int(view._chunk_root.get_child_count()).is_greater(150)
+	assert_int(view._rock.get_child_count()).is_greater(150)
 
 
 func test_back_wall_pictures_hang_only_where_they_fit() -> void:

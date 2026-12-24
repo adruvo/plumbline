@@ -31,6 +31,9 @@ const STATION: Vector2i = Vector2i(SHAFT_X, 64)
 const DEEP_STATION: Vector2i = Vector2i(SHAFT_X, 120)
 const HEART_STATION: Vector2i = Vector2i(SHAFT_X, 172)
 const STATIONS: Array[Vector2i] = [STATION, DEEP_STATION, HEART_STATION]
+## Slate Landing, a gallery at the top of layer 2 with a winch of its own: see LandingGenerator.
+const LANDING: Vector2i = Vector2i(SHAFT_X, 30)
+const LANDING_AREA: Rect2i = Rect2i(SHAFT_X - 6, 28, 13, HALL_ROWS)
 
 
 ## Layer number 1..5 of a row.

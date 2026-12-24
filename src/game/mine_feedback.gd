@@ -29,6 +29,7 @@ var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
 var _cable: CableFeedback = CableFeedback.new()
+var _deep: DeepFeedback = DeepFeedback.new()
 
 
 func handle(event: Vector4i) -> void:
@@ -44,7 +45,7 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.BREAK:
 			_on_break(center, event.w)
 			_break_apart(center, event.w)
-			if center.distance_to(_miner_center()) < CELL * 1.6:
+			if center.distance_to(miner_center()) < CELL * 1.6:
 				view.actors.bite()
 		MineSim.Ev.ORE:
 			_on_ore(center, event.w)
@@ -93,8 +94,8 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.ROCK_HIT:
 			Audio.play_sfx(&"hurt")
 			view.actors.hurt_left = MineActors.HURT_SECONDS
-			_blow(Vector2.DOWN, 0.07)
-			_flash(Palette.negative(), 0.5)
+			blow(Vector2.DOWN, 0.07)
+			light_up(Palette.negative(), 0.5)
 			view.fx.burst(center, Palette.negative(), 14, 80.0, 0.5, 0.5)
 		MineSim.Ev.CUT:
 			_on_cut(center)
@@ -113,18 +114,18 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.RELIC:
 			Audio.play_sfx(&"relic")
 			view.fx.burst(center, Palette.ACCENT_BRIGHT, 40, 110.0, -0.2, 1.0)
-			_flash(Palette.ACCENT_BRIGHT, 0.35)
+			light_up(Palette.ACCENT_BRIGHT, 0.35)
 		MineSim.Ev.PICKUP:
 			Audio.play_sfx_pitched(&"ore", 0.8, -4.0)
-			_float(center - Vector2(0.0, 10.0), "+%d" % event.w, Palette.gold())
+			rise(center - Vector2(0.0, 10.0), "+%d" % event.w, Palette.gold())
 			hud.punch_bag()
 		MineSim.Ev.BLACKOUT:
 			Audio.play_sfx(&"blackout")
 			hud.go_dark()
 		MineSim.Ev.WIN:
 			Audio.play_sfx(&"win")
-			_flash(Color("ffb866"), 0.7)
-			_blow(Vector2.UP)
+			light_up(Color("ffb866"), 0.7)
+			blow(Vector2.UP)
 			view.fx.burst(center, Color("ff8a3c"), 60, 130.0, -0.3, 1.4)
 		MineSim.Ev.LAYER:
 			_on_layer(event.w)
@@ -132,215 +133,7 @@ func handle(event: Vector4i) -> void:
 			Audio.play_sfx(&"sheath")
 			say(center, "GAME_NEW_CABLE", MineActors.ROPE_SLACK)
 		_:
-			_handle_deep(event.x, center, event.w)
-
-
-## The events of the cable types, the set pieces and the Kiln.
-func _handle_deep(kind: int, center: Vector2, value: int) -> void:
-	match kind:
-		MineSim.Ev.SAW:
-			Audio.play_sfx_pitched(&"saw", randf_range(0.85, 1.2), -9.0)
-			view.fx.burst(center, TileAtlas.dust_color(value), 3, 40.0, 0.8, 0.4)
-			view.fx.burst(center, Color("ffe38a"), 2, 55.0, 0.6, 0.2)
-		MineSim.Ev.SAWN:
-			Audio.play_sfx(&"sawn", 0.06)
-			say(center, "GAME_SAWN", MineActors.cable_color(sim.cable))
-			tip.call("TIP_SAW", &"")
-		MineSim.Ev.SPLICE:
-			Audio.play_sfx(&"splice")
-			hud.take_back()
-			view.actors.cheer(0.9)
-			say(center, "GAME_SPLICED", MineActors.cable_color(sim.cable))
-			view.fx.burst(center, MineActors.cable_color(sim.cable), 20, 70.0, 0.1, 0.6)
-		MineSim.Ev.HEAT_WARN:
-			Audio.play_sfx(&"heat")
-			say(center, "GAME_HOT_CABLE", MineActors.ROPE_HOT)
-			tip.call("TIP_HEAT_HIGH", &"action_primary")
-		MineSim.Ev.BURN:
-			Audio.play_sfx(&"hiss")
-			view.fx.burst(center, MineActors.ROPE_HOT, 26, 90.0, -0.2, 0.8)
-		MineSim.Ev.LAVA:
-			Audio.play_sfx(&"lava")
-			view.fx.burst(center, Color("ff7a1e"), 34, 95.0, 0.9, 0.9)
-			_flash(Color("ff8a3c"), 0.3)
-			tip.call("TIP_LAVA", &"")
-		MineSim.Ev.HARDEN:
-			view.fx.burst(center, Color("a89a8c"), 6, 22.0, -0.4, 0.8)
-			Audio.play_sfx_pitched(&"hiss", 1.2, -16.0)
-		MineSim.Ev.VENT_WARN:
-			near_sound(&"hiss", center, 0.7, -10.0)
-		MineSim.Ev.VENT:
-			near_sound(&"vent", center, 1.0, -4.0)
-			if center.distance_to(_miner_center()) < CELL * 7.0:
-				tip.call("TIP_VENT", &"")
-		MineSim.Ev.SCALD:
-			Audio.play_sfx(&"hurt")
-			view.actors.hurt_left = MineActors.HURT_SECONDS
-			_flash(Color("ff8a3c"), 0.35)
-			view.fx.burst(center, Color("e6eef2"), 10, 50.0, -0.4, 0.6)
-		MineSim.Ev.ITEM:
-			Audio.play_sfx(&"item")
-			say(center, RoomTable.item_key(value), Palette.lamp())
-			view.fx.burst(center, Palette.lamp(), 22, 75.0, -0.1, 0.8)
-		MineSim.Ev.ROOM:
-			Audio.play_sfx(&"room")
-			hud.show_banner(
-				tree.root.tr(RoomTable.name_key(value)),
-				tree.root.tr(RoomTable.text_key(value)),
-				Palette.lamp()
-			)
-		MineSim.Ev.STATION:
-			Audio.play_sfx(&"station")
-			view.actors.cheer(1.6)
-			view.fx.burst(center, Palette.lamp(), 50, 120.0, -0.2, 1.2)
-			_float(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
-			hud.punch_money()
-			tip.call("TIP_STATION", &"open_shop")
-		MineSim.Ev.RESCUE:
-			Audio.play_sfx(&"relic")
-			_flash(Palette.ACCENT_BRIGHT, 0.7)
-			say(center, "GAME_RESCUED", Palette.ACCENT_BRIGHT)
-		MineSim.Ev.SHATTER:
-			Audio.play_sfx(&"shatter", 0.08)
-			view.fx.burst(center, Color("e3a5ff"), 18, 100.0, 0.5, 0.8)
-		MineSim.Ev.RECOIL:
-			Audio.play_sfx(&"recoil", 0.08)
-		_:
-			_handle_vault(kind, center, value)
-
-
-## The Magnet Vault, the ways the cables fail and the rules of the harder shifts.
-func _handle_vault(kind: int, center: Vector2, value: int) -> void:
-	match kind:
-		MineSim.Ev.PULSE_WARN:
-			near_sound(&"hum", center, 1.0, -8.0)
-		MineSim.Ev.PULSE:
-			near_sound(&"pulse", center, 1.0, -4.0)
-			if center.distance_to(_miner_center()) < CELL * 8.0:
-				tip.call("TIP_PULSE", &"")
-		MineSim.Ev.PULSE_HIT:
-			_hurt(center, Color("ffb35c"))
-		MineSim.Ev.SPARK:
-			Audio.play_sfx(&"spark", 0.08)
-			_hurt(_miner_center(), Color("7df9ff"))
-			view.fx.burst(center, Color("7df9ff"), 14, 100.0, 0.1, 0.35)
-			view.vault.shock = 1.0
-			tip.call("TIP_SPARK", &"")
-		MineSim.Ev.GRIPPED:
-			Audio.play_sfx(&"grip")
-			say(center, "GAME_GRIPPED", Color("a99aff"))
-			tip.call("TIP_GRIP", &"")
-		MineSim.Ev.FRAY_WARN:
-			Audio.play_sfx(&"fray")
-			say(center, "GAME_FRAYING", MineActors.cable_color(CableTable.HEMP))
-			tip.call("TIP_FRAY", &"")
-		MineSim.Ev.FRAYED:
-			Audio.play_sfx(&"fray")
-			view.fx.burst(center, MineActors.cable_color(CableTable.HEMP), 24, 70.0, 0.5, 0.8)
-		MineSim.Ev.SPILL:
-			Audio.play_sfx(&"spill")
-			say(center, "GAME_SPILLED", Palette.gold())
-			view.fx.burst(center, Palette.gold(), 8 + value * 2, 110.0, 1.0, 0.7)
-			tip.call("TIP_SPILL", &"")
-		MineSim.Ev.QUAKE_WARN:
-			Audio.play_sfx(&"rumble")
-			var words: String = "GAME_TREMOR" if value == FirstDives.TREMOR else "GAME_QUAKE"
-			hud.show_banner(tree.root.tr(words), "", Palette.lamp())
-		MineSim.Ev.QUAKE:
-			Audio.play_sfx(&"boom")
-			if value != FirstDives.TREMOR:
-				_blow(Vector2.RIGHT)
-			for pebble: int in 14:
-				var spot: Vector2 = _miner_center() + Vector2(randf_range(-110.0, 110.0), -60.0)
-				view.fx.burst(spot, Color("918a80"), 4, 30.0, 1.4, 0.9)
-		_:
-			_handle_living(kind, center, value)
-
-
-## The Living Rock and the heart on the cable.
-func _handle_living(kind: int, center: Vector2, value: int) -> void:
-	match kind:
-		MineSim.Ev.BEAT:
-			view.living.beat = 1.0
-			Audio.play_sfx_pitched(&"heartbeat", 1.0, -4.0 if sim.carries_heart else -13.0)
-		MineSim.Ev.HEAL:
-			near_sound(&"heal", center, randf_range(0.85, 1.2), -12.0)
-			if center.distance_to(_miner_center()) < CELL * 9.0:
-				view.fx.burst(center, LivingTiles.FLESH, 5, 24.0, 0.1, 0.5)
-				if sim.cell.y >= MineWorld.LIVING_ROW:
-					tip.call("TIP_HEAL", &"")
-		MineSim.Ev.GLAND_WARN:
-			Audio.play_sfx(&"swell")
-			say(center, "GAME_GLAND", LivingTiles.ACID)
-			tip.call("TIP_GLAND", &"")
-		MineSim.Ev.GLAND_BURST:
-			Audio.play_sfx(&"burst")
-			view.fx.burst(center, LivingTiles.ACID, 34, 120.0, 0.7, 0.8)
-			_flash(LivingTiles.ACID, 0.3)
-		MineSim.Ev.VALVE_WARN:
-			near_sound(&"valve", center, 1.5, -14.0)
-		MineSim.Ev.VALVE_SHUT:
-			near_sound(&"valve", center, 1.0, -4.0)
-			if center.distance_to(_miner_center()) < CELL * 7.0:
-				tip.call("TIP_VALVE", &"")
-		MineSim.Ev.PINCHED:
-			Audio.play_sfx(&"taut")
-			view.actors.taut_flash = 1.0
-			say(center, "GAME_PINCHED", LivingTiles.FLESH)
-			if sim.valves.has(sim.cell):
-				_hurt(center, LivingTiles.FLESH)
-		MineSim.Ev.HEART_TAKEN:
-			Audio.play_sfx(&"station")
-			_flash(Color("ff5a5a"), 0.6)
-			_blow(Vector2.DOWN)
-			view.fx.burst(center, Color("ff8a78"), 60, 140.0, 0.1, 1.2)
-			hud.show_banner(
-				tree.root.tr("GAME_HEART"), tree.root.tr("GAME_HEART_SUB"), Color("ff8a78")
-			)
-			tip.call("TIP_HEART", &"action_primary")
-		MineSim.Ev.HEART_LOST:
-			hud.show_banner(tree.root.tr("GAME_HEART_LOST"), "", Palette.negative())
-			tip.call("TIP_HEART_LOST", &"")
-		MineSim.Ev.STRAIN_WARN:
-			Audio.play_sfx(&"strain")
-			say(center, "GAME_STRAIN", Palette.negative())
-		_:
-			_handle_strand(kind, center, value)
-
-
-## What the cable does on its own (see MineStrand), and the order of the mine.
-func _handle_strand(kind: int, center: Vector2, value: int) -> void:
-	match kind:
-		MineSim.Ev.ROOTED:
-			near_sound(&"root", center, 0.9 + 0.06 * float(sim.strand.rooted()), -6.0)
-			_float(center, tree.root.tr("GAME_ROOTED"), MineActors.cable_color(CableTable.ROOT))
-			view.fx.burst(center, MineActors.cable_color(CableTable.ROOT), 10, 40.0, 0.2, 0.6)
-			tip.call("TIP_ROOT", &"")
-		MineSim.Ev.CRACK_WARN:
-			Audio.play_sfx(&"crack_warn")
-			say(center, "GAME_CRACKING", Palette.negative())
-			tip.call("TIP_CRACK", &"")
-		MineSim.Ev.CRACKED:
-			Audio.play_sfx(&"cracked")
-			view.fx.burst(center, MineActors.cable_color(sim.cable), 26, 110.0, 0.7, 0.8)
-		MineSim.Ev.GNAW_WARN:
-			Audio.play_sfx(&"gnaw")
-			say(center, "GAME_GNAWING", LivingTiles.GRUB)
-			tip.call("TIP_GNAW", &"")
-		MineSim.Ev.GNAWED:
-			Audio.play_sfx(&"gnawed")
-			var lost: String = tree.root.tr("GAME_GNAWED").format({"count": value})
-			_float(center - Vector2(0.0, 12.0), lost, Palette.negative())
-			view.fx.burst(center, MineActors.cable_color(sim.cable), 14, 60.0, 0.8, 0.6)
-		MineSim.Ev.PIN_TORN:
-			Audio.play_sfx(&"pin_torn")
-			say(center, "GAME_PIN_TORN", Palette.gold())
-			view.fx.burst(center, Color("ffe38a"), 14, 90.0, 0.5, 0.4)
-		MineSim.Ev.ORDER_DONE:
-			Audio.play_sfx(&"order")
-			_flash(Palette.lamp(), 0.3)
-		MineSim.Ev.ORDER_LOST:
-			Audio.play_sfx(&"order_lost")
+			_deep.handle(event, self)
 
 
 ## Somebody looks into the chamber for the first time.
@@ -352,20 +145,20 @@ func see_the_heart() -> void:
 	view.moments.wave(view.heart_room.heart_spot(), LivingView.HEART, 1.6, 2.0)
 
 
-func _miner_center() -> Vector2:
+func miner_center() -> Vector2:
 	return (Vector2(sim.cell) + Vector2(0.5, 0.5)) * CELL
 
 
 ## One of the rare blows that may move the picture, and stop the time for a moment with it.
-func _blow(way: Vector2, stop: float = 0.0) -> void:
+func blow(way: Vector2, stop: float = 0.0) -> void:
 	if shake.swing(way):
 		HitStop.trigger(tree, stop)
 
 
-func _hurt(center: Vector2, color: Color) -> void:
+func hurt(center: Vector2, color: Color) -> void:
 	Audio.play_sfx(&"hurt")
 	view.actors.hurt_left = MineActors.HURT_SECONDS
-	_flash(color, 0.35)
+	light_up(color, 0.35)
 	view.fx.burst(center, color, 12, 70.0, 0.1, 0.5)
 
 
@@ -404,8 +197,8 @@ func _on_break(center: Vector2, kind: int) -> void:
 
 
 ## A text that rises from a place in the mine, but never across the miner.
-func _float(at: Vector2, text: String, color: Color, once: bool = false) -> void:
-	var miner: Vector2 = _miner_center()
+func rise(at: Vector2, text: String, color: Color, once: bool = false) -> void:
+	var miner: Vector2 = miner_center()
 	if absf(at.x - miner.x) < CELL * 2.0 and absf(at.y - miner.y) < CELL * 1.55:
 		at.y = miner.y - CELL * 1.55
 	view.fx.float_text(at, text, color, once)
@@ -415,16 +208,16 @@ func _float(at: Vector2, text: String, color: Color, once: bool = false) -> void
 func say(at: Vector2, key: String, color: Color) -> void:
 	# At the right wall the text moves left, out from under the goal panel.
 	var x: float = minf(at.x, (float(MineWorld.WIDTH) - SAY_EDGE) * MineView.CELL)
-	_float(Vector2(x, at.y - 12.0), tree.root.tr(key), color, true)
+	rise(Vector2(x, at.y - 12.0), tree.root.tr(key), color, true)
 
 
 ## Money that was made without him.
 func say_amount(text: String) -> void:
-	_float(_miner_center() - Vector2(0.0, 20.0), text, Palette.gold())
+	rise(miner_center() - Vector2(0.0, 20.0), text, Palette.gold())
 	hud.punch_money()
 
 
-func _flash(color: Color, amount: float) -> void:
+func light_up(color: Color, amount: float) -> void:
 	if Juice.fewer_flashes:
 		amount *= 0.15
 	elif Juice.reduced_motion:
@@ -436,7 +229,7 @@ func _flash(color: Color, amount: float) -> void:
 ## The tile falls to pieces, dust rolls out of the hole and the cable feels the blow.
 func _break_apart(center: Vector2, kind: int) -> void:
 	var way: Vector2 = (
-		Vector2(sim.facing) if center.distance_to(_miner_center()) < CELL * 1.6 else Vector2.ZERO
+		Vector2(sim.facing) if center.distance_to(miner_center()) < CELL * 1.6 else Vector2.ZERO
 	)
 	view.debris.shatter(center, kind, 9, way, 6.0, 78.0)
 	view.debris.dust(
@@ -491,17 +284,17 @@ func _on_ore(center: Vector2, ore: int) -> void:
 	view.fx.burst(center, color.lightened(0.3), 12, 85.0, -0.15, 0.8)
 	view.fx.seek(center, color.lightened(0.15), 3 + mini(sim.ore_streak, 4))
 	var value: int = roundi(float(Tiles.ORE_VALUE[ore]) * sim.gear.value_multiplier)
-	_float(center - Vector2(0.0, 8.0), "+%d" % value, color.lightened(0.35))
+	rise(center - Vector2(0.0, 8.0), "+%d" % value, color.lightened(0.35))
 	hud.punch_bag()
 	tip.call("TIP_ORE", &"action_primary")
 
 
 func _on_boom(center: Vector2) -> void:
 	Audio.play_sfx(&"boom")
-	var away: Vector2 = _miner_center() - center
+	var away: Vector2 = miner_center() - center
 	if away.length() < CELL * NEAR_BLAST:
-		_blow(away if not away.is_zero_approx() else Vector2.UP, 0.07)
-	_flash(Color("ffd9a8"), 0.6)
+		blow(away if not away.is_zero_approx() else Vector2.UP, 0.07)
+	light_up(Color("ffd9a8"), 0.6)
 	view.fx.burst(center, Color("ff8a3c"), 50, 170.0, 0.2, 0.6)
 	view.fx.burst(center, Color("55524e"), 24, 110.0, 1.0, 1.0)
 	view.debris.shatter(center, Tiles.BOULDER, 14, Vector2.ZERO, 12.0, 150.0)
@@ -513,8 +306,8 @@ func _on_boom(center: Vector2) -> void:
 
 func _on_cut(center: Vector2) -> void:
 	Audio.play_sfx(&"cut")
-	_blow(Vector2.DOWN, 0.08)
-	_flash(Palette.negative(), 0.45)
+	blow(Vector2.DOWN, 0.08)
+	light_up(Palette.negative(), 0.45)
 	view.fx.burst(center, MineActors.ROPE_SLACK, 24, 100.0, 0.6, 0.7)
 	hud.show_banner(tree.root.tr("GAME_CUT"), "", Palette.negative())
 	tip.call("TIP_CUT" if sim.stump == null else "TIP_CUT_SPLICE", &"")
@@ -548,4 +341,4 @@ func _banner(title: String, sub: String, layer: int) -> void:
 	var color: Color = LAYER_COLORS[clampi(layer - 1, 0, LAYER_COLORS.size() - 1)]
 	hud.show_banner(tree.root.tr(title), tree.root.tr(sub).format({"layer": layer}), color)
 	view.moments.arrive(color)
-	_flash(color, 0.15)
+	light_up(color, 0.15)

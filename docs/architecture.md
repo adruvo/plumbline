@@ -10,7 +10,7 @@ in [gdd.md](gdd.md); the map of its classes is at the end of this page.
 ```
 src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine time.
 src/data/       Plain data and file formats: GameConfig, save store + migrations, settings data.
-src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
+src/core/       Engine helpers without game rules: juice, screen shake, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
                 PlatformLobby with LocalLobby (ENet on localhost) and SteamLobby (co-op).
@@ -38,7 +38,7 @@ use does not get in):
 | `ui`, `game` | everything |
 
 The same test keeps `Input`, `Time`, `OS` and the global random numbers out of `sim`, and every file
-under 500 lines. The older files that are longer: their length today is written down there as their limit,
+under 500 lines. Eight older files are longer: their length today is written down there as their limit,
 so they can only shrink.
 
 Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
@@ -266,8 +266,12 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, shorter cable, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
-| `FirstDives` | What each of the first five trips of a new player brings: where its room is laid, the heavy find on the cable, the tremor, the vein. Laid into the running mine at the winch, never by a generator, so no seed and no contract changes. State in `MineSim.first`, saved with the descent |
-| `TaleTable`, `MineTales`, `TaleRules`, `LateRoom` | What every trip after the fifth brings: the 34 tales with layer, kind and room; which one is dealt and how it ended; what each of them does; where its room is laid. One is announced, up to two more of the layer (`MineTales.more`) lie on the way for whoever follows their light. Dealt at the winch into the running mine like `FirstDives`, in a career and in the endless mine (`deeper`: there all of them come again). State in `MineSim.tales`, saved with the descent; the profile keeps what was told and met |
+| `MineRows`, `MineEvents` | Where everything lies in a mine; the kinds of events a sim tells about, and their list |
+| `TripDealer`, `TaleTable`, `JobTable` | One dealer for everything a trip has: the five openings of a new player one after the other, then one tale, what else lies on the way, and two slips for the board. A tale and a job are one row of data each. Laid into the running mine at the winch, never by a generator, so no seed and no contract changes; in a career and in the endless mine (there all tales come again) |
+| `MineTales`, `TaleRules`, `GroundRules`, `LateRoom` | The state of the tales of a trip (`MineSim.tales`, saved with the descent; the profile keeps what was told and met); people, rooms and tools; what the ground does by itself: map, tremor, vein, knocking, flood, eruption, the quiet hours; where a room is laid |
+| `JobBoard`, `JobSlip`, `JobPlaces`, `JobRules` | The two slips at the winch and the one he has with him (`MineSim.board`, saved); where this mine has room for a job; the one rule of every kind, see [board.md](board.md) |
+| `MineHaul` | What hangs on the cable besides the heart: chest, man, bell, and what a cut does with it. State in `MineSim.haul` |
+| `CareerGenerator` | The last hand on a mine of a career: Slate Landing, and what a common mine borrows from the natures |
 | `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
 | `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |

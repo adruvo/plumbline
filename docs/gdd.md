@@ -59,7 +59,7 @@ new seed. Relics belong to the mine too.
 ## The first five trips
 
 A new player needs a reason for the next trip, so each of the first five brings one thing nobody has
-met before (`FirstDives`). The old keeper on his bench says what may wait, the thing itself gives a
+met before (`TripDealer`). The old keeper on his bench says what may wait, the thing itself gives a
 sign through the rock (light, a glint, knocking, a beat), and it comes again in the next mine if it was missed.
 
 | Trip | Thing | What it asks |
@@ -74,10 +74,10 @@ Nothing of it is in contracts, daily and weekly digs or in the mines of somebody
 
 ## The trips after that
 
-From the sixth trip on one tale at a time is dealt at the winch (`TaleTable`, `MineTales`). The keeper
+From the sixth trip on one tale at a time is dealt at the winch (`TaleTable`, `TripDealer`). The keeper
 announces it with its depth and side, it gives a sign through the rock, and the next time he is up
 he has something to say about how it went. Every tale of a layer is told once before any comes again;
-after that the hunters, bets and moods of the rock go on with three trips in four. What he went past
+after that the hunters and moods of the rock go on with three trips in four. What he went past
 is told again before anything repeats. The two rooms with a tool come first and again until he has it. In the lower halls the keeper talks through a speaking tube.
 
 A career has 45 trips and only four or five of them begin in each of the deep layers. So a trip carries more than
@@ -86,13 +86,17 @@ The keeper says nothing of those; their light is seen through the rock. A room n
 stays where it is. Bots that go to what they were told about and to a light they see meet 23 of 32 on
 the way to the first heart.
 
-| Layer | Who | What hunts | What the ground does | Rooms | Bets |
-| --- | --- | --- | --- | --- | --- |
-| 1 Topsoil | the smith (a sharp drill until home), a canary (shows gas and fire behind the rock) | the mole: ore out of the bag | a fallen star, worth less with every second | | down and back before the pipe is out |
-| 2 Shale Deeps | the map maker (a chest on the map), the letter of the brother | the eel: 4 m of cable | the lake over the shale runs down the tunnel; the old machine digs a shaft | the last cart, the skull, the cellar with grubs, the singing glass, the hoist room with the runner, the bone bells with the tuning hammer | home with a full bag; deep with few bends |
-| 3 Ember Hall | the stoker (wet felt keeps heat off the cable) | the salamander: heats the cable | walls glow, then lava with opal in it | the crucible: a bag of ore becomes bars | |
-| 4 Magnet Vault | the hermit (cable for bread), the clockmaker (stops the clock: some seconds of air for nothing) | the crab: hangs on the cable, the winch crawls | the magnets sleep for one trip; iron dust carries the bag, it weighs nothing | the brass sky, which points at ore | |
-| 5 Living Rock | the gardener (asks the rock to hold still) | the warden: air | small lights lead to pearls; the rock breathes out and fills the bottle | the cyst that closes, the painted wall | |
+| Layer | Who | What hunts | What the ground does | Rooms |
+| --- | --- | --- | --- | --- |
+| 1 Topsoil | a canary (shows gas and fire behind the rock) | the mole: ore out of the bag | | |
+| 2 Shale Deeps | the letter of the brother | the eel: 4 m of cable | the lake over the shale runs down the tunnel | the last cart, the skull, the cellar with grubs, the singing glass, the hoist room with the runner, the bone bells with the tuning hammer |
+| 3 Ember Hall | the stoker (wet felt keeps heat off the cable) | the salamander: heats the cable | walls glow, then lava with opal in it | the crucible: a bag of ore becomes bars |
+| 4 Magnet Vault | the hermit (cable for bread), the clockmaker (stops the clock: some seconds of air for nothing) | the crab: hangs on the cable, the winch crawls | the magnets sleep for one trip; iron dust carries the bag, it weighs nothing | the brass sky, which points at ore |
+| 5 Living Rock | the gardener (asks the rock to hold still) | the warden: air | small lights lead to pearls; the rock breathes out and fills the bottle | the cyst that closes, the painted wall |
+
+**The board.** From the same trip on two slips hang beside the winch: jobs that ask him to go down in
+another way, one rule each, paid at the winch. He takes one, or none. The eleven kinds, their pay and
+how they are dealt are in [board.md](board.md) (`JobTable`, `JobRules`).
 
 **Hunters** (`MineHunter`) sleep in a den, hear the drill and the winch within nine tiles, and come through the
 rock. Three answers: stand still until it has lost you, drill straight at it while it gets
@@ -107,7 +111,9 @@ Nothing of it is in contracts or in the daily and weekly digs.
 ## World
 
 31 tiles wide, 232 deep, generated from one seed (`MineGenerator` for layers 1 to 3,
-`VaultGenerator` for layer 4 and `DeepGenerator` for layer 5, each with its own random numbers).
+`VaultGenerator` for layer 4 and `DeepGenerator` for layer 5, each with its own random numbers). A mine of
+a career gets Slate Landing at 30 m, a gallery with a winch of its own, and a common one two pieces of the
+natures in its shale (`CareerGenerator`, see [board.md](board.md)).
 
 | Rows | Layer | Rock | Holds | The cable |
 | --- | --- | --- | --- | --- |

@@ -32,6 +32,24 @@ const HEAT_SLOW: float = 1.5
 const FRAY_AFTER_SHEATH: float = 0.5
 
 
+## What he does with the cable while he does everything else: sends the bag up, strikes it. At a
+## winch the same two hands take the left or the right slip off the board.
+static func handle(sim: MineSim) -> void:
+	# Not on the last step home: what hangs there is over as soon as he is in.
+	if sim.at_base() and sim.away == 0 and not sim.board.slips.is_empty():
+		var index: int = 0 if sim.send_now else 1
+		if (sim.send_now or sim.strike_now) and sim.board.choose(index):
+			var sign: int = JobRules.Sign.BACK if sim.board.taken < 0 else JobRules.Sign.TAKEN
+			sim.emit(MineSim.Ev.JOB, sim.cell, sign)
+	else:
+		if sim.send_now:
+			sim.runner.send(sim)
+		if sim.strike_now:
+			sim.fork.strike(sim)
+	sim.send_now = false
+	sim.strike_now = false
+
+
 ## Tiles of cable the miner has with him on this trip.
 static func limit(sim: MineSim) -> float:
 	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss
@@ -89,7 +107,7 @@ static func reel_ticks(sim: MineSim) -> int:
 		ticks *= 1.0 + sim.heat * HEAT_SLOW
 	if sim.carries_heart:
 		ticks *= MineHeart.SLOW * (PaidHelp.HARNESS_SLOW if sim.tally.has("harness") else 1.0)
-	ticks *= FirstDives.slow(sim) * TaleRules.slow(sim)
+	ticks *= sim.haul.slow() * TaleRules.slow(sim)
 	return maxi(ceili(ticks), 2)
 
 
@@ -201,7 +219,7 @@ static func cut(sim: MineSim, at: Vector2i) -> bool:
 	if sim.shift >= ShiftTable.SHORT_CABLE:
 		sim.cut_loss = minf(sim.cut_loss + ShiftTable.CUT_LOSS, ShiftTable.CUT_LOSS_MOST)
 	MineHeart.drop(sim)
-	FirstDives.drop(sim)
+	sim.haul.drop(sim)
 	sim.runner.drop(sim)
 	keep_stump(sim, at)
 	sim.cable_cut = true

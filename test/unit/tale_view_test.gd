@@ -63,14 +63,16 @@ func test_the_keeper_has_something_to_say_before_every_trip() -> void:
 	assert_array(Array(KeeperSays.keys_for(sim, 0, 0))).has_size(1)
 	sim.tales.now = TaleTable.Tale.MOLE
 	assert_array(Array(KeeperSays.keys_for(sim, 0, 0))).is_equal(["KEEPER_MOLE"])
-	sim.tales.last = TaleTable.Tale.SMITH
+	sim.tales.last = TaleTable.Tale.CELLAR
 	sim.tales.last_end = MineTales.End.MET
 	var keys: Array = Array(KeeperSays.keys_for(sim, 0, 0))
-	assert_array(keys).is_equal(["KEEPER_SMITH_AFTER", "KEEPER_MOLE"])
+	assert_array(keys).is_equal(["KEEPER_CELLAR_AFTER", "KEEPER_MOLE"])
 	assert_str(KeeperSays.keys_for(sim, 0, 0, true)[0]).is_equal("KEEPER_BACK")
-	sim.tales.last = TaleTable.Tale.BET_BAG
-	sim.tales.last_end = MineTales.End.LOST
-	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).starts_with("KEEPER_BET_LOST")
+	sim.board.last = JobTable.Kind.STAR
+	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).starts_with("KEEPER_JOB_LOST")
+	sim.board.last_won = true
+	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).starts_with("KEEPER_JOB_WON")
+	sim.board.last = JobTable.NONE
 	sim.tales.last = TaleTable.NONE
 	sim.tally["cuts"] = 1
 	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).starts_with("KEEPER_CUT")

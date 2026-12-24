@@ -63,7 +63,7 @@ func test_fixture_v12_loads_unchanged() -> void:
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
 	assert_int(profile.tales_told.size()).is_equal(3)
-	assert_array(Array(profile.tales_known)).is_equal([TaleTable.Tale.SMITH])
+	assert_array(Array(profile.tales_known)).is_empty()
 	assert_array(Array(profile.stops)).is_equal([TripLog.Stop.BAG])
 	assert_int(profile.first_dives).is_equal(5)
 
@@ -86,7 +86,7 @@ func test_fixture_v10_is_past_the_first_trips() -> void:
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
-	assert_int(profile.first_dives).is_equal(FirstDives.COUNT)
+	assert_int(profile.first_dives).is_equal(TaleTable.OPENINGS)
 	assert_bool(profile.rescued).is_true()
 	assert_int(profile.redraws).is_equal(2)
 	assert_array(profile.feats).contains_exactly(

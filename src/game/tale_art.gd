@@ -75,6 +75,8 @@ static func _furnish(canvas: PixelCanvas, kind: int) -> void:
 			_arbor(canvas)
 		RoomTable.GALLERY:
 			_gallery(canvas)
+		RoomTable.TRAP, RoomTable.WHEEL:
+			JobArt.furnish(canvas, kind)
 		_:
 			GroundArt.furnish(canvas, kind)
 

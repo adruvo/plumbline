@@ -27,7 +27,9 @@ func _draw() -> void:
 		return
 	var middle: Vector2i = Vector2i((view.camera / CELL).floor())
 	for number: int in MineWorld.STATIONS.size():
-		_draw_station(number)
+		_draw_station(MineWorld.STATIONS[number], sim.stations > number)
+	if sim.world.has_landing:
+		_draw_station(MineWorld.LANDING, sim.landing)
 	_draw_items(middle)
 	_draw_lava(middle)
 	_draw_vents(middle)
@@ -181,11 +183,9 @@ func _stand(picture: Texture2D, at: Vector2, dark: float, tint: Color = Color.WH
 
 
 ## The old winch of a lower hall: dark until the first miner gets there.
-func _draw_station(number: int) -> void:
-	var place: Vector2i = MineWorld.STATIONS[number]
+func _draw_station(place: Vector2i, runs: bool) -> void:
 	if absf(view.camera.y / CELL - float(place.y)) > 16.0:
 		return
-	var runs: bool = sim.stations > number
 	var at: Vector2 = (Vector2(place) + Vector2(0.5, 1.0)) * CELL
 	var dark: float = 0.0 if runs else 0.55
 	if runs:

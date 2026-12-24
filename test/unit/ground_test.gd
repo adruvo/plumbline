@@ -203,7 +203,7 @@ func test_a_tool_that_was_found_is_kept_and_nobody_goes_without() -> void:
 	assert_int(sim.gear.runner).is_equal(1)
 	sim.set_levels(profile.levels)
 	assert_int(sim.gear.runner).is_equal(1)
-	MineTales.note(profile, sim)
+	TripDealer.note(profile, sim)
 	assert_int(profile.level(UpgradeTable.RUNNER)).is_equal(1)
 	assert_bool(profile.sells(UpgradeTable.RUNNER)).is_true()
 	assert_bool(profile.sells(UpgradeTable.FORK)).is_false()
@@ -217,21 +217,21 @@ func test_a_tool_that_was_found_is_kept_and_nobody_goes_without() -> void:
 
 func test_the_keeper_speaks_of_a_tool_until_it_is_found() -> void:
 	var profile: Profile = Profile.new()
-	profile.first_dives = FirstDives.COUNT
+	profile.first_dives = TaleTable.OPENINGS
 	profile.deepest_layer = 3
 	var sim: MineSim = MineSim.new(11, {"cable": 4, "drill": 3}, MineWorld.generate_charted(11))
 	sim.begin_at_station(1)
-	MineTales.begin(sim, profile)
+	TripDealer.begin(sim, profile)
 	for trip: int in TaleTable.PATIENCE:
 		assert_int(sim.tales.now).is_equal(TaleTable.Tale.RUNNER)
 		assert_int(sim.gear.runner).is_equal(0)
-		MineTales.next(sim)
+		TripDealer.next(sim)
 	# He looked long enough: the keeper has it, and speaks of the hammer from now on.
 	assert_int(sim.tales.gift).is_equal(TaleTable.Tale.RUNNER)
 	assert_int(sim.gear.runner).is_equal(1)
 	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).is_equal("KEEPER_RUNNER_GIFT")
 	sim.count("sent", TaleTable.FORK_BAGS)
-	MineTales.next(sim)
+	TripDealer.next(sim)
 	assert_int(sim.tales.now).is_equal(TaleTable.Tale.FORK)
 
 

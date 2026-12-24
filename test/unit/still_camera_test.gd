@@ -119,8 +119,8 @@ func test_the_first_tremor_leaves_the_picture_alone() -> void:
 	var sim: MineSim = MineSim.new(5)
 	var feedback: MineFeedback = _feedback(sim, _view(sim))
 	var at: Vector2i = sim.cell
-	feedback.handle(Vector4i(MineSim.Ev.QUAKE_WARN, at.x, at.y, FirstDives.TREMOR))
-	feedback.handle(Vector4i(MineSim.Ev.QUAKE, at.x, at.y, FirstDives.TREMOR))
+	feedback.handle(Vector4i(MineSim.Ev.QUAKE_WARN, at.x, at.y, GroundRules.TREMOR))
+	feedback.handle(Vector4i(MineSim.Ev.QUAKE, at.x, at.y, GroundRules.TREMOR))
 	assert_bool(feedback.shake.is_active()).is_false()
 
 

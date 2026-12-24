@@ -24,6 +24,7 @@ const HEART_ROW: int = MineRows.HEART_ROW
 const STATION: Vector2i = MineRows.STATION
 const DEEP_STATION: Vector2i = MineRows.DEEP_STATION
 const HEART_STATION: Vector2i = MineRows.HEART_STATION
+const LANDING: Vector2i = MineRows.LANDING
 const STATIONS: Array[Vector2i] = MineRows.STATIONS
 
 var tiles: PackedByteArray = PackedByteArray()
@@ -47,6 +48,11 @@ var heart: Vector2i = Vector2i(SHAFT_X, HEART_ROW)
 
 ## A skin is stretched over a hole somewhere, see MineFork.
 var has_skin: bool = false
+
+## There is a winch in a gallery at the top of layer 2, see CareerGenerator.
+var has_landing: bool = false
+## Magnet rock stands in layer 2 already, as in every iron mine.
+var has_rib: bool = false
 
 ## How its beds are laid, see MineBeds.
 var bed_plan: MineBeds.Plan = MineBeds.Plan.THICK
@@ -77,7 +83,7 @@ static func layer_of(y: int) -> int:
 
 ## First row in which magnet rock grips a cable: none lies above it.
 func magnets_from() -> int:
-	return LAYER2_ROW if nature == NatureTable.IRON else LAYER3_ROW
+	return LAYER2_ROW if nature == NatureTable.IRON or has_rib else LAYER3_ROW
 
 
 func tile(x: int, y: int) -> int:
@@ -106,6 +112,8 @@ static func range_below(anchor: Vector2i) -> Vector2i:
 		return Vector2i(LAYER4_ROW, LAYER5_ROW)
 	if anchor == STATION:
 		return Vector2i(LAYER3_ROW, LAYER4_ROW)
+	if anchor == LANDING:
+		return Vector2i(LAYER2_ROW, LAYER3_ROW)
 	return Vector2i(0, LAYER3_ROW)
 
 
@@ -161,6 +169,8 @@ func duplicate_world() -> MineWorld:
 	copy.valves = valves.duplicate()
 	copy.heart = heart
 	copy.has_skin = has_skin
+	copy.has_landing = has_landing
+	copy.has_rib = has_rib
 	copy.bed_plan = bed_plan
 	return copy
 
@@ -188,6 +198,11 @@ static func generate_charted(
 		return world
 	TopsoilGenerator.new(world).build()
 	return VerbGenerator.build(LivingGenerator.new(world).build())
+
+
+## A mine of a career: with Slate Landing, and a common one with something of the others in it.
+static func generate_career(world_seed: int, kind: int = NatureTable.PLAIN) -> MineWorld:
+	return CareerGenerator.new(generate_charted(world_seed, kind)).build()
 
 
 ## One round of the endless mine, see EndlessRules. Every round has another nature.

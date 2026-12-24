@@ -36,6 +36,7 @@ const MARKS: Dictionary[int, Color] = {
 var dot: float = DOT
 
 var _texture: ImageTexture
+var _winches: Array[Vector2i] = MineWorld.STATIONS.duplicate()
 
 
 func _ready() -> void:
@@ -47,6 +48,9 @@ func _ready() -> void:
 
 func show_world(world: MineWorld) -> void:
 	_texture = ImageTexture.create_from_image(draw_world(world))
+	_winches = MineWorld.STATIONS.duplicate()
+	if world.has_landing:
+		_winches.append(MineWorld.LANDING)
 	queue_redraw()
 
 
@@ -78,7 +82,7 @@ func _draw() -> void:
 	if _texture != null:
 		draw_texture_rect(_texture, sheet, false)
 	# The winches: a lamp in every hall.
-	for station: Vector2i in MineWorld.STATIONS:
+	for station: Vector2i in _winches:
 		var at: Vector2 = (Vector2(station) + Vector2(0.5, 0.0)) * dot
 		draw_rect(Rect2(at - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), PAPER)
 		draw_rect(Rect2(at - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), Color("ffd66b"))

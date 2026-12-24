@@ -18,6 +18,8 @@ const LAYERS: int = 5
 const PACE: PackedInt32Array = [19, 17, 19, 22, 16]
 ## Tiles from which it hears the drill in its sleep.
 const HEARS: float = 9.0
+## The same for a rattle.
+const LURES: float = 22.0
 ## Ticks without a sound until it has lost the miner.
 const CALM_TICKS: int = 110
 ## Ticks it gets ready in front of the miner, and at the cable.
@@ -57,6 +59,8 @@ var heard: Vector2i = Vector2i.ZERO
 var quiet: int = 0
 var tries: int = 0
 var steps: int = 0
+## Something louder than the drill calls it here, (-1, -1) for nothing, see JobRules.
+var lure: Vector2i = Vector2i(-1, -1)
 ## Ticks its claws still hold the cable.
 var clamp_left: int = 0
 
@@ -69,6 +73,7 @@ func save() -> Dictionary:
 		"y": at.y,
 		"tries": tries,
 		"clamp": clamp_left,
+		"lure": [lure.x, lure.y],
 	}
 
 
@@ -79,6 +84,7 @@ func restore(data: Dictionary) -> void:
 	from = at
 	tries = maxi(Loose.whole(data.get("tries", 0)), 0)
 	clamp_left = clampi(Loose.whole(data.get("clamp", 0)), 0, CLAMP_TICKS)
+	lure = Loose.cell(data.get("lure", []), Vector2i(-1, -1))
 	if kind == 0 or not MineWorld.in_grid(at.x, at.y):
 		mood = Mood.NONE
 	elif mood != Mood.NONE:
@@ -113,19 +119,25 @@ func settle(sim: MineSim, layer: int, rng: SimRng) -> bool:
 		var cell: Vector2i = Vector2i(x, rng.range_int(maxi(low - 12, rows.x), low))
 		if not sim.world.is_solid(cell.x, cell.y) or not passes(sim, cell):
 			continue
-		kind = layer
-		mood = Mood.SLEEP
-		at = cell
-		from = cell
-		left = 0
-		tries = 0
-		quiet = 0
+		sleep_at(cell, layer)
 		return true
 	return false
 
 
+## One sleeps in this den now, whatever hunted here before.
+func sleep_at(cell: Vector2i, layer: int) -> void:
+	kind = layer
+	mood = Mood.SLEEP
+	at = cell
+	from = cell
+	left = 0
+	tries = 0
+	quiet = 0
+
+
 func leave() -> void:
 	mood = Mood.NONE
+	lure = Vector2i(-1, -1)
 	clamp_left = 0
 
 
@@ -156,7 +168,7 @@ func update(sim: MineSim) -> void:
 	_listen(sim)
 	match mood:
 		Mood.SLEEP:
-			if quiet == 0 and _far(heard) <= HEARS:
+			if quiet == 0 and _far(heard) <= (LURES if lure.x >= 0 else HEARS):
 				mood = Mood.SEEK
 				sim.emit(MineSim.Ev.HUNTER, at, Sign.WAKE)
 		Mood.SEEK:
@@ -170,7 +182,10 @@ func update(sim: MineSim) -> void:
 ## The drill at work, and the winch.
 func _listen(sim: MineSim) -> void:
 	var loud: bool = sim.dig_cooldown > 0 or (sim.reeling and sim.move_left > 0)
-	if loud:
+	if lure.x >= 0:
+		heard = lure
+		quiet = 0
+	elif loud:
 		heard = sim.cell
 		quiet = 0
 	else:
@@ -191,13 +206,16 @@ func _seek(sim: MineSim) -> void:
 		mood = Mood.SLEEP
 		sim.emit(MineSim.Ev.HUNTER, at, Sign.CALM)
 		return
+	if lure.x >= 0 and maxi(absi(lure.x - at.x), absi(lure.y - at.y)) <= 1:
+		JobRules.snap(sim)
+		return
 	if _reaches(sim):
 		mood = Mood.LUNGE
 		total = GNAW_TICKS if bites_cable() else LUNGE_TICKS
 		left = total
 		sim.emit(MineSim.Ev.HUNTER, at, Sign.LUNGE)
 		return
-	_step(sim, target(sim))
+	_step(sim, lure if lure.x >= 0 else target(sim))
 
 
 ## True when what it is after is beside it.

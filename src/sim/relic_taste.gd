@@ -1,8 +1,43 @@
 class_name RelicTaste
 extends RefCounted
-## How much MineBot likes a relic: what it was measured to be worth (MineBot.RELIC_TASTE)
+## How much MineBot likes a relic: what it was measured to be worth (WORTH)
 ## and what the miner has with him right now. The same relic is good for one cable
 ## and kit and wasted on another, which is the point of a choice of two.
+
+## What each relic is worth to the bot, in the order of RelicTable, from what
+## tools\balance.cmd relics measured. The rest adds what the miner has with him.
+const WORTH: PackedFloat32Array = [
+	6.6,
+	4.9,
+	4.9,
+	6.4,
+	4.5,
+	5.5,
+	5.5,
+	6.5,
+	5.6,
+	6.0,
+	3.8,
+	5.4,
+	6.0,
+	5.0,
+	4.4,
+	4.0,
+	5.9,
+	4.0,
+	6.0,
+	6.0,
+	4.1,
+	6.5,
+	5.5,
+	3.2,
+	5.0,
+	6.5,
+	6.2,
+	4.5,
+	5.1,
+	4.0
+]
 
 const AIR: PackedInt32Array = [
 	RelicTable.LUNG,
@@ -33,7 +68,7 @@ const SLOW_WINCH: int = 6
 
 
 static func of(relic: int, sim: MineSim) -> float:
-	var worth: float = MineBot.RELIC_TASTE[relic]
+	var worth: float = WORTH[relic]
 	var gear: Loadout = sim.gear
 	if AIR.has(relic):
 		var seconds: float = float(gear.air_ticks) / float(Loadout.TICKS_PER_SECOND)

@@ -20,17 +20,11 @@ const MOST_LINES: int = 500
 const LONGER: Dictionary[String, int] = {
 	"contract_table.gd": 534,
 	"game.gd": 596,
-	"game_hud.gd": 568,
 	"mine_actors.gd": 531,
-	"mine_bot.gd": 501,
-	"mine_feedback.gd": 551,
 	"mine_moments.gd": 512,
-	"mine_sim.gd": 597,
-	"mine_view.gd": 555,
 	"miner_frames.gd": 547,
 	"part_demo.gd": 547,
 	"shop_screen.gd": 540,
-	"tale_view.gd": 507,
 	"tile_atlas.gd": 558,
 }
 

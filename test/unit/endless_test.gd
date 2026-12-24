@@ -7,7 +7,7 @@ const LEVELS: Dictionary = {"cable": 5, "drill": 5, "tank": 5, "winch": 4, "lamp
 
 func _knows_everything() -> Profile:
 	var profile: Profile = Profile.new()
-	profile.first_dives = FirstDives.COUNT
+	profile.first_dives = TaleTable.OPENINGS
 	profile.deepest_layer = 5
 	profile.hearts = 1
 	profile.levels = LEVELS.duplicate()
@@ -21,7 +21,7 @@ func _knows_everything() -> Profile:
 func _start(profile: Profile, world_seed: int = 7) -> MineSim:
 	var sim: MineSim = EndlessRules.start(world_seed, profile.levels, CableTable.LINE)
 	EndlessRules.lay_pack(sim, profile.pack)
-	MineTales.begin(sim, profile)
+	TripDealer.begin(sim, profile)
 	return sim
 
 
@@ -36,12 +36,12 @@ func test_who_has_met_everybody_still_meets_somebody_down_there() -> void:
 			with_one += 1
 			kinds[sim.tales.now] = true
 			assert_bool(TaleTable.FIRST.has(sim.tales.now)).is_false()
-		MineTales.next(sim)
+		TripDealer.next(sim)
 	assert_int(with_one).is_greater_equal(10)
 	assert_int(kinds.size()).is_greater_equal(4)
 	# A mine of a career rests now and then, and brings only what may come again.
 	var above: MineSim = MineSim.new(7, LEVELS)
-	MineTales.join(above, profile)
+	TripDealer.join(above, profile)
 	assert_bool(above.tales.deeper).is_false()
 
 
@@ -62,11 +62,11 @@ func test_the_tales_go_on_in_the_next_round() -> void:
 
 func test_the_keeper_knows_no_names_down_there_and_counts_all_metres() -> void:
 	var sim: MineSim = _start(_knows_everything())
-	sim.tales.now = TaleTable.Tale.SMITH
+	sim.tales.now = TaleTable.Tale.CELLAR
 	sim.tales.spot = Vector2i(8, 100)
-	assert_array(Array(KeeperSays.keys_for(sim, 0, 0))).contains(["KEEPER_DEEPER_PERSON"])
+	assert_array(Array(KeeperSays.keys_for(sim, 0, 0))).contains(["KEEPER_DEEPER_ROOM"])
 	assert_int(sim.tales.depth_told(sim.depth_offset)).is_equal(101 + sim.depth_offset)
-	assert_str(TaleTable.deeper_key(TaleTable.Tale.CELLAR)).is_equal("KEEPER_DEEPER_ROOM")
+	assert_str(TaleTable.deeper_key(TaleTable.Tale.HERMIT)).is_equal("KEEPER_DEEPER_PERSON")
 	assert_str(TaleTable.deeper_key(TaleTable.Tale.CRAB)).is_equal("KEEPER_CRAB")
 	for key: String in ["KEEPER_DEEPER_PERSON", "KEEPER_DEEPER_ROOM", "KEEPER_PACK"]:
 		assert_str(tr(key)).is_not_equal(key)

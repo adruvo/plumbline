@@ -160,7 +160,7 @@ static func worth_of(sim: MineSim, item: int) -> float:
 			return 0.0 if sim.cable_cut else 9000.0
 		RoomTable.Item.STRONGBOX:
 			return 2000.0
-		RoomTable.Item.CHEST, RoomTable.Item.MAN:
+		RoomTable.Item.CHEST, RoomTable.Item.MAN, RoomTable.Item.BELL:
 			# Heavy: only with air for a slow way home, and never without a cable.
 			return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0
 		RoomTable.Item.CRUCIBLE:
@@ -172,8 +172,11 @@ static func worth_of(sim: MineSim, item: int) -> float:
 ## The place the keeper spoke of, when it is near by now and he has not been there: (-1, -1)
 ## for none.
 static func wonder(sim: MineSim) -> Vector2i:
+	var job: Vector2i = JobCraft.aim(sim)
+	if job.x >= 0:
+		return job
 	var tales: MineTales = sim.tales
-	if tales.met or tales.now < 0 or TaleTable.ROOM[tales.now] < 0 or tales.spot.x < 0:
+	if tales.met or tales.now < 0 or TaleTable.room_of(tales.now) < 0 or tales.spot.x < 0:
 		return Vector2i(-1, -1)
 	var gap: Vector2i = tales.spot - sim.cell
 	var near: bool = absi(gap.x) <= WONDER_REACH.x and gap.y >= -3 and gap.y <= WONDER_REACH.y
@@ -194,6 +197,7 @@ static func lights(sim: MineSim) -> Dictionary[int, float]:
 			for x: int in size.x:
 				if RoomTable.mark(room.x, x, y) == ".":
 					found[MineWorld.index(room.y + x, room.z + y)] = WONDER
+	JobCraft.lights(sim, found)
 	return found
 
 

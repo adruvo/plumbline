@@ -14,14 +14,14 @@ was asked that. A new kind is a row of `JobTable` and at most one rule.
 | Slip | From | Exact rule | What he does differently | Layers |
 |---|---|---|---|---|
 | Plumb line | keeper | stand at N m with at most 2 bends in the cable; a bend too many is taken back by going back up | digs straight through what he would go around, blasts a boulder | 1 to 5 |
-| Marked stone | keeper | pass the cable round the marked stone and reel 8 tiles over it; the drill slips off it, a blast ruins it | picks the side of the stone, goes on below it, comes back the same way | 1 to 5 |
+| Marked stone | keeper | pass the cable round the marked stone and reel 8 tiles over it; no drill and no blast breaks it | picks the side of the stone, goes on below it, comes back the same way | 1 to 5 |
 | Bell | keeper | bring the bell home; whenever he neither moves nor reels it drags him down a tile, a piton holds it | lays a straight way first, keeps air, does not stop | 1 to 5 |
-| Knocking | the crew | reach the man behind the rock before his air ends, then bring him home; the slip knows only the side and about how deep, the knocking and the hammer tell the rest | listens, drills to a sound, leaves ore | 1 to 5 |
-| Trap | hermit | wind the rattle in the trap; what hunts there comes to the noise and is caught when it walks in | goes to the beast instead of away from it, gets his cable out of its way | 1 to 5 |
+| Knocking | the crew | reach the man behind the rock before his air ends, then bring him home; when it ends the knocking stops and the crew digs him out from the other side | listens, drills to a sound, leaves ore | 1 to 5 |
+| Trap | hermit | wind the rattle in the trap (25 s); what hunts there comes to the noise and is caught when it walks in; it can be wound again | goes to the beast instead of away from it, gets his cable out of its way | 1 to 5 |
 | Mill wheel | stoker | lead water from the lake into the cell of the wheel; any water will do | digs a channel that runs down and has no hole in it | 1 to 4 |
-| Lamp out | clockmaker | no lamp on this trip, ore pays double; at least half a bag has to come home | finds ore by the ring of the hammer | 2 to 5, with the hammer |
-| Fallen star | scholar | bring it home; it cools, and pays less every second until he has it | races, goes the known way, digs nothing on it | 1 to 5 |
-| Old digger | smith | start it and stay within 5 tiles until it has dug its 14 rows | follows a machine instead of leading | 2 to 5 |
+| Lamp out | clockmaker | no lamp on this trip, the bag pays 40 percent more if at least half of it comes home, sent bags count | finds ore by the ring of the hammer | 2 to 5, with the hammer |
+| Fallen star | scholar | it cools, and pays less every second until he has it, down to 30 percent | races, goes the known way, digs nothing on it | 1 to 5 |
+| Old digger | smith | start it, it digs its 14 rows only while he is within 5 tiles | follows a machine instead of leading | 2 to 5 |
 | Smith's bit | smith | fetch the bit at the forge (drill +2 for this trip) and break 6 of the hard stones of the layer | goes for the rock he always avoids | 1 to 5 |
 | Two lamps | scholar | go to his study and hang a lamp on the other side of the shaft, both in one trip; then he shows a chest | digs sideways, two bends or more, pitons | 1 to 5 |
 
@@ -53,8 +53,8 @@ Ore, tales and people are where they were. Nobody mentions the board, no pay is 
 
 ## When it fails
 
-The slip is gone, nothing else: no fine, no lost upgrade. The marked things stay where they are, what
-hung on the cable lies where the cable was cut. The keeper says one line about it. A blackout loses the
+The slip is gone, nothing else: no fine, no lost upgrade. The marked things stay where they are. What
+hung on the cable lies where the cable was cut and can be hooked again on the same trip. The keeper says one line about it. A blackout loses the
 job with the mine.
 
 ## Slate Landing

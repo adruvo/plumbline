@@ -29,7 +29,7 @@ func test_a_dive_of_the_version_before_goes_on_with_all_it_had() -> void:
 	var game: Game = await _open("v12_run.json")
 	assert_int(game.profile.money).is_equal(432)
 	assert_int(game.profile.total_sold).is_equal(5120)
-	assert_array(Array(game.profile.tales_known)).contains([0, 7])
+	assert_array(Array(game.profile.tales_known)).contains([TaleTable.Tale.FLOOD])
 	assert_int(game.sim.depth()).is_greater(120)
 	assert_int(game.sim.world.seed_value).is_equal(77)
 	assert_bool(game.sim.at_base()).is_false()

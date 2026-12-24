@@ -1,0 +1,175 @@
+class_name HudGoal
+extends PanelContainer
+## The panel under the purse: the contract, the job from the board, the order of the mine, or what
+## to save for next. Only shows what the sim and the profile say.
+
+var sim: MineSim
+var profile: Profile
+var daily: bool = false
+## The contract being played, -1 for none.
+var contract: int = -1
+
+var _name: Label
+var _bar: GaugeBar
+var _cost: Label
+var _coin: HudIcon
+var _limit: Label
+var _is_dark: bool = false
+
+
+func _init() -> void:
+	theme_type_variation = &"HudPanel"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size_flags_horizontal = Control.SIZE_SHRINK_END
+
+
+func _ready() -> void:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	add_child(box)
+	_name = _label(box)
+	var row: HBoxContainer = HBoxContainer.new()
+	box.add_child(row)
+	_bar = GaugeBar.create(Palette.gold(), 10, 200.0)
+	_bar.custom_minimum_size.y = 16.0
+	row.add_child(_bar)
+	_coin = HudIcon.create(HudIcon.Kind.COIN, 30.0)
+	row.add_child(_coin)
+	_coin.visible = false
+	_cost = _label(row)
+	_cost.add_theme_color_override("font_color", Palette.gold())
+	_limit = _label(box)
+	_limit.visible = false
+
+
+func _label(parent: Control) -> Label:
+	var label: Label = Label.new()
+	label.theme_type_variation = &"DimLabel"
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	parent.add_child(label)
+	return label
+
+
+## The air is gone: nothing more to be bought down here.
+func go_dark() -> void:
+	_is_dark = true
+	visible = false
+
+
+func _show(label: Label, text: String) -> void:
+	if label.text != text:
+		label.text = text
+
+
+## Call every frame.
+func refresh(mine: MineSim, whose: Profile, everybodys: bool) -> void:
+	sim = mine
+	profile = whose
+	daily = everybodys
+	if _is_dark:
+		return
+	if contract >= 0:
+		_refresh_contract()
+		return
+	if _refresh_job() or _refresh_order():
+		return
+	# The first ore brings the first goal.
+	visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)
+	if not visible:
+		return
+	var full_game: bool = Platform.entitlements.is_full_game()
+	var goal: GoalRules = GoalRules.next(profile, sim.cargo_value(), sim.depth(), full_game)
+	var title: String = "GAME_NEXT_GOAL"
+	var what: String = tr(UpgradeTable.name_key(goal.upgrade))
+	var progress: String = "%d / %d" % [mini(goal.have, goal.need), goal.need]
+	match goal.kind:
+		GoalRules.Kind.BUY:
+			# Paid for only with the ore still in the bag: it has to be sold first.
+			title = "GAME_GOAL_BUY" if profile.money >= goal.need else "GAME_GOAL_SELL"
+			progress = str(goal.need)
+		GoalRules.Kind.CABLE:
+			what = tr(CableTable.name_key(goal.cable))
+		GoalRules.Kind.HEART:
+			what = tr("GAME_GOAL_HEART")
+			progress = "%d m" % goal.have
+		GoalRules.Kind.DEPTH:
+			what = tr("GAME_GOAL_DEPTH").format({"depth": goal.need})
+			progress = "%d m" % goal.have
+	_show(_name, tr(title).format({"name": what}))
+	_show(_cost, progress)
+	_bar.visible = goal.kind != GoalRules.Kind.BUY
+	_coin.visible = not _bar.visible
+	_bar.value = goal.share()
+	_bar.color = Palette.gold() if goal.share() >= 1.0 else Palette.TEXT_DIM
+
+
+## The goal panel of a contract: what is asked for, how far it is, and what may go wrong.
+func _refresh_contract() -> void:
+	visible = true
+	var done: Vector2i = ContractRules.progress(contract, sim)
+	_show(_name, tr(ContractTable.name_key(contract)))
+	_show(_cost, "%d / %d" % [done.x, done.y])
+	_bar.value = float(done.x) / float(maxi(done.y, 1))
+	var limits: PackedStringArray = PackedStringArray()
+	var seconds: int = ContractRules.seconds_left(contract, sim)
+	if seconds >= 0:
+		limits.append("%d:%02d" % [seconds / 60, seconds % 60])
+	var dives: int = ContractRules.dives_left(contract, sim)
+	if dives >= 0:
+		limits.append(tr("CONTRACT_DIVES").format({"count": dives}))
+	var cap: Vector2i = ContractRules.cap(contract, sim)
+	if cap.x >= 0:
+		var pattern: String = tr("CONTRACT_LIMIT_%s" % ContractTable.id_of(contract).to_upper())
+		limits.append(pattern.format({"now": cap.x, "most": cap.y}))
+	_show(_limit, "   ".join(limits))
+	_limit.visible = not limits.is_empty()
+	_warn_limit((seconds >= 0 and seconds < 30) or (cap.y > 0 and cap.x * 4 >= cap.y * 3))
+
+
+## The job he has with him: how far it is, and the one number that can spoil it.
+func _refresh_job() -> bool:
+	var slip: JobSlip = sim.board.job()
+	if slip == null:
+		return false
+	visible = true
+	_show(_name, tr(JobTable.name_key(slip.kind)))
+	_show(_cost, JobWords.progress(sim, slip))
+	_coin.visible = false
+	_bar.visible = true
+	_bar.value = JobWords.share(sim, slip)
+	_bar.color = Palette.negative() if slip.lost else Palette.gold()
+	var spoils: String = JobWords.spoils(sim, slip)
+	_limit.visible = not spoils.is_empty()
+	_show(_limit, spoils)
+	_warn_limit(JobWords.is_close(sim, slip))
+	return true
+
+
+## The order of this mine, for as long as it can be filled. False when there is none.
+func _refresh_order() -> bool:
+	var cap: Vector2i = Vector2i(-1, 0)
+	var open: bool = OrderRules.status(sim) == OrderRules.Status.OPEN
+	if open:
+		cap = OrderRules.cap(sim)
+	_limit.visible = cap.x >= 0
+	if not open:
+		return false
+	visible = true
+	var done: Vector2i = OrderRules.progress(sim)
+	var title: String = tr(OrderTable.name_key(sim.order))
+	_show(_name, tr("ORDER_TITLE").format({"name": title}))
+	_show(_cost, "%d / %d" % [done.x, done.y])
+	_bar.visible = true
+	_coin.visible = false
+	_bar.value = float(done.x) / float(maxi(done.y, 1))
+	_bar.color = Palette.lamp()
+	if cap.x >= 0:
+		var pattern: String = tr("ORDER_LIMIT_%s" % OrderTable.id_of(sim.order).to_upper())
+		_show(_limit, pattern.format({"now": cap.x, "most": cap.y}))
+		_warn_limit(cap.x * 4 >= cap.y * 3 and cap.y > 0)
+	return true
+
+
+func _warn_limit(close: bool) -> void:
+	_limit.add_theme_color_override("font_color", Palette.negative() if close else Palette.lamp())
