@@ -270,12 +270,12 @@ func _draw_pops() -> void:
 		var color: Color = _pop_color[slot]
 		var at: Vector2 = _pop_at[slot]
 		if big:
-			# The broken tile flashes for an instant and falls in on itself. The pieces that fly
-			# are in MineDebris.
-			var half: float = CELL * 0.5
+			# The broken tile falls in on itself, in its own color: a white square at every tile
+			# was a flicker. The pieces that fly are in MineDebris.
+			var half: float = CELL * 0.5 * (1.0 - 0.55 * gone)
 			draw_rect(
 				Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0),
-				Color(color.lightened(0.75), 0.42 * maxf(1.0 - gone * 3.0, 0.0) * strength)
+				Color(color, 0.5 * maxf(1.0 - gone * 1.5, 0.0))
 			)
 		else:
 			# A bite: a small bright cross on the face of the rock.

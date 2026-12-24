@@ -306,6 +306,9 @@ static func try_splice(sim: MineSim) -> void:
 	if gap.x + gap.y > 1:
 		return
 	for cell: Vector2i in sim.stump.cells():
+		if sim.lava.has(MineWorld.index(cell.x, cell.y)):
+			# In lava it would burn through again at once, three times a second.
+			return
 		for dir: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
 			var near: Vector2i = cell + dir
 			if sim.world.is_solid(near.x, near.y) and sim.stump.crosses_cell(near):

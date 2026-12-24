@@ -5,6 +5,9 @@ extends RefCounted
 ## cable and sets to rock. Vents blow on a fixed beat. Static functions on a MineSim.
 
 const STEP: int = 6
+## How far water runs over flat ground or over other water to a place that lies lower.
+const RUN: int = 12
+const NO_WAY: int = 99
 const LAVA_STEP: int = 12
 const LAVA_VOLUME: int = 8
 const LAVA_TICKS: int = 540
@@ -71,7 +74,8 @@ static func _is_calm(sim: MineSim) -> bool:
 	return sim.water_rest.z >= 2
 
 
-## Each cell of water falls, or slides off a ledge or out from under more water.
+## Each cell of water falls, runs to where the ground or the water is lower, or slides out from
+## under more water: what comes to rest is level.
 static func _flow_water(sim: MineSim) -> void:
 	var keys: Array = sim.water.keys()
 	keys.sort()
@@ -85,15 +89,35 @@ static func _flow_water(sim: MineSim) -> void:
 			continue
 		if _pour(sim, key, cell + Vector2i.DOWN):
 			continue
-		var pressed: bool = sim.water.has(key - MineWorld.WIDTH)
-		for dx: int in [side, -side]:
-			var next: Vector2i = cell + Vector2i(dx, 0)
-			var ledge: bool = (
-				_is_open(sim, next + Vector2i.DOWN)
-				and not sim.water.has(MineWorld.index(next.x, next.y + 1))
-			)
-			if (ledge or pressed) and _pour(sim, key, next):
-				break
+		if sim.water.has(key - MineWorld.WIDTH):
+			if not _pour(sim, key, _end_of_row(sim, cell, side)):
+				_pour(sim, key, _end_of_row(sim, cell, -side))
+			continue
+		var near: int = _way_down(sim, cell, side)
+		var other: int = _way_down(sim, cell, -side)
+		if mini(near, other) < NO_WAY:
+			_pour(sim, key, cell + Vector2i(side if near <= other else -side, 0))
+
+
+## The first cell to this side without water in it: water that is pressed comes out there.
+static func _end_of_row(sim: MineSim, cell: Vector2i, side: int) -> Vector2i:
+	for far: int in range(1, RUN + 1):
+		var next: Vector2i = cell + Vector2i(side * far, 0)
+		if not sim.water.has(MineWorld.index(next.x, next.y)):
+			return next
+	return cell
+
+
+## Steps to this side until the water would fall, NO_WAY when it is held.
+static func _way_down(sim: MineSim, cell: Vector2i, side: int) -> int:
+	for far: int in range(1, RUN + 1):
+		var next: Vector2i = cell + Vector2i(side * far, 0)
+		if not _is_open(sim, next) or sim.water.has(MineWorld.index(next.x, next.y)):
+			return NO_WAY
+		if _is_open(sim, next + Vector2i.DOWN):
+			if not sim.water.has(MineWorld.index(next.x, next.y + 1)):
+				return far
+	return NO_WAY
 
 
 ## Moves one cell of water. Lava in the way hardens and the water is gone.

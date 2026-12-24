@@ -156,6 +156,22 @@ func test_a_cut_line_is_spliced_at_the_broken_end() -> void:
 	assert_float(MineCable.limit(sim)).is_equal(20.0)
 
 
+func test_an_end_that_lies_in_lava_is_not_tied_before_it_sets() -> void:
+	var world: MineWorld = _world()
+	_open(world, Vector2i(X, 0), Vector2i(X, 14))
+	var sim: MineSim = _sim(world)
+	_go(sim, Vector2i.DOWN, 10)
+	sim.cut_cable(Vector2i(X, 6))
+	assert_bool(sim.cable_cut).is_true()
+	sim.lava[MineWorld.index(X, 3)] = 100
+	sim.cell = sim.stump.end_cell()
+	MineCable.try_splice(sim)
+	assert_bool(sim.cable_cut).is_true()
+	sim.lava.clear()
+	MineCable.try_splice(sim)
+	assert_bool(sim.cable_cut).is_false()
+
+
 func test_other_cables_need_the_knife_to_splice() -> void:
 	var world: MineWorld = _world()
 	_open(world, Vector2i(X, 0), Vector2i(X, 14))

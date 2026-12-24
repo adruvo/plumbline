@@ -10,6 +10,8 @@ const REACH: Vector2i = Vector2i(16, 12)
 ## How far under the upper edge of its cell the skin lies, and how low it runs at an open side.
 const LEVEL: float = 4.5
 const LOW: float = 13.5
+## Water that nothing holds back lies flat on the ground instead of standing there like a hill.
+const PUDDLE: float = 11.0
 ## Strips a cell of the surface is cut into, each four painted pixels wide.
 const STRIPS: int = 7
 ## Cells down to the color of the deep.
@@ -44,8 +46,8 @@ void fragment() {
 	float light = COLOR.r;
 	float deep = COLOR.g;
 	vec2 p = floor(spot / PIXEL) * PIXEL;
-	vec3 high = vec3(0.17, 0.60, 0.68);
-	vec3 low = vec3(0.035, 0.15, 0.31);
+	vec3 high = vec3(0.12, 0.42, 0.50);
+	vec3 low = vec3(0.03, 0.12, 0.24);
 	// In steps with a woven edge between them, as a painter with few colors would do it.
 	vec2 cell = mod(floor(spot / PIXEL), 2.0);
 	float weave = (cell.x + cell.y == 1.0) ? 0.5 : 0.0;
@@ -71,6 +73,8 @@ var _skin: Node2D = Node2D.new()
 var _strips: PackedVector4Array = PackedVector4Array()
 ## Rows of water over a cell, kept while nothing flows.
 var _depths: Dictionary[int, float] = {}
+## Cells of the surface, and whether their water has an open end, kept as long.
+var _loose: Dictionary[int, bool] = {}
 var _depths_of: Vector2i = Vector2i.ZERO
 var _depths_until: float = 0.0
 ## The shaded body, four points and colors for every piece.
@@ -228,7 +232,29 @@ func _level(cell: Vector2i) -> float:
 	if not _is_water(cell):
 		return INF
 	var above: Vector2i = cell + Vector2i.UP
-	return 0.0 if _is_water(above) or sim.world.is_solid(above.x, above.y) else LEVEL
+	if _is_water(above):
+		return 0.0
+	if _runs_out(cell):
+		return PUDDLE
+	return 0.0 if sim.world.is_solid(above.x, above.y) else LEVEL
+
+
+## True when the water around this cell, the row of it on one ground, has an open end: no rock
+## and no deeper water holds it there.
+func _runs_out(cell: Vector2i) -> bool:
+	var key: int = MineWorld.index(cell.x, cell.y)
+	if not _loose.has(key):
+		var ends: Array[Vector2i] = [cell, cell]
+		var is_loose: bool = false
+		for side: int in 2:
+			var step: Vector2i = Vector2i(side * 2 - 1, 0)
+			while _is_water(ends[side]) and not _is_water(ends[side] + Vector2i.UP):
+				ends[side] += step
+			var open: bool = not sim.world.is_solid(ends[side].x, ends[side].y)
+			is_loose = is_loose or (open and not _is_water(ends[side]))
+		for x: int in range(ends[0].x + 1, ends[1].x):
+			_loose[MineWorld.index(x, cell.y)] = is_loose
+	return _loose[key]
 
 
 ## The upper left corner of a cell as the shader wants it: the brightest light of the four cells
@@ -274,6 +300,7 @@ func _forget_depths() -> void:
 	_depths_of = now
 	_depths_until = clock + LOOK_AGAIN
 	_depths.clear()
+	_loose.clear()
 
 
 ## Rows of water over this one, up to DEEP.
