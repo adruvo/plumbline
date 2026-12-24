@@ -9,10 +9,10 @@ const SEED_SALT: int = 0x51D35
 const BANDS: Array[Vector2i] = [
 	Vector2i(9, 25), Vector2i(31, 57), Vector2i(68, 113), Vector2i(124, 165), Vector2i(177, 215)
 ]
-const BUNKERS: PackedInt32Array = [0, 0, 2, 1, 1]
-const DRUMS: PackedInt32Array = [0, 0, 0, 0, 3]
-## Where the rock lives in every layer there are skins in every layer.
-const DRUMS_ALIVE: PackedInt32Array = [0, 1, 1, 1, 3]
+const BUNKERS: PackedInt32Array = [0, 1, 2, 1, 1]
+const DRUMS: PackedInt32Array = [0, 2, 1, 1, 3]
+## Where the rock lives in every layer there are more of them.
+const DRUMS_ALIVE: PackedInt32Array = [0, 2, 2, 2, 3]
 
 
 static func build(world: MineWorld) -> MineWorld:

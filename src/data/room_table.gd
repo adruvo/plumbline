@@ -249,7 +249,7 @@ const SHAPES: Array[Array] = [
 	["WWWWWWWW", "WLLLLLLW", "WLLLLLL.", "WWWWWWWW"],
 	["#NDDDN#", "N.....N", "N.LLL.N", "NbbbbbN", "#NNNNN#"],
 	["WWWWWWW", "WLLLL.W", "WLL.x..", "WWWWWWW"],
-	["#NNNNN#", "N.....N", "...x...", "NNNNNNN"],
+	["#NNNNNNN#", "N...NbbbN", "..x.DbbbN", "NNNNNNNNN"],
 	["##OOO##", "......#", "...x..#", "#######"],
 ]
 ## Tile of every mark that is the same in all layers.

@@ -27,11 +27,16 @@ static func update(sim: MineSim) -> void:
 		_update_pulses(sim)
 
 
+## Nothing pulls at the cable: the magnets sleep, or a fresh tone runs through it.
+static func lets_go(sim: MineSim) -> bool:
+	return sim.gear.has_relic(RelicTable.POLE) or sim.tales.still or sim.fork.magnets_off > 0
+
+
 ## Tiles of cable the magnet rock holds on to.
 static func grip(sim: MineSim, rope: CableRope) -> float:
 	if sim.gear.grip <= 0.0 or rope.end.y < sim.world.magnets_from() * CableRope.UNIT:
 		return 0.0
-	if sim.gear.has_relic(RelicTable.POLE) or sim.tales.still:
+	if lets_go(sim):
 		return 0.0
 	var held: int = 0
 	for cell: Vector2i in rope.cells():
@@ -72,7 +77,7 @@ static func _beat(sim: MineSim, stone: Vector2i) -> int:
 
 
 static func _feel_the_cable(sim: MineSim) -> void:
-	var free: bool = sim.gear.has_relic(RelicTable.POLE) or sim.tales.still
+	var free: bool = lets_go(sim)
 	var pull: float = 0.0 if free else sim.gear.grip
 	var before: float = float(sim.held_cells.size()) * pull
 	sim.held_cells.clear()

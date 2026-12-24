@@ -173,6 +173,8 @@ static func keys_for(
 			keys.append(_varied("KEEPER_RICH", sim))
 	if sim.tally.has(EndlessRules.PACK) and tales.trip <= 1:
 		keys.append("KEEPER_PACK")
+	if TaleTable.is_valid(tales.gift):
+		keys.append(TaleTable.gift_key(tales.gift))
 	if TaleTable.is_valid(tales.now):
 		if tales.deeper and tales.known.has(tales.now):
 			keys.append(TaleTable.deeper_key(tales.now))

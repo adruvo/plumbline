@@ -65,6 +65,9 @@ var cracks: Array[Vector2i] = []
 ## The old machine: its cell and the rows it still digs.
 var engine: Vector3i = Vector3i(-1, -1, 0)
 var hunter: MineHunter = MineHunter.new()
+## Trips on which he was sent for a tool in vain, and the one the keeper gave him for this trip.
+var waited: int = 0
+var gift: int = TaleTable.NONE
 
 
 func save() -> Dictionary:
@@ -96,6 +99,8 @@ func save() -> Dictionary:
 		"canary": canary,
 		"engine": [engine.x, engine.y, engine.z],
 		"hunter": hunter.save(),
+		"waited": waited,
+		"gift": id_of(gift),
 	}
 
 
@@ -131,6 +136,8 @@ func restore(data: Dictionary) -> void:
 	if machine.size() == 3:
 		engine = Vector3i(Loose.whole(machine[0]), Loose.whole(machine[1]), Loose.whole(machine[2]))
 	hunter.restore(Loose.dict(data.get("hunter", {})))
+	waited = clampi(Loose.whole(data.get("waited", 0)), 0, TaleTable.PATIENCE)
+	gift = TaleTable.IDS.find(str(data.get("gift", "")))
 
 
 static func id_of(tale: int) -> String:
@@ -173,6 +180,10 @@ static func begin(sim: MineSim, profile: Profile) -> void:
 static func join(sim: MineSim, profile: Profile) -> void:
 	sim.tales.open = true
 	sim.tales.deeper = EndlessRules.runs(sim)
+	# In another mine he does not start to look all over again.
+	for tale: int in TaleTable.FIRST:
+		if profile.tales_told.has(tale) and not profile.tales_known.has(tale):
+			sim.tales.waited = 1
 	for tale: int in profile.tales_told:
 		if not sim.tales.told.has(tale):
 			sim.tales.told.append(tale)
@@ -239,6 +250,7 @@ static func move(sim: MineSim) -> void:
 
 func _deal(sim: MineSim) -> void:
 	var layer: int = layer_of_trip(sim)
+	_lose_patience(sim, layer)
 	var rng: SimRng = SimRng.new(sim.world.seed_value ^ (SALT * (told.size() + 1)) ^ (trip * 7919))
 	is_new = false
 	for tale: int in _deck(sim, layer, rng):
@@ -254,6 +266,25 @@ func _deal(sim: MineSim) -> void:
 	if known_hunter and more.is_empty() and hunter.mood == MineHunter.Mood.NONE:
 		if not TaleTable.is_bet(now) and rng.chance(HUNTER_CHANCE):
 			hunter.settle(sim, layer, rng)
+
+
+## Nobody goes without a tool because he dug past it: after two trips in vain the keeper has it.
+func _lose_patience(sim: MineSim, layer: int) -> void:
+	gift = TaleTable.NONE
+	for tale: int in TaleTable.FIRST:
+		if not TaleRules.is_due(sim, tale, layer):
+			continue
+		waited += 1
+		if waited > TaleTable.PATIENCE:
+			waited = 0
+			gift = tale
+			if not told.has(tale):
+				told.append(tale)
+			known.append(tale)
+			TaleRules.keep_found(sim)
+			sim.emit(MineSim.Ev.ITEM, sim.cell, TaleRules.item_of(tale))
+		return
+	waited = 0
 
 
 ## Rooms, people and hunters he may come across besides. The keeper keeps them to himself:
@@ -345,7 +376,7 @@ func _deck(sim: MineSim, layer: int, rng: SimRng, only_new: bool = false) -> Pac
 		)
 		if TaleTable.FIRST.has(tale):
 			# He hears of a tool until he has it.
-			if fits and tale != last and not TaleRules.has_tool(sim, tale):
+			if TaleRules.is_due(sim, tale, layer):
 				fresh.insert(0, tale)
 			continue
 		if fits and not told.has(tale):

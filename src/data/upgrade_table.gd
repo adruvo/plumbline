@@ -144,7 +144,7 @@ const WEEKLY_LEVELS: Dictionary[StringName, int] = {
 const ROW: int = 5
 const ROW_OPENS: PackedInt32Array = [0, 60, 300]
 ## The layer a miner has to know before a tool is sold that he did not find: nobody goes without.
-const FOUND: Dictionary[StringName, int] = {RUNNER: 4, FORK: 5}
+const FOUND: Dictionary[StringName, int] = {RUNNER: 3, FORK: 4}
 
 
 static func opens_at(id: StringName) -> int:

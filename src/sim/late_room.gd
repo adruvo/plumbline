@@ -8,6 +8,7 @@ enum Ground { KEPT, HOLE, PLAIN }
 
 const TRIES: int = 240
 const SPARE: int = 3
+const HOIST_PIECES: int = 3
 ## Never built over, and never dug by what is laid out later.
 const KEPT: PackedInt32Array = [
 	Tiles.RELIC, Tiles.SEAL, Tiles.GATE, Tiles.LOCK, Tiles.PULSE, Tiles.VENT, Tiles.CAUL, Tiles.SKIN
@@ -109,8 +110,12 @@ static func build(sim: MineSim, kind: int, corner: Vector2i, layer: int = 1) -> 
 			touch(sim, at)
 			if mark == "E":
 				sim.has_nests = true
+			elif mark == "D":
+				sim.world.has_skin = true
 			elif mark == "L":
-				MineItems.add_drop(sim, at, Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1]), 1)
+				# Beside the runner lies more than a bag holds: there it is tried out at once.
+				var many: int = HOIST_PIECES if kind == RoomTable.HOIST else 1
+				MineItems.add_drop(sim, at, Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1]), many)
 			elif mark == "x":
 				sim.items[MineWorld.index(at.x, at.y)] = RoomTable.ITEMS[kind].x
 	sim.rooms.append(Vector4i(kind, corner.x, corner.y, 0))

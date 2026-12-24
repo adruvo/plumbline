@@ -55,6 +55,9 @@ const SIGNS_OF: Dictionary[int, int] = {
 const TOOLS: Dictionary[int, StringName] = {
 	TaleTable.Tale.RUNNER: UpgradeTable.RUNNER, TaleTable.Tale.FORK: UpgradeTable.FORK
 }
+## Where a tool may lie when there is no room near his way.
+const FAR_GAPS: Vector2i = Vector2i(2, 10)
+const FAR_END: int = 40
 ## Tales that count on MineTales.left.
 const TIMED: PackedInt32Array = [TaleTable.Tale.STAR, TaleTable.Tale.FLOOD, TaleTable.Tale.ERUPTION]
 
@@ -64,13 +67,18 @@ static func lay_out(sim: MineSim, tale: int, layer: int, rng: SimRng) -> bool:
 	var tales: MineTales = sim.tales
 	var room: int = TaleTable.ROOM[tale]
 	if room >= 0:
-		var rows: Vector2i = TaleTable.ROWS[TaleTable.LAYER[tale] - 1]
+		# A tool lies in every layer until he has it.
+		var home: int = layer if TaleTable.FIRST.has(tale) else TaleTable.LAYER[tale]
+		var rows: Vector2i = TaleTable.ROWS[home - 1]
 		var at: Vector2i = LateRoom.spot(
 			sim, RoomTable.size(room), rng, rows, MineTales.GAPS, MineTales.NEAR_END
 		)
+		if at.x < 0 and TaleTable.FIRST.has(tale):
+			# He needs it: then farther from his way, and higher up.
+			at = LateRoom.spot(sim, RoomTable.size(room), rng, rows, FAR_GAPS, FAR_END)
 		if at.x < 0:
 			return false
-		LateRoom.build(sim, room, at, TaleTable.LAYER[tale])
+		LateRoom.build(sim, room, at, home)
 		tales.spot = at + RoomTable.size(room) / 2
 		if tale == TaleTable.Tale.STAR:
 			tales.left = STAR_TICKS
@@ -263,6 +271,22 @@ static func _find_a_tool(sim: MineSim, item: int) -> void:
 	var id: StringName = TOOLS[TaleTable.of_item(item)]
 	if Loadout.level_of(sim.levels, id) > 0:
 		sim.tales.purse += UpgradeTable.cost(id, 0) / 2
+
+
+## The tale of a tool may be told from this winch: he has not got it, and he could use it.
+static func is_due(sim: MineSim, tale: int, layer: int) -> bool:
+	if layer < TaleTable.LAYER[tale] or has_tool(sim, tale):
+		return false
+	if tale == TaleTable.Tale.FORK:
+		if not has_tool(sim, TaleTable.Tale.RUNNER):
+			return false
+		# One thing at a time: first he sends a bag up.
+		return layer > 2 or sim.tally.get("sent", 0) >= TaleTable.FORK_BAGS
+	return layer > 2 or int(MineCable.limit(sim)) >= TaleTable.RUNNER_REACH
+
+
+static func item_of(tale: int) -> int:
+	return RoomTable.Item.RUNNER if tale == TaleTable.Tale.RUNNER else RoomTable.Item.FORK
 
 
 static func has_tool(sim: MineSim, tale: int) -> bool:

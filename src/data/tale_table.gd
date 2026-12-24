@@ -115,8 +115,8 @@ const LAYER: PackedInt32Array = [
 	5,
 	5,
 	5,
-	3,
-	5
+	2,
+	2
 ]
 const KIND: PackedInt32Array = [
 	Kind.PERSON,
@@ -209,8 +209,14 @@ const AGAIN: PackedInt32Array = [
 	Tale.DRIFT,
 	Tale.BREATH,
 ]
-## Told before anything else of their layer: a tool lies there that changes how he digs.
+## Told before anything else, in their layer and in every one below it, until he has them: a tool
+## lies there that changes how he digs. The runner waits for a cable that is worth it, and the
+## hammer until a bag went up on it.
 const FIRST: PackedInt32Array = [Tale.RUNNER, Tale.FORK]
+const RUNNER_REACH: int = 54
+const FORK_BAGS: int = 1
+## Trips he looks for a tool. Then the keeper has found it himself.
+const PATIENCE: int = 2
 ## What a trip brings besides its own tale, by layer: nobody goes down there often, so there is
 ## more on the way.
 const MORE: PackedInt32Array = [0, 1, 1, 2, 2]
@@ -285,6 +291,10 @@ static func deeper_key(tale: int) -> String:
 ## What the keeper says before the trip, and when the miner is back from it.
 static func before_key(tale: int) -> String:
 	return "KEEPER_%s" % IDS[tale].to_upper()
+
+
+static func gift_key(tale: int) -> String:
+	return "KEEPER_%s_GIFT" % IDS[tale].to_upper()
 
 
 static func after_key(tale: int, won: bool = true) -> String:

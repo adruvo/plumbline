@@ -3,8 +3,8 @@ extends RefCounted
 ## The tuning hammer: the miner strikes the cable and the tone runs up it. A straight cable
 ## carries it far, every bend swallows a good part. What lies beside the cable answers: ore and
 ## chests ring back, skin stretched over a hole tears open for a while, buds burst, glands,
-## valves and grubs hold still, and what hunts there runs off. But it wakes what sleeps, and
-## glass cracks from it. MineSim.fork holds the state.
+## valves and grubs hold still, magnets let go, and what hunts there runs off. But it wakes what
+## sleeps, and glass cracks from it. MineSim.fork holds the state.
 
 ## Value of the event FORK.
 enum Sign { STRUCK, OPENED, CLOSED, REFUSED, FADED, ANSWER }
@@ -21,6 +21,8 @@ const LEAST: float = 3.0
 ## Ticks a skin stays open, and glands, valves and grubs hold still.
 const OPEN_TICKS: int = 900
 const CALM_TICKS: int = 600
+## Ticks in which magnets let go of a cable that rings.
+const FREE_TICKS: int = 900
 const GLASS_STRESS: float = 0.14
 ## Ticks after a strike in which the cable takes a beat of the heart without a jerk.
 const STEADY_TICKS: int = 130
@@ -28,6 +30,7 @@ const STEADY_TICKS: int = 130
 var rest: int = 0
 var calm_left: int = 0
 var steady: int = 0
+var magnets_off: int = 0
 ## Ticks every torn skin still stays open, by tile index.
 var open: Dictionary[int, int] = {}
 ## The cells the tone has yet to run through, from the miner up.
@@ -90,6 +93,7 @@ func update(sim: MineSim) -> void:
 	if calm_left > 1 or not _would_pinch(sim):
 		calm_left = maxi(calm_left - 1, 0)
 	steady = maxi(steady - 1, 0)
+	magnets_off = maxi(magnets_off - 1, 0)
 	if not open.is_empty():
 		_close_skins(sim)
 	if way.is_empty():
@@ -141,6 +145,8 @@ func _ring(sim: MineSim, cell: Vector2i) -> void:
 				Tiles.GLAND:
 					sim.swell.erase(key)
 					calm_left = CALM_TICKS
+				Tiles.MAGNET:
+					magnets_off = FREE_TICKS
 				Tiles.NEST:
 					sim.strand.gnaw.clear()
 					calm_left = CALM_TICKS
@@ -202,12 +208,13 @@ func save() -> Dictionary:
 	var torn: Array = []
 	for key: int in open:
 		torn.append([key, open[key]])
-	return {"rest": rest, "calm": calm_left, "open": torn}
+	return {"rest": rest, "calm": calm_left, "free": magnets_off, "open": torn}
 
 
 func restore(data: Dictionary) -> void:
 	rest = clampi(Loose.whole(data.get("rest", 0)), 0, COOLDOWN)
 	calm_left = clampi(Loose.whole(data.get("calm", 0)), 0, CALM_TICKS)
+	magnets_off = clampi(Loose.whole(data.get("free", 0)), 0, FREE_TICKS)
 	open.clear()
 	var raw: Variant = data.get("open", [])
 	if not raw is Array:

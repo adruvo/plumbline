@@ -129,7 +129,8 @@ func test_all_tales_of_a_layer_are_told_before_any_comes_again() -> void:
 		MineTales.note(profile, sim)
 		assert_bool(profile.tales_told.has(waiting)).is_false()
 	for tale: int in TaleTable.COUNT:
-		if TaleTable.LAYER[tale] <= 2:
+		# The two tools have rules of their own, see ground_test.
+		if TaleTable.LAYER[tale] <= 2 and not TaleTable.FIRST.has(tale):
 			assert_bool(heard.has(tale)).override_failure_message(TaleTable.IDS[tale]).is_true()
 	assert_int(profile.tales_told.size()).is_greater_equal(16)
 
@@ -137,7 +138,8 @@ func test_all_tales_of_a_layer_are_told_before_any_comes_again() -> void:
 func test_who_begins_at_a_lower_winch_hears_of_that_layer() -> void:
 	var profile: Profile = Profile.new()
 	profile.first_dives = FirstDives.COUNT
-	var sim: MineSim = MineSim.new(4, {"cable": 3}, null, CableTable.LINE)
+	var gear: Dictionary = {"cable": 3, "runner": 1, "fork": 1}
+	var sim: MineSim = MineSim.new(4, gear, null, CableTable.LINE)
 	MineTales.begin(sim, profile)
 	sim.begin_at_station(1)
 	assert_int(TaleTable.LAYER[sim.tales.now]).is_equal(3)
@@ -329,7 +331,7 @@ func test_what_he_finds_on_the_way_counts_and_the_keeper_speaks_of_it() -> void:
 
 ## A room nobody has looked into is not built twice: the keeper speaks of it again.
 func test_a_room_he_went_past_is_still_there() -> void:
-	var sim: MineSim = _mine()
+	var sim: MineSim = _mine(4, 0, {"runner": 1, "fork": 1})
 	assert_bool(_tell(sim, TaleTable.Tale.SMITH)).is_true()
 	for tale: int in TaleTable.COUNT:
 		if tale != TaleTable.Tale.SMITH:

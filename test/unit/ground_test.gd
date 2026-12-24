@@ -222,11 +222,31 @@ func test_the_keeper_speaks_of_a_tool_until_it_is_found() -> void:
 	var sim: MineSim = MineSim.new(11, {"cable": 4, "drill": 3}, MineWorld.generate_charted(11))
 	sim.begin_at_station(1)
 	MineTales.begin(sim, profile)
-	assert_int(sim.tales.now).is_equal(TaleTable.Tale.RUNNER)
+	for trip: int in TaleTable.PATIENCE:
+		assert_int(sim.tales.now).is_equal(TaleTable.Tale.RUNNER)
+		assert_int(sim.gear.runner).is_equal(0)
+		MineTales.next(sim)
+	# He looked long enough: the keeper has it, and speaks of the hammer from now on.
+	assert_int(sim.tales.gift).is_equal(TaleTable.Tale.RUNNER)
+	assert_int(sim.gear.runner).is_equal(1)
+	assert_str(KeeperSays.keys_for(sim, 0, 0)[0]).is_equal("KEEPER_RUNNER_GIFT")
+	sim.count("sent", TaleTable.FORK_BAGS)
 	MineTales.next(sim)
-	assert_int(sim.tales.now).is_not_equal(TaleTable.Tale.RUNNER)
-	MineTales.next(sim)
-	assert_int(sim.tales.now).is_equal(TaleTable.Tale.RUNNER)
+	assert_int(sim.tales.now).is_equal(TaleTable.Tale.FORK)
+
+
+func test_the_runner_waits_for_a_longer_cable_and_the_hammer_for_some_bags() -> void:
+	var runner: int = TaleTable.Tale.RUNNER
+	var fork: int = TaleTable.Tale.FORK
+	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 2}), runner, 2)).is_false()
+	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 3}), runner, 2)).is_true()
+	assert_bool(TaleRules.is_due(MineSim.new(4, {"cable": 3}), fork, 3)).is_false()
+	var sim: MineSim = MineSim.new(4, {"cable": 3, "runner": 1})
+	assert_bool(TaleRules.is_due(sim, fork, 2)).is_false()
+	assert_bool(TaleRules.is_due(sim, fork, 3)).is_true()
+	sim.count("sent", TaleTable.FORK_BAGS)
+	assert_bool(TaleRules.is_due(sim, fork, 2)).is_true()
+	assert_bool(TaleRules.is_due(MineSim.new(4, {"runner": 1, "fork": 1}), fork, 3)).is_false()
 
 
 func test_the_new_ground_has_a_sound_of_its_own() -> void:

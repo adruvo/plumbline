@@ -160,3 +160,13 @@ func test_the_bot_strikes_where_a_skin_is_beside_the_cable() -> void:
 	assert_bool(BotCraft.wants_to_strike(MineBot.new(), sim)).is_true()
 	sim.world.set_tile(X + 2, 16, Tiles.BASALT)
 	assert_bool(BotCraft.wants_to_strike(MineBot.new(), sim)).is_false()
+
+
+func test_magnets_let_go_of_a_cable_that_rings() -> void:
+	var sim: MineSim = _sim()
+	sim.world.set_tile(X + 1, 12, Tiles.MAGNET)
+	_go(sim, Vector2i.DOWN, 16)
+	assert_bool(MineMagnets.lets_go(sim)).is_false()
+	_strike(sim)
+	assert_bool(MineMagnets.lets_go(sim)).is_true()
+	assert_float(MineMagnets.grip(sim, sim.rope)).is_equal(0.0)
