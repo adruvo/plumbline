@@ -108,3 +108,23 @@ day and the week have no rigging.
 Save version 13, `rig` in the levels of a profile (0 to 3). A running mine saves every line with its
 parent, way, pins, irons, weight, heat, wear, idle trips and the bags on it
 (`MineRigging.save`).
+
+## Status and measures
+
+Built as described. Measured with `tools\balance.cmd rigging` (32 careers of a bot, cable Line, the
+same seeds each time) and `tools\autoplay.cmd 1920x1080 rigging_many`:
+
+| Measure | Asked | Found |
+|---|---|---|
+| Time to the heart with lines against without | within 15 percent | +1.2 percent (20.7 against 20.5 min) |
+| The same, lines used badly | - | +21 percent, 31 of 32 won within 90 min |
+| Careers that used hitch, hoist, weight | 30 of 32 | 32, 32, 30 |
+| Pairs of the table met in a career | 5 | 8 at least, 10 in the middle |
+| Hitch, hoist, weight found after | first hour | 3, 13, 17 min |
+| Frame with 12 lines in view, without a cap | no slower | 1.7 ms against 1.4 ms without lines |
+
+A bot plays faster than a player: his times are only good to compare.
+
+**Left out on purpose:** turning the direction of the pull and hauling heavy things sideways (a puzzle
+that the mine never asks for), the strongbox and the heart on the hoist (the last climb would be
+empty), the mole that robs weights and quakes that aim at lines (loss without a way to answer it).
