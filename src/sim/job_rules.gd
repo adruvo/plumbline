@@ -41,8 +41,7 @@ static func update(sim: MineSim) -> void:
 		return
 	if not board.built:
 		board.built = true
-		if not board.known.has(slip.kind):
-			board.known.append(slip.kind)
+		board.learn(slip.kind)
 		sim.count("jobs")
 		if not JobPlaces.build(sim, slip):
 			lose(sim, slip)

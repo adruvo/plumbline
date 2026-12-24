@@ -4,6 +4,8 @@ extends Node2D
 ## the trap, the wheel, the old machine, the star and the lamps, and what is heard and said about
 ## them. Also the board beside the winch, and the winch of Slate Landing when it comes to life.
 
+## So many steps are all said aloud, of more every fourth.
+const FEW: int = 6
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
 const REACH: float = 20.0
@@ -60,7 +62,8 @@ func _on_job(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 		JobRules.Sign.STEP:
 			var many: int = 1 if slip == null else slip.have
 			Audio.play_sfx_pitched(&"ore", 0.9 + 0.05 * float(many), -4.0)
-			if slip != null and slip.need > 1:
+			# A long row of steps would leave a trail of numbers: the panel counts all of them.
+			if slip != null and slip.need > 1 and (slip.need <= FEW or many % 4 == 0):
 				var words: String = "%d / %d" % [slip.have, slip.need]
 				view.fx.float_text(center - Vector2(0.0, 26.0), words, CHALK, true)
 		JobRules.Sign.READY:

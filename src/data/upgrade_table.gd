@@ -79,8 +79,8 @@ const VALUES: Dictionary[StringName, Array] = {
 }
 
 const COSTS: Dictionary[StringName, Array] = {
-	CABLE: [50, 380, 1600, 4500, 7500],
-	DRILL: [60, 1150, 3000, 10500, 17000],
+	CABLE: [50, 360, 1750, 4800, 7500],
+	DRILL: [60, 1050, 3300, 11200, 17000],
 	TANK: [40, 250, 1500, 5700, 11000],
 	BAG: [45, 300, 1700, 6400, 14000],
 	LAMP: [50, 320, 1700],

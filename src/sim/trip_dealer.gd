@@ -118,7 +118,13 @@ static func note(profile: Profile, sim: MineSim) -> void:
 			profile.tales_told.append(tale)
 	TaleRules.keep_tools(profile, sim)
 	_add_all(profile.tales_known, tales.known)
-	_add_all(profile.jobs_known, sim.board.known)
+	var jobs: PackedInt32Array = sim.board.known.duplicate()
+	if not jobs.is_empty():
+		_add_all(jobs, profile.jobs_known)
+		# The one he took last stays at the end, see _shuffle_slips.
+		jobs.remove_at(jobs.find(sim.board.known[-1]))
+		jobs.append(sim.board.known[-1])
+		profile.jobs_known = jobs
 
 
 ## The layer he digs in from this winch, as far as his cable goes: 1 to 5.
@@ -290,8 +296,12 @@ static func _shuffle_slips(sim: MineSim) -> void:
 	var fresh: Array[int] = []
 	var known: Array[int] = []
 	var again: Array[int] = []
+	var just_had: int = board.last
+	if sim.dives == 0 and not board.known.is_empty():
+		# Another mine: the job he went down with before is the last of those he knows.
+		just_had = board.known[-1]
 	for kind: int in JobTable.COUNT:
-		if kind == board.last or not JobTable.fits(kind, layer) or not JobRules.is_due(sim, kind):
+		if kind == just_had or not JobTable.fits(kind, layer) or not JobRules.is_due(sim, kind):
 			continue
 		if before.has(kind):
 			again.append(kind)

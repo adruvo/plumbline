@@ -159,13 +159,16 @@ static func text_key(relic: int) -> String:
 
 
 ## False for relics that would do nothing here: relics about a danger above the layer that
-## has it.
+## has it. Nor the bit over the Kiln: with it the first drill is through the door of the Ember
+## Hall, and the shale is over before it began.
 static func is_useful(relic: int, layer: int, cable: int, nature: int = NatureTable.PLAIN) -> bool:
 	var magnets: bool = layer >= 4 or nature == NatureTable.IRON
 	if relic == CANARY:
 		return layer <= 3
 	if relic == COIL:
 		return layer >= 2
+	if relic == BIT:
+		return layer >= 3
 	if relic == GREENLUNG:
 		return layer >= 5 or nature == NatureTable.LIVING
 	if relic == HOTWIRE:

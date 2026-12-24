@@ -155,6 +155,23 @@ func test_the_slips_are_hung_up_one_a_tick_and_a_save_between_them_loses_none() 
 		assert_vector(other.board.slips[1].spot).is_equal(sim.board.slips[1].spot)
 
 
+func test_the_next_mine_does_not_begin_with_the_job_he_just_had() -> void:
+	for kind: int in [JobTable.Kind.PLUMB, JobTable.Kind.STONE, JobTable.Kind.BELL]:
+		var sim: MineSim = _mine(4, 0, WHOLE)
+		var profile: Profile = Profile.new()
+		profile.first_dives = TaleTable.OPENINGS
+		profile.jobs_known = PackedInt32Array(range(JobTable.COUNT))
+		TripDealer.join(sim, profile)
+		sim.board.learn(kind)
+		TripDealer.note(profile, sim)
+		assert_int(profile.jobs_known.size()).is_equal(JobTable.COUNT)
+		assert_int(profile.jobs_known[-1]).is_equal(kind)
+		for world_seed: int in 6:
+			var next: MineSim = _mine(world_seed + 20, 0, WHOLE)
+			TripDealer.begin(next, profile)
+			assert_bool(next.board.kinds().has(kind)).is_false()
+
+
 func test_only_the_mine_of_a_career_has_slips() -> void:
 	var sim: MineSim = MineSim.new(4, WHOLE)
 	TripDealer.next(sim)

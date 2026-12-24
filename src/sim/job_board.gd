@@ -34,6 +34,13 @@ func doing(kind: int) -> JobSlip:
 	return slip if slip != null and slip.kind == kind and not slip.lost else null
 
 
+## He took one of this kind: the last of those he knows is the one he had last.
+func learn(kind: int) -> void:
+	if known.has(kind):
+		known.remove_at(known.find(kind))
+	known.append(kind)
+
+
 func kinds() -> PackedInt32Array:
 	var found: PackedInt32Array = PackedInt32Array()
 	for slip: JobSlip in slips:
