@@ -57,7 +57,8 @@ static func _add_all(to: PackedInt32Array, from: PackedInt32Array) -> void:
 ## The miner is back at a winch: how the trip ended, and what the next one brings.
 static func next(sim: MineSim) -> void:
 	open_trip(sim)
-	_hang_all(sim)
+	while not sim.board.deck.is_empty():
+		hang(sim)
 
 
 ## The same without the slips: they are hung up one a tick, see MineSim.step. A place for one can
@@ -158,7 +159,6 @@ static func move(sim: MineSim) -> void:
 	tales.trip = 1
 	_deal(sim)
 	_shuffle_slips(sim)
-	_hang_all(sim)
 
 
 static func _deal(sim: MineSim) -> void:
@@ -330,11 +330,6 @@ static func hang(sim: MineSim) -> void:
 	board.deck.clear()
 	if rng.chance(0.5):
 		board.slips.reverse()
-
-
-static func _hang_all(sim: MineSim) -> void:
-	while not sim.board.deck.is_empty():
-		hang(sim)
 
 
 static func _job_layer(sim: MineSim) -> int:

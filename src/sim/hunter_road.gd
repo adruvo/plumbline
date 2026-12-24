@@ -1,7 +1,7 @@
 class_name HunterRoad
 extends RefCounted
-## The way of a beast to a rattle: steps from every cell around it that it can push through, round
-## water, wood and boulders. Static functions on a MineSim, see MineHunter and JobRules.
+## The way of a beast to a rattle: steps from every cell around it that it can push through, through
+## water, round lava, wood and boulders. Static functions on a MineSim, see MineHunter and JobRules.
 
 ## Columns and rows around the rattle that are looked at.
 const REACH: Vector2i = Vector2i(15, 11)
@@ -21,7 +21,7 @@ static func to(sim: MineSim, goal: Vector2i) -> Dictionary[Vector2i, int]:
 			var gap: Vector2i = (on - goal).abs()
 			if steps.has(on) or gap.x > REACH.x or gap.y > REACH.y:
 				continue
-			if MineHunter.passes(sim, on):
+			if MineHunter.passes(sim, on, true):
 				steps[on] = steps[cell] + 1
 				line.append(on)
 	return steps
@@ -32,7 +32,7 @@ static func nearer(sim: MineSim, steps: Dictionary[Vector2i, int], at: Vector2i)
 	for way: Vector2i in WAYS:
 		var on: Vector2i = at + way
 		var is_nearer: bool = steps.get(on, INF) < steps.get(at, INF)
-		if is_nearer and on != sim.cell and MineHunter.passes(sim, on):
+		if is_nearer and on != sim.cell and MineHunter.passes(sim, on, true):
 			return on
 	return at
 

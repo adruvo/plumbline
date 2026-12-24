@@ -160,12 +160,13 @@ func comes(sim: MineSim) -> bool:
 	return true
 
 
-## Rock it can push through and tunnels it can cross. It shuns water, lava and wood.
-static func passes(sim: MineSim, cell: Vector2i) -> bool:
+## Rock it can push through and tunnels it can cross. It shuns lava and wood, and water too as long
+## as no rattle calls it.
+static func passes(sim: MineSim, cell: Vector2i, wades: bool = false) -> bool:
 	if cell.x < 1 or cell.x > MineWorld.WIDTH - 2 or cell.y < 1 or cell.y > MineWorld.HEIGHT - 3:
 		return false
 	var key: int = MineWorld.index(cell.x, cell.y)
-	if sim.water.has(key) or sim.lava.has(key):
+	if (sim.water.has(key) and not wades) or sim.lava.has(key):
 		return false
 	var tile: int = sim.world.tile(cell.x, cell.y)
 	if tile == Tiles.EMPTY:

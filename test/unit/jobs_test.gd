@@ -303,8 +303,20 @@ func test_the_rattle_calls_the_beast_into_the_trap() -> void:
 		# It can be wound again.
 		assert_bool(slip.is_done() or sim.items.values().has(RoomTable.Item.RATTLE)).is_true()
 	assert_int(tried).is_greater_equal(SEEDS / 2)
-	# It finds a way round water, wood and boulders, see HunterRoad.
+	# It finds a way round wood and boulders, see HunterRoad.
 	assert_int(caught * 10).is_greater_equal(tried * 9)
+
+
+func test_water_in_the_trap_does_not_keep_the_beast_out() -> void:
+	var sim: MineSim = _mine_with(JobTable.Kind.TRAP)
+	var slip: JobSlip = sim.board.job()
+	_go(sim, slip.spot)
+	for x: int in range(slip.spot.x - 3, slip.spot.x + 4):
+		for y: int in range(slip.spot.y - 3, slip.spot.y + 4):
+			if sim.world.tile(x, y) == Tiles.EMPTY:
+				sim.water[MineWorld.index(x, y)] = 1
+	sim.tales.hunter.road = HunterRoad.to(sim, slip.spot)
+	assert_bool(sim.tales.hunter.road.has(sim.tales.hunter.at)).is_true()
 
 
 func test_water_turns_the_wheel() -> void:

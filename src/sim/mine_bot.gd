@@ -153,6 +153,9 @@ func decide(sim: MineSim) -> void:
 			# The last step home: he looks at the board before he goes again.
 			move = Vector2i.ZERO
 		JobCraft.choose(self, sim)
+		if sim.send_now or sim.strike_now:
+			# First the slip, then the way: once he is off the winch the board does not hear him.
+			move = Vector2i.ZERO
 		return
 	if BotCraft.takes_cover(sim):
 		reel = BotCraft.is_in_the_blast(sim)
