@@ -241,6 +241,8 @@ func ride_up(sim: MineSim) -> bool:
 	if sim.gear.stretch > 0.0:
 		ticks /= RigTable.SPRING_UP
 	sim.count("rig_steps")
+	# The ring goes with him: he does not clip on anew at every cell.
+	sim.rope.reset(target)
 	sim.pull_to(target, maxi(ceili(ticks), 2))
 	RigRules.pass_over(sim, line, step, step - 1)
 	return true

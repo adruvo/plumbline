@@ -40,6 +40,20 @@ func test_he_is_pulled_up_a_bent_line_faster_than_a_bent_cable() -> void:
 	assert_bool(tied.cell.y < loose.cell.y + 4).is_true()
 
 
+func test_the_ring_stays_on_the_line_all_the_way_up() -> void:
+	var sim: MineSim = RigBench.bent()
+	RigBench.press(sim)
+	RigBench.press(sim)
+	var clipped: int = 0
+	for tick: int in 900:
+		sim.step(Vector2i.ZERO, not sim.at_base(), false, false)
+		for event: Vector4i in sim.events:
+			if event.x == MineSim.Ev.RIG and event.w == MineRigging.Sign.CLIPPED:
+				clipped += 1
+	assert_bool(sim.at_base()).is_true()
+	assert_int(clipped).is_equal(0)
+
+
 func test_he_slides_down_at_double_speed() -> void:
 	var sim: MineSim = RigBench.bent()
 	RigBench.press(sim, 2)
