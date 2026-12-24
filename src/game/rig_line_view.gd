@@ -16,13 +16,16 @@ const HOT: Color = Color("ff7a3a")
 ## Steps of heat and wear that are worth a new picture.
 const STEP: float = 0.04
 ## How deep a kerf gets before the rock goes, in pixels, and the fresh cut in it.
-const KERF: float = 7.5
+const KERF: float = 8.0
+## The picture of the rock begins this far inside its tile.
+const EDGE: float = 4.0
 const CUT: Color = Color("f4e2bd")
 
 var sim: MineSim
 var line: FixedLine
 
-var _look: ShaderMaterial
+var _rest: ShaderMaterial
+var _own: ShaderMaterial
 var _mesh: ArrayMesh
 var _swing: float = 0.0
 ## The jerk of the last bite, dying down.
@@ -31,32 +34,42 @@ var _heat: float = 0.0
 var _wear: float = 0.0
 ## Bends that are cut into the rock: where the rock begins, how deep, which way.
 var _kerfs: Array[PackedVector2Array] = []
-var _hitch: RigHitchView = RigHitchView.new()
+var _sack: RigSackView = RigSackView.new()
 
 
 func _init(light: Texture2D = null) -> void:
-	_look = RigLineMesh.look(light)
-	material = _look
+	_rest = RigLineMesh.look(light)
+	material = _rest
 
 
 func _ready() -> void:
-	add_child(_hitch)
+	add_child(_sack)
 
 
-## busy: something runs on it. climbs: it is a bag.
-func advance(clock: float, delta: float, busy: bool, climbs: bool) -> void:
-	_hitch.advance(clock, delta, climbs)
+## busy: something runs on it.
+func advance(clock: float, delta: float, busy: bool) -> void:
+	_sack.advance(clock, delta)
 	var before: float = _swing + _jerk
 	_swing = move_toward(_swing, 1.0 if busy else 0.0, delta / SWING_SECONDS)
 	_jerk = move_toward(_jerk, 0.0, delta * 2.2)
-	if _swing + _jerk != before:
-		var still: float = 0.3 if Juice.reduced_motion else 1.0
-		_look.set_shader_parameter("swing", (_swing + _jerk * 1.6) * still)
-	if absf(line.heat - _heat) > STEP:
-		_heat = line.heat
-		_look.set_shader_parameter("heat", _heat)
+	if _swing + _jerk != before or absf(line.heat - _heat) > STEP:
+		_heat = line.heat if absf(line.heat - _heat) > STEP else _heat
+		_stir()
 	if absf(line.wear - _wear) > STEP:
 		lay()
+
+
+## Lines at rest share one material, so that they are drawn in one go.
+func _stir() -> void:
+	if _swing + _jerk + _heat <= 0.0:
+		material = _rest
+		return
+	if _own == null:
+		_own = _rest.duplicate()
+	material = _own
+	var still: float = 0.3 if Juice.reduced_motion else 1.0
+	_own.set_shader_parameter("swing", (_swing + _jerk * 1.6) * still)
+	_own.set_shader_parameter("heat", _heat)
 
 
 ## The weight on it bit into this rock.
@@ -64,7 +77,7 @@ func bite(tile: Vector2i) -> void:
 	for at: int in line.points:
 		if line.rope.corner_tile(at) == tile:
 			_jerk = 1.0
-			_hitch.dip()
+			_sack.dip()
 			lay()
 			return
 
@@ -83,9 +96,9 @@ func lay() -> void:
 	var color: Color = MineActors.cable_color(sim.cable).lerp(TAR, 0.72 if line.old else 0.48)
 	_mesh = RigLineMesh.build(sim.cable, run, color, line.wear, int(WHIPPING / GAP))
 	queue_redraw()
-	_hitch.sim = sim
-	_hitch.line = line
-	_hitch.lay()
+	_sack.sim = sim
+	_sack.line = line
+	_sack.lay()
 
 
 ## The corners in pixels. One that has eaten into the rock lies deeper.
@@ -104,26 +117,29 @@ func _corners() -> PackedVector2Array:
 		if gone <= 0.0:
 			continue
 		var way: Vector2 = (RigView.middle(tile) - corners[at]).normalized()
-		var bottom: Vector2 = corners[at] + way * KERF * gone
-		_kerfs.append(PackedVector2Array([corners[at], bottom, way.orthogonal()]))
+		var rim: Vector2 = corners[at] + way * EDGE
+		var bottom: Vector2 = rim + way * KERF * gone
+		_kerfs.append(PackedVector2Array([rim, bottom, way.orthogonal()]))
 		corners[at] = bottom
 	return corners
 
 
 func _draw() -> void:
 	for kerf: PackedVector2Array in _kerfs:
-		# A dark notch, open towards the line, with a bright fresh cut along its bottom.
+		# A dark notch that opens at the corner of the rock, with the fresh cut bright around it.
+		var deep: Vector2 = kerf[1] - kerf[0]
+		var wide: float = minf(deep.length() + 1.0, 5.0)
+		var way: Vector2 = deep.normalized()
 		var side: Vector2 = kerf[2]
-		var way: Vector2 = side.orthogonal()
-		var mouth: Vector2 = kerf[0] + way * 2.0
-		if mouth.distance_to(kerf[1]) < kerf[0].distance_to(kerf[1]):
-			mouth = kerf[0] - way * 2.0
+		var floor_at: Vector2 = kerf[1] + way * 2.6
 		var notch: PackedVector2Array = [
-			mouth + side * 4.6, mouth - side * 4.6, kerf[1] - side * 2.4, kerf[1] + side * 2.4
+			kerf[0],
+			kerf[0] + (way + side) * wide,
+			floor_at + side * (wide - 0.8),
+			floor_at - side * (wide - 0.8),
+			kerf[0] + (way - side) * wide
 		]
 		draw_colored_polygon(notch, COAT)
-		draw_line(notch[1], notch[2], CUT, 0.9)
-		draw_line(notch[2], notch[3], CUT, 0.9)
-		draw_line(notch[3], notch[0], CUT, 0.9)
+		draw_polyline(notch.slice(1), CUT, 1.0)
 	if _mesh != null and _mesh.get_surface_count() > 0:
 		draw_mesh(_mesh, null)

@@ -149,12 +149,20 @@ func _weight_shots() -> void:
 		await _key(KEY_SHIFT)
 		await _wait(0.6)
 	_check(game.sim.rigging.lines[0].has_weight(), "the ore hangs on the line")
-	await _hold(&"move_right", 0.9)
-	await _shot("rig_sack")
-	await _back_to_the_line(game)
-	for step: int in 4:
-		await _wait(1.2)
+	# Up the line to where it lies on the rock: there it saws.
+	_set_action(&"action_primary", true)
+	for frame: int in 2000:
+		if game.sim.cell.y <= 16:
+			break
+		await get_tree().process_frame
+	_release_all()
+	for step: int in 8:
 		await _shot("rig_saw_%d" % step)
+		await _wait(0.45)
+	var sawn: int = game.sim.tally.get("rig_sawn", 0)
+	_check(sawn > 0, "the weight saws")
+	await _hold(&"move_down", 0.8)
+	await _shot("rig_sack")
 	var line: FixedLine = game.sim.rigging.lines[0]
 	RigRules.part(game.sim, line, line.way[9], MineRigging.Sign.PARTED)
 	await _wait(0.3)
@@ -171,12 +179,70 @@ func _many_lines() -> void:
 	await _wait(0.8)
 	await _shot("rig_twelve")
 	print("AUTOPLAY: twelve lines %s" % await _frame_time(game))
+	print("AUTOPLAY: %s" % await _cost_of_the_picture(game))
 	for line: FixedLine in game.sim.rigging.lines.duplicate():
 		game.sim.rigging.lines.erase(line)
 	game.sim.rigging.renew(game.sim)
 	await _wait(0.8)
 	print("AUTOPLAY: no lines %s" % await _frame_time(game))
 	await _leave_to_menu()
+
+
+## What the picture of the lines costs the processor and the card, in microseconds as the renderer
+## counts them: with a part of it and without it by turns, so that whatever else the computer does
+## falls on both.
+func _cost_of_the_picture(game: Game) -> String:
+	var rig: RigView = game.find_children("*", "RigView", true, false)[0]
+	var said: PackedStringArray = PackedStringArray()
+	var port: RID = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(port, true)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var irons: Array[CanvasItem] = []
+	irons.assign(rig.find_children("*", "RigIronView", true, false))
+	var lines: Array[CanvasItem] = []
+	lines.assign(rig.find_children("*", "RigLineView", true, false))
+	var parts: Dictionary[String, Array] = {"all": [rig], "irons": irons, "lines": lines}
+	for part: String in parts:
+		var gaps: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+		for turn: int in 30:
+			var with_it: PackedVector2Array = await _render_times(port, parts[part], true)
+			var without: PackedVector2Array = await _render_times(port, parts[part], false)
+			gaps[0].append(_half(with_it, 0) - _half(without, 0))
+			gaps[1].append(_half(with_it, 1) - _half(without, 1))
+		gaps[0].sort()
+		gaps[1].sort()
+		said.append("%s %.0f + %.0f" % [part, gaps[0][15] * 1000.0, gaps[1][15] * 1000.0])
+		for item: CanvasItem in parts[part]:
+			item.visible = true
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	RenderingServer.viewport_set_measure_render_time(port, false)
+	var began: int = Time.get_ticks_usec()
+	for call: int in 200:
+		rig.advance(rig.clock + 0.001)
+	said.append("script %.0f" % (float(Time.get_ticks_usec() - began) / 200.0))
+	return "twelve lines cost, processor + card in us a frame: %s" % ", ".join(said)
+
+
+func _render_times(port: RID, items: Array, shown: bool) -> PackedVector2Array:
+	for item: CanvasItem in items:
+		item.visible = shown
+	var took: PackedVector2Array = PackedVector2Array()
+	for frame: int in 24:
+		await get_tree().process_frame
+		if frame < 6:
+			continue
+		var cpu: float = RenderingServer.viewport_get_measured_render_time_cpu(port)
+		var card: float = RenderingServer.viewport_get_measured_render_time_gpu(port)
+		took.append(Vector2(cpu, card))
+	return took
+
+
+static func _half(took: PackedVector2Array, axis: int) -> float:
+	var row: PackedFloat32Array = PackedFloat32Array()
+	for pair: Vector2 in took:
+		row.append(pair[axis])
+	row.sort()
+	return row[row.size() / 2]
 
 
 func _frame_time(game: Game) -> String:
@@ -188,17 +254,17 @@ func _frame_time(game: Game) -> String:
 		took.append(Time.get_ticks_usec() - at)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	took.sort()
-	var began: int = Time.get_ticks_usec()
-	for tick: int in 600:
-		game.sim.air = float(game.sim.gear.air_ticks)
-		game.sim.step(Vector2i.ZERO, false, false, false)
+	var spent: int = 0
+	for turn: int in 60:
+		var began: int = Time.get_ticks_usec()
+		for tick: int in 10:
+			game.sim.air = float(game.sim.gear.air_ticks)
+			game.sim.step(Vector2i.ZERO, false, false, false)
+		spent += Time.get_ticks_usec() - began
+		await get_tree().process_frame
 	return (
 		"frame %.2f ms middle, %.2f of the slowest hundredth; sim %.1f us a tick"
-		% [
-			float(took[300]) / 1000.0,
-			float(took[594]) / 1000.0,
-			float(Time.get_ticks_usec() - began) / 600.0
-		]
+		% [float(took[300]) / 1000.0, float(took[594]) / 1000.0, float(spent) / 600.0]
 	)
 
 

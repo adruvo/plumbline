@@ -28,7 +28,7 @@ void fragment() {
 const SOFT: float = 0.45
 const INK: Color = Color(0.02, 0.02, 0.03, 0.85)
 
-static var _shader: Shader
+static var _look: ShaderMaterial
 
 var _points: PackedVector2Array = PackedVector2Array()
 var _sides: PackedVector2Array = PackedVector2Array()
@@ -36,15 +36,17 @@ var _colors: PackedColorArray = PackedColorArray()
 var _order: PackedInt32Array = PackedInt32Array()
 
 
+## The same for all lines at rest. One that swings or glows takes a copy of it.
 static func look(light: Texture2D) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
-	var made: ShaderMaterial = ShaderMaterial.new()
-	made.shader = _shader
-	made.set_shader_parameter("light_tex", light)
-	made.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
-	return made
+	if _look == null:
+		var shader: Shader = Shader.new()
+		shader.code = CODE
+		_look = ShaderMaterial.new()
+		_look.shader = shader
+		_look.set_shader_parameter("grid_size", Vector2(MineWorld.WIDTH, MineWorld.HEIGHT))
+	if _look.get_shader_parameter("light_tex") != light:
+		_look.set_shader_parameter("light_tex", light)
+	return _look
 
 
 ## run: points along the line, a few pixels apart. every: points between two whippings.

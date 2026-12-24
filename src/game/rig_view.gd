@@ -9,6 +9,7 @@ const BRASS: PackedColorArray = [Color("5a3d14"), Color("d9a441"), Color("ffe9a8
 ## Seconds he stands still before the picture shows.
 const ICON_WAIT: float = 0.18
 const WORDS: float = 1.1
+const WARM_SECONDS: float = 0.4
 
 var sim: MineSim
 var view: MineView
@@ -17,6 +18,10 @@ var clock: float = 0.0
 var over: Node2D = Node2D.new()
 var lodes: RigLodeView = RigLodeView.new()
 
+var _irons: RigIronView = RigIronView.new()
+## A speck of a line, drawn while the mine opens: the first line he ties must not wait for its
+## shader.
+var _speck: MeshInstance2D
 var _still: float = 0.0
 ## He has tied it just now and not moved since.
 var _fresh: bool = false
@@ -34,6 +39,8 @@ func _ready() -> void:
 	over.draw.connect(_draw_icon)
 	lodes.show_behind_parent = true
 	add_child(lodes)
+	_irons.show_behind_parent = true
+	add_child(_irons)
 
 
 func advance(now: float) -> void:
@@ -41,6 +48,7 @@ func advance(now: float) -> void:
 		return
 	var delta: float = clampf(now - clock, 0.0, 0.1)
 	clock = now
+	_warm_up()
 	lodes.sim = sim
 	lodes.advance(now, view.camera)
 	if _made_of != sim.rigging.changes or _made_in != sim:
@@ -57,7 +65,9 @@ func advance(now: float) -> void:
 	var rides: bool = sim.move_left > 0 and sim.rigging.rides(sim)
 	for line: FixedLine in _lines:
 		var climbs: bool = not loads.is_empty() and sim.rigging.loads.is_on(line)
-		_lines[line].advance(clock, delta, climbs or (rides and line == under), climbs)
+		_lines[line].advance(clock, delta, climbs or (rides and line == under))
+		if climbs:
+			_irons.turn(line, delta)
 	# The rings and the picture over him stand still most of the time.
 	var ring: Vector2i = MineRigging.ring(sim)
 	var rise: float = clampf((_still - ICON_WAIT) * 6.0, -0.1, 1.0)
@@ -65,6 +75,20 @@ func advance(now: float) -> void:
 	if rides or not loads.is_empty() or shown != _shown:
 		_shown = shown if not rides and loads.is_empty() else Vector3.INF
 		queue_redraw()
+
+
+func _warm_up() -> void:
+	if _speck == null:
+		_speck = MeshInstance2D.new()
+		var run: PackedVector2Array = [Vector2.ZERO, Vector2(0.4, 0.0)]
+		_speck.mesh = RigLineMesh.build(CableTable.LINE, run, RigLineView.COAT, 0.0, 1)
+		_speck.material = RigLineMesh.look(view.light().texture)
+		_speck.scale = Vector2(0.2, 0.2)
+		_speck.show_behind_parent = true
+		add_child(_speck)
+	if _speck.visible:
+		_speck.position = view.camera
+		_speck.visible = clock < WARM_SECONDS
 
 
 ## The weight on a line has bitten into this rock.
@@ -94,6 +118,9 @@ func _make_lines() -> void:
 			_lines[line] = drawn
 		_lines[line].sim = sim
 		_lines[line].lay()
+	_irons.sim = sim
+	move_child(_irons, -1)
+	_irons.lay()
 
 
 func _draw() -> void:
@@ -119,9 +146,8 @@ func _draw_ring() -> void:
 	var at: Vector2 = ring_place()
 	if MineRigging.ring(sim) == sim.anchor:
 		return
-	draw_arc(at, 3.6, 0.0, TAU, 14, RigHitchView.IRON[0], 3.2, true)
-	draw_arc(at, 3.6, 0.0, TAU, 14, BRASS[1], 1.7, true)
-	draw_arc(at, 3.6, PI, PI * 1.6, 8, BRASS[2], 1.0, true)
+	var wide: Vector2 = RigArt.ring().get_size() * 0.5
+	draw_texture_rect(RigArt.ring(), Rect2(at - wide * 0.5, wide), false)
 
 
 ## Where the ring is drawn: with him while he rides, else on its cell.

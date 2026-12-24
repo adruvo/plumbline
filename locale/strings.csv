@@ -867,6 +867,7 @@ TIP_ERUPTION,Lava behind the glowing rock. Keep away from it.,Za žeravou skalou
 TIP_STILL,No magnet holds your cable on this trip.,Na tejto ceste ti lano nedrží žiadny magnet.
 TIP_GUIDE,The small lights sit on pearls. Dig for them.,Svetielka sedia na perlách. Kop k nim.
 GAME_CLOSE,"Made it, {seconds} s of air left","Stihol si to, vzduch na {seconds} s"
+TIP_HUNTER_LINE,The load on your line woke something. Ride there and drill at it before it bites through.,Náklad na tvojom lane niečo zobudil. Dobehni tam po lane a odožeň to vrtákom.
 GAME_HEARD,It heard you,Začulo ťa
 GAME_LOST_YOU,It lost you,Stratilo ťa
 GAME_FENDED,Driven off,Zahnané

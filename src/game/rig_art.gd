@@ -16,11 +16,14 @@ const BRASS: PackedColorArray = [Color("4a3212"), Color("8a5f1e"), Color("d9a441
 const IRON_SIZE: Vector2i = Vector2i(14, 24)
 const KNOT_SIZE: Vector2i = Vector2i(20, 20)
 const WHEEL_SIZE: Vector2i = Vector2i(20, 20)
+## Side of the picture of the ring in its own pixels, half as large as those of the mine.
+const RING_SIDE: int = 22
 
 static var _sack: ImageTexture
 static var _iron: ImageTexture
 static var _knot: ImageTexture
 static var _wheel: ImageTexture
+static var _ring: ImageTexture
 
 
 static func prepare() -> void:
@@ -29,6 +32,7 @@ static func prepare() -> void:
 	iron()
 	knot()
 	wheel()
+	ring()
 
 
 ## The spike in the rock, with a flat head and an eye.
@@ -60,6 +64,25 @@ static func knot() -> ImageTexture:
 		canvas.outline()
 		_knot = canvas.texture()
 	return _knot
+
+
+## The brass ring that runs on a line: a band with a dark rim, bright where the light comes from.
+static func ring() -> ImageTexture:
+	if _ring == null:
+		var picture: Image = Image.create_empty(RING_SIDE, RING_SIDE, false, Image.FORMAT_RGBA8)
+		var middle: Vector2 = Vector2(RING_SIDE, RING_SIDE) * 0.5
+		for y: int in RING_SIDE:
+			for x: int in RING_SIDE:
+				var way: Vector2 = Vector2(x + 0.5, y + 0.5) - middle
+				var off: float = absf(way.length() - 7.2)
+				if off > 3.2:
+					continue
+				var tone: Color = IRON[0]
+				if off < 1.8:
+					tone = BRASS[3] if way.x + way.y < -5.0 else BRASS[2]
+				picture.set_pixel(x, y, tone)
+		_ring = ImageTexture.create_from_image(picture)
+	return _ring
 
 
 ## The wheel of the hoist: a brass rim, thin spokes with the dark between them.

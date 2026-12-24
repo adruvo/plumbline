@@ -196,6 +196,9 @@ the PC does; the mean of a single run does (4.9 to 8.1 ms for the same version o
 purse at every layer, what was spent, and how often each relic was picked when it lay next to another.
 `tools\balance.cmd dives [careers] [cable] [style]` is the table of the first ten trips (money, depth, seconds,
 what was met) and of the way to the shale and the first heart.
+`tools\balance.cmd yield [mines] [layer 2-5, 0 all] [use]` plays eight minutes in every layer with the fixed lines
+never used, used well and badly, and prints the money of a minute. See `docs/rigging.md`.
+
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.

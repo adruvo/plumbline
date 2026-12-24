@@ -169,21 +169,33 @@ lodes: the lumps that wait, what is left of each vein and for how many trips it 
 
 ## Status and measures
 
-Built as described. Measured with `tools\balance.cmd rigging` (32 careers of a bot, cable Line, the
-same seeds each time) and `tools\autoplay.cmd 1920x1080 rigging_many`:
+Built as described. What lines earn a minute: `tools\balance.cmd yield 16`, the same 16 mines and the same
+gear for all three, eight minutes each, layer by layer.
 
-| Measure | Asked | Found |
-|---|---|---|
-| Time to the heart with lines against without | within 15 percent | +1.2 percent (20.7 against 20.5 min) |
-| The same, lines used badly | - | +21 percent, all 32 won |
-| Careers that used hitch, hoist, weight | 30 of 32 | 32, 32, 30 |
-| Pairs of the table met in a career | 5 | 8 at least, 10 in the middle |
-| Hitch, hoist, weight found after | first hour | 3, 13, 17 min |
-| Frame with 12 lines in view, without a cap | no slower | 1.7 ms against 1.4 ms without lines |
+| Layer | Never, coins a minute | Used well, before the lodes | Used well | Used badly |
+|---|---|---|---|---|
+| 2, shale | 849 | -9 % | +45 % | -20 % |
+| 3, Kiln | 3112 | +15 % | +46 % | +25 % |
+| 4, Vault | 5348 | +5 % | +63 % | -10 % |
+| 5, Living Rock | 7877 | -10 % | +60 % | -14 % |
 
-The other cables, 16 careers each, lines used well: Spring -8, Chain +3, Hemp +6, Root -7, Glass +4
-percent, all won. Weight used in 14, 15, 15, 15 of 16 (Glass can have neither weight nor hoist, and
-meets 4 pairs at least, 5 in the middle). Used badly, Glass costs +80 percent and Chain +58.
+One standard error is 5 to 16 points. The ore of a lode comes out of the rock around it, so whoever never
+builds has a poorer mine than before the lodes: 18 percent in the shale, 5 in the Kiln, 4 better in the Living
+Rock. In the Kiln the bad rigger gains, because he hoists bags in the cool galleries; what his lines burn there
+does not eat that up, and dearer irons hurt the good rigger more than him.
+
+The first career, `tools\balance.cmd rigging 32`, cable Line, 32 seeds:
+
+| Measure | Found |
+|---|---|
+| Time to the heart: mines without the rigging, never used, well, badly | 20.5, 20.1, 20.6, 28.3 min, all won |
+| Hitch, hoist, weight found after | 3, 10, 11 min (before: 3, 13, 17) |
+| Lumps brought up in a career | 7 |
+| Careers in which a hunter went for a line | 29 of 32 |
+| Pairs of the table met in a career | 8 at least, 14 in the middle |
+
+The picture of twelve lines in view costs 0.09 ms a frame (`rigging_many`: 0.06 of the processor for
+drawing, 0.01 of the card, 0.02 of script; it was 0.3 before), the rules of twelve lines 0.05 ms a tick.
 
 A bot plays faster than a player: his times are only good to compare.
 

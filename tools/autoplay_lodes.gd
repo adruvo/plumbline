@@ -118,8 +118,15 @@ func _hunter_shots() -> void:
 	await _key(KEY_SHIFT)
 	await _wait(0.3)
 	await _key(KEY_SHIFT)
-	game.sim.tales.hunter.sleep_at(game.sim.cell + Vector2i(6, -5), 2)
-	for step: int in 8:
-		await _wait(0.8)
+	game.sim.tales.hunter.sleep_at(game.sim.cell + Vector2i(4, -3), 2)
+	# After it, up the line, to see it come.
+	_set_action(&"action_primary", true)
+	for frame: int in 2000:
+		if game.sim.cell.y <= 17:
+			break
+		await get_tree().process_frame
+	_release_all()
+	for step: int in 10:
+		await _wait(0.4)
 		await _shot("rig_hunter_%d" % step)
 	await _leave_to_menu()
