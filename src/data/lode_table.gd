@@ -54,10 +54,11 @@ const ROOM_COST: int = 5
 ## Lodes that wait below one winch at a time, trips without a new one after one was emptied, and
 ## how many of them one mine has for a winch.
 const MOST: int = 2
-const REST: int = 0
-## Rows below the top of a layer where the first lodes of a new mine lie.
+const REST: int = 2
+## Rows below the top of a layer where the first lodes of a new mine lie: both in the shale, where
+## the way from the surface is long, the first one below a hall.
 const FIRST_DEPTHS: PackedInt32Array = [12, 24]
-const PER_WINCH: int = 8
+const PER_WINCH: int = 3
 ## Trips after which a lode he leaves alone does not count as waiting any more.
 const PATIENCE: int = 2
 ## Share of the speed of the winch at which a lump climbs.

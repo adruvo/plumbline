@@ -11,7 +11,7 @@ const LAST: int = 3
 ## Irons that come with every piece, on top of the pitons.
 const IRONS: PackedInt32Array = [0, 2, 3, 4]
 ## Coins for a new iron in place of one that went with a line, by the layer it went in.
-const IRON_PRICE: PackedInt32Array = [15, 60, 550, 700, 900]
+const IRON_PRICE: PackedInt32Array = [15, 80, 1300, 1400, 1600]
 ## Fixed lines one winch can hold, and tiles of live cable it takes to tie one.
 const MOST_LINES: int = 12
 const LEAST: float = 4.0

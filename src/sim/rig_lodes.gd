@@ -54,9 +54,10 @@ static func open(sim: MineSim, known: int) -> void:
 		return
 	if known < LodeTable.FIRST_LAYER and sim.anchor == MineSim.ANCHOR:
 		return
-	var top: int = MineWorld.LAYER2_ROW if sim.anchor == MineSim.ANCHOR else sim.anchor.y
-	for depth: int in LodeTable.FIRST_DEPTHS:
-		if lay_out(sim, false, top + depth):
+	var on_top: bool = sim.anchor == MineSim.ANCHOR
+	var top: int = MineWorld.LAYER2_ROW if on_top else sim.anchor.y
+	for number: int in LodeTable.FIRST_DEPTHS.size() if on_top else 1:
+		if lay_out(sim, false, top + LodeTable.FIRST_DEPTHS[number]):
 			var count: int = sim.rigging.lodes.laid.get(sim.anchor.y, 0)
 			sim.rigging.lodes.laid[sim.anchor.y] = count + 1
 
