@@ -160,6 +160,9 @@ static func _use(sim: MineSim, item: int) -> void:
 			FirstDives.cut_vein(sim)
 		RoomTable.Item.CURIO:
 			_keep_curio(sim)
+		RoomTable.Item.IRONS:
+			RigFinds.give(sim, RigTable.HITCH)
+			return
 		RoomTable.Item.PACK:
 			sim.tales.purse += sim.tally.get(EndlessRules.PACK, 0)
 			sim.count(EndlessRules.PACK_FOUND)

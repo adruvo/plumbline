@@ -88,6 +88,8 @@ static func _start_fall(sim: MineSim, at: Vector2i) -> void:
 		# The cable was bent around this rock: it comes down on the cable.
 		if sim.rope.crosses_cell(at) and at != sim.cell and not sim.cut_cable(at):
 			sim.rocks.remove_at(sim.rocks.size() - 1)
+	sim.rigging.settle(sim)
+	RigRules.strike(sim, at)
 	MineDig.loosen_above(sim, at)
 
 
@@ -108,6 +110,8 @@ static func _fall_step(sim: MineSim, at: int) -> void:
 	rock.y += 1
 	rock.w = MineSim.FALL_TICKS
 	sim.rocks[at] = rock
+	if below != sim.cell:
+		RigRules.strike(sim, below)
 	if below == sim.cell:
 		sim.rocks.remove_at(at)
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * MineSim.ROCK_AIR_LOSS, 1.0)
@@ -153,6 +157,7 @@ static func _explode(sim: MineSim, center: Vector2i) -> void:
 	for target: Vector2i in cells:
 		if not MineWorld.in_grid(target.x, target.y):
 			continue
+		RigRules.strike(sim, target)
 		var kind: int = sim.world.tile(target.x, target.y)
 		if kind != Tiles.EMPTY and not BLAST_PROOF.has(kind):
 			sim.break_tile(target, false)

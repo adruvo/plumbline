@@ -160,6 +160,8 @@ static func worth_of(sim: MineSim, item: int) -> float:
 			return 0.0 if sim.cable_cut else 9000.0
 		RoomTable.Item.STRONGBOX:
 			return 2000.0
+		RoomTable.Item.IRONS:
+			return RigCraft.IRONS_WORTH if sim.gear.rig <= 0 and not sim.cable_cut else 0.0
 		RoomTable.Item.CHEST, RoomTable.Item.MAN:
 			# Heavy: only with air for a slow way home, and never without a cable.
 			return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0

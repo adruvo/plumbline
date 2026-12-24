@@ -46,6 +46,7 @@ static func save(sim: MineSim) -> Dictionary:
 		"strand": sim.strand.save(),
 		"runner": sim.runner.save(),
 		"fork": sim.fork.save(),
+		"rigging": sim.rigging.save(),
 		"fray": sim.fray,
 		"cut_loss": sim.cut_loss,
 		"heat": sim.heat,
@@ -228,6 +229,7 @@ static func restore(source: Dictionary) -> MineSim:
 		return null
 	if sim.cell.y < MineWorld.SURFACE_ROW or sim.world.is_solid(sim.cell.x, sim.cell.y):
 		return null
+	sim.rigging.restore(sim, Loose.dict(data.get("rigging", {})))
 	_restore_lists(sim, data)
 	sim.light.update(sim.world, sim.cell, sim.gear.lamp_radius)
 	return sim

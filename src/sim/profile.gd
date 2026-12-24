@@ -78,6 +78,7 @@ static func from_dict(data: Dictionary) -> Profile:
 		var stored: Dictionary = raw_levels
 		for id: StringName in UpgradeTable.IDS:
 			profile.levels[String(id)] = Loadout.level_of(stored, id)
+		profile.levels[String(RigTable.ID)] = RigTable.level_of(stored)
 	var raw_hints: Variant = data.get("hints_seen", [])
 	if raw_hints is Array:
 		var hints: Array = raw_hints

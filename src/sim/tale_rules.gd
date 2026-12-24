@@ -300,9 +300,11 @@ static func keep_found(sim: MineSim) -> void:
 		if sim.tales.known.has(tale) and Loadout.level_of(sim.levels, id) == 0:
 			sim.levels[String(id)] = 1
 			sim.gear = Loadout.from_levels(sim.levels, sim.relics, sim.cable, sim.shift)
+	RigFinds.keep_found(sim)
 
 
 static func keep_tools(profile: Profile, sim: MineSim) -> void:
+	RigFinds.keep(profile, sim)
 	for tale: int in TOOLS:
 		if sim.tales.known.has(tale) and profile.level(TOOLS[tale]) == 0:
 			profile.levels[String(TOOLS[tale])] = 1

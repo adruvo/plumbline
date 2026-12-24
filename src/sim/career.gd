@@ -51,6 +51,10 @@ var left: PackedInt32Array = PackedInt32Array()
 ## Digs mines of this nature from the start, -1 for the charts a player gets.
 var nature: int = -1
 var style: MineBot.Style = MineBot.Style.CAREFUL
+## How it uses the rigging. NONE never finds any of it: the game without the fixed lines.
+var rigs: RigCraft.Use = RigCraft.Use.WELL
+## Counters of the rigging over all mines.
+var rigged: Dictionary[String, int] = {}
 var shift: int = 0
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
 var burnt: int = 0
@@ -79,6 +83,7 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 			sim.begin_at_station(start)
 		var bot: MineBot = _player()
 		bot.caution = caution
+		bot.rigs = rigs
 		play_descent(sim, bot, max_ticks - total_ticks)
 	return won
 
@@ -120,6 +125,7 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.blind = true
 	FirstDives.begin(sim, profile.first_dives)
 	MineTales.begin(sim, profile)
+	sim.rigging.closed = rigs == RigCraft.Use.NONE
 	return sim
 
 
@@ -159,6 +165,10 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		losses += 1
 		layer_losses[_layer(sim.cell.y)] += 1
 	purse[LAYERS - 1] = profile.money
+	for key: String in sim.tally:
+		if key.begins_with("rig_"):
+			var before: int = rigged.get(key, 0)
+			rigged[key] = before + sim.tally[key]
 	TripLog.note(profile, sim)
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
 

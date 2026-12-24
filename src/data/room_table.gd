@@ -39,6 +39,7 @@ enum Item {
 	RUNNER,
 	FORK,
 	PACK,
+	IRONS,
 }
 
 const CAMP: int = 0
@@ -108,7 +109,9 @@ const HOIST: int = 57
 const BELFRY: int = 58
 ## Where the last endless descent of this miner ended, see EndlessRules.
 const LAST_LAMP: int = 59
-const COUNT: int = 60
+## The gallery of the old line, see RigFinds.
+const OLD_LINE: int = 60
+const COUNT: int = 61
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -170,7 +173,8 @@ const IDS: PackedStringArray = [
 	"drum",
 	"hoist",
 	"belfry",
-	"last_lamp"
+	"last_lamp",
+	"old_line"
 ]
 
 const SHAPES: Array[Array] = [
@@ -251,6 +255,7 @@ const SHAPES: Array[Array] = [
 	["WWWWWWW", "WLLLL.W", "WLL.x..", "WWWWWWW"],
 	["#NNNNNNN#", "N...NbbbN", "..x.DbbbN", "NNNNNNNNN"],
 	["##OOO##", "......#", "...x..#", "#######"],
+	["WW.WWWW", "WW.WWWW", "W.....W", "WWWWW.W", "WWWWW.W", "W.....W", "W.x.WWW", "WWWWWWW"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -332,6 +337,7 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.RUNNER, -1),
 	Vector2i(Item.FORK, -1),
 	Vector2i(Item.PACK, -1),
+	Vector2i(Item.IRONS, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.

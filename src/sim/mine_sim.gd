@@ -89,6 +89,8 @@ enum Ev {
 	RUNNER,
 	FORK,
 	POCKET,
+	RIG,
+	RIG_FOUND,
 }
 
 const HIT_TICKS: int = 9
@@ -139,6 +141,8 @@ var offer_pick: int = 0
 var strand: MineStrand = MineStrand.new()
 var runner: MineRunner = MineRunner.new()
 var fork: MineFork = MineFork.new()
+## The fixed lines he left in the mine. rope is only what hangs below the ring on them.
+var rigging: MineRigging = MineRigging.new()
 ## Set before a step: send the bag up the cable, strike the cable.
 var send_now: bool = false
 var strike_now: bool = false
@@ -246,8 +250,8 @@ var blind: bool = false
 ## Ticks until the drill can bite again.
 var dig_cooldown: int = 0
 
-var _last_taut_tick: int = -1000
-var _hang_ticks: int = 0
+var last_taut_tick: int = -1000
+var hang_ticks: int = 0
 
 
 func _init(
@@ -302,6 +306,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	strand.update(self)
 	runner.update(self)
 	fork.update(self)
+	rigging.update(self)
 	OrderRules.update(self)
 	MineAir.update(self)
 	log.update(self)
@@ -373,7 +378,7 @@ func cargo_value() -> int:
 
 
 func cable_used() -> float:
-	return 0.0 if cable_cut else rope.length() + grip
+	return 0.0 if cable_cut else MineCable.used(self, rope, grip)
 
 
 func cable_left() -> float:
@@ -431,9 +436,13 @@ func emit(kind: Ev, at: Vector2i, value: int = 0) -> void:
 
 
 func restock() -> void:
-	pitons_left = maxi(gear.pitons - rope.piton_count(), 0)
+	restock_irons()
 	dynamite_left = gear.dynamite
 	sheath_left = gear.sheath
+
+
+func restock_irons() -> void:
+	pitons_left = maxi(gear.pitons - rope.piton_count() - rigging.irons_out(), 0)
 
 
 func in_water() -> bool:
@@ -442,7 +451,7 @@ func in_water() -> bool:
 
 ## What he does with the cable while he does everything else.
 func _use_the_cable() -> void:
-	if send_now:
+	if send_now and not rigging.loads.hoist(self):
 		runner.send(self)
 	if strike_now:
 		fork.strike(self)
@@ -456,28 +465,19 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		MineDig.place_piton(self)
 	if use_dynamite:
 		MineDig.place_bomb(self)
-	if reel and not cable_cut and cell != anchor and _reel_step():
+	if reel and not cable_cut and cell != anchor and MineCable.reel_step(self):
 		return
 	if move == Vector2i.ZERO:
-		_hang()
+		rigging.let_go()
+		MineCable.hang(self)
 		return
-	_hang_ticks = 0
+	hang_ticks = 0
+	move = rigging.lead(self, move)
 	facing = move
 	var target: Vector2i = cell + move
 	if target.y < MineWorld.SURFACE_ROW or target.x < 1 or target.x > MineWorld.WIDTH - 2:
 		return
 	MineDig.push(self, target)
-
-
-## A stretched spring line pulls the miner back when he stops pushing.
-func _hang() -> void:
-	if cable_cut or MineCable.strain(self, cable_used()) <= 0.0:
-		_hang_ticks = 0
-		return
-	_hang_ticks += 1
-	if _hang_ticks >= MineCable.RECOIL_TICKS:
-		emit(Ev.RECOIL, cell)
-		_reel_step()
 
 
 ## One step into an open cell, if the cable lets him. Returns false when it does not.
@@ -489,21 +489,24 @@ func walk(target: Vector2i) -> bool:
 		ticks_needed = ceili(float(ticks_needed) * CableTable.CLIMB[cable])
 	else:
 		var moved: CableRope = rope.duplicate_rope()
-		moved.move_end(target)
+		if rigging.carries(self, target):
+			moved.reset(target)
+			ticks_needed = roundi(float(ticks_needed) * rigging.pace(target, cell))
+			rigging.glide(self, target)
+		else:
+			moved.move_end(target)
 		var length: float = MineCable.used(self, moved)
 		var too_far: bool = length > MineCable.reach(self) + 0.001 or pinched or carries_heart
 		if too_far and length > cable_used():
-			if ticks - _last_taut_tick >= TAUT_REPEAT_TICKS:
-				_last_taut_tick = ticks
-				emit(Ev.TAUT, cell)
+			MineCable.refuse(self, Ev.TAUT)
 			return false
 		var runs_out: bool = moved.length() > rope.length()
-		grip = length - moved.length()
+		grip = length - MineCable.used(self, moved, 0.0)
 		rope = moved
 		peak("bends_peak", rope.total_corners())
-		if rope.points.size() == 1:
+		if rope.points.size() == 1 and rigging.is_empty():
 			peak("plumb", target.y - anchor.y)
-		ticks_needed += MineCable.drag(self, length, target - cell)
+		ticks_needed += MineCable.drag(self, length, target - cell, rope.length())
 		if carries_heart:
 			ticks_needed = ceili(float(ticks_needed) * MineHeart.SLOW)
 		if runs_out:
@@ -534,6 +537,7 @@ func _start_move(target: Vector2i, ticks_needed: int) -> void:
 
 func _arrive() -> void:
 	MineItems.arrive(self)
+	rigging.arrive(self)
 	if not cable_cut:
 		MineDig.take_piton(self)
 	MineCable.try_splice(self)
@@ -565,31 +569,12 @@ func break_tile(target: Vector2i, by_miner: bool) -> void:
 	MineDig.break_tile(self, target, by_miner)
 
 
-## One cell back along the cable. The cable runs over every bend and saws at it.
-func _reel_step() -> bool:
-	if pinched:
-		if ticks - _last_taut_tick >= TAUT_REPEAT_TICKS:
-			_last_taut_tick = ticks
-			emit(Ev.PINCHED, cell)
-		return false
-	var ticks_needed: int = MineCable.reel_ticks(self)
-	var shorter: CableRope = MineCable.pulled(self, rope)
-	if shorter == null and MineDig.take_piton(self):
-		shorter = MineCable.pulled(self, rope)
-	if shorter == null:
-		return false
-	MineCable.whip(self)
-	var target: Vector2i = shorter.end_cell()
-	rope = shorter
-	ticks_needed += strand.uproot(self)
-	grip = MineMagnets.grip(self, rope)
+## The winch takes him one cell on.
+func pull_to(target: Vector2i, ticks_needed: int) -> void:
 	facing = target - cell
 	reeling = true
 	_start_move(target, ticks_needed)
 	emit(Ev.REEL, cell)
-	MineCable.saw(self)
-	MineCable.wear(self)
-	return true
 
 
 ## Returns false when the sheath took the hit and the cable holds.

@@ -84,6 +84,7 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 	MineLiving.wound(sim, target)
 	if not sim.cable_cut:
 		sim.rope.relax()
+	sim.rigging.settle(sim)
 	loosen_above(sim, target)
 
 
@@ -117,6 +118,8 @@ static func can_knot(sim: MineSim) -> bool:
 
 
 static func place_piton(sim: MineSim) -> void:
+	if RigHands.press(sim):
+		return
 	if sim.at_base() or sim.cable_cut:
 		return
 	var knot: bool = sim.pitons_left <= 0

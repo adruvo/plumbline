@@ -99,21 +99,22 @@ static func closing(sim: MineSim, x: int, y: int) -> float:
 
 ## Cells that stay open: along the cable (or the stump of it), at pitons and the miner.
 static func held_open(sim: MineSim) -> Dictionary[int, bool]:
-	var held: Dictionary[int, bool] = {}
+	var held: Dictionary[int, bool] = sim.rigging.open_cells().duplicate()
 	var rope: CableRope = sim.rope
 	if sim.cable_cut:
 		rope = sim.stump
 	if rope != null:
 		for cell: Vector2i in rope.cells():
-			_hold(held, cell, 1)
+			hold(held, cell, 1)
 		for at: int in rope.points.size():
 			if rope.kinds[at] == CableRope.PITON:
-				_hold(held, rope.points[at] / CableRope.UNIT, PITON_HOLD)
-	_hold(held, sim.cell, MINER_HOLD)
+				hold(held, rope.points[at] / CableRope.UNIT, PITON_HOLD)
+	hold(held, sim.cell, MINER_HOLD)
 	return held
 
 
-static func _hold(held: Dictionary[int, bool], cell: Vector2i, reach: int) -> void:
+## Every cell this near is kept open.
+static func hold(held: Dictionary[int, bool], cell: Vector2i, reach: int) -> void:
 	for dy: int in range(-reach, reach + 1):
 		for dx: int in range(-reach, reach + 1):
 			held[MineWorld.index(cell.x + dx, cell.y + dy)] = true
@@ -132,6 +133,8 @@ static func heal(sim: MineSim) -> void:
 		if held.has(key) or sim.drops.has(key) or sim.items.has(key) or sim.rock_at(cell):
 			if sim.scars[key] != 0:
 				sim.scars[key] = 0
+				if sim.rigging.open_cells().has(key):
+					RigRules.note(sim, "line", "living")
 				sim.dirty_cells.append(cell)
 			continue
 		sim.scars[key] += 1
@@ -170,7 +173,9 @@ static func _beat(sim: MineSim, valve: Vector2i) -> int:
 
 ## True when a shut valve is in the way.
 static func blocks(sim: MineSim, target: Vector2i) -> bool:
-	return sim.valves.has(target) and valve_phase(sim, target) == 2
+	if not sim.valves.has(target) or valve_phase(sim, target) != 2:
+		return false
+	return not RigRules.props(sim, target)
 
 
 static func _update_valves(sim: MineSim) -> void:

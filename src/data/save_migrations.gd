@@ -24,8 +24,10 @@ extends RefCounted
 ##      before knows them all.
 ## v12: mine gains tales_told and tales_known, what the trips after the first five told so far
 ##      (see TaleTable). Nobody has heard any of them yet.
+## v13: the levels in mine gain rig, the pieces of the rigging (see RigTable). Whoever has worked
+##      from a lower winch finds what stands there on his next visit, so nobody gets any here.
 
-const CURRENT_VERSION: int = 12
+const CURRENT_VERSION: int = 13
 
 
 static func defaults() -> Dictionary:
@@ -90,6 +92,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v10_to_v11(result)
 			11:
 				result = _v11_to_v12(result)
+			12:
+				result = _v12_to_v13(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -244,6 +248,16 @@ static func _v11_to_v12(data: Dictionary) -> Dictionary:
 			mine["tales_told"] = []
 			mine["tales_known"] = []
 			mine["stops"] = []
+	return result
+
+
+static func _v12_to_v13(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	if result.get("mine") is Dictionary:
+		var mine: Dictionary = result["mine"]
+		if mine.get("levels") is Dictionary:
+			var levels: Dictionary = mine["levels"]
+			levels["rig"] = 0
 	return result
 
 

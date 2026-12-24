@@ -66,6 +66,8 @@ var dynamite: bool = false
 var caution: float = 1.0
 ## Cable heat at which it turns back.
 var heat_limit: float = 0.62
+## How it uses the fixed lines.
+var rigs: RigCraft.Use = RigCraft.Use.WELL
 ## Spare share of the way home, and spare ticks on top.
 var reserve: Vector2 = Vector2(1.3, 150.0)
 ## Share of the danger it sees in loose rock, gas and lava.
@@ -177,7 +179,10 @@ func decide(sim: MineSim) -> void:
 		_refused = 0
 		reel = false
 		_path.clear()
-		if sim.cell.x != MineWorld.SHAFT_X:
+		piton = RigCraft.pulls_in(self, sim)
+		if piton:
+			pass
+		elif sim.cell.x != MineWorld.SHAFT_X:
 			move = Vector2i(signi(MineWorld.SHAFT_X - sim.cell.x), 0)
 		else:
 			move = Vector2i.DOWN
@@ -191,10 +196,12 @@ func decide(sim: MineSim) -> void:
 		move = foe
 		reel = false
 		return
-	sim.send_now = uses_tools and BotCraft.wants_to_send(self, sim)
+	var lifts: bool = uses_tools and RigCraft.hoists(self, sim)
+	sim.send_now = lifts or (uses_tools and BotCraft.wants_to_send(self, sim))
 	sim.strike_now = uses_tools and BotCraft.wants_to_strike(self, sim)
 	if sim.send_now:
 		# The next tick decides anew, with an empty bag.
+		_returning = _returning and not lifts
 		return
 	piton = BotCraft.wants_a_piton(self, sim)
 	dynamite = BotCraft.wants_a_blast(self, sim)
@@ -206,18 +213,21 @@ func decide(sim: MineSim) -> void:
 	if not _returning and (tired or _should_return(sim)):
 		_returning = true
 		_path.clear()
-	if _returning:
+	if RigCraft.presses(self, sim, _returning):
+		piton = true
+		reel = false
+	elif _returning:
 		reel = not _rests(sim)
 		# The winch cannot move the miner (a rock in the way): walk and dig out instead.
 		var waits: bool = sim.move_left > 0 or sim.pinched or not reel
 		_idle_ticks = 0 if waits else _idle_ticks + 1
 		if _idle_ticks > 20:
 			_follow_or_plan(sim, true)
-		return
-	_follow_or_plan(sim, false)
-	if move == Vector2i.ZERO and not _path_is_fresh(sim):
-		_returning = true
-		reel = true
+	else:
+		_follow_or_plan(sim, false)
+		if move == Vector2i.ZERO and not _path_is_fresh(sim):
+			_returning = true
+			reel = true
 
 
 ## Lets the cable rest between pulls at the heart.
@@ -260,7 +270,7 @@ func must_go(sim: MineSim, spare: float = 0.0) -> bool:
 	var per_tile: int = sim.gear.reel_ticks(0)
 	if sees_the_winch:
 		per_tile = MineCable.reel_ticks(sim)
-	var way_back: float = sim.rope.length() * float(per_tile)
+	var way_back: float = sim.rope.length() * float(per_tile) + sim.rigging.ticks_home(sim)
 	if sees_the_winch:
 		# Roots that stood long grip hard, the winch has to tear every one of them loose.
 		way_back += float(sim.strand.tear_ahead())
@@ -313,7 +323,8 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		high = Vector2i(
 			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2), mini(sim.cell.y + WINDOW_DOWN, bottom)
 		)
-		var wonder: Vector2i = BotCraft.wonder(sim)
+		var wonder: Vector2i = RigCraft.old_line(self, sim)
+		wonder = BotCraft.wonder(sim) if wonder.x < 0 else wonder
 		if wonder.x >= 0:
 			low = low.min(wonder - Vector2i.ONE).max(Vector2i(1, top))
 			high = high.max(wonder + Vector2i.ONE).min(Vector2i(MineWorld.WIDTH - 2, bottom))
@@ -364,6 +375,7 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 	var slack: float = reach - sim.cable_used() - 0.6
 	var hall: bool = sim.anchor != MineSim.ANCHOR
 	var base_end: int = sim.anchor.y + 3
+	var nets: bool = not sim.rigging.is_empty() and not sim.cable_cut
 	var queue: Array[int] = [start]
 	var head: int = 0
 	while head < queue.size():
@@ -377,7 +389,8 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			var ny: int = y + dir.y
 			if nx < low.x or nx > high.x or ny < low.y or ny > high.y:
 				continue
-			if not ignore_cable and float(_steps[at] + 1) > slack:
+			var rail: bool = nets and sim.rigging.is_rail(Vector2i(nx, ny))
+			if not ignore_cable and float(_steps[at] + 1) > slack and not rail:
 				continue
 			# Ore next to the lower winch: going there is a visit to the base, not a dive.
 			if not ignore_cable and hall and absi(nx - sim.anchor.x) <= 1 and ny < base_end:
@@ -390,7 +403,8 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			if price >= 0 and _cost[at] + price < _cost[next]:
 				_cost[next] = _cost[at] + price
 				_from[next] = at
-				_steps[next] = _steps[at] + 1
+				# The ring goes with him along a line: no cable runs out there.
+				_steps[next] = 0 if rail else _steps[at] + 1
 				if _waiting[next] == 0:
 					_waiting[next] = 1
 					queue.append(next)

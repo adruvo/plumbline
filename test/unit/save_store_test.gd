@@ -57,11 +57,19 @@ func test_fixture_v7_is_migrated() -> void:
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
 
 
-func test_fixture_v12_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v12.json")
+func test_fixture_v13_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v13.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(RigTable.level_of(profile.levels)).is_equal(RigTable.HOIST)
+	assert_int(profile.level(UpgradeTable.CABLE)).is_equal(2)
+	# Everything of the version before is kept, and he has none of the rigging yet.
+	store = _store_with("v12.json")
+	data = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	assert_int(RigTable.level_of(Profile.from_dict(Loose.dict(data["mine"])).levels)).is_equal(0)
+	profile = Profile.from_dict(Loose.dict(data["mine"]))
 	assert_int(profile.tales_told.size()).is_equal(3)
 	assert_array(Array(profile.tales_known)).is_equal([TaleTable.Tale.SMITH])
 	assert_array(Array(profile.stops)).is_equal([TripLog.Stop.BAG])

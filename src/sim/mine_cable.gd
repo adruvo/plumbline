@@ -47,9 +47,10 @@ static func reach(sim: MineSim) -> float:
 	return limit(sim) * (1.0 + sim.gear.stretch)
 
 
-## Tiles of cable in use, with what magnet rock holds on to.
-static func used(sim: MineSim, rope: CableRope) -> float:
-	return rope.length() + MineMagnets.grip(sim, rope)
+## Tiles of cable in use: the live part, what magnet rock holds on to and what is tied off.
+static func used(sim: MineSim, rope: CableRope, grip: float = -1.0) -> float:
+	var held: float = grip if grip >= 0.0 else MineMagnets.grip(sim, rope)
+	return rope.length() + held + sim.rigging.tied()
 
 
 ## 0 up to the normal length, 1 when stretched as far as it goes.
@@ -60,12 +61,15 @@ static func strain(sim: MineSim, length: float) -> float:
 	return clampf((length - normal) / (normal * sim.gear.stretch), 0.0, 1.0)
 
 
-## Extra ticks of one step with this much cable out.
-static func drag(sim: MineSim, length: float, move: Vector2i) -> int:
+## Extra ticks of one step with this much cable in use, and this much of it hanging on him: all of
+## it unless some is tied off.
+static func drag(sim: MineSim, length: float, move: Vector2i, live: float = -1.0) -> int:
 	var extra: float = strain(sim, length) * STRETCH_SLOWDOWN
 	if sim.gear.weight > 0.0:
 		# Heavy links pull down: the way down is easy, every other way is not.
-		extra += -1.0 if move == Vector2i.DOWN else sim.gear.weight * length
+		extra += (
+			-1.0 if move == Vector2i.DOWN else sim.gear.weight * (live if live >= 0.0 else length)
+		)
 	return roundi(extra)
 
 
@@ -99,6 +103,47 @@ static func load_share(sim: MineSim) -> float:
 		return 0.0
 	var load: int = sim.cargo_count() + sim.strand.trolley_count()
 	return float(load) / float(maxi(sim.gear.bag_size, 1))
+
+
+## One cell back along the cable. The cable runs over every bend and saws at it.
+static func reel_step(sim: MineSim) -> bool:
+	if sim.pinched:
+		refuse(sim, MineSim.Ev.PINCHED)
+		return false
+	if sim.rigging.rides(sim):
+		return sim.rigging.ride_up(sim)
+	var ticks_needed: int = reel_ticks(sim)
+	var shorter: CableRope = pulled(sim, sim.rope)
+	if shorter == null and MineDig.take_piton(sim):
+		shorter = pulled(sim, sim.rope)
+	if shorter == null:
+		return false
+	whip(sim)
+	sim.rope = shorter
+	ticks_needed += sim.strand.uproot(sim)
+	sim.grip = MineMagnets.grip(sim, sim.rope)
+	sim.pull_to(shorter.end_cell(), ticks_needed)
+	saw(sim)
+	wear(sim)
+	return true
+
+
+## Says that the cable does not let him, not in every tick.
+static func refuse(sim: MineSim, why: MineSim.Ev) -> void:
+	if sim.ticks - sim.last_taut_tick >= MineSim.TAUT_REPEAT_TICKS:
+		sim.last_taut_tick = sim.ticks
+		sim.emit(why, sim.cell)
+
+
+## A stretched spring line pulls the miner back when he stops pushing.
+static func hang(sim: MineSim) -> void:
+	if sim.cable_cut or strain(sim, sim.cable_used()) <= 0.0:
+		sim.hang_ticks = 0
+		return
+	sim.hang_ticks += 1
+	if sim.hang_ticks >= RECOIL_TICKS:
+		sim.emit(MineSim.Ev.RECOIL, sim.cell)
+		reel_step(sim)
 
 
 ## The rope one cell shorter: its end in the open neighbor that shortens it the most.
@@ -334,6 +379,7 @@ static func restring(sim: MineSim, winch: Vector2i) -> void:
 	sim.fray = 0.0
 	sim.grip = 0.0
 	sim.rope.reset(winch)
+	sim.rigging.renew(sim)
 	var corners: Array[Vector2i] = [sim.cell]
 	if winch != MineSim.ANCHOR:
 		# Along the ceiling of the hall, over the stumps of rock on its floor.

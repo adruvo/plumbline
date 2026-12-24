@@ -214,7 +214,7 @@ func target(sim: MineSim) -> Vector2i:
 		return sim.cell if quiet == 0 else heard
 	var best: Vector2i = sim.cell
 	var nearest: float = INF
-	var cells: Array[Vector2i] = sim.rope.cells()
+	var cells: Array[Vector2i] = RigRules.cable_over(sim, CABLE_CELLS)
 	for index: int in range(cells.size() - 1, maxi(cells.size() - 1 - CABLE_CELLS, -1), -1):
 		var cell: Vector2i = cells[index]
 		if cell.y >= 0 and _far(cell) < nearest:
@@ -238,6 +238,10 @@ func _step(sim: MineSim, goal: Vector2i) -> void:
 	for way: Vector2i in ways:
 		if way != Vector2i.ZERO and at + way != sim.cell and passes(sim, at + way):
 			at += way
+			if sim.rigging.is_rail(at):
+				# It runs along a line like the miner does.
+				total = ceili(float(total) * RigTable.SLIDE)
+				left = total
 			return
 
 
@@ -255,6 +259,10 @@ func _lunge(sim: MineSim) -> void:
 
 func _strike(sim: MineSim) -> void:
 	var full: float = float(sim.gear.air_ticks)
+	if bites_cable() and RigRules.bitten(sim, target(sim), bite()):
+		sim.count("hunter_bites")
+		sim.emit(MineSim.Ev.HUNTER, at, Sign.BITE)
+		return
 	match bite():
 		Bite.ORE:
 			var taken: int = 0

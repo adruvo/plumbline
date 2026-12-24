@@ -42,6 +42,7 @@ static func enter(sim: MineSim) -> void:
 		if sim.anchor != winch or sim.cable_cut:
 			var was_cut: bool = sim.cable_cut
 			sim.runner.come_home(sim)
+			sim.rigging.loads.come_home(sim)
 			sim.cable_cut = false
 			MineCable.restring(sim, winch)
 			if was_cut:
@@ -62,6 +63,8 @@ static func arrive(sim: MineSim) -> void:
 		MineCable.restring(sim, winch)
 	var sent: bool = sim.runner.sent > 0
 	sim.runner.come_home(sim)
+	sim.rigging.loads.come_home(sim)
+	sim.rigging.at_winch()
 	sim.runner.sent = 0
 	MineHeart.deliver(sim)
 	if sim.state != MineSim.State.PLAYING:
@@ -96,5 +99,8 @@ static func arrive(sim: MineSim) -> void:
 				FirstDives.next(sim)
 			if over:
 				MineTales.next(sim)
+			RigHands.wind_in(sim)
+			RigFinds.next(sim)
 			sim.log.close()
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)
+	RigFinds.at_winch(sim, near)
