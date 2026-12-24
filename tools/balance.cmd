@@ -5,6 +5,7 @@ rem   tools\balance.cmd again [profiles]        the first five careers of a prof
 rem   tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]  the same mines with every relic and without
 rem   tools\balance.cmd matrix [careers] [shifts 048] [cables 012345] [styles 01]  a table of all of them
 rem   tools\balance.cmd rigging [careers] [cable] [first seed]   with fixed lines used well, badly and not at all
+rem   tools\balance.cmd yield [mines] [layer 2-5, 0 all] [use 0 never 1 well 2 badly]   money per minute with fixed lines
 rem   tools\balance.cmd dives [careers] [cable] [bot]   money, depth and time of the first eight trips
 setlocal
 cd /d "%~dp0.."
@@ -15,6 +16,7 @@ if "%~1"=="again" set "REPORT=balance_replay"
 if "%~1"=="relics" set "REPORT=balance_replay"
 if "%~1"=="rigging" set "REPORT=balance_rigging"
 if "%~1"=="dives" set "REPORT=balance_dives"
+if "%~1"=="yield" set "REPORT=balance_yield"
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1
 "%GODOT_BIN%" --headless --path . -s res://tools/%REPORT%.gd -- %1 %2 %3 %4 %5
 exit /b %ERRORLEVEL%
