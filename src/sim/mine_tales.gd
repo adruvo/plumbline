@@ -55,12 +55,15 @@ var roused: int = 0
 var hunter: MineHunter = MineHunter.new()
 ## Trips on which he was sent for a tool in vain, and the one the keeper gave him for this trip.
 var waited: int = 0
+## The rest of what lies on the way of this trip is still to be laid out, see TripDealer.go_on.
+var owes: bool = false
 var gift: int = TaleTable.NONE
 
 
 func save() -> Dictionary:
 	return {
 		"open": open,
+		"owes": owes,
 		"deeper": deeper,
 		"opening": opening,
 		"told": ids_of(told),
@@ -93,6 +96,7 @@ func save() -> Dictionary:
 
 ## old: what a descent saved before 0.20.0 had under "first", for the openings.
 func restore(data: Dictionary, old: Dictionary = {}) -> void:
+	owes = data.get("owes", false) == true
 	open = data.get("open", false) == true
 	deeper = data.get("deeper", false) == true
 	var made: Variant = data.get("opening", old.get("opening", NO_OPENING))

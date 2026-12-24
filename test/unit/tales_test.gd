@@ -244,6 +244,9 @@ func test_the_deep_has_as_much_to_tell_as_the_top() -> void:
 		sim.goal_layer = 9
 		TripDealer.begin(sim, profile)
 		sim.begin_at_station(3)
+		# What the keeper does not speak of is laid out in the ticks after, bit by bit.
+		while TripDealer.is_busy(sim):
+			TripDealer.go_on(sim)
 		more += sim.tales.more.size()
 		for tale: int in sim.tales.more:
 			assert_int(tale).is_not_equal(sim.tales.now)

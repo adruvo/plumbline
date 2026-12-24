@@ -7,6 +7,7 @@ extends RefCounted
 ## MineSim.board hold what was dealt.
 
 const TALE_SALT: int = 0x7A1E
+const REST_SALT: int = 49979687
 const OPENING_SALT: int = 0x51F1
 const JOB_SALT: int = 0x10B5
 ## Rows over the end of the cable in which a room may lie, and tiles beside the way down.
@@ -57,12 +58,12 @@ static func _add_all(to: PackedInt32Array, from: PackedInt32Array) -> void:
 ## The miner is back at a winch: how the trip ended, and what the next one brings.
 static func next(sim: MineSim) -> void:
 	open_trip(sim)
-	while not sim.board.deck.is_empty():
-		hang(sim)
+	while is_busy(sim):
+		go_on(sim)
 
 
-## The same without the slips: they are hung up one a tick, see MineSim.step. A place for one can
-## take a few milliseconds to find.
+## The same with only what the keeper speaks of. The rest comes bit by bit, one a tick, see
+## MineSim.step: a place for a room can take a few milliseconds to find.
 static func open_trip(sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	if tales.opening < TaleTable.OPENINGS:
@@ -176,6 +177,16 @@ static func _deal(sim: MineSim) -> void:
 		if tales.is_new:
 			tales.told.append(tale)
 		break
+	tales.owes = true
+
+
+## What he may come across besides, and what hunts there.
+static func _deal_the_rest(sim: MineSim) -> void:
+	var tales: MineTales = sim.tales
+	tales.owes = false
+	var layer: int = layer_of_trip(sim)
+	var salt: int = (REST_SALT * (tales.told.size() + 1)) ^ (tales.trip * 7919)
+	var rng: SimRng = SimRng.new(sim.world.seed_value ^ salt)
 	_deal_more(sim, layer, rng)
 	var known_hunter: bool = tales.known.has(TaleTable.hunter_of(layer))
 	if known_hunter and tales.more.is_empty() and tales.hunter.mood == MineHunter.Mood.NONE:
@@ -314,6 +325,18 @@ static func _shuffle_slips(sim: MineSim) -> void:
 	rng.shuffle(again)
 	# One new kind a trip: the other slip is something he has done before, if there is anything.
 	board.deck = PackedInt32Array(fresh.slice(0, 1) + known + again + fresh.slice(1))
+
+
+## Something of the next trip is not laid out yet.
+static func is_busy(sim: MineSim) -> bool:
+	return sim.tales.owes or not sim.board.deck.is_empty()
+
+
+static func go_on(sim: MineSim) -> void:
+	if sim.tales.owes:
+		_deal_the_rest(sim)
+	else:
+		hang(sim)
 
 
 ## Tries the next kind of the deck: the slip is on the board when this mine has a place for it.

@@ -148,7 +148,7 @@ func test_the_slips_are_hung_up_one_a_tick_and_a_save_between_them_loses_none() 
 		assert_int(sim.board.slips.size()).is_less_equal(1)
 		var other: MineSim = MineSnapshot.restore(MineSnapshot.save(sim))
 		for one: MineSim in [sim, other]:
-			for tick: int in JobTable.COUNT:
+			for tick: int in JobTable.COUNT + 1:
 				one.step(Vector2i.ZERO, false, false, false)
 			assert_int(one.board.slips.size()).is_equal(JobTable.SLIPS)
 		assert_array(Array(other.board.kinds())).is_equal(Array(sim.board.kinds()))

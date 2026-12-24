@@ -92,7 +92,7 @@ func test_a_job_under_the_landing_goes_on_through_it() -> void:
 		sim.step(Vector2i.ZERO, true, false, false)
 	assert_int(sim.board.last).is_equal(JobTable.Kind.PLUMB)
 	assert_bool(sim.board.last_won).is_true()
-	for tick: int in JobTable.COUNT:
+	for tick: int in JobTable.COUNT + 1:
 		sim.step(Vector2i.ZERO, false, false, false)
 	assert_int(sim.board.slips.size()).is_equal(JobTable.SLIPS)
 

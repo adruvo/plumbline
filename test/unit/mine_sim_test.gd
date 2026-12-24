@@ -301,3 +301,16 @@ func test_same_inputs_give_the_same_descent() -> void:
 	assert_float(a.air).is_equal(b.air)
 	assert_bool(a.world.tiles == b.world.tiles).is_true()
 	assert_int(a.banked).is_greater(0)
+
+
+func test_what_happened_is_told_for_one_step_only() -> void:
+	var sim: MineSim = MineSim.new(4, {})
+	sim.step(Vector2i.DOWN, false, false, false)
+	var kinds: Array[int] = []
+	for event: Vector4i in sim.events:
+		kinds.append(event.x)
+	assert_array(kinds).contains([MineEvents.Ev.STEP])
+	assert_int(MineSim.Ev.JOB).is_equal(MineEvents.Ev.JOB)
+	sim.step(Vector2i.ZERO, false, false, false)
+	for event: Vector4i in sim.events:
+		assert_int(event.x).is_not_equal(MineEvents.Ev.STEP)

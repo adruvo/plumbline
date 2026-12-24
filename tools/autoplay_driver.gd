@@ -88,6 +88,8 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 	if game == null:
 		return false
 	_bot = MineBot.new()
+	# After a timer the game has read its keys of this frame already: a tap now would be lost.
+	await get_tree().process_frame
 	var thought: int = -1
 	var deadline: int = Time.get_ticks_msec() + int(max_seconds * 1000.0)
 	while Time.get_ticks_msec() < deadline:

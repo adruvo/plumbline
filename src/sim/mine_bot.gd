@@ -149,7 +149,7 @@ func decide(sim: MineSim) -> void:
 			move = Vector2i(signi(MineWorld.SHAFT_X - sim.cell.x), 0)
 		else:
 			move = Vector2i.DOWN
-		if (sim.away > 0 and sim.move_left > 0) or not sim.board.deck.is_empty():
+		if (sim.away > 0 and sim.move_left > 0) or TripDealer.is_busy(sim):
 			# The last step home: he looks at the board before he goes again.
 			move = Vector2i.ZERO
 		JobCraft.choose(self, sim)
