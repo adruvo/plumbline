@@ -118,7 +118,7 @@ func quit_game() -> void:
 	Settings.save()
 	Save.save_game()
 	Platform.backend.shutdown()
-	get_tree().quit()
+	Audio.leave()
 
 
 func _shut(closed: float) -> void:

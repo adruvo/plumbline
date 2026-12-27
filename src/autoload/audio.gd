@@ -33,6 +33,8 @@ const DUCKS: Dictionary[StringName, Vector2] = {
 	&"morning": Vector2(0.4, 1.5),
 	&"low_air": Vector2(0.25, 0.15),
 }
+## Seconds of silence before the program ends.
+const LEAVE_SECONDS: float = 0.12
 
 var music: MusicPlayer = MusicPlayer.new()
 
@@ -46,6 +48,7 @@ var _ui_quiet_until_msec: int = 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false
 	_ensure_bus(&"Music")
 	_ensure_bus(&"SFX")
 	_ensure_bus(&"UI")
@@ -67,6 +70,22 @@ func _ready() -> void:
 	register(&"pickup", SfxSynth.pickup())
 	get_tree().node_added.connect(_on_node_added)
 	MineSounds.prepare()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		leave()
+
+
+## Ends the program once everything is silent: the mixer lets go of a sound a moment after it was
+## stopped, and one it still holds at the end is a leak.
+func leave() -> void:
+	for player: AudioStreamPlayer in get_tree().root.find_children(
+		"*", "AudioStreamPlayer", true, false
+	):
+		player.stop()
+	await get_tree().create_timer(LEAVE_SECONDS, true, false, true).timeout
+	get_tree().quit()
 
 
 func _exit_tree() -> void:

@@ -259,19 +259,25 @@ static func _give_back(
 	var free: Array[Vector3i] = []
 	for cell: Vector2i in _around(middle):
 		if sim.world.tile(cell.x, cell.y) == host and not sim.light.is_explored(cell.x, cell.y):
-			if not _in_a_room(sim, cell):
-				free.append(Vector3i((cell - middle).length_squared(), cell.x, cell.y))
+			free.append(Vector3i((cell - middle).length_squared(), cell.x, cell.y))
 	free.sort()
 	var next_free: int = 0
 	for kind: int in before:
 		var left: int = after.get(kind, 0)
 		for piece: int in maxi(before[kind] - left, 0):
+			# Asked only of the cells it needs: a mine has many rooms, and all of them took 4 ms.
+			while next_free < free.size() and _in_a_room(sim, _cell_of(free[next_free])):
+				next_free += 1
 			if next_free >= free.size():
 				return
-			var cell: Vector2i = Vector2i(free[next_free].y, free[next_free].z)
+			var cell: Vector2i = _cell_of(free[next_free])
 			next_free += 1
 			sim.world.set_tile(cell.x, cell.y, kind)
 			LateRoom.touch(sim, cell)
+
+
+static func _cell_of(ranked: Vector3i) -> Vector2i:
+	return Vector2i(ranked.y, ranked.z)
 
 
 ## What a lump is made of: the same ore as nearest to it in the rock, which stays where it is. What
