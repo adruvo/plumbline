@@ -272,12 +272,14 @@ static func chest_wait() -> float:
 ## The vessels of the chamber let go of the heart.
 func tear_heart(at: Vector2) -> void:
 	var corner: Vector2 = view.heart_room.heart_spot() - HeartRoomArt.HEART * HeartRoom.ART
-	for vessel: PackedVector2Array in HeartRoomArt.vessels:
+	var nature: int = sim.world.nature
+	var vein: Color = ChamberLook.ramp(ChamberLook.VESSELS[nature])[2]
+	for vessel: PackedVector2Array in HeartRoomArt.vessels_of(nature):
 		var line: PackedVector2Array = PackedVector2Array()
 		for step: int in 13:
 			var spot: Vector2 = HeartRoomArt.along(vessel, float(step) / 12.0)
 			line.append(corner + spot * HeartRoom.ART)
-		_whips.append(Whip.new(line, LivingView.HEART_BODY, 3.4))
+		_whips.append(Whip.new(line, vein, 3.4))
 	view.actors.cheer(1.3)
 	wave(at, LivingView.HEART, 1.5, 1.6)
 

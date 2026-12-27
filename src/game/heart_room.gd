@@ -71,7 +71,7 @@ func advance(now: float, pulse: float) -> void:
 	if sim.cell.y < MineWorld.LAYER5_ROW:
 		visible = false
 		return
-	HeartRoomArt.prepare(MineHeart.kind(sim))
+	HeartRoomArt.prepare(MineHeart.kind(sim), sim.world.nature)
 	var near: bool = absf(view.camera.y / CELL - float(sim.heart_home.y)) < REACH
 	visible = near and not EndlessRules.runs(sim) and HeartRoomArt.is_ready()
 	if not visible:
@@ -139,13 +139,14 @@ func _draw_walls() -> void:
 func _draw_pulses() -> void:
 	var corner: Vector2 = _corner()
 	var age: float = fposmod(clock * 0.42, 1.0) if not Juice.reduced_motion else 0.5
-	for vessel: PackedVector2Array in HeartRoomArt.vessels:
+	var glow: Color = ChamberLook.PULSES[sim.world.nature]
+	for vessel: PackedVector2Array in HeartRoomArt.vessels_of(sim.world.nature):
 		for number: int in PULSES:
 			var t: float = fposmod(age + float(number) / float(PULSES), 1.0)
 			var spot: Vector2 = corner + HeartRoomArt.along(vessel, 1.0 - t) * ART
 			var strength: float = sin(t * PI) * shown * _life
-			LampGlow.draw(self, spot, 9.0, Color(1.0, 0.32, 0.26, 0.5 * strength))
-			LampGlow.draw(self, spot, 3.4, Color(1.0, 0.78, 0.6, 0.75 * strength))
+			LampGlow.draw(self, spot, 9.0, Color(glow, 0.5 * strength))
+			LampGlow.draw(self, spot, 3.4, Color(glow.lightened(0.6), 0.75 * strength))
 
 
 ## Some of the lamps down there still burn.

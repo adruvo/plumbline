@@ -46,3 +46,18 @@ Hearts of older saves hang in it already: the profile has kept the natures a hea
 - `tools\balance.cmd hearts`: every heart with a bot that knows its plan and with one that plays the heavy heart everywhere.
   Wanted: the first brings each up in most tries, the second at most two of the seven.
 - `tools\balance.cmd timeline` with seven hearts: at least 3.5 bot hours to the last one, no gap over 10 minutes in the first three.
+
+## What each chamber looks like
+
+Art only, no rule hangs on it (`ChamberLook`, `HeartLandmarkArt`). The skin, the wall and the vessels have colors of
+their own, and one great thing stands behind the heart.
+
+| Nature | Skin | Wall | What stands there |
+| --- | --- | --- | --- |
+| Common | red | plum | the ribs of something that was here first |
+| Hollow | pale blue | indigo | a plumb bob as large as a man, and the arc it draws |
+| Faulted | sand | slate green | a fault with light in it, the beds stand off on both sides |
+| Drowned | sea green | deep blue | the shell of an animal from the old sea, and weed |
+| Iron | violet | grey steel | a horseshoe magnet that spans the chamber |
+| Burning | orange | dark red | two falls of lava between black pillars |
+| Living | leaf green | violet dusk | mushrooms as high as houses |

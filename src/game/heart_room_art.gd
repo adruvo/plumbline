@@ -8,16 +8,12 @@ const SIZE: Vector2i = Vector2i(252, 168)
 ## The middle of the heart in the picture, and how much larger it is than on the cable.
 const HEART: Vector2 = Vector2(126, 114)
 const HEART_SCALE: float = 3.0
-const WALL: PackedColorArray = [
-	Color("0d0510"), Color("1c0916"), Color("340e20"), Color("56162a"), Color("7d2434")
-]
 const BONE: PackedColorArray = [
 	Color("2c1a26"), Color("5a3c42"), Color("937064"), Color("cfae8e"), Color("f0dcb8")
 ]
-const VESSEL: PackedColorArray = [
-	Color("2e0a1c"), Color("6a1630"), Color("a82a3e"), Color("dd5650"), Color("ff9a80")
-]
 const RIBS: int = 4
+## How clear the thing that stands in the chamber is, 1 as clear as the heart.
+const BEHIND: float = 0.72
 ## Ends of the cables that broke down here: x, length, and the color of the cable type.
 const ENDS: Array[Vector3i] = [
 	Vector3i(47, 46, 0), Vector3i(76, 70, 2), Vector3i(178, 58, 3), Vector3i(209, 38, 1)
@@ -48,15 +44,18 @@ static var _painted: Array[Image] = []
 static var _task: int = -1
 ## The heart of HeartTable in this chamber.
 static var _which: int = 0
+## The nature of the mine: the chamber is made of it, whatever heart lies there.
+static var _nature: int = 0
 
 
-static func prepare(heart: int = 0) -> void:
-	if heart != _which:
+static func prepare(heart: int = 0, nature: int = 0) -> void:
+	if heart != _which or nature != _nature:
 		finish()
 		_painted.clear()
 		_hearts.clear()
 		_room = null
 		_which = heart
+		_nature = nature
 	if _task < 0 and _painted.is_empty() and _room == null:
 		_task = WorkerThreadPool.add_task(_paint_all)
 
@@ -88,7 +87,7 @@ static func heart(beat: float) -> ImageTexture:
 static func _take() -> void:
 	if _room != null:
 		return
-	prepare(_which)
+	prepare(_which, _nature)
 	finish()
 	_room = ImageTexture.create_from_image(_painted[0])
 	for step: int in HeartArt.BEATS:
@@ -109,30 +108,52 @@ static func along(line: PackedVector2Array, share: float) -> Vector2:
 
 
 static func _paint_all() -> void:
-	var painted: Array[Image] = [_paint_room()]
+	var painted: Array[Image] = [paint_room(_nature)]
 	for step: int in HeartArt.BEATS:
 		painted.append(HeartArt.paint(HEART_SCALE, float(step) / float(HeartArt.BEATS - 1), _which))
 	_painted = painted
 
 
-static func _paint_room() -> Image:
+## The vessels the chamber of this nature has.
+static func vessels_of(nature: int) -> Array[PackedVector2Array]:
+	var tied: Array[PackedVector2Array] = []
+	for number: int in ChamberLook.TIED[nature]:
+		tied.append(vessels[number])
+	return tied
+
+
+static func paint_room(nature: int) -> Image:
+	var wall: PackedColorArray = ChamberLook.ramp(ChamberLook.WALLS[nature])
+	var vein: PackedColorArray = ChamberLook.ramp(ChamberLook.VESSELS[nature])
 	var canvas: PixelCanvas = PixelCanvas.new(SIZE.x, SIZE.y, 41)
 	for y: int in SIZE.y:
 		for x: int in SIZE.x:
 			var off: Vector2 = (Vector2(x, y) - HEART) / Vector2(150.0, 120.0)
 			var fold: float = sin(float(y) * 0.26 + sin(float(x) * 0.07) * 2.6 + float(x) * 0.05)
 			var tone: float = 0.72 - off.length() * 0.62 + fold * 0.075
-			canvas.dot(x, y, PixelCanvas.blend(WALL, tone, x, y))
-	_ribs(canvas)
-	for vessel: PackedVector2Array in vessels:
-		_tube(canvas, vessel, Vector2(3.0, 6.4), VESSEL, 1.0)
-		_branches(canvas, vessel)
+			canvas.dot(x, y, PixelCanvas.blend(wall, tone, x, y))
+	if nature == NatureTable.PLAIN:
+		_ribs(canvas)
+	_stand_behind(canvas, nature)
+	for vessel: PackedVector2Array in vessels_of(nature):
+		_tube(canvas, vessel, Vector2(3.0, 6.4), vein, 1.0)
+		_branches(canvas, vessel, vein)
 	for end: Vector3i in ENDS:
 		_cord(canvas, end)
-	_floor(canvas)
+	_floor(canvas, wall)
 	for helmet: int in HELMETS.size():
 		_helmet(canvas, HELMETS[helmet], helmet)
 	return canvas.image
+
+
+## The great thing of this chamber, paler than what is in front of it.
+static func _stand_behind(canvas: PixelCanvas, nature: int) -> void:
+	var before: Image = canvas.image.duplicate()
+	HeartLandmarkArt.paint(canvas, nature)
+	for y: int in SIZE.y:
+		for x: int in SIZE.x:
+			var bare: Color = before.get_pixel(x, y)
+			canvas.image.set_pixel(x, y, bare.lerp(canvas.image.get_pixel(x, y), BEHIND))
 
 
 ## Pairs of ribs from the spine over the heart down to the floor.
@@ -187,7 +208,9 @@ static func _tube(
 
 
 ## Thin vessels that leave a thick one for the wall.
-static func _branches(canvas: PixelCanvas, vessel: PackedVector2Array) -> void:
+static func _branches(
+	canvas: PixelCanvas, vessel: PackedVector2Array, vein: PackedColorArray
+) -> void:
 	for branch: int in 3:
 		var from: Vector2 = along(vessel, 0.2 + 0.2 * float(branch))
 		var side: float = 1.0 if branch % 2 == 0 else -1.0
@@ -195,7 +218,7 @@ static func _branches(canvas: PixelCanvas, vessel: PackedVector2Array) -> void:
 		var line: PackedVector2Array = PackedVector2Array(
 			[from + way * 30.0, from + way * 17.0 + way.orthogonal() * 5.0 * side, from]
 		)
-		_tube(canvas, line, Vector2(0.6, 1.8), VESSEL, 0.8)
+		_tube(canvas, line, Vector2(0.6, 1.8), vein, 0.8)
 
 
 ## A cable that broke: it hangs from the ceiling and its strands stand apart at the end.
@@ -213,11 +236,11 @@ static func _cord(canvas: PixelCanvas, end: Vector3i) -> void:
 
 
 ## Ichor stands in the folds of the floor.
-static func _floor(canvas: PixelCanvas) -> void:
+static func _floor(canvas: PixelCanvas, wall: PackedColorArray) -> void:
 	for x: int in SIZE.x:
 		var high: int = 3 + roundi(sin(float(x) * 0.11) * 1.4 + sin(float(x) * 0.031) * 1.6)
 		for y: int in high:
-			canvas.dot(x, SIZE.y - 1 - y, WALL[1] if y < high - 1 else WALL[4])
+			canvas.dot(x, SIZE.y - 1 - y, wall[1] if y < high - 1 else wall[4])
 		if (x / 9) % 3 == 0:
 			canvas.dot(x, SIZE.y - high, Color("ffb06a"))
 
