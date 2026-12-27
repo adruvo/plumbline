@@ -54,6 +54,12 @@ const TIED: Array[Array] = [
 ]
 
 
+## The middle color of the vessels, for the ones that tear.
+static func vein(nature: int) -> Color:
+	var code: String = VESSELS[nature][2]
+	return Color(code)
+
+
 static func ramp(colors: Array) -> PackedColorArray:
 	var made: PackedColorArray = PackedColorArray()
 	for code: String in colors:
