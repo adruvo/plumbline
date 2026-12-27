@@ -16,6 +16,8 @@ class Lump:
 	var prize: int = 0
 
 
+static var _near: PackedVector2Array = _by_distance()
+
 var lumps: Array[Lump] = []
 ## Places a lump was taken from, with the number of lumps still in the rock there: the next one
 ## lies ready when he comes back.
@@ -177,14 +179,21 @@ static func _place(sim: MineSim, size: Vector2i, layer: int, depth: int) -> Vect
 	for gap: int in range(LodeTable.GAPS.x, LodeTable.GAPS.y + 1):
 		for right: bool in [true, false]:
 			var x: int = sim.anchor.x + gap + 1 if right else sim.anchor.x - gap - size.x
+			# Only the rooms that stand in this column are asked, and only where it could be better:
+			# every cell against every room took 7 ms in the frame he comes home in.
+			var column: Rect2i = Rect2i(x, 0, size.x, MineWorld.HEIGHT)
+			var in_way: Array[Rect2i] = kept.filter(column.intersects)
+			var soft: Array[Rect2i] = loose.filter(column.intersects)
 			for y: int in range(maxi(sim.anchor.y, 0) + LateRoom.SKY, reach - gap + 1):
+				var far: int = gap * 2 + absi(y - deep)
+				if far >= least:
+					continue
 				if MineWorld.layer_of(y) != layer or MineWorld.layer_of(y + size.y - 1) != layer:
 					continue
 				var area: Rect2i = Rect2i(Vector2i(x, y), size)
-				var far: int = gap * 2 + absi(y - deep)
-				for room: Rect2i in loose:
+				for room: Rect2i in soft:
 					far += LodeTable.ROOM_COST if area.intersects(room) else 0
-				if far < least and LateRoom.is_open(sim, area, kept):
+				if far < least and LateRoom.is_open(sim, area, in_way):
 					least = far
 					best = area.position
 	return best
@@ -228,25 +237,45 @@ static func _wake(sim: MineSim, kind: int, corner: Vector2i) -> void:
 					sim.glands.append(corner + Vector2i(x, y))
 
 
-## The cells around a place that a lode has to do with, in its layer.
-static func _around(middle: Vector2i) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	for y: int in range(middle.y - LodeTable.GATHERS.y, middle.y + LodeTable.GATHERS.y + 1):
-		if y < 0 or MineWorld.layer_of(y) != MineWorld.layer_of(middle.y):
-			continue
-		for x: int in range(middle.x - LodeTable.GATHERS.x, middle.x + LodeTable.GATHERS.x + 1):
-			if MineWorld.in_grid(x, y):
-				cells.append(Vector2i(x, y))
+## The cells around any place that a lode has to do with, seen from there, the nearest first.
+static func _by_distance() -> PackedVector2Array:
+	var ranked: Array[Vector3i] = []
+	for y: int in range(-LodeTable.GATHERS.y, LodeTable.GATHERS.y + 1):
+		for x: int in range(-LodeTable.GATHERS.x, LodeTable.GATHERS.x + 1):
+			ranked.append(Vector3i(x * x + y * y, x, y))
+	ranked.sort()
+	var cells: PackedVector2Array = PackedVector2Array()
+	for cell: Vector3i in ranked:
+		cells.append(Vector2(cell.y, cell.z))
 	return cells
+
+
+## The rows of its layer among them, first and one past the last.
+static func _rows_around(middle: Vector2i) -> Vector2i:
+	var layer: int = MineWorld.layer_of(middle.y)
+	var rows: Vector2i = Vector2i(middle.y, middle.y + 1)
+	while rows.x > maxi(middle.y - LodeTable.GATHERS.y, 0) and _is_in(rows.x - 1, layer):
+		rows.x -= 1
+	while rows.y <= middle.y + LodeTable.GATHERS.y and _is_in(rows.y, layer):
+		rows.y += 1
+	return rows
+
+
+static func _is_in(row: int, layer: int) -> bool:
+	return row < MineWorld.HEIGHT and MineWorld.layer_of(row) == layer
 
 
 ## Tiles of every ore around a place, without those in an area.
 static func _count(sim: MineSim, middle: Vector2i, without: Rect2i) -> Dictionary[int, int]:
 	var found: Dictionary[int, int] = {}
-	for cell: Vector2i in _around(middle):
-		var kind: int = sim.world.tile(cell.x, cell.y)
-		if Tiles.ore_index(kind) >= 0 and not without.has_point(cell):
-			found[kind] = found.get(kind, 0) + 1
+	var rows: Vector2i = _rows_around(middle)
+	var left: int = maxi(middle.x - LodeTable.GATHERS.x, 0)
+	var right: int = mini(middle.x + LodeTable.GATHERS.x, MineWorld.WIDTH - 1)
+	for y: int in range(rows.x, rows.y):
+		for x: int in range(left, right + 1):
+			var kind: int = sim.world.tiles[y * MineWorld.WIDTH + x]
+			if Tiles.ore_index(kind) >= 0 and not without.has_point(Vector2i(x, y)):
+				found[kind] = found.get(kind, 0) + 1
 	return found
 
 
@@ -256,45 +285,42 @@ static func _give_back(
 	sim: MineSim, middle: Vector2i, before: Dictionary[int, int], after: Dictionary[int, int]
 ) -> void:
 	var host: int = Tiles.host_rock(MineWorld.layer_of(middle.y))
-	var free: Array[Vector3i] = []
-	for cell: Vector2i in _around(middle):
-		if sim.world.tile(cell.x, cell.y) == host and not sim.light.is_explored(cell.x, cell.y):
-			free.append(Vector3i((cell - middle).length_squared(), cell.x, cell.y))
-	free.sort()
-	var next_free: int = 0
+	var rows: Vector2i = _rows_around(middle)
+	var next: int = 0
 	for kind: int in before:
-		var left: int = after.get(kind, 0)
-		for piece: int in maxi(before[kind] - left, 0):
-			# Asked only of the cells it needs: a mine has many rooms, and all of them took 4 ms.
-			while next_free < free.size() and _in_a_room(sim, _cell_of(free[next_free])):
-				next_free += 1
-			if next_free >= free.size():
-				return
-			var cell: Vector2i = _cell_of(free[next_free])
-			next_free += 1
+		var kept: int = after.get(kind, 0)
+		var owed_back: int = before[kind] - kept
+		while owed_back > 0 and next < _near.size():
+			var cell: Vector2i = middle + Vector2i(_near[next])
+			next += 1
+			if cell.y < rows.x or cell.y >= rows.y or sim.world.tile(cell.x, cell.y) != host:
+				continue
+			if sim.light.is_explored(cell.x, cell.y) or _in_a_room(sim, cell):
+				continue
 			sim.world.set_tile(cell.x, cell.y, kind)
 			LateRoom.touch(sim, cell)
-
-
-static func _cell_of(ranked: Vector3i) -> Vector2i:
-	return Vector2i(ranked.y, ranked.z)
+			owed_back -= 1
 
 
 ## What a lump is made of: the same ore as nearest to it in the rock, which stays where it is. What
 ## is missing in a poor mine is good ore of the layer.
 static func gather(sim: MineSim, middle: Vector2i, pieces: int) -> PackedInt32Array:
-	var found: Array[Vector3i] = []
-	for cell: Vector2i in _around(middle):
-		if Tiles.ore_index(sim.world.tile(cell.x, cell.y)) < 0 or _in_a_room(sim, cell):
-			continue
-		found.append(Vector3i((cell - middle).length_squared(), cell.x, cell.y))
-	found.sort()
 	var pile: PackedInt32Array = PackedInt32Array()
 	pile.resize(Tiles.ORE_COUNT)
-	for at: int in mini(pieces, found.size()):
-		pile[Tiles.ore_index(sim.world.tile(found[at].y, found[at].z))] += 1
+	var rows: Vector2i = _rows_around(middle)
+	var missing: int = pieces
+	for step: Vector2 in _near:
+		if missing <= 0:
+			break
+		var cell: Vector2i = middle + Vector2i(step)
+		if cell.y < rows.x or cell.y >= rows.y or not MineWorld.in_grid(cell.x, cell.y):
+			continue
+		var ore: int = Tiles.ore_index(sim.world.tile(cell.x, cell.y))
+		if ore >= 0 and not _in_a_room(sim, cell):
+			pile[ore] += 1
+			missing -= 1
 	var good: int = RoomTable.GOOD_ORE[MineWorld.layer_of(middle.y) - 1]
-	pile[Tiles.ore_index(good)] += maxi(pieces - found.size(), 0)
+	pile[Tiles.ore_index(good)] += missing
 	return pile
 
 

@@ -79,9 +79,11 @@ static func nearest(sim: MineSim, size: Vector2i, gaps: Vector2i) -> Vector2i:
 	for gap: int in range(gaps.x, gaps.y + 1):
 		for right: bool in [true, false]:
 			var x: int = sim.anchor.x + gap + 1 if right else sim.anchor.x - gap - size.x
+			var column: Rect2i = Rect2i(x, 0, size.x, MineWorld.HEIGHT)
+			var near: Array[Rect2i] = taken.filter(column.intersects)
 			for y: int in range(top + SKY, reach - gap - size.x - size.y + 1):
 				var far: int = gap * 2 + absi(y - deep)
-				if far < least and _fits(sim, Rect2i(Vector2i(x, y), size), false, taken):
+				if far < least and _fits(sim, Rect2i(Vector2i(x, y), size), false, near):
 					least = far
 					best = Vector2i(x, y)
 	return best
