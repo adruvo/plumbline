@@ -203,6 +203,8 @@ Taste is how the bot chooses: 0 with judgement, 1 blindly, 2 always the richer, 
 `tools\balance.cmd yield [mines] [layer 2-5, 0 all] [use]` plays eight minutes in every layer with the fixed lines
 never used, used well and badly, and prints the money of a minute. See `docs/rigging.md`.
 
+`tools\balance.cmd patents [careers] [cables 012345]` is the table of six cables and the eight sets of patents:
+minutes to the heart and blackouts.
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.

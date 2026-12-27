@@ -113,28 +113,9 @@ const PARTS: Dictionary[StringName, String] = {
 		"r2,7,12,11i r2,7,12,2s l4,11,11,11,1k l4,14,11,14,1k "
 		+ "o17,12,6b o17,12,3w o17,12,1h r3,19,18,3d r5,3,3,4s"
 	),
-	UpgradeTable.GREASE:
-	"r3,10,13,12r r3,14,13,4c r7,6,5,4s l12,8,21,3,2s o21,8,1y r20,8,3,3y r1,12,2,6r",
-	UpgradeTable.BOOTS:
-	(
-		"r5,1,8,12w r5,1,8,3d r5,13,15,6w r4,18,17,2k p5,20s p6,21s "
-		+ "p10,20s p10,21s p15,20s p15,21s p19,20s p19,21s"
-	),
 	UpgradeTable.PITONS: "r1,3,10,3s r5,6,2,16s r13,3,10,3s r17,6,2,16s p5,22s p17,22s",
 	UpgradeTable.DYNAMITE:
 	"r4,8,5,14r r10,7,5,15r r16,8,4,14r r3,13,18,3c l12,6,16,2,1c l16,2,20,3,1c o21,3,1y",
-	UpgradeTable.SCANNER:
-	"r3,7,19,15i r5,9,12,10k o11,14,4n o11,14,3k o11,14,1y r18,1,2,7s r18,11,3,2r r18,15,3,2g",
-	UpgradeTable.SHEATH: "l2,2,21,21,2t l6,6,17,17,8s l5,9,9,5,1k l9,13,13,9,1k l13,17,17,13,1k",
-	UpgradeTable.JACKET:
-	"r7,3,11,19o r3,5,4,12o r18,5,4,12o r9,2,7,3d r12,5,1,17k r7,13,11,2h r3,13,4,2h r18,13,4,2h",
-	UpgradeTable.BEACON:
-	"o12,13,6r r4,14,17,8x r6,13,13,4r r4,17,17,5i r9,9,2,5h l2,5,5,8,2y l21,5,18,8,2y r11,1,2,4y",
-	UpgradeTable.SURVEY:
-	(
-		"r2,4,20,17c r8,4,1,17e r15,4,1,17e l4,8,11,12,2n "
-		+ "l11,12,17,17,2r l15,14,19,18,1r l19,14,15,18,1r l4,16,7,17,1u"
-	),
 	UpgradeTable.RUNNER:
 	(
 		"l1,8,22,2,2t o8,5,3s o8,5,1k o16,3,3s o16,3,1k r11,6,2,5i "
@@ -148,6 +129,37 @@ const PARTS: Dictionary[StringName, String] = {
 }
 
 const BOOK: String = "r4,2,16,20r r4,2,3,20d r9,5,9,3c r9,10,7,1c r9,13,8,1c r17,3,2,18c p18,20s"
+const MAP: String = (
+	"r2,4,20,17c r8,4,1,17e r15,4,1,17e l4,8,11,12,2n "
+	+ "l11,12,17,17,2r l15,14,19,18,1r l19,14,15,18,1r l4,16,7,17,1u"
+)
+## The machines in the halls, in the order of PatentTable.
+const PATENTS: PackedStringArray = [
+	(
+		"r1,4,3,17w r20,4,3,17w r4,6,16,13t l4,9,19,6,1k l4,13,19,10,1k l4,17,19,14,1k "
+		+ "l19,16,23,22,2t r2,11,1,3h r21,11,1,3h"
+	),
+	(
+		"r9,0,6,4i r11,3,2,5s l12,8,5,8,2s l12,8,19,8,2s r4,8,2,7s r18,8,2,7s "
+		+ "o7,16,4s o7,15,2x r3,11,2,4x o17,16,4s o17,15,2x r19,11,2,4x r8,19,1,3b r15,19,1,3b"
+	),
+	(
+		"r2,6,15,6i r2,6,15,2s r17,7,5,3s r22,8,2,1y l7,12,5,20,4w r9,12,3,4k r5,2,8,4b "
+		+ "p6,3h p8,3h p10,3h r14,15,1,6s r13,15,3,1s r18,15,1,6s r17,15,3,1s"
+	),
+	(
+		"r11,0,2,6c r7,5,10,5b r8,10,8,3i t8,13,8,10s l9,15,14,13,1k l9,18,13,16,1k "
+		+ "r2,2,1,20r r21,2,1,20r p2,1h p21,1h"
+	),
+	(
+		"o7,9,6i o7,9,4c o7,9,1r l12,12,16,16,3t l16,16,12,21,3t l12,21,22,21,3t "
+		+ "r18,3,5,10u r19,1,3,2s r19,4,1,7h"
+	),
+	(
+		"l1,4,22,4,2t r3,6,3,7r r10,6,3,7r r17,6,3,7r r3,8,3,1c r10,8,3,1c r17,8,3,1c "
+		+ "r4,13,1,3s r11,13,1,3s r18,13,1,3s o4,19,2o o11,19,3y o18,19,2o p11,19h"
+	),
+]
 
 static var _painted: Dictionary[String, ImageTexture] = {}
 
@@ -168,6 +180,8 @@ func _init() -> void:
 
 
 static func relic(id: int) -> ImageTexture:
+	if PatentTable.is_valid(id):
+		return _picture(PATENTS[id - PatentTable.FIRST])
 	return _picture(RELICS[id])
 
 
@@ -177,6 +191,11 @@ static func cable(id: int) -> ImageTexture:
 
 static func part(id: StringName) -> ImageTexture:
 	return _picture(PARTS[id])
+
+
+## The contracts of the menu.
+static func map() -> ImageTexture:
+	return _picture(MAP)
 
 
 ## The ledger of the menu.

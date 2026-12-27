@@ -26,8 +26,9 @@ extends RefCounted
 ##      (see TaleTable). Nobody has heard any of them yet.
 ## v13: the levels in mine gain rig, the pieces of the rigging (see RigTable). Whoever has worked
 ##      from a lower winch finds what stands there on his next visit, so nobody gets any here.
+## v14: seven lines of the shop are gone. What was paid for them is back in the purse.
 
-const CURRENT_VERSION: int = 13
+const CURRENT_VERSION: int = 14
 
 
 static func defaults() -> Dictionary:
@@ -94,6 +95,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v11_to_v12(result)
 			12:
 				result = _v12_to_v13(result)
+			13:
+				result = _v13_to_v14(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -271,6 +274,26 @@ static func _fill_missing(data: Dictionary, template: Dictionary) -> Dictionary:
 			var child_template: Dictionary = template[key]
 			data[key] = _fill_missing(child, child_template)
 	return data
+
+
+## The purse gets back what the levels of the lines cost that nobody sells any more.
+static func _v13_to_v14(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	if not result.get("mine") is Dictionary:
+		return result
+	var mine: Dictionary = result["mine"]
+	var levels: Dictionary = Loose.dict(mine.get("levels", {}))
+	var back: int = 0
+	for id: String in UpgradeTable.SOLD_BACK:
+		var costs: Array = UpgradeTable.SOLD_BACK[id]
+		for level: int in clampi(_int_of(levels.get(id, 0)), 0, costs.size()):
+			var price: int = costs[level]
+			back += price
+		levels.erase(id)
+	if back > 0:
+		mine["levels"] = levels
+		mine["money"] = _int_of(mine.get("money", 0)) + back
+	return result
 
 
 static func _int_of(value: Variant) -> int:

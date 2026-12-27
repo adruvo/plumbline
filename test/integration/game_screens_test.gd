@@ -220,7 +220,7 @@ func test_the_fullest_shop_fits_on_a_screen_in_both_languages() -> void:
 	TranslationServer.set_locale(spoken)
 
 
-## More lines for sale make the cards of the waiting shop smaller, exactly as if it was built now.
+## More lines for sale hang in the waiting shop exactly as if it was built now.
 func test_the_shop_fits_new_lines_without_being_built_anew() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
@@ -234,7 +234,7 @@ func test_the_shop_fits_new_lines_without_being_built_anew() -> void:
 	game.open_shop()
 	assert_object(game.overlay()).is_same(shop)
 	await runner.simulate_frames(4)
-	assert_float(shop.card(UpgradeTable.TANK).size.y).is_less(before.y)
+	assert_float(shop.card(UpgradeTable.TANK).size.y).is_equal(before.y)
 	var built_now: ShopScreen = ShopScreen.shelved(game.profile)
 	game.add_child(built_now)
 	built_now.appear()

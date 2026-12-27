@@ -16,6 +16,8 @@ static func update(sim: MineSim) -> void:
 		sim.air = minf(sim.air + full / MineSim.SURFACE_REFILL_TICKS, full)
 		return
 	sim.air -= drain(sim)
+	if sim.in_gas():
+		PerkRules.in_gas(sim)
 	if sim.air > 0.0 and not sim.gives_up:
 		return
 	sim.gives_up = false
@@ -23,20 +25,16 @@ static func update(sim: MineSim) -> void:
 	# What hangs on the cable is pulled in without him.
 	sim.runner.come_home(sim)
 	sim.rigging.loads.come_home(sim)
-	if sim.gear.has_relic(RelicTable.BELL) and not sim.bell_used:
+	if PerkRules.wakes_up(sim):
 		_ring_bell(sim)
 		return
 	sim.rigging.loads.come_home(sim, true)
-	if sim.gear.rescue_share > 0.0:
-		MineItems.sell(sim, sim.gear.rescue_share)
 	sim.state = MineSim.State.LOST
 	sim.emit(MineSim.Ev.BLACKOUT, sim.cell)
 
 
 ## Air used in one tick where the miner stands.
 static func drain(sim: MineSim) -> float:
-	if sim.gear.has_relic(RelicTable.AIRPIN) and near_piton(sim):
-		return 0.0
 	if sim.tales.hush > 0:
 		return 0.0
 	if sim.in_gas() and sim.gear.gas_proof:
@@ -48,22 +46,13 @@ static func drain(sim: MineSim) -> float:
 		amount *= HOT_DRAIN
 	elif sim.cell.y >= MineWorld.KILN_ROW and sim.cell.y < MineWorld.GATE_ROW:
 		amount *= KILN_DRAIN
-	if sim.gear.has_relic(RelicTable.AIRHOSE) and not sim.cable_cut:
-		var out: float = clampf(sim.cable_used() / MineCable.limit(sim), 0.0, 1.0)
-		amount *= lerpf(RelicTable.AIRHOSE_DRAIN.x, RelicTable.AIRHOSE_DRAIN.y, out)
 	if sim.cable_cut:
 		amount *= FREE_CLIMB_DRAIN
-	elif sim.gear.has_relic(RelicTable.PLUMB) and _hangs_plumb(sim):
-		amount *= RelicTable.PLUMB_DRAIN
 	if sim.in_water():
 		amount *= MineSim.WATER_DRAIN
 	if sim.haul.item == RoomTable.Item.MAN:
 		amount *= MineHaul.MAN_DRAIN
-	return amount
-
-
-static func _hangs_plumb(sim: MineSim) -> bool:
-	return sim.rope.total_corners() <= RelicTable.PLUMB_BENDS
+	return PerkRules.breath(sim, amount)
 
 
 ## Hot rock burns the air around it.

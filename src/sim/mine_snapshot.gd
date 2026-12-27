@@ -44,7 +44,8 @@ static func save(sim: MineSim) -> Dictionary:
 		"shift": sim.shift,
 		"nature": NatureTable.IDS[sim.world.nature],
 		"order": OrderTable.id_of(sim.order) if sim.order >= 0 else "",
-		"relics_open": sim.relics_open,
+		"relics_open": Array(sim.relics_open),
+		"prize": sim.prize,
 		"offer": Array(sim.offer),
 		"strand": sim.strand.save(),
 		"runner": sim.runner.save(),
@@ -207,7 +208,8 @@ static func restore(source: Dictionary) -> MineSim:
 	var levels: Dictionary = Loose.dict(data.get("levels", {}))
 	var sim: MineSim = MineSim.new(world.seed_value, levels, world, cable, shift)
 	for relic: Variant in Loose.list(data.get("relics", [])):
-		sim.relics.append(clampi(Loose.whole(relic), 0, RelicTable.COUNT - 1))
+		if RelicTable.is_valid(Loose.whole(relic)):
+			sim.relics.append(Loose.whole(relic))
 	sim.gear = Loadout.from_levels(sim.levels, sim.relics, cable, shift)
 	sim.rng.set_state(str(data.get("rng", "0")).to_int())
 	sim.light.explored = explored
@@ -281,10 +283,20 @@ static func _restore_chart(sim: MineSim, data: Dictionary) -> void:
 	for order: int in OrderTable.COUNT:
 		if OrderTable.id_of(order) == str(data.get("order", "")):
 			sim.order = order
-	var closed: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
-	sim.relics_open = clampi(Loose.whole(data.get("relics_open", 0)), 0, closed)
+	var open: Variant = data.get("relics_open", 0)
+	if open is Array:
+		sim.relics_open.clear()
+		for relic: Variant in Loose.list(open):
+			if RelicTable.closed().has(Loose.whole(relic)):
+				sim.relics_open.append(Loose.whole(relic))
+	else:
+		# Until 0.23.0 it was how many of the row.
+		var count: int = clampi(Loose.whole(open), 0, sim.relics_open.size())
+		sim.relics_open = sim.relics_open.slice(0, count)
+	sim.prize = Loose.whole(data.get("prize", -1))
 	for relic: Variant in Loose.list(data.get("offer", [])):
-		sim.offer.append(clampi(Loose.whole(relic), 0, RelicTable.COUNT - 1))
+		if RelicTable.is_valid(Loose.whole(relic)):
+			sim.offer.append(Loose.whole(relic))
 	sim.strand.restore(Loose.dict(data.get("strand", {})))
 	sim.runner.restore(Loose.dict(data.get("runner", {})))
 	sim.fork.restore(Loose.dict(data.get("fork", {})))

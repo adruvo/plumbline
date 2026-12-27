@@ -89,11 +89,10 @@ func on_relic(relic: int) -> void:
 func on_order_done() -> void:
 	if not game.counts():
 		return
-	var opened: int = game.profile.next_relic()
-	var money: int = OrderTable.pay(game.sim.shift)
-	game.profile.orders_done += 1
+	var money: int = OrderTable.pay(game.sim.shift, game.sim.world.nature)
+	var opened: int = RelicShelf.fill_order(game.profile, game.sim.prize)
 	game.profile.earn(money)
-	game.sim.relics_open = game.profile.relics_open()
+	game.sim.relics_open = RelicShelf.open(game.profile)
 	var about: String = "+%d" % money
 	if opened >= 0:
 		var relic: String = game.tr(RelicTable.name_key(opened))
@@ -214,7 +213,7 @@ func _show_relics(relics: PackedInt32Array) -> void:
 func _on_relic_closed(popup: RelicPopup) -> void:
 	if popup.relics.size() > 1:
 		game.sim.offer_pick = popup.picked
-		_picked = 1
+		_picked = 0 if PatentTable.is_valid(popup.relics[0]) else 1
 		if popup.picked == PaidHelp.BOTH:
 			game.sim.offer_pick = 0
 			if PaidHelp.take_both(game.sim, game.profile):
@@ -260,6 +259,7 @@ func _on_cable(_cable: int, screen: CableScreen) -> void:
 	game.store_progress()
 	Save.save_soon()
 	game.close_overlay()
+	game.do_later(reopen_chest)
 	if OrderTable.is_valid(game.sim.order):
 		var order: int = game.sim.order
 		var title: String = game.tr("ORDER_TITLE").format(

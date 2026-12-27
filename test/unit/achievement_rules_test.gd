@@ -40,6 +40,7 @@ func test_every_achievement_can_be_earned() -> void:
 	for nature: int in NatureTable.IDS.size():
 		profile.record_heart(CableTable.LINE, 0, nature)
 	profile.orders_done = RelicTable.COUNT
+	profile.opened = RelicTable.closed()
 	for relic: int in RelicTable.COUNT:
 		profile.see_relic(relic)
 	for contract: int in ContractTable.count():

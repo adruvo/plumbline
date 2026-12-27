@@ -106,6 +106,18 @@ func test_v4_mine_profile_survives_migration() -> void:
 	assert_int(loaded.level(UpgradeTable.CABLE)).is_equal(1)
 
 
+func test_v12_gets_its_money_back_for_what_nobody_sells_any_more() -> void:
+	var levels: Dictionary = {"cable": 3, "grease": 2, "beacon": 1, "jacket": 9, "survey": 0}
+	var source: Dictionary = {"version": 12, "mine": {"money": 100, "levels": levels}, "run": {}}
+	var mine: Dictionary = SaveMigrations.migrate(source)["mine"]
+	assert_int(mine["money"]).is_equal(100 + 60 + 400 + 500 + 900 + 6700)
+	assert_dict(mine["levels"]).is_equal({"cable": 3, "rig": 0})
+	# Only once, and nobody gets anything for nothing.
+	var again: Dictionary = SaveMigrations.migrate({"version": 14, "mine": mine, "run": {}})["mine"]
+	assert_int(again["money"]).is_equal(mine["money"])
+	assert_dict(SaveMigrations.migrate({"version": 12, "mine": {}, "run": {}})["mine"]).is_empty()
+
+
 func test_v8_has_never_drawn_other_charts() -> void:
 	var source: Dictionary = {"version": 8, "mine": {"hearts": 1, "chart_seed": 5}, "run": {}}
 	var mine: Dictionary = SaveMigrations.migrate(source)["mine"]
@@ -122,7 +134,7 @@ func test_v7_gets_the_charts_and_keeps_its_hearts() -> void:
 	var profile: Profile = Profile.from_dict(mine)
 	assert_int(profile.orders_done).is_equal(0)
 	assert_int(profile.last_nature).is_equal(NatureTable.PLAIN)
-	assert_int(profile.relics_open()).is_equal(Profile.HEART_OPENS)
+	assert_int(RelicShelf.open(profile).size()).is_equal(RelicShelf.HEART_OPENS)
 	assert_int(profile.money).is_equal(40)
 
 

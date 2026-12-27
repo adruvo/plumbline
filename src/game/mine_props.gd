@@ -28,6 +28,7 @@ func _draw() -> void:
 	var middle: Vector2i = Vector2i((view.camera / CELL).floor())
 	for number: int in MineWorld.STATIONS.size():
 		_draw_station(MineWorld.STATIONS[number], sim.stations > number)
+		PatentView.paint(self, number)
 	if sim.world.has_landing:
 		_draw_station(MineWorld.LANDING, sim.landing)
 	_draw_items(middle)

@@ -224,7 +224,7 @@ func _build_card(at: int) -> Button:
 	box.add_child(slate)
 	_signatures.append(signature)
 	if not phone:
-		_build_order(box, chart.order)
+		_build_order(box, chart)
 	# A nature no heart came out of yet is a mark the ledger still misses.
 	# The mark wraps beside the take: as one long line it made the card wider than the card.
 	var foot: HBoxContainer = HBoxContainer.new()
@@ -314,10 +314,11 @@ func _select(at: int) -> void:
 		return
 	_order.text = tr("ORDER_TITLE").format({"name": tr(OrderTable.name_key(chart.order))})
 	_goal.text = tr(OrderTable.text_key(chart.order))
-	_reward.text = reward_text()
+	_reward.text = reward_text(chart)
 
 
-func _build_order(box: VBoxContainer, order: int) -> void:
+func _build_order(box: VBoxContainer, chart: Chart) -> void:
+	var order: int = chart.order
 	if not OrderTable.is_valid(order):
 		return
 	var slip: PanelContainer = PanelContainer.new()
@@ -333,16 +334,16 @@ func _build_order(box: VBoxContainer, order: int) -> void:
 	_paragraph(lines, title, MaterialBox.INK_GREEN, true)
 	var goal: Label = _paragraph(lines, OrderTable.text_key(order), MaterialBox.INK)
 	goal.size_flags_vertical = Control.SIZE_EXPAND
-	_paragraph(lines, reward_text(), MaterialBox.INK_RED, true)
+	_paragraph(lines, reward_text(chart), MaterialBox.INK_RED, true)
 
 
-## What an order pays: money, and the next relic that is still closed.
-func reward_text() -> String:
-	var money: int = OrderTable.pay(profile.shift)
-	var relic: int = profile.next_relic()
-	if relic < 0:
+## What the order of a chart pays: money, and the relic it opens.
+func reward_text(chart: Chart) -> String:
+	var money: int = OrderTable.pay(profile.shift, chart.nature)
+	if chart.relic < 0:
 		return "+%d" % money
-	return tr("CHART_PAY").format({"money": "+%d" % money, "relic": tr(RelicTable.name_key(relic))})
+	var relic: String = tr(RelicTable.name_key(chart.relic))
+	return tr("CHART_PAY").format({"money": "+%d" % money, "relic": relic})
 
 
 func _paragraph(parent: Control, text: String, color: Color, ready_text: bool = false) -> Label:

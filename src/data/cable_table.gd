@@ -22,7 +22,7 @@ const COUNT: int = 6
 const IDS: PackedStringArray = ["line", "spring", "chain", "hemp", "root", "glass"]
 const PRICE: PackedInt32Array = [0, 250, 450, 900, 1400, 2400]
 ## Share of the cable length upgrade this type gives.
-const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.88, 1.0, 0.74, 0.95]
+const LENGTH: PackedFloat32Array = [1.0, 0.85, 0.84, 1.0, 0.8, 0.84]
 ## How far past its length it can be pulled, as a share of the length.
 const STRETCH: PackedFloat32Array = [0.0, 0.3, 0.0, 0.0, 0.0, 0.0]
 ## Multiplier of the friction every bend adds to the winch.
@@ -31,14 +31,14 @@ const BEND: PackedFloat32Array = [1.0, 1.3, 1.35, 0.8, 1.0, 0.7]
 const SAW: PackedInt32Array = [1, 1, 2, 0, 0, 0]
 ## Multiplier of how fast hot rock heats it.
 const HEAT: PackedFloat32Array = [1.25, 1.0, 0.6, 1.6, 1.35, 0.35]
-## Cuts it shrugs off per trip on top of the steel sheath.
-const ARMOR: PackedInt32Array = [0, 0, 2, 0, 0, 0]
+## Cuts it shrugs off per trip.
+const ARMOR: PackedInt32Array = [0, 0, 1, 0, 0, 0]
 ## Heat one spark puts into it. Iron carries the shock on to the miner instead.
 const SPARK_HEAT: PackedFloat32Array = [0.0, 0.0, 0.0, 0.4, 0.25, 0.0]
 ## Extra ticks a step sideways or up costs per tile of cable that is out.
 const WEIGHT: PackedFloat32Array = [0.0, 0.0, 0.045, 0.0, 0.0, 0.0]
 ## Extra ticks the winch needs per tile for every tile of cable that is out.
-const LIFT: PackedFloat32Array = [0.0, 0.0, 0.022, 0.0, 0.0, 0.0]
+const LIFT: PackedFloat32Array = [0.0, 0.0, 0.034, 0.0, 0.0, 0.0]
 ## Tiles of cable every tile next to magnet rock holds on to.
 const GRIP: PackedFloat32Array = [1.0, 1.0, 1.6, 0.0, 0.6, 0.0]
 ## Wear of one tile of cable pulled over one bend, out or in. At 1.0 the cable parts at a bend.
@@ -57,7 +57,7 @@ const SPLICE: PackedInt32Array = [1, 0, 0, 0, 0, 0]
 ## Tiles of cable a splice costs until the miner is back at a winch.
 const SPLICE_LOSS: float = 3.0
 ## Pitons that come with the cable, on top of the ones from the shop.
-const PITONS: PackedInt32Array = [0, 0, 0, 0, 0, 2]
+const PITONS: PackedInt32Array = [0, 0, 0, 0, 0, 1]
 ## How fast the grubs of a nest gnaw at it. Links and glass are nothing to eat.
 const BITE: PackedFloat32Array = [1.0, 1.0, 0.0, 1.3, 1.6, 0.0]
 ## Bends since the last piton that crack it, 0 for a cable that does not mind.

@@ -8,6 +8,7 @@ rem   tools\balance.cmd rigging [careers] [cable] [first seed]   with fixed line
 rem   tools\balance.cmd yield [mines] [layer 2-5, 0 all] [use 0 never 1 well 2 badly 3 no rigging in the mine]   money per minute with fixed lines
 rem   tools\balance.cmd dives [careers] [cable] [bot]   money, depth and time of the first eight trips
 rem   tools\balance.cmd timeline [careers] [taste 0 judgement 1 blind 2 richest 3 never]  the minute of every new thing
+rem   tools\balance.cmd patents [careers] [cables 012345]   minutes to the heart with each of the eight sets
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
@@ -17,6 +18,7 @@ if "%~1"=="again" set "REPORT=balance_replay"
 if "%~1"=="relics" set "REPORT=balance_replay"
 if "%~1"=="rigging" set "REPORT=balance_rigging"
 if "%~1"=="dives" set "REPORT=balance_dives"
+if "%~1"=="patents" set "REPORT=balance_patents"
 if "%~1"=="timeline" set "REPORT=balance_timeline"
 if "%~1"=="yield" set "REPORT=balance_yield"
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1

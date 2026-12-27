@@ -4,17 +4,7 @@ extends "res://tools/autoplay_mouse.gd"
 ## the same depth on every run. Then the motion as contact sheets, then every menu.
 
 const LOOK_LEVELS: Dictionary = {
-	"cable": 6,
-	"drill": 5,
-	"tank": 5,
-	"bag": 4,
-	"winch": 4,
-	"grease": 3,
-	"lamp": 4,
-	"jacket": 2,
-	"sheath": 1,
-	"pitons": 2,
-	"dynamite": 1
+	"cable": 6, "drill": 5, "tank": 5, "bag": 4, "winch": 4, "lamp": 4, "pitons": 2, "dynamite": 1
 }
 const FILM_FRAMES: int = 12
 ## Seconds of play between two frames.

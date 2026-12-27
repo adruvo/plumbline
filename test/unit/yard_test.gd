@@ -150,7 +150,7 @@ func test_a_new_thing_pushes_up_in_the_yard() -> void:
 	var profile: Profile = Profile.new()
 	yard.show_plan(YardPlan.of(profile), false)
 	assert_bool(yard.is_growing()).is_false()
-	profile.levels[String(UpgradeTable.BOOTS)] = 1
+	profile.levels[String(UpgradeTable.TANK)] = 1
 	yard.show_plan(YardPlan.of(profile), true)
 	assert_bool(yard.is_growing()).is_true()
 	yard.clock += 2.0

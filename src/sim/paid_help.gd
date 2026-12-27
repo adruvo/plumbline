@@ -25,13 +25,15 @@ const MOST_DOUBLINGS: int = 10
 
 
 static func both_price(sim: MineSim) -> int:
+	if not sim.offer.is_empty() and PatentTable.is_valid(sim.offer[0]):
+		return 0
 	var before: int = sim.tally.get("both", 0)
 	return BOTH_PRICE << mini(before, MOST_DOUBLINGS)
 
 
 ## Pays for both relics of the open chest. The sim hands them over in its next step.
 static func take_both(sim: MineSim, profile: Profile) -> bool:
-	if sim.offer.size() < 2 or not profile.pay(both_price(sim)):
+	if sim.offer.size() < 2 or both_price(sim) <= 0 or not profile.pay(both_price(sim)):
 		return false
 	sim.count("both")
 	sim.offer_pick = BOTH

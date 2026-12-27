@@ -50,6 +50,8 @@ var chose_at: int = -1
 ## He turned round for want of anything to do; and where no ring fitted through his cable.
 var gave_up: bool = false
 var no_ring: Vector2i = Vector2i(-1, -1)
+## The side it takes in every hall, 0 or 1. Empty: it judges for itself.
+var patents: PackedInt32Array = PackedInt32Array()
 
 var _path: Array[Vector2i] = []
 ## Where and when it planned last: something in the way there is waited for, not planned
@@ -134,7 +136,7 @@ func decide(sim: MineSim) -> void:
 	dynamite = false
 	reel = _returning and not sim.at_base() and not sim.cable_cut
 	if not sim.offer.is_empty():
-		sim.offer_pick = pick(sim)
+		sim.offer_pick = PatentCraft.choice(self, sim)
 	for event: Vector4i in sim.events:
 		if event.x == MineSim.Ev.BREAK and absi(event.z - sim.cell.y) <= 2:
 			_busy_at = sim.ticks
@@ -142,7 +144,7 @@ func decide(sim: MineSim) -> void:
 		elif event.x == MineSim.Ev.TAUT and not sim.pinched:
 			# A shut valve opens again, a cable that is too short does not get longer.
 			_refused += 1
-	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING:
+	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING or PatentCraft.goes(self, sim):
 		return
 	if sim.at_base():
 		_busy_at = sim.ticks
@@ -238,7 +240,9 @@ func _is_full(sim: MineSim) -> bool:
 func must_go(sim: MineSim, spare: float = 0.0) -> bool:
 	if BotCraft.is_at_the_door(sim):
 		return false
-	var limit: float = minf(heat_limit + NERVE * float(mini(sim.empty_dives, 3)), 0.92)
+	var limit: float = minf(
+		heat_limit * PatentCraft.heat_share(sim) + NERVE * float(mini(sim.empty_dives, 3)), 0.92
+	)
 	if sim.strand.stress > limit * 0.5 and sim.pitons_left <= 0:
 		return true
 	if maxf(sim.heat, sim.fray) > limit or sim.carries_strongbox:
@@ -421,7 +425,7 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 	elif kind == Tiles.HOTROCK or sim.jets.has(y * MineWorld.WIDTH + x):
 		price += 60
 	elif (y >= MineWorld.KILN_ROW or sim.world.nature > 0) and sees_the_winch:
-		if _is_magnetic(sim, x, y):
+		if BotCraft.is_magnetic(sim, x, y):
 			price += int(30.0 * maxf(sim.gear.grip, 1.0))
 		if sim.world.beside(x, y, Tiles.GLAND):
 			price += int(60.0 * sim.gear.acid_rate)
@@ -434,10 +438,6 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 static func pick(sim: MineSim) -> int:
 	var first: float = RelicTaste.of(sim.offer[0], sim)
 	return 1 if sim.offer.size() > 1 and RelicTaste.of(sim.offer[1], sim) > first else 0
-
-
-static func _is_magnetic(sim: MineSim, x: int, y: int) -> bool:
-	return sim.world.beside(x, y, Tiles.MAGNET) or sim.world.beside(x, y, Tiles.SPARK)
 
 
 ## The reachable cell worth the most per tick of work, or the deepest one when there is

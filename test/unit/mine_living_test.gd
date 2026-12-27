@@ -236,7 +236,7 @@ func test_relics_of_the_deep() -> void:
 	sim.relics = PackedInt32Array([RelicTable.SHOE])
 	sim.set_levels(LEVELS)
 	sim.grip = 8.0
-	assert_int(MineMagnets.shoe_power(sim)).is_equal(
+	assert_int(PerkRules.power(sim)).is_equal(
 		mini(int(8.0 * RelicTable.SHOE_POWER), RelicTable.SHOE_MOST)
 	)
 	sim.relics = PackedInt32Array([RelicTable.INCH])

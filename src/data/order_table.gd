@@ -70,5 +70,5 @@ static func amount(order: int, part: String) -> int:
 	return value
 
 
-static func pay(shift: int) -> int:
-	return PAY + PAY_STEP * shift
+static func pay(shift: int, nature: int) -> int:
+	return roundi(float(PAY) * NatureTable.PAY[nature]) + PAY_STEP * shift

@@ -270,6 +270,9 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineLiving` | Layer 5: holes that heal, glands, valves, and what sits in the rock of a bed: air sacs, knots, resin |
 | `MineHeart` | The finale: strain of the cable while the heart hangs on it |
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, shorter cable, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
+| `PatentRules`, `PatentTable`, `PerkRules` | Which patents hang in a hall, who may take or change one; their records; what every relic and patent does in the mine, asked for in one place |
+| `RelicShelf` | Which closed relics a miner has opened, and what an order opens |
+| `PatentCraft` | How the bot chooses a patent and works with it |
 | `MineHalls` | Which winch is near, arriving at one, the halls between the layers |
 | `MineShift` | The rules of the harder shifts |
 | `MineRows`, `MineEvents` | Where everything lies in a mine; the kinds of events a sim tells about, and their list |
@@ -376,14 +379,15 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
 | `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark. The two tools that are found lie on a shelf of their own |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls`, `MouseHand` | Overlays, touch input, and digging with nothing but a mouse. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
+| `PatentView` | The two machines of a hall on their chains and the plates over them |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu: it opens on the yard of the player with the miner hanging in the shaft on the cable from the wheel, then the camera goes down with him. A day of the yard takes five minutes there |
 
 Lighting: `MineLight` copies the sim's light and explored arrays into a 31 by 232 RGBA
 texture (eased, so light glides; `LightField.version` says when there is anything new, and rows that
-have settled are left alone): R lamp light, G explored, B scanner range,
-A dusk light that falls down shafts open to the sky (recomputed when a tile
+have settled are left alone): R lamp light, G explored, B glints of ore
+beside the lamp, A dusk light that falls down shafts open to the sky (recomputed when a tile
 changes); in the Kiln the same channel holds the glow of hot rock and lava, in the Vault
 the field of magnets, sparks and pulse stones. The
 canvas shader on the chunks does the rest: a lamp cone toward the facing direction with a

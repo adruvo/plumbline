@@ -238,3 +238,12 @@ func test_the_bot_does_not_hammer_on_where_no_ring_fits() -> void:
 	assert_bool(RigCraft.presses(bot, sim, false)).is_false()
 	sim.events.clear()
 	assert_bool(RigCraft.presses(bot, sim, false)).is_false()
+
+
+## Bots went back and forth to a lump three cells below the winch for the rest of the evening.
+func test_a_bot_leaves_a_lump_alone_that_no_line_can_reach() -> void:
+	for far: int in [2, 9]:
+		var sim: MineSim = RigBench.sim_in()
+		sim.rigging.lodes.put(sim.anchor + Vector2i.DOWN * far, RigLoads.pieces([10, 4]))
+		var found: Vector2i = RigCraft.lump(MineBot.new(), sim)
+		assert_bool(found.x >= 0).is_equal(far >= int(RigTable.LEAST))

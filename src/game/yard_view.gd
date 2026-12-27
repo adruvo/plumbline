@@ -15,6 +15,7 @@ const ENGINE_X: float = 166.0
 const HUT: Vector2 = SurfaceView.HUT
 ## Seconds a new thing takes to push up, and between two of them.
 const GROW: float = 0.5
+const HEMP: Color = Color("c9a57a")
 const GAP: float = 0.14
 const DUST: int = 9
 const SMOKE: int = 6
@@ -99,13 +100,12 @@ func _draw_left() -> void:
 	else:
 		_stand(UpgradeTable.DRILL, _art.crates, -92.0)
 	for turn: int in plan.level(UpgradeTable.CABLE):
-		var tone: Color = Color("c9a57a")
-		if turn < plan.level(UpgradeTable.SHEATH) * 2:
-			tone = Color("9fb4c8")
+		# Better cable has steel in it.
+		var tone: Color = Color("9fb4c8") if turn < plan.level(UpgradeTable.CABLE) - 3 else HEMP
 		var at: Vector2 = Vector2(-50.0 + float(turn % 2), float(turn) * 4.0)
 		_stand(UpgradeTable.CABLE, _art.coil, at.x, at.y, tone)
-	if plan.level(UpgradeTable.SURVEY) > 0:
-		_stand(UpgradeTable.SURVEY, _art.tripod, -181.0)
+	if plan.level(UpgradeTable.LAMP) > 1:
+		_stand(UpgradeTable.LAMP, _art.tripod, -181.0)
 
 
 ## 0 to the last: how high the ore lies in the cart. A richer bag fills it.
@@ -174,13 +174,13 @@ func _draw_house_things() -> void:
 	_hang(&"", _art.bench, Vector2(88.0, -10.0))
 	if plan.level(UpgradeTable.PITONS) > 0:
 		_stand(UpgradeTable.PITONS, _art.spikes, 74.0)
-	if plan.level(UpgradeTable.JACKET) > 0:
-		_hang(UpgradeTable.JACKET, _art.jacket, Vector2(115.0, -42.0))
-	if plan.level(UpgradeTable.BOOTS) > 0:
-		_stand(UpgradeTable.BOOTS, _art.boots, 117.0)
-	for dish: int in plan.level(UpgradeTable.SCANNER):
+	if plan.level(UpgradeTable.CABLE) > 2:
+		_hang(UpgradeTable.CABLE, _art.jacket, Vector2(115.0, -42.0))
+	if plan.level(UpgradeTable.TANK) > 1:
+		_stand(UpgradeTable.TANK, _art.boots, 117.0)
+	for dish: int in mini(plan.level(UpgradeTable.FORK), 2):
 		var at: Vector2 = Vector2(HUT.x + 24.0 + float(dish) * 17.0, HUT.y + 4.0)
-		_hang(UpgradeTable.SCANNER, _art.dish, at)
+		_hang(UpgradeTable.FORK, _art.dish, at)
 	if plan.level(UpgradeTable.TANK) >= 3:
 		# On a hook at the leg of the headframe.
 		draw_rect(Rect2(-31.0, -63.0, 12.0, 2.0), Color(SurfaceArt.IRON[0] * tint, 1.0))
@@ -203,8 +203,8 @@ func _draw_right() -> void:
 		_draw_engine()
 	for tank: int in plan.level(UpgradeTable.TANK):
 		_stand(UpgradeTable.TANK, _art.tank, 148.0 + float(tank) * 6.0)
-	for barrel: int in mini(plan.level(UpgradeTable.GREASE), 2):
-		_stand(UpgradeTable.GREASE, _art.barrel, 206.0 + float(barrel) * 5.0, float(barrel) * 0.0)
+	for barrel: int in clampi(plan.level(UpgradeTable.WINCH) - 1, 0, 2):
+		_stand(UpgradeTable.WINCH, _art.barrel, 206.0 + float(barrel) * 5.0, float(barrel) * 0.0)
 	if plan.level(UpgradeTable.DYNAMITE) > 0:
 		_stand(UpgradeTable.DYNAMITE, _art.powder, 222.0)
 	if plan.level(UpgradeTable.RUNNER) > 0:
@@ -225,8 +225,8 @@ func _draw_right() -> void:
 			var at: Vector2 = places[number]
 			var tone: Color = MineActors.cable_color(plan.spools[number]).darkened(0.18)
 			_stand(YardPlan.SPOOLS, _art.spool, at.x, at.y, tone)
-	if plan.level(UpgradeTable.BEACON) > 0:
-		_hang(UpgradeTable.BEACON, _art.beacon, Vector2(-15.0, -95.0))
+	if plan.level(UpgradeTable.LAMP) > 2:
+		_hang(UpgradeTable.LAMP, _art.beacon, Vector2(-15.0, -95.0))
 
 
 ## The steam winch: its wheel turns faster the stronger it is.
@@ -299,7 +299,7 @@ func _draw_lights() -> void:
 			pulse = 0.4
 		var tone: Color = Color(HEART_COLOR, (0.26 + 0.22 * pulse) * maxf(light.lamps, 0.45))
 		LampGlow.draw(self, Vector2(POST_X + 8.0, -81.0), 34.0, tone)
-	if plan.level(UpgradeTable.BEACON) > 0:
+	if plan.level(UpgradeTable.LAMP) > 2:
 		var turn: float = pow(maxf(sin(clock * 2.1), 0.0), 2.0)
 		if Juice.fewer_flashes or Juice.reduced_motion:
 			turn = 0.5

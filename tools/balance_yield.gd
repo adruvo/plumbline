@@ -19,8 +19,6 @@ const KITS: Array[Dictionary] = [
 		"bag": 2,
 		"lamp": 2,
 		"winch": 2,
-		"grease": 1,
-		"boots": 1,
 		"pitons": 1,
 		"runner": 1,
 		"rig": 2
@@ -32,10 +30,7 @@ const KITS: Array[Dictionary] = [
 		"bag": 3,
 		"lamp": 2,
 		"winch": 3,
-		"grease": 2,
-		"boots": 2,
 		"pitons": 2,
-		"jacket": 1,
 		"runner": 1,
 		"rig": 3
 	},
@@ -46,10 +41,7 @@ const KITS: Array[Dictionary] = [
 		"bag": 4,
 		"lamp": 3,
 		"winch": 4,
-		"grease": 2,
-		"boots": 2,
 		"pitons": 2,
-		"jacket": 2,
 		"runner": 2,
 		"fork": 1,
 		"rig": 3

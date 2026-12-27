@@ -61,6 +61,11 @@ var rigged: Dictionary[String, int] = {}
 ## When he found each piece of the rigging, in ticks: 0 for never.
 var rig_ticks: PackedInt32Array = [0, 0, 0, 0]
 var shift: int = 0
+## The side the bot takes in every hall, empty when it judges for itself, and what it had of each
+## hall at the end, -1 for none.
+var patents: PackedInt32Array = PackedInt32Array()
+var chosen_set: PackedInt32Array = PackedInt32Array([-1, -1, -1])
+var last_relics: PackedInt32Array = PackedInt32Array()
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
 var burnt: int = 0
 var frayed: int = 0
@@ -86,6 +91,7 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 		var start: int = _best_start() if lifts else 0
 		if start > 0 and profile.pay_start(start):
 			sim.begin_at_station(start)
+			PatentRules.lay_out_skipped(sim)
 		var bot: MineBot = _player()
 		bot.caution = caution
 		bot.rigs = rigs
@@ -98,6 +104,7 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 func _player() -> MineBot:
 	var bot: MineBot = MineBot.of(style)
 	bot.taste = taste
+	bot.patents = patents
 	return bot
 
 
@@ -117,17 +124,22 @@ func _watch(_sim: MineSim) -> void:
 func open_mine(seeds: SimRng) -> MineSim:
 	var chart: Chart = Chart.of(seeds.next_int() & 0x3FFFFFFF, maxi(nature, 0), OrderTable.NONE)
 	if nature < 0 and profile.has_charts():
-		var charts: Array[Chart] = Chart.offer(chart.world_seed, profile.last_nature)
+		var charts: Array[Chart] = Chart.offer(
+			chart.world_seed, profile.last_nature, RelicShelf.still_closed(profile)
+		)
 		while profile.redraws < REDRAWS and _spares(profile.redraw_price()):
 			profile.redraw_charts()
-			charts = Chart.offer(seeds.next_int() & 0x3FFFFFFF, profile.last_nature)
+			charts = Chart.offer(
+				seeds.next_int() & 0x3FFFFFFF, profile.last_nature, RelicShelf.still_closed(profile)
+			)
 		chart = charts[seeds.pick_index(charts.size())]
 		profile.last_nature = chart.nature
 	natures.append(chart.nature)
 	var world: MineWorld = MineWorld.generate_career(chart.world_seed, chart.nature)
 	var sim: MineSim = MineSim.new(chart.world_seed, profile.levels, world, cable, shift)
 	sim.order = chart.order
-	sim.relics_open = profile.relics_open()
+	sim.prize = chart.relic
+	sim.relics_open = RelicShelf.open(profile)
 	sim.goal_layer = goal_layer
 	sim.blind = true
 	sim.rigging.closed = bare
@@ -158,6 +170,10 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 			_on_event(sim, event)
 		_watch(sim)
 	total_ticks += used
+	for hall: int in PatentTable.HALLS:
+		var had: int = PatentRules.taken(sim, hall)
+		chosen_set[hall] = had if had < 0 else had - PatentTable.of(hall, 0)
+	last_relics = sim.relics.duplicate()
 	descents += 1
 	income.append(sim.banked)
 	depths.append(sim.max_depth)
@@ -180,11 +196,33 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 
 
 func _open_chest(sim: MineSim) -> void:
+	if PatentTable.is_valid(sim.offer[0]):
+		return
 	if _spares(PaidHelp.both_price(sim)) and PaidHelp.take_both(sim, profile):
 		return
 	if sim.offer.size() == 2:
 		chosen.append(sim.offer[sim.offer_pick])
 		left.append(sim.offer[1 - sim.offer_pick])
+
+
+## The set of patents he ended with, as three letters: A left, B right, - none.
+func set_name() -> String:
+	var name: String = ""
+	for side: int in chosen_set:
+		name += "-AB"[side + 1]
+	return name
+
+
+## What he ended with: the levels of the shop, the cable and the patents, and the relics if wanted.
+func end_state(with_relics: bool) -> String:
+	var parts: PackedStringArray = PackedStringArray([set_name(), CableTable.IDS[cable]])
+	for id: StringName in UpgradeTable.IDS:
+		parts.append(str(profile.level(id)))
+	if with_relics:
+		var had: Array = Array(last_relics)
+		had.sort()
+		parts.append(str(had))
+	return " ".join(parts)
 
 
 func minutes() -> float:
@@ -262,9 +300,9 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 				first_layer5_tick = total_ticks + sim.ticks
 		MineSim.Ev.ORDER_DONE:
 			orders += 1
-			profile.orders_done += 1
-			profile.earn(OrderTable.pay(shift))
-			sim.relics_open = profile.relics_open()
+			RelicShelf.fill_order(profile, sim.prize)
+			profile.earn(OrderTable.pay(shift, sim.world.nature))
+			sim.relics_open = RelicShelf.open(profile)
 		MineSim.Ev.OFFER:
 			offered.append_array(sim.offer)
 		MineSim.Ev.RELIC:

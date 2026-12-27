@@ -37,6 +37,19 @@ func test_a_dive_of_the_version_before_goes_on_with_all_it_had() -> void:
 	assert_int(game.sim.gear.air_ticks).is_greater(0)
 
 
+## Bought parts that are not sold any more are paid back, relics that are not found any more stay.
+func test_a_dive_of_0_21_goes_on_and_gets_its_money_back() -> void:
+	var game: Game = await _open("v12_run_021.json")
+	assert_int(game.profile.money).is_equal(500 + 60 + 400 + 500 + 900)
+	assert_bool(game.profile.levels.has("grease")).is_false()
+	assert_int(RelicShelf.open(game.profile).size()).is_equal(4 + RelicShelf.HEART_OPENS)
+	assert_array(Array(game.sim.relics)).contains([0, RelicTable.HOOK])
+	assert_float(game.sim.gear.value_multiplier).is_greater(1.0)
+	assert_int(game.sim.stations).is_equal(1)
+	assert_int(game.sim.world.seed_value).is_equal(121)
+	assert_bool(PatentRules.can_take(game.sim, 0)).is_true()
+
+
 ## The ground over the Kiln has beds and new rooms since 0.17.0. A mine begun before keeps its own.
 func test_a_dive_of_0_16_goes_on_in_the_mine_it_began_in() -> void:
 	var game: Game = await _open("v12_run_016.json")

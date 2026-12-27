@@ -12,10 +12,9 @@ var bag_size: int = 6
 var lamp_radius: float = 4.0
 var reel_speed: float = 8.0
 var corner_friction: float = 0.22
-var walk_ticks: int = 9
+var walk_ticks: int = UpgradeTable.WALK
 var pitons: int = 0
 var dynamite: int = 0
-var scanner_radius: float = 0.0
 var sheath: int = 0
 var value_multiplier: float = 1.0
 var air_drain: float = 1.0
@@ -35,10 +34,6 @@ var can_splice: bool = false
 var acid_rate: float = 1.0
 ## Bends since the last piton from which the cable cracks, 0 for never.
 var brittle: int = 0
-## Share of the bag that is saved and sold after a blackout.
-var rescue_share: float = 0.0
-## Set-piece rooms known from the start of a mine, from the top.
-var survey: int = 0
 ## Bags the runner takes up on one trip, and tiles the tone of the tuning hammer carries.
 var runner: int = 0
 var fork: float = 0.0
@@ -59,15 +54,12 @@ static func from_levels(
 	gear.bag_size = int(_stat(levels, UpgradeTable.BAG))
 	gear.lamp_radius = _stat(levels, UpgradeTable.LAMP)
 	gear.reel_speed = _stat(levels, UpgradeTable.WINCH)
-	gear.corner_friction = _stat(levels, UpgradeTable.GREASE)
-	gear.walk_ticks = int(_stat(levels, UpgradeTable.BOOTS))
+	gear.corner_friction = UpgradeTable.FRICTION[level_of(levels, UpgradeTable.WINCH)]
 	gear.pitons = int(_stat(levels, UpgradeTable.PITONS)) + CableTable.PITONS[cable_type]
 	gear.dynamite = int(_stat(levels, UpgradeTable.DYNAMITE))
-	gear.scanner_radius = _stat(levels, UpgradeTable.SCANNER)
-	gear.sheath = int(_stat(levels, UpgradeTable.SHEATH)) + CableTable.ARMOR[cable_type]
-	gear.heat_rate = _stat(levels, UpgradeTable.JACKET) * CableTable.HEAT[cable_type]
-	gear.rescue_share = _stat(levels, UpgradeTable.BEACON)
-	gear.survey = int(_stat(levels, UpgradeTable.SURVEY))
+	gear.sheath = CableTable.ARMOR[cable_type]
+	gear.heat_rate = UpgradeTable.HEATING[level_of(levels, UpgradeTable.CABLE)]
+	gear.heat_rate *= CableTable.HEAT[cable_type]
 	gear.runner = int(_stat(levels, UpgradeTable.RUNNER))
 	gear.fork = _stat(levels, UpgradeTable.FORK)
 	gear.rig = RigTable.level_of(levels)
@@ -95,26 +87,30 @@ func has_relic(relic: int) -> bool:
 	return relics.has(relic)
 
 
+## The changes of the kit that stand in the records of relics and patents.
 func _apply_relics() -> void:
-	if has_relic(RelicTable.LODESTONE):
-		value_multiplier *= RelicTable.LODESTONE_VALUE
-	if has_relic(RelicTable.SPOOL):
-		corner_friction *= RelicTable.SPOOL_FRICTION
-	if has_relic(RelicTable.LUNG):
-		air_ticks = int(float(air_ticks) * RelicTable.LUNG_AIR)
-	if has_relic(RelicTable.BIT):
-		drill_power += RelicTable.BIT_POWER
-		air_drain = RelicTable.BIT_AIR_DRAIN
-	gas_proof = has_relic(RelicTable.CANARY)
-	saws_any_rock = has_relic(RelicTable.SAW)
-	can_splice = can_splice or has_relic(RelicTable.KNIFE)
-	# The relics about pitons and dynamite bring one along, so they are never a dud.
-	for relic: int in [RelicTable.AIRPIN, RelicTable.PULLEY, RelicTable.SHEARPIN]:
-		pitons += 1 if has_relic(relic) else 0
-	# A shear pin is used up by the cut it saves.
-	pitons += 1 if has_relic(RelicTable.SHEARPIN) else 0
-	for relic: int in [RelicTable.CHARGE, RelicTable.FUSE]:
-		dynamite += 1 if has_relic(relic) else 0
+	for relic: int in relics:
+		var changes: Array = RelicTable.record(relic).get("gear", [])
+		for change: Array in changes:
+			_change(change)
+	if has_relic(PatentTable.LONGDRUM):
+		bag_size = mini(bag_size, PatentTable.DRUM_BAG)
+
+
+## name, factor, plus. A yes or no is set by any change.
+func _change(change: Array) -> void:
+	var stat: StringName = str(change[0])
+	var factor: float = change[1]
+	var plus: float = change[2]
+	var now: Variant = get(stat)
+	if now is bool:
+		set(stat, true)
+	elif now is int:
+		var whole: int = now
+		set(stat, int(float(whole) * factor + plus))
+	elif now is float:
+		var number: float = now
+		set(stat, number * factor + plus)
 
 
 ## Level of an upgrade line in a levels dictionary (missing or broken entries are 0).

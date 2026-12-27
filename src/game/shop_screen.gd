@@ -21,24 +21,13 @@ const UNITS: Dictionary[StringName, String] = {
 	&"bag": "%d",
 	&"lamp": "%.1f m",
 	&"winch": "%d m/s",
-	&"grease": "-%d%%",
-	&"boots": "+%d%%",
 	&"pitons": "%d",
 	&"dynamite": "%d",
-	&"scanner": "%d m",
-	&"sheath": "%d",
-	&"jacket": "-%d%%",
-	&"beacon": "%d%%",
-	&"survey": "%d",
 	&"runner": "%dx",
 	&"fork": "%d m",
 }
-## Height of the moving pictures of the part, now and one level on.
-const DEMO: float = 176.0
-const DEMO_FULL: float = 144.0
-const DEMO_ROOMY: float = 236.0
-const DEMO_WIDE: float = 344.0
-const DEMO_NARROW: float = 296.0
+## Size of the moving pictures of the part, now and one level on.
+const DEMO: Vector2 = Vector2(344.0, 236.0)
 ## The part of the screen where the workshop shows, with the sign and the ways out.
 const STAGE: float = 432.0
 const STAGE_PHONE: float = 420.0
@@ -61,7 +50,6 @@ var harness_price: int = 0
 
 var _content: Container
 var _panel: HBoxContainer
-var _tools: HBoxContainer
 var _room: WorkshopView
 var _money: Label
 var _detail_name: Label
@@ -84,7 +72,6 @@ var _homes: Button
 var _accepts_input: bool = false
 ## Built and laid out, but waiting out of sight for the next visit.
 var _rests: bool = false
-var _built_roomy: bool = false
 
 
 ## Built out of sight while the mine opens: every visit then only fills it in. Building it on
@@ -100,7 +87,6 @@ static func shelved(owner_profile: Profile) -> ShopScreen:
 
 func _ready() -> void:
 	name = "ShopScreen"
-	_built_roomy = _is_roomy()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_room = WorkshopView.new()
 	_room.profile = profile
@@ -131,30 +117,6 @@ func _ready() -> void:
 		appear()
 
 
-## More lines are for sale by now than the wall was built for: the same cards, only smaller.
-## Building the shop anew for that stopped the game for 25 to 50 ms in the middle of a career.
-func _fit_cards() -> void:
-	if _built_roomy == _is_roomy() and (_now == null or _now.custom_minimum_size == _demo_size()):
-		return
-	_built_roomy = _is_roomy()
-	for id: StringName in _cards:
-		_cards[id].fit(_built_roomy)
-	for demo: PartDemo in [_now, _next]:
-		if demo != null:
-			demo.custom_minimum_size = _demo_size()
-	_fit_words()
-
-
-## With the shelf of the tools there is less room for words: smaller ones, or the last line hangs
-## out of the screen.
-func _fit_words() -> void:
-	if PhonePage.active():
-		return
-	var full: bool = UpgradeTable.TOOLS.any(profile.sells)
-	_detail_name.add_theme_font_size_override("font_size", 32 if full else 40)
-	_detail_text.add_theme_font_size_override("font_size", 25 if full else 30)
-
-
 ## Opens for a visit, on top of everything.
 func appear() -> void:
 	_rests = false
@@ -162,7 +124,6 @@ func appear() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	visible = true
 	_new_mine.visible = offer_new_mine or suggest_new_mine
-	_fit_cards()
 	refresh()
 	focus_first()
 	Juice.fade_in(self, 0.14)
@@ -261,7 +222,6 @@ func refresh() -> void:
 	for id: StringName in _cards:
 		_cards[id].visible = profile.sells(id)
 		_cards[id].fill(profile, _change_of(id), _advice)
-	_tools.visible = UpgradeTable.TOOLS.any(profile.sells)
 
 
 ## Shakes a card the player cannot pay for.
@@ -280,12 +240,11 @@ func celebrate(id: StringName) -> void:
 	_room.fit(id)
 
 
-## Five groups side by side, each on its own boards under its own sign.
+## Five groups of two side by side, each on its own boards under its own sign.
 func _build_wall(column: VBoxContainer) -> void:
 	var wall: HBoxContainer = HBoxContainer.new()
 	wall.add_theme_constant_override("separation", 10)
 	column.add_child(wall)
-	_build_tools(column)
 	for group: int in UpgradeTable.GROUPS.size():
 		var shelf: VBoxContainer = VBoxContainer.new()
 		shelf.add_theme_constant_override("separation", 8)
@@ -297,28 +256,11 @@ func _build_wall(column: VBoxContainer) -> void:
 		title.add_theme_color_override("font_color", ShelfBox.light_of(group))
 		for id: StringName in UpgradeTable.GROUPS[group]:
 			var card: ShopCard = ShopCard.create(id)
-			card.fit(_built_roomy)
 			card.pressed.connect(buy_requested.emit.bind(id))
 			card.focus_entered.connect(_show_detail.bind(id))
 			card.mouse_entered.connect(_show_detail.bind(id))
 			shelf.add_child(card)
 			_cards[id] = card
-
-
-## Under the wall lie the tools that are found in the mine, on wide boards.
-func _build_tools(column: VBoxContainer) -> void:
-	_tools = HBoxContainer.new()
-	_tools.add_theme_constant_override("separation", 10)
-	column.add_child(_tools)
-	for id: StringName in UpgradeTable.TOOLS:
-		var card: ShopCard = ShopCard.create(id, true)
-		card.fit(_built_roomy)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.pressed.connect(buy_requested.emit.bind(id))
-		card.focus_entered.connect(_show_detail.bind(id))
-		card.mouse_entered.connect(_show_detail.bind(id))
-		_tools.add_child(card)
-		_cards[id] = card
 
 
 ## The name of the house on an enamel sign, the purse under it, then the room itself.
@@ -372,7 +314,8 @@ func _build_detail(column: VBoxContainer) -> void:
 	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(_detail_text)
 	if words.vertical:
-		_fit_words()
+		_detail_name.add_theme_font_size_override("font_size", 40)
+		_detail_text.add_theme_font_size_override("font_size", 30)
 		_detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	else:
 		_detail_text.clip_text = true
@@ -386,7 +329,7 @@ func _demo(row: HBoxContainer) -> PartDemo:
 	)
 	row.add_child(frame)
 	var demo: PartDemo = PartDemo.new()
-	demo.custom_minimum_size = _demo_size()
+	demo.custom_minimum_size = DEMO
 	frame.add_child(demo)
 	return demo
 
@@ -403,14 +346,6 @@ func _demo_text(demo: PartDemo) -> Label:
 	var label: Label = Parts.label(plate, &"DialNumber", "")
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return label
-
-
-## Groups of two parts at most leave room for larger cards.
-func _is_roomy() -> bool:
-	for group: Array in UpgradeTable.GROUPS:
-		if group.all(func(id: StringName) -> bool: return profile.sells(id)):
-			return false
-	return true
 
 
 func _build_ways_out(left: VBoxContainer) -> void:
@@ -453,12 +388,6 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	left.add_child(hints)
 
 
-func _demo_size() -> Vector2:
-	if UpgradeTable.TOOLS.any(profile.sells):
-		return Vector2(DEMO_NARROW, DEMO_FULL)
-	return Vector2(DEMO_WIDE, DEMO_ROOMY if _is_roomy() else DEMO)
-
-
 ## "18 m/s > 23 m/s" says the unit once: "18 > 23 m/s", so it fits on the card.
 static func change_text(now: String, next: String) -> String:
 	var unit: int = now.rfind(" ")
@@ -478,19 +407,9 @@ func _change_of(id: StringName) -> String:
 ## The number an upgrade level stands for, in words a player understands.
 func _stat_text(id: StringName, level: int) -> String:
 	var stat: float = UpgradeTable.value(id, level)
-	if id == UpgradeTable.GREASE:
-		stat = 100.0 * (1.0 - stat / UpgradeTable.value(id, 0))
-	elif id == UpgradeTable.JACKET:
-		stat = 100.0 * (1.0 - stat)
-	elif id == UpgradeTable.BEACON:
-		stat *= 100.0
-	elif id == UpgradeTable.CABLE:
+	if id == UpgradeTable.CABLE:
 		stat *= CableTable.LENGTH[profile.cable]
-	elif id == UpgradeTable.BOOTS:
-		stat = 100.0 * (UpgradeTable.value(id, 0) / stat - 1.0)
 	var pattern: String = UNITS[id]
-	if roundi(stat) == 0:
-		pattern = pattern.trim_prefix("-").trim_prefix("+")
 	if pattern.contains("%.1f"):
 		return pattern % stat
 	return pattern % roundi(stat)

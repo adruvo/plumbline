@@ -99,7 +99,8 @@ func test_rock_through_the_cable_cuts_it_and_strands_the_cargo() -> void:
 
 
 func test_sheath_saves_the_cable_once() -> void:
-	var sim: MineSim = _sim({"sheath": 1})
+	var sim: MineSim = _sim()
+	sim.sheath_left = 1
 	sim.world.set_tile(X + 1, 2, Tiles.BOULDER)
 	_go(sim, Vector2i.DOWN, 4)
 	_go(sim, Vector2i.RIGHT, 3)
@@ -162,7 +163,7 @@ func test_canary_relic_breathes_gas_and_ignores_steam() -> void:
 	_go(sim, Vector2i.DOWN, 5)
 	var before: float = sim.air
 	_hold(sim, Vector2i.ZERO, 10)
-	assert_float(before - sim.air).is_equal_approx(0.0, 0.01)
+	assert_float(sim.air).is_greater(before)
 	# Steam takes nothing either, without the relic it does.
 	for proof: bool in [true, false]:
 		var steamy: MineSim = _sim()

@@ -59,7 +59,7 @@ static func add_drop(sim: MineSim, at: Vector2i, ore: int, amount: int) -> void:
 
 ## The Drag hook pulls the ore lying around the miner into the bag, the best first.
 static func _hook(sim: MineSim) -> void:
-	if not sim.gear.has_relic(RelicTable.HOOK) or sim.cable_cut or sim.cell.y < 0:
+	if not PerkRules.reaps_beside(sim) or sim.cell.y < 0:
 		return
 	var taken: int = 0
 	for key: int in sim.drops.keys():
@@ -110,8 +110,7 @@ static func arrive(sim: MineSim) -> void:
 			room.w = 1
 			sim.rooms[at] = room
 			sim.count("rooms")
-			if sim.gear.has_relic(RelicTable.ECHO):
-				sim.air = float(sim.gear.air_ticks)
+			PerkRules.found_room(sim)
 			sim.emit(MineSim.Ev.ROOM, sim.cell, room.x)
 			TaleRules.enter(sim, room.x)
 
@@ -192,8 +191,10 @@ static func curio_at(sim: MineSim, cell: Vector2i) -> int:
 ## Relics still to be found in a chest of this layer.
 static func relics_on_offer(sim: MineSim, layer: int) -> Array[int]:
 	var missing: Array[int] = []
-	for relic: int in RelicTable.COUNT:
-		if sim.relics.has(relic) or relic >= RelicTable.FIRST_CLOSED + sim.relics_open:
+	for relic: int in RelicTable.dealt():
+		if sim.relics.has(relic):
+			continue
+		if relic >= RelicTable.FIRST_CLOSED and not sim.relics_open.has(relic):
 			continue
 		if RelicTable.is_useful(relic, layer, sim.gear.cable, sim.world.nature):
 			missing.append(relic)
@@ -228,26 +229,34 @@ static func take_offer(sim: MineSim, pick: int) -> void:
 	sim.offer.clear()
 	sim.offer_pick = 0
 	for relic: int in taken:
-		grant_relic(sim, relic)
+		if PatentTable.is_valid(relic):
+			PatentRules.take(sim, relic)
+			PatentRules.lay_out_skipped(sim)
+		else:
+			grant_relic(sim, relic)
 
 
-static func grant_relic(sim: MineSim, relic: int) -> void:
+## The kit after something was added or taken away: what is in the tank keeps its share.
+static func refit(sim: MineSim) -> void:
 	var before: Loadout = sim.gear
-	sim.relics.append(relic)
 	var share: float = sim.air_fraction()
 	sim.gear = Loadout.from_levels(sim.levels, sim.relics, sim.cable, sim.shift)
 	sim.air = share * float(sim.gear.air_ticks)
-	sim.pitons_left += sim.gear.pitons - before.pitons
-	sim.dynamite_left += sim.gear.dynamite - before.dynamite
+	sim.pitons_left = maxi(sim.pitons_left + sim.gear.pitons - before.pitons, 0)
+	sim.dynamite_left = maxi(sim.dynamite_left + sim.gear.dynamite - before.dynamite, 0)
+
+
+static func grant_relic(sim: MineSim, relic: int) -> void:
+	sim.relics.append(relic)
+	refit(sim)
 	sim.count("relics")
 	sim.emit(MineSim.Ev.RELIC, sim.cell, relic)
 
 
-## Marks the rooms the survey map shows as seen, so the view draws them from the start.
-static func survey(sim: MineSim) -> void:
-	for at: int in mini(sim.gear.survey, sim.rooms.size()):
-		var room: Vector4i = sim.rooms[at]
-		var size: Vector2i = RoomTable.size(room.x)
-		for y: int in range(room.z, room.z + size.y):
-			for x: int in range(room.y, room.y + size.x):
-				sim.light.chart(x, y)
+## Marks a room as seen, so the view draws it before he is there.
+static func chart_room(sim: MineSim, room: Vector4i) -> void:
+	var size: Vector2i = RoomTable.size(room.x)
+	for y: int in range(room.z, room.z + size.y):
+		for x: int in range(room.y, room.y + size.x):
+			sim.light.chart(x, y)
+	sim.light_dirty = true

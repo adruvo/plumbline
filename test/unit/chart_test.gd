@@ -60,21 +60,40 @@ func test_money_buys_three_other_charts() -> void:
 
 func test_orders_and_the_heart_open_the_closed_relics_one_by_one() -> void:
 	var profile: Profile = Profile.new()
-	assert_int(profile.relics_open()).is_equal(0)
-	assert_int(profile.next_relic()).is_equal(RelicTable.PULLEY)
+	assert_array(Array(RelicShelf.open(profile))).is_empty()
+	assert_int(RelicShelf.fill_order(profile, RelicTable.BEADS)).is_equal(RelicTable.BEADS)
 	profile.hearts = 1
-	assert_int(profile.relics_open()).is_equal(Profile.HEART_OPENS)
-	profile.orders_done = 3
-	assert_int(profile.relics_open()).is_equal(Profile.HEART_OPENS + 3)
-	profile.orders_done = 50
-	assert_int(profile.next_relic()).is_equal(-1)
+	assert_array(Array(RelicShelf.open(profile))).contains_exactly_in_any_order(
+		[RelicTable.PULLEY, RelicTable.WORM, RelicTable.BEADS]
+	)
+	# One that is open already gives way to the next in the row.
+	assert_int(RelicShelf.fill_order(profile, RelicTable.PULLEY)).is_equal(RelicTable.TROLLEY)
+	assert_int(profile.orders_done).is_equal(2)
+	while not RelicShelf.still_closed(profile).is_empty():
+		RelicShelf.fill_order(profile, -1)
+	assert_int(RelicShelf.fill_order(profile, -1)).is_equal(-1)
+
+
+func test_every_chart_opens_a_relic_of_its_own_and_pays_by_its_rock() -> void:
+	var closed: PackedInt32Array = RelicTable.closed()
+	var charts: Array[Chart] = Chart.offer(77, NatureTable.PLAIN, closed)
+	var prizes: Array[int] = []
+	for chart: Chart in charts:
+		assert_bool(closed.has(chart.relic)).is_true()
+		assert_bool(prizes.has(chart.relic)).is_false()
+		prizes.append(chart.relic)
+	assert_int(Chart.offer(77)[0].relic).is_equal(-1)
+	assert_int(Chart.offer(77)[2].world_seed).is_equal(charts[2].world_seed)
+	assert_int(OrderTable.pay(0, NatureTable.LIVING)).is_greater(
+		OrderTable.pay(0, NatureTable.HOLLOW)
+	)
 
 
 func test_a_chest_holds_two_relics_and_only_open_ones() -> void:
 	var taken: Dictionary[int, bool] = {}
 	for run: int in 40:
 		var sim: MineSim = MineSim.new(run, {}, null)
-		sim.relics_open = 0
+		sim.relics_open.clear()
 		MineItems.open_chest(sim, Vector2i(5, 20))
 		assert_int(sim.offer.size()).is_equal(2)
 		assert_int(sim.offer[0]).is_not_equal(sim.offer[1])

@@ -12,13 +12,7 @@ const STILL: Dictionary[StringName, float] = {
 	&"tank": 1.6,
 	&"bag": 2.6,
 	&"winch": 0.6,
-	&"grease": 0.6,
-	&"boots": 0.6,
 	&"dynamite": 1.35,
-	&"scanner": 1.0,
-	&"sheath": 1.2,
-	&"jacket": 2.6,
-	&"beacon": 1.8,
 	&"runner": 1.5,
 	&"fork": 1.2
 }
@@ -215,53 +209,6 @@ func _show_winch() -> void:
 	_put_miner(x, 46.0, MinerPainter.Pose.REEL)
 
 
-## The cable runs over two bends: ungreased they spark and hold it back.
-func _show_grease() -> void:
-	var drag: float = stat / UpgradeTable.value(UpgradeTable.GREASE, 0)
-	var pull: float = fposmod(_clock * lerpf(34.0, 9.0, drag), _wide - 60.0)
-	_drum(12.0, 20.0, -_clock * lerpf(6.0, 1.6, drag))
-	_box(0.0, 29.0, 34.0, FLOOR - 29.0, ROCK[0])
-	_box(0.0, 29.0, 34.0, 1.0, ROCK[2])
-	_box(33.0, 29.0, 1.0, FLOOR - 29.0, ROCK[1])
-	var x: float = _wide - 16.0 - pull
-	_miner.flip = -1.0
-	_miner.stride = pull / 16.0
-	_rope(Vector2(17.0, 14.0), Vector2(34.0, 27.0))
-	_rope(Vector2(34.0, 27.0), Vector2(x - 4.0, FLOOR - 16.0))
-	for bend: Vector2 in [Vector2(34.0, 27.0)]:
-		_box(bend.x - 2.0, bend.y - 1.0, 5.0, 5.0, Color("0b0b0c"))
-		_box(bend.x - 1.0, bend.y, 3.0, 3.0, MineActors.BEND.lerp(Color("5fd98c"), 1.0 - drag))
-		for spark: int in int(drag * 12.0):
-			var age: float = fposmod(_clock * 2.6 + float(spark) * 0.37, 1.0)
-			var way: Vector2 = Vector2.from_angle(float(spark) * 1.9) * age * 13.0
-			_box(
-				bend.x + way.x,
-				bend.y + way.y + age * age * 6.0,
-				1.0,
-				1.0,
-				Color("ffd98a", 1.0 - age)
-			)
-	_put_miner(x, FLOOR, MinerPainter.Pose.WALK)
-
-
-func _show_boots() -> void:
-	var speed: float = 260.0 / stat
-	var run: float = _clock * speed
-	for post: int in 7:
-		var x: float = fposmod(float(post) * 24.0 - run, 168.0) - 14.0
-		_box(x, CEILING + 1.0, 3.0, FLOOR - CEILING - 1.0, Color("2f2018"))
-		_box(x, CEILING + 1.0, 1.0, FLOOR - CEILING - 1.0, Color("4a3324"))
-		_box(fposmod(float(post) * 24.0 - run + 8.0, 168.0) - 14.0, FLOOR + 3.0, 6.0, 2.0, ROCK[2])
-	_miner.stride = run / 16.0
-	for puff: int in 3:
-		var age: float = fposmod(_clock * 2.4 + float(puff) / 3.0, 1.0)
-		var far: float = age * speed * 0.35
-		var side: float = 1.0 + age * 3.0
-		var tone: Color = Color(0.72, 0.62, 0.52, 0.6 * (1.0 - age))
-		_box(_wide * 0.5 - 6.0 - far, FLOOR - 1.0 - side, side, side, tone)
-	_put_miner(_wide * 0.5, FLOOR, MinerPainter.Pose.WALK)
-
-
 ## Bends under the lowest piton drag, those above it are quiet.
 func _show_pitons() -> void:
 	var step: float = (_wide - 34.0) / 3.0
@@ -329,164 +276,12 @@ func _show_dynamite() -> void:
 	_put_miner(24.0, FLOOR, MinerPainter.Pose.IDLE)
 
 
-## A ring runs out, and what it touches glints.
-func _show_scanner() -> void:
-	var x: float = _wide * 0.5
-	var reach: float = stat * 4.6
-	var ring: float = fposmod(_clock * 0.7, 1.0) * reach
-	var center: Vector2 = Vector2(x, FLOOR - 16.0)
-	_box(0.0, 0.0, _wide, TALL + 4.0, Color(0.02, 0.02, 0.04, 0.72))
-	for number: int in 10:
-		var at: Vector2 = Vector2(5.0 + float(number) * (_wide - 9.0) / 9.0, 4.0)
-		at.y = 5.0 if number % 2 == 0 else FLOOR + 6.0
-		var far: float = at.distance_to(center)
-		if far > reach:
-			_gem(at.x, at.y, [Color("1a1518"), Color("2a2226"), Color("2a2226")])
-			continue
-		_gem(at.x, at.y)
-		if absf(far - ring) < 7.0:
-			_box(at.x - 4.0, at.y, 9.0, 1.0, Color("fff3c4"))
-			_box(at.x, at.y - 4.0, 1.0, 9.0, Color("fff3c4"))
-	if stat > 0.0:
-		for dot: int in 48:
-			var spot: Vector2 = center + Vector2.from_angle(TAU * float(dot) / 48.0) * ring
-			_box(spot.x, spot.y, 1.0, 1.0, Color("7df08a", 1.0 - ring / reach * 0.7))
-	_put_miner(x, FLOOR, MinerPainter.Pose.IDLE)
-
-
-## A rock falls on the cable.
-func _show_sheath() -> void:
-	var age: float = fposmod(_clock, 2.6)
-	var x: float = _wide * 0.42
-	var line: float = FLOOR - 16.0
-	var fall: float = CEILING + 6.0 + 170.0 * maxf(age - 0.4, 0.0) * maxf(age - 0.4, 0.0)
-	var hits: bool = fall >= line - 7.0
-	var held: bool = stat > 0.0
-	var home: Vector2 = Vector2(0.0, line - 4.0)
-	var hook: Vector2 = Vector2(_wide - 20.0, FLOOR - 16.0)
-	if hits and not held:
-		var limp: float = minf((age - 0.8) * 26.0, 14.0)
-		_rope(home, Vector2(x - 8.0 - limp * 0.6, line - 4.0 + limp))
-		_rope(Vector2(x + 8.0 + limp * 0.6, line + limp), hook, limp * 0.5)
-	else:
-		var tone: Color = Color("b9c4ce") if held else Color.TRANSPARENT
-		_rope(home, Vector2(x, line + (2.0 if hits else 0.0)), 0.0, tone)
-		_rope(Vector2(x, line + (2.0 if hits else 0.0)), hook, 0.0, tone)
-	if held and hits:
-		var slide: float = maxf(age - 0.95, 0.0)
-		fall = minf(line - 7.0 + slide * slide * 150.0, FLOOR - 6.0)
-		var aside: float = minf(slide * 34.0, 17.0)
-		_boulder(x + aside, fall)
-		for spark: int in 8:
-			var share: float = (age - 0.75) * 2.4
-			if share > 0.0 and share < 1.0:
-				var way: Vector2 = Vector2.from_angle(float(spark) * 0.8) * share * 14.0
-				_box(x + way.x, line + way.y, 2.0, 1.0, Color("ffe38a", 1.0 - share))
-	else:
-		_boulder(x, minf(fall, FLOOR - 6.0))
-	var pose: MinerPainter.Pose = MinerPainter.Pose.IDLE
-	_put_miner(_wide - 14.0, FLOOR, MinerPainter.Pose.HURT if hits and not held else pose)
-	for plate: int in int(stat):
-		_box(5.0 + float(plate) * 8.0, FLOOR + 3.0, 6.0, 4.0, Color("b9c4ce"))
-
-
 func _boulder(x: float, y: float) -> void:
 	_box(x - 4.0, y - 6.0, 9.0, 12.0, Color("0b0a0c"))
 	_box(x - 6.0, y - 4.0, 13.0, 8.0, Color("0b0a0c"))
 	_box(x - 5.0, y - 3.0, 11.0, 7.0, Color("6e6872"))
 	_box(x - 3.0, y - 5.0, 7.0, 10.0, Color("6e6872"))
 	_box(x - 3.0, y - 5.0, 5.0, 4.0, Color("a19aa4"))
-
-
-## The cable lies on glowing rock and takes its color, slower in the jacket.
-func _show_jacket() -> void:
-	var left: float = _wide * 0.24
-	var long: float = _wide * 0.34
-	for tile: int in int(long / 10.0) + 1:
-		_block(
-			left + float(tile) * 10.0,
-			FLOOR - 8.0,
-			10.0,
-			[Color("4a1a10"), Color("c8481c"), Color("ffb04a")]
-		)
-	var age: float = fposmod(_clock, 4.4)
-	var heat: float = clampf(age / 2.2 * stat, 0.0, 1.0)
-	var line: float = FLOOR - 11.0
-	var tone: Color = MineActors.cable_color(cable).lerp(HOT, heat)
-	_rope(Vector2(0.0, 22.0), Vector2(left, line), 0.0, MineActors.cable_color(cable))
-	_rope(Vector2(left, line), Vector2(left + long + 6.0, line), 0.0, tone)
-	_rope(Vector2(left + long + 6.0, line), Vector2(_wide - 20.0, FLOOR - 16.0))
-	for tongue: int in int(heat * 9.0):
-		var flick: float = 2.0 + 5.0 * heat * absf(sin(_clock * 9.0 + float(tongue) * 1.7))
-		_box(left + 4.0 + float(tongue) * long / 9.0, line - flick, 2.0, flick, HOT)
-		_box(
-			left + 4.0 + float(tongue) * long / 9.0,
-			line - flick * 0.4,
-			1.0,
-			flick * 0.4,
-			Color("fff2b0")
-		)
-	_meter(left, 15.0, long, heat, HOT.lerp(WARN, heat))
-	_put_miner(_wide - 13.0, FLOOR, MinerPainter.Pose.IDLE)
-
-
-## He lies in the dark. The beacon calls, and a part of the ore still goes up.
-func _show_beacon() -> void:
-	var x: float = _wide * 0.42
-	var saved: int = roundi(stat * 10.0)
-	_miner.lamp_on = false
-	_put_miner(x, FLOOR, MinerPainter.Pose.BLACKOUT)
-	_box(0.0, 0.0, _wide, TALL + 4.0, Color(0.02, 0.02, 0.05, 0.45))
-	var rise: float = clampf((fposmod(_clock, 3.2) - 0.7) / 1.5, 0.0, 1.0)
-	for number: int in 10:
-		var at: Vector2 = Vector2(_wide * 0.60 + float(number % 5) * 7.0, FLOOR - 3.0)
-		at.y -= float(number / 5) * 6.0
-		if number < saved:
-			at.y -= rise * 44.0
-			_gem(at.x, at.y)
-		else:
-			_gem(at.x, at.y, [Color("241a18"), Color("4a352a"), Color("5a4436")])
-	if stat <= 0.0:
-		return
-	var turn: float = _clock * 4.0
-	_box(x - 24.0, FLOOR - 7.0, 9.0, 7.0, Color("8e1c22"))
-	_box(x - 22.0, FLOOR - 10.0, 5.0, 4.0, Color("ff5340"))
-	_box(x - 26.0, FLOOR - 2.0, 13.0, 2.0, Color("57616c"))
-	draw_set_transform(Vector2.ZERO)
-	var lamp: Vector2 = Vector2(x - 19.0, FLOOR - 9.0) * _unit
-	var power: float = 0.35 if Juice.fewer_flashes else 0.45 + 0.35 * sin(turn)
-	LampGlow.draw(self, lamp, 40.0 * _unit, Color(1.0, 0.3, 0.24, power))
-	_grid()
-
-
-## A sheet of the chart with the old rooms the map knows of.
-func _show_survey() -> void:
-	var left: float = _wide * 0.5 - 38.0
-	_box(left - 1.0, 5.0, 78.0, 45.0, Color("3a2a1c"))
-	_box(left, 6.0, 76.0, 43.0, Color("e6d3a4"))
-	for fold: int in 3:
-		_box(left + 19.0 * float(fold + 1), 6.0, 1.0, 43.0, Color("c9b27e"))
-	for tunnel: int in 5:
-		_box(
-			left + 6.0 + float(tunnel) * 13.0,
-			14.0 + float(tunnel * 11 % 24),
-			16.0,
-			1.0,
-			Color("a58a58")
-		)
-	_box(left + 37.0, 6.0, 2.0, 40.0, Color("7a5a3a"))
-	var shown: int = int(stat)
-	for room: int in 9:
-		var at: Vector2 = Vector2(left + 5.0 + float(room * 29 % 66), 10.0 + float(room * 17 % 33))
-		if room >= shown:
-			continue
-		var age: float = fposmod(_clock, 4.0) - 0.16 * float(room)
-		if age < 0.0:
-			continue
-		var side: float = 9.0 if age < 0.12 else 7.0
-		_box(at.x, at.y, side, side - 1.0, Color("a8342a"))
-		_box(at.x + 1.0, at.y + 1.0, side - 2.0, side - 3.0, Color("e6d3a4"))
-		_box(at.x + 2.0, at.y + 2.0, 3.0, 2.0, Color("a8342a"))
 
 
 ## The bag climbs the cable by itself and comes down empty, and he goes on digging.

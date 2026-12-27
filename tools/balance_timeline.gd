@@ -28,6 +28,7 @@ func _init() -> void:
 	_print_length(careers)
 	_print_jobs(careers)
 	_print_beasts(careers)
+	_print_sets(careers)
 	quit(0)
 
 
@@ -141,3 +142,19 @@ func _print_beasts(careers: Array[TimelineCareer]) -> void:
 	names.sort()
 	for key: String in names:
 		print("  %-24s %6d" % [key, sums[key]])
+
+
+## Which patents the bot chose, and how many different miners stood at the heart in the end.
+func _print_sets(careers: Array[TimelineCareer]) -> void:
+	var sets: Dictionary[String, int] = {}
+	var ends: Dictionary[String, int] = {}
+	var kits: Dictionary[String, int] = {}
+	for career: TimelineCareer in careers:
+		sets[career.set_name()] = sets.get(career.set_name(), 0) + 1
+		ends[career.end_state(true)] = 1
+		kits[career.end_state(false)] = 1
+	var line: PackedStringArray = PackedStringArray()
+	for name: String in sets:
+		line.append("%s %d%%" % [name, 100 * sets[name] / careers.size()])
+	print("Patents: %s" % ", ".join(line))
+	print("Different ends: %d by parts and patents, %d with relics" % [kits.size(), ends.size()])

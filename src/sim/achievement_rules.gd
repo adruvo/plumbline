@@ -59,9 +59,9 @@ static func is_met(id: String, profile: Profile) -> bool:
 		AchievementTable.ORDER:
 			return profile.orders_done > 0
 		AchievementTable.RELICS_OPEN:
-			return profile.next_relic() < 0
+			return RelicShelf.still_closed(profile).is_empty()
 		AchievementTable.RELICS_SEEN:
-			return profile.relics_seen.size() >= RelicTable.COUNT
+			return _has_all_relics(profile)
 		AchievementTable.CONTRACT:
 			return not profile.contracts_done.is_empty()
 		AchievementTable.CONTRACTS_HALF:
@@ -111,6 +111,14 @@ static func cables_with_heart(profile: Profile, at_least: int = 0) -> int:
 	for best: int in profile.cable_shift:
 		count += 1 if best >= at_least else 0
 	return count
+
+
+## Those that are still dealt. The others may be on the shelf from before.
+static func _has_all_relics(profile: Profile) -> bool:
+	for relic: int in RelicTable.dealt():
+		if not profile.relics_seen.has(relic):
+			return false
+	return true
 
 
 static func _all_maxed(profile: Profile) -> bool:

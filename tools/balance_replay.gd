@@ -8,16 +8,7 @@ const BUDGET: int = 60 * 60 * 90
 const ROUNDS: int = 6
 ## What somebody owns who comes to the Ember Hall for the first time.
 const KIT: Dictionary = {
-	"cable": 4,
-	"drill": 3,
-	"tank": 2,
-	"bag": 2,
-	"winch": 2,
-	"grease": 1,
-	"lamp": 2,
-	"boots": 1,
-	"pitons": 1,
-	"dynamite": 1
+	"cable": 4, "drill": 3, "tank": 2, "bag": 2, "winch": 2, "lamp": 2, "pitons": 1, "dynamite": 1
 }
 
 
@@ -87,7 +78,12 @@ func _again(profiles: int) -> void:
 			)
 		)
 	for relic: int in RelicTable.COUNT:
-		print("%-10s picked %2d of %2d" % [RelicTable.IDS[relic], taken[relic], offered[relic]])
+		print(
+			(
+				"%-10s picked %2d of %2d"
+				% [RelicTable.record(relic)["id"], taken[relic], offered[relic]]
+			)
+		)
 
 
 func _play_profile(number: int) -> Array[ReplayCareer]:
@@ -128,7 +124,7 @@ func _relics(mines: int, cable: int, wanted: PackedInt32Array) -> void:
 			before += _result(plain[at])
 			after += _result(lent[at])
 		if count == 0:
-			print("%-10s fits none of them" % RelicTable.IDS[relic])
+			print("%-10s fits none of them" % RelicTable.record(relic)["id"])
 			continue
 		before /= float(count)
 		after /= float(count)
@@ -144,7 +140,7 @@ func _relics(mines: int, cable: int, wanted: PackedInt32Array) -> void:
 					+ " wins %+4.0f quicker %+4.0f%% money %+4.0f%%"
 				)
 				% [
-					RelicTable.IDS[relic],
+					RelicTable.record(relic)["id"],
 					count,
 					before.x,
 					before.y,

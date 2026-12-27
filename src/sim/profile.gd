@@ -3,9 +3,6 @@ extends RefCounted
 ## What the player keeps between descents: money, upgrade levels, records, seen hints.
 ## Stored in the save file under "mine". The shop rules live here too.
 
-## Closed relics the first heart opens.
-const HEART_OPENS: int = 2
-
 var money: int = 0
 var levels: Dictionary = {}
 var best_depth: int = 0
@@ -33,8 +30,9 @@ var lost_pack: Vector2i = Vector2i.ZERO
 ## Highest shift that may be picked, and the one picked last (see ShiftTable).
 var shifts_open: int = 0
 var shift: int = 0
-## Orders filled (see OrderTable). Each opens one of the closed relics.
+## Orders filled (see OrderTable), and the closed relics they opened.
 var orders_done: int = 0
+var opened: PackedInt32Array = PackedInt32Array()
 ## What the charts are drawn from, and the nature of the mine before.
 var chart_seed: int = 0
 var last_nature: int = NatureTable.PLAIN
@@ -104,6 +102,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
 	profile.shift = clampi(Loose.whole(data.get("shift", 0)), 0, profile.shifts_open)
 	profile.orders_done = maxi(Loose.whole(data.get("orders_done", 0)), 0)
+	profile._read_opened(data)
 	profile.chart_seed = Loose.whole(data.get("chart_seed", 0))
 	profile.last_nature = maxi(NatureTable.IDS.find(str(data.get("last_nature", "plain"))), 0)
 	profile.redraws = maxi(Loose.whole(data.get("redraws", 0)), 0)
@@ -124,6 +123,17 @@ static func from_dict(data: Dictionary) -> Profile:
 			if contract is String and ContractTable.find(str(contract)) >= 0:
 				profile.finish_contract(ContractTable.find(str(contract)))
 	return profile
+
+
+## Until 0.23.0 the orders opened one relic after the other.
+func _read_opened(data: Dictionary) -> void:
+	var closed: PackedInt32Array = RelicTable.closed()
+	if not data.has("opened"):
+		opened = closed.slice(0, mini(orders_done, closed.size()))
+		return
+	for relic: Variant in Loose.list(data["opened"]):
+		if closed.has(Loose.whole(relic)) and not opened.has(Loose.whole(relic)):
+			opened.append(Loose.whole(relic))
 
 
 ## Feats, the ledger and the seeded digs. Ids, not numbers, so the tables may grow.
@@ -180,6 +190,7 @@ func to_dict() -> Dictionary:
 		"shifts_open": shifts_open,
 		"shift": shift,
 		"orders_done": orders_done,
+		"opened": Array(opened),
 		"chart_seed": chart_seed,
 		"last_nature": NatureTable.IDS[last_nature],
 		"redraws": redraws,
@@ -318,7 +329,7 @@ func has_charts() -> bool:
 
 ## The mines on offer, the same ones until he has dug in one of them.
 func charts() -> Array[Chart]:
-	return Chart.offer(chart_seed + descents * 7907, last_nature)
+	return Chart.offer(chart_seed + descents * 7907, last_nature, RelicShelf.still_closed(self))
 
 
 func redraw_price() -> int:
@@ -332,19 +343,6 @@ func redraw_charts() -> bool:
 	redraws += 1
 	chart_seed += 104729
 	return true
-
-
-## How many of the closed relics lie in the chests of a new mine.
-func relics_open() -> int:
-	var opened: int = orders_done + (HEART_OPENS if hearts > 0 else 0)
-	return mini(opened, RelicTable.COUNT - RelicTable.FIRST_CLOSED)
-
-
-## The relic the next order opens, -1 when all of them are open.
-func next_relic() -> int:
-	var opened: int = relics_open()
-	var all: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
-	return RelicTable.FIRST_CLOSED + opened if opened < all else -1
 
 
 ## A mine was finished on this shift, begun at this start. Returns true when that opens the

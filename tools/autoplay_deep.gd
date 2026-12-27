@@ -3,16 +3,7 @@ extends "res://tools/autoplay_scenes.gd"
 ## cable, the ending and the endless mine under it.
 
 const DEEP_LEVELS: Dictionary = {
-	"cable": 6,
-	"drill": 5,
-	"tank": 5,
-	"bag": 4,
-	"winch": 5,
-	"grease": 4,
-	"lamp": 4,
-	"jacket": 2,
-	"sheath": 1,
-	"pitons": 2
+	"cable": 6, "drill": 5, "tank": 5, "bag": 4, "winch": 5, "lamp": 4, "pitons": 2
 }
 
 

@@ -24,12 +24,6 @@ enum Kind {
 	DRILL,
 	LAMP,
 	WINCH,
-	GREASE,
-	BOOTS,
-	SCANNER,
-	SHEATH,
-	BEACON,
-	SURVEY,
 	RUNNER,
 	FORK
 }
@@ -255,72 +249,6 @@ const ROWS: Dictionary[int, Array] = {
 		"a.....a.",
 		"........"
 	],
-	Kind.GREASE:
-	[
-		"...a....",
-		"...a....",
-		"..aaa...",
-		".aaaaa..",
-		".abaaa..",
-		".aabaa..",
-		"..aaa...",
-		"........"
-	],
-	Kind.BOOTS:
-	[
-		".aaa....",
-		".aaa....",
-		".aaa....",
-		".aaaaa..",
-		"aaaaaaa.",
-		"b.b.b.b.",
-		"........",
-		"........"
-	],
-	Kind.SCANNER:
-	[
-		".aaaaa..",
-		"a.....a.",
-		"a..b..a.",
-		"a.bbb.a.",
-		"a..b..a.",
-		"a.....a.",
-		".aaaaa..",
-		"........"
-	],
-	Kind.SHEATH:
-	[
-		"aaaaaaa.",
-		"abbbbba.",
-		"abbbbba.",
-		"abbbbba.",
-		".abbba..",
-		"..aba...",
-		"...a....",
-		"........"
-	],
-	Kind.BEACON:
-	[
-		"b..b..b.",
-		".b.b.b..",
-		"..aaa...",
-		".aabaa..",
-		".aaaaa..",
-		"aaaaaaa.",
-		"........",
-		"........"
-	],
-	Kind.SURVEY:
-	[
-		"aaaaaaa.",
-		"abaaaaa.",
-		"aabaaaa.",
-		"aaabbaa.",
-		"aaaaaba.",
-		"aaaabba.",
-		"........",
-		"........"
-	],
 	Kind.RUNNER:
 	[
 		"...b....",
@@ -365,12 +293,6 @@ const COLORS: Dictionary[int, Array] = {
 	Kind.DRILL: ["c3ccd6", "6e7884"],
 	Kind.LAMP: ["e8b04a", "fff3c4"],
 	Kind.WINCH: ["a8754a", "9be8d6"],
-	Kind.GREASE: ["c9a14a", "fff0c8"],
-	Kind.BOOTS: ["8a5a3c", "c3ccd6"],
-	Kind.SCANNER: ["6fd3ff", "ffd66b"],
-	Kind.SHEATH: ["a9b4bf", "66707e"],
-	Kind.BEACON: ["d8383c", "ffe38a"],
-	Kind.SURVEY: ["dfb574", "d8383c"],
 	Kind.RUNNER: ["b0703c", "9be8d6"],
 	Kind.FORK: ["d6dee6", "7fd0ff"],
 }
@@ -383,15 +305,8 @@ const UPGRADES: Dictionary[StringName, Kind] = {
 	&"bag": Kind.BAG,
 	&"lamp": Kind.LAMP,
 	&"winch": Kind.WINCH,
-	&"grease": Kind.GREASE,
-	&"boots": Kind.BOOTS,
 	&"pitons": Kind.PITON,
 	&"dynamite": Kind.DYNAMITE,
-	&"scanner": Kind.SCANNER,
-	&"sheath": Kind.SHEATH,
-	&"jacket": Kind.HEAT,
-	&"beacon": Kind.BEACON,
-	&"survey": Kind.SURVEY,
 	&"runner": Kind.RUNNER,
 	&"fork": Kind.FORK,
 }

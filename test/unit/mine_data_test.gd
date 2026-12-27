@@ -34,7 +34,7 @@ func test_tiles_armor_gates_the_drill() -> void:
 
 
 func test_upgrade_table_is_consistent() -> void:
-	assert_int(UpgradeTable.IDS.size()).is_equal(17)
+	assert_int(UpgradeTable.IDS.size()).is_equal(10)
 	for id: StringName in UpgradeTable.IDS:
 		assert_bool(UpgradeTable.VALUES.has(id)).is_true()
 		assert_bool(UpgradeTable.COSTS.has(id)).is_true()
@@ -63,7 +63,7 @@ func test_longest_cable_reaches_layer_three() -> void:
 
 
 func test_relic_table_keys() -> void:
-	assert_int(RelicTable.IDS.size()).is_equal(RelicTable.COUNT)
+	assert_int(RelicTable.LIST.size()).is_equal(RelicTable.COUNT)
 	assert_str(RelicTable.name_key(RelicTable.LUNG)).is_equal("RELIC_LUNG")
 	assert_str(RelicTable.text_key(RelicTable.CANARY)).is_equal("RELIC_CANARY_TEXT")
 
@@ -87,10 +87,10 @@ func test_loadout_relics_change_the_rules() -> void:
 	var all: PackedInt32Array = PackedInt32Array([0, 1, 2, 3, 4])
 	var base: Loadout = Loadout.from_levels({}, PackedInt32Array())
 	var gear: Loadout = Loadout.from_levels({}, all)
-	assert_float(gear.value_multiplier).is_equal(RelicTable.LODESTONE_VALUE)
+	assert_float(gear.value_multiplier).is_equal_approx(1.2, 0.001)
 	assert_float(gear.corner_friction).is_less(base.corner_friction)
 	assert_int(gear.air_ticks).is_greater(base.air_ticks)
-	assert_int(gear.drill_power).is_equal(base.drill_power + RelicTable.BIT_POWER)
+	assert_int(gear.drill_power).is_equal(base.drill_power + 2)
 	assert_float(gear.air_drain).is_greater(1.0)
 	assert_bool(gear.gas_proof).is_true()
 	assert_bool(base.gas_proof).is_false()
@@ -100,8 +100,9 @@ func test_loadout_corners_slow_the_reel() -> void:
 	var gear: Loadout = Loadout.from_levels({}, PackedInt32Array())
 	assert_int(gear.reel_ticks(0)).is_less(gear.reel_ticks(4))
 	assert_int(gear.reel_ticks(4)).is_less(gear.reel_ticks(12))
-	var greased: Loadout = Loadout.from_levels({"grease": 3}, PackedInt32Array())
-	assert_int(greased.reel_ticks(12)).is_less(gear.reel_ticks(12))
+	# A better winch is not only faster, a bend costs it less.
+	var better: Loadout = Loadout.from_levels({"winch": 4}, PackedInt32Array())
+	assert_float(better.corner_friction).is_less(gear.corner_friction)
 	# With no corners the winch is faster than walking.
 	assert_int(gear.reel_ticks(0)).is_less(gear.walk_ticks)
 

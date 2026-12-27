@@ -106,7 +106,7 @@ func test_a_spark_vein_shocks_through_the_cable() -> void:
 		var seen: Array[int] = _hold(sim, Vector2i.ZERO, MineMagnets.SPARK_EVERY)
 		assert_int(seen.count(MineSim.Ev.SPARK)).is_equal(1)
 		# Iron carries the shock down to the miner, hemp starts to smoulder.
-		assert_bool(sim.heat > 0.2).is_equal(cable == CableTable.HEMP)
+		assert_bool(sim.heat > 0.1).is_equal(cable == CableTable.HEMP)
 		assert_int(sim.tally.get("sparks", 0)).is_equal(seen.count(MineSim.Ev.SPARK))
 
 

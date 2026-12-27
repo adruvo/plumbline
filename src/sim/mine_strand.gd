@@ -72,13 +72,7 @@ func reset() -> void:
 
 ## Cable the roots, the pitons and the magnets let out on top of what is on the drum.
 func extra_length(sim: MineSim) -> float:
-	var extra: float = ROOT_LENGTH * float(mini(rooted(), ROOT_MOST))
-	if sim.gear.has_relic(RelicTable.PULLEY):
-		extra += RelicTable.PULLEY_LENGTH * float(sim.rope.piton_count())
-	if sim.gear.has_relic(RelicTable.POLE):
-		var held: float = float(sim.held_cells.size()) * RelicTable.POLE_LENGTH
-		extra += minf(held, RelicTable.POLE_MOST)
-	return extra
+	return ROOT_LENGTH * float(mini(rooted(), ROOT_MOST)) + PerkRules.length(sim)
 
 
 ## Bends that have taken root.
@@ -125,7 +119,7 @@ func trolley_count() -> int:
 ## The miner comes upon ore his bag has no room for, dug or winched over: it goes onto the
 ## cable.
 func hook(sim: MineSim, pile: PackedInt32Array) -> int:
-	if sim.cable_cut or not sim.gear.has_relic(RelicTable.TROLLEY):
+	if sim.cable_cut or not PerkRules.has_trolley(sim):
 		return 0
 	var hooked: int = 0
 	for ore: int in range(Tiles.ORE_COUNT - 1, -1, -1):
@@ -151,9 +145,7 @@ func braking(bends: int) -> int:
 
 ## Multiplier of the price of ore on this trip.
 func pay(sim: MineSim) -> float:
-	if not sim.gear.has_relic(RelicTable.BEADS):
-		return 1.0
-	return 1.0 + RelicTable.BEADS_PAY * float(mini(trip_bends, RelicTable.BEADS_MOST))
+	return PerkRules.pay(sim, trip_bends)
 
 
 func _grow_roots(sim: MineSim) -> void:

@@ -28,11 +28,11 @@ func test_lines_end_at_their_top_level() -> void:
 	var profile: Profile = Profile.new()
 	profile.money = 100000
 	var bought: int = 0
-	while profile.buy(UpgradeTable.SCANNER):
+	while profile.buy(UpgradeTable.LAMP):
 		bought += 1
-	assert_int(bought).is_equal(UpgradeTable.max_level(UpgradeTable.SCANNER))
-	assert_bool(profile.is_maxed(UpgradeTable.SCANNER)).is_true()
-	assert_int(profile.next_cost(UpgradeTable.SCANNER)).is_equal(-1)
+	assert_int(bought).is_equal(UpgradeTable.max_level(UpgradeTable.LAMP))
+	assert_bool(profile.is_maxed(UpgradeTable.LAMP)).is_true()
+	assert_int(profile.next_cost(UpgradeTable.LAMP)).is_equal(-1)
 
 
 func test_next_goal_is_the_cheapest_open_step() -> void:
@@ -140,16 +140,15 @@ func test_the_shop_starts_small_and_grows_with_what_was_earned() -> void:
 	assert_bool(profile.sells(UpgradeTable.WINCH)).is_false()
 	profile.earn(60)
 	assert_bool(profile.sells(UpgradeTable.WINCH)).is_true()
-	assert_bool(profile.sells(UpgradeTable.SCANNER)).is_false()
 	# Spending does not take the cards away again.
 	profile.money = 0
 	assert_bool(profile.sells(UpgradeTable.WINCH)).is_true()
-	profile.earn(UpgradeTable.opens_at(UpgradeTable.SCANNER))
-	assert_bool(profile.can_buy(UpgradeTable.SCANNER)).is_true()
+	profile.earn(1000)
+	assert_bool(profile.can_buy(UpgradeTable.DYNAMITE)).is_true()
 	# What is owned stays in the shop, whatever an old save says about earnings.
 	var old: Profile = Profile.new()
-	old.levels = {"survey": 1}
-	assert_bool(old.sells(UpgradeTable.SURVEY)).is_true()
+	old.levels = {"pitons": 1}
+	assert_bool(old.sells(UpgradeTable.PITONS)).is_true()
 
 
 func test_a_choice_of_one_is_no_choice() -> void:

@@ -296,11 +296,11 @@ bought once. They replace "one character".
 | --- | --- | --- | --- |
 | Splice line | full length, a cut can be tied again at the broken end | one falling rock cuts it | a cut is a climb, not the end of the dive |
 | Spring line | stretches almost a third past its end and snaps back | snapping back from a far stretch spills a fifth of the bag, the best ore first | reach for one more ore, but with an empty bag |
-| Anchor chain | two cuts per trip bounce off, saws twice as fast, stays cool | the winch lifts it slowly and magnets hold it harder: the air runs out | straight, brutal routes |
+| Anchor chain | a cut per trip bounces off, saws twice as fast, stays cool | the winch lifts it slowly and magnets hold it harder: the air runs out | straight, brutal routes |
 | Hemp rope | a fast winch at bends, no magnet or spark shock touches it | every bend it runs over frays it, down and up, a full bag twice as fast, until it parts; sparks and heat burn it, it cannot saw, and after a cut there is no stump to climb on | plumb straight shafts, small bags, fresh rope at every winch |
 
-| Root line | a bend that stands for two and a half seconds takes root and lets out 3 m, nine roots at most | a quarter shorter, every root slows the winch until it is torn loose, grubs eat it twice as fast | winding is the plan: bends are planted where they can stay |
-| Glass line | lights the rock along its whole way and shows ore beside it, never hot, no magnet holds it, two pitons to begin with | five bends since the last piton crack it, a spark too | few bends, or a piton before the fifth |
+| Root line | a bend that stands for two and a half seconds takes root and lets out 3 m, nine roots at most | a fifth shorter, every root slows the winch until it is torn loose, grubs eat it twice as fast | winding is the plan: bends are planted where they can stay |
+| Glass line | lights the rock along its whole way and shows ore beside it, never hot, no magnet holds it, a piton to begin with | five bends since the last piton crack it, a spark too | few bends, or a piton before the fifth |
 
 The longer the way and the fuller the bag, the slower the winch. A white mark on the air
 gauge shows the air the way home needs right now.
@@ -388,30 +388,31 @@ earlier miner, the hoist and the weight from the first two lumps. All of it is i
 - **Dynamite** is the player's own hazard: a 3 by 3 blast on a fuse, which loosens
   everything above it.
 
-## Upgrades (17 lines)
+## Upgrades (10 lines)
 
 The last level of the drill, the tank, the bag and the winch costs 7000 to 12000 and is meant
 for the money of layer 4. The cable has no such level on purpose.
 
-Cable length, drill bit, air tank, cargo bag, headlamp, winch motor, cable grease, spiked
-boots, pitons, dynamite, ore scanner, steel sheath, heat jacket, rescue beacon, survey map.
-Values and prices: `UpgradeTable`.
+Five groups of two: cable and pitons, drill and dynamite, tank and winch, bag and runner, lamp and
+tuning hammer. Values and prices: `UpgradeTable`. The shop sells only what everybody needs; what
+makes one mine different from the next hangs in the halls, see [patents.md](patents.md).
 
-They hang in five groups (cable, digging, survival, hauling, finding), each with a board of its own. A lit board can be
-paid, a dark one shows how much of its price is saved, a full row of pips is done. One part is
-named with the reason (`ShopAdvice`): what helps against the thing that held the last trip back
-(air, bag, cable, rock, heat, bends; `TripLog`), else the biggest useful step the purse pays for,
-else what to save for. The goal panel names the same part.
+Each group has a board of its own. A lit board can be paid, a dark one shows how much of its price is
+saved, a full row of pips is done. One part is named with the reason (`ShopAdvice`): what helps
+against the thing that held the last trip back (air, bag, cable, rock, heat, bends; `TripLog`), else
+the biggest useful step the purse pays for, else what to save for. The goal panel names the same part.
 
 - **Pitons** pin the cable where the miner stands: bends above the piton stop counting for
   winch friction. They are picked up again when the miner reels past them.
-- **Steel sheath** saves the cable from one cut per trip.
-- **Ore scanner** makes ore glint through unexplored rock around the miner.
-- **Heat jacket** slows the heating of the cable, it never stops it.
-- **Rescue beacon** sells a part of the bag after a blackout.
-- **Survey map** shows the old rooms of a mine before the first dig.
-- **Runner** and **tuning hammer** are found, see above. They lie on a shelf of their own under the
-  wall.
+- **Cable** and **winch** do two things each: a longer cable also stands more heat, a stronger winch
+  is slowed less by bends.
+- **Runner** and **tuning hammer** are found, see above, and sold only to who went past them.
+
+## Patents (6)
+
+Two machines hang in each of the three halls, one of them for the rest of this mine: Long drum or Twin
+hook, Rivet gun or Plumb drill, Breather line or Fuse line. Whoever walks up to one has it, and may
+change his mind for three trips. Rules, numbers and reasons: [patents.md](patents.md).
 
 ## Money
 
@@ -447,9 +448,9 @@ the trips. **None of them helps in the mine**, and the page says so.
 Kept free: the left end of the yard, 80 art pixels from the wall to the garden beds. That is the place of the
 Great Winch for the hearts.
 
-## Relics (30)
+## Relics (25)
 
-Found in chests, one effect each for the rest of that mine. Twenty-six of them change a rule:
+Found in chests, one effect each for the rest of that mine. Every one changes a rule:
 
 | Relic | Effect |
 | --- | --- |
@@ -458,21 +459,20 @@ Found in chests, one effect each for the rest of that mine. Twenty-six of them c
 | Drag hook | ore right and left of every tile the drill breaks, across the way it digs, is hooked out of the rock into the bag (the rock stays), and ore lying within three tiles jumps in: a plumb shaft reaps three columns |
 | Breathing pin | no air is used within three tiles of a set piton |
 | Counterweight | the fuller the bag, the faster the winch |
-| Geode heart | falling boulders burst into four pieces of ore |
+| Geode heart | falling boulders burst into six pieces of ore |
 | Guardian bell | the first blackout brings the miner home without the bag |
 | Ember coil | the hotter the cable, the faster the winch |
 | Shaped charge | dynamite blasts a shaft five tiles down |
-| Brass canary | gas and steam do no harm, and in gas no air is used |
-| Plumb bob | half the air while the cable has two bends at most |
+| Brass canary | gas and steam do no harm, and gas fills the tank |
+| Plumb bob | a third of the air while the cable has two bends at most |
 | Green lung | every bud that is dug gives air |
 | Iron shoe | the more cable the magnets hold, the harder the drill hits |
-| Last inch | on the last 12 m of cable the drill bites twice as hard |
-| Echo stone | every room entered for the first time fills the tank |
+| Echo stone | every room entered for the first time fills the tank and shows the next two below |
 | Spark eater | shocks along the cable give air instead of taking it |
-| Pulley | every set piton gives 8 m of cable |
+| Pulley | every set piton gives 10 m of cable, up to four |
 | Worm gear | from the fourth bend on, the drill is one step stronger; the same bends slow the winch |
 | Ore trolley | the winch feels 40 percent of the load; ore that a full bag has no room for hangs on the cable, a cut drops it |
-| Shear pin | a set piton tears out in place of a cut; comes with two pitons |
+| Shear pin | a set piton tears out in place of a cut; comes with three pitons |
 | Air hose | half the air on a short cable, half as much again at full length |
 | Knotted string | every bend of a trip raises the price of its ore, up to eight |
 | Long fuse | dynamite goes off at the last bend and spares the cable |
@@ -480,10 +480,10 @@ Found in chests, one effect each for the rest of that mine. Twenty-six of them c
 | Hot wire | from 30 percent heat the cable cuts every ordinary rock |
 | Reversed pole | magnets no longer hold the cable, they pull more of it off the drum |
 
-The last ten are closed at first. Orders open them, one each.
-
-The other four change numbers: Lodestone, Silk spool, Iron lung, Hungry bit. A relic that
-would do nothing (a knife on the splice line, the coil above the Kiln) is not offered.
+The last ten are closed at first. The first heart opens two, and every chart names the one that its
+order opens. What each needs, changes and when it is dealt is a record in `RelicTable`; what it does in
+the mine is in `PerkRules`. Five that only changed a number are no longer in chests. A relic that would
+do nothing (a knife on the splice line, the coil above the Kiln) is not offered.
 Fixed, known effects; nothing is sold as a random reward.
 
 ## Contracts (30)

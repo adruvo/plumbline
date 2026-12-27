@@ -131,8 +131,7 @@ func test_a_chain_is_heavy_on_the_way_up_and_easy_on_the_way_down() -> void:
 	var sim: MineSim = _sim(_world(), CableTable.CHAIN)
 	assert_int(MineCable.drag(sim, 60.0, Vector2i.UP)).is_greater(1)
 	assert_int(MineCable.drag(sim, 60.0, Vector2i.DOWN)).is_less(0)
-	assert_int(sim.sheath_left).is_equal(2)
-	assert_bool(sim.cut_cable(sim.cell)).is_false()
+	assert_int(sim.sheath_left).is_equal(1)
 	assert_bool(sim.cut_cable(sim.cell)).is_false()
 	assert_bool(sim.cut_cable(sim.cell)).is_true()
 
@@ -200,7 +199,7 @@ func test_hot_rock_heats_the_cable_until_it_burns_through() -> void:
 	assert_int(sim.tally.get("heat_peak", 0)).is_equal(100)
 
 
-func test_a_cool_route_cools_the_cable_and_the_jacket_never_makes_it_immune() -> void:
+func test_a_cool_route_cools_the_cable_and_no_cable_is_immune() -> void:
 	var world: MineWorld = _world(Tiles.BASALT)
 	_open(world, Vector2i(X, MineWorld.LAYER3_ROW), Vector2i(X, DEEP))
 	var sim: MineSim = _kiln(world)
@@ -208,8 +207,7 @@ func test_a_cool_route_cools_the_cable_and_the_jacket_never_makes_it_immune() ->
 	sim.heat = 0.5
 	_hold(sim, Vector2i.ZERO, 400)
 	assert_float(sim.heat).is_less(0.3)
-	var best: int = UpgradeTable.max_level(UpgradeTable.JACKET)
-	assert_float(UpgradeTable.value(UpgradeTable.JACKET, best)).is_greater(0.3)
+	assert_float(UpgradeTable.HEATING[-1]).is_greater(0.3)
 
 
 func test_magma_runs_down_the_tunnel_burns_the_cable_and_sets() -> void:
@@ -314,12 +312,6 @@ func test_rooms_and_items_count_when_the_miner_gets_there() -> void:
 	assert_int(sim.tally["rooms"]).is_equal(1)
 
 
-func test_the_survey_map_shows_rooms() -> void:
-	var blind: MineSim = MineSim.new(4)
-	var mapped: MineSim = MineSim.new(4, {"survey": 1})
-	assert_int(mapped.light.explored_count()).is_greater(blind.light.explored_count() + 20)
-
-
 func test_relics_that_change_rules() -> void:
 	var world: MineWorld = _world()
 	_open(world, Vector2i(X, 0), Vector2i(X, 12))
@@ -357,18 +349,6 @@ func test_the_bell_saves_the_first_blackout_only() -> void:
 	sim.air = 1.0
 	_hold(sim, Vector2i.ZERO, 3)
 	assert_int(sim.state).is_equal(MineSim.State.LOST)
-
-
-func test_the_beacon_sells_a_part_of_the_bag_after_a_blackout() -> void:
-	var world: MineWorld = _world()
-	_open(world, Vector2i(X, 0), Vector2i(X, 12))
-	var sim: MineSim = _sim(world, CableTable.LINE, {"beacon": 2})
-	_go(sim, Vector2i.DOWN, 5)
-	sim.cargo[0] = 5
-	sim.air = 1.0
-	_hold(sim, Vector2i.ZERO, 3)
-	assert_int(sim.state).is_equal(MineSim.State.LOST)
-	assert_int(sim.banked).is_equal(roundi(5.0 * float(Tiles.ORE_VALUE[0]) * 0.6))
 
 
 func test_geode_turns_a_boulder_into_ore_and_crystals_shatter_together() -> void:

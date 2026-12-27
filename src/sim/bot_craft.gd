@@ -46,8 +46,10 @@ static func wants_a_piton(bot: MineBot, sim: MineSim) -> bool:
 	if sim.gear.has_relic(RelicTable.PULLEY) and sim.cable_left() < PULLEY_FROM:
 		return true
 	if sim.gear.has_relic(RelicTable.AIRPIN) and sim.air_fraction() < AIRPIN_FROM:
-		if not MineAir.near_piton(sim) and _ore_around(sim, RelicTable.AIRPIN_REACH) >= 2:
+		if not MineAir.near_piton(sim) and ore_around(sim, RelicTable.AIRPIN_REACH) >= 2:
 			return true
+	if PatentCraft.wants_a_piton(sim):
+		return true
 	if not bot.sees_the_winch:
 		# He does not count bends, but he hears the cable crack.
 		return sim.strand.stress >= MineStrand.CRACK_WARN
@@ -64,7 +66,7 @@ static func _would_knot(sim: MineSim) -> bool:
 	return MineDig.can_knot(sim) and sim.cable_left() > spare
 
 
-static func _ore_around(sim: MineSim, reach: int) -> int:
+static func ore_around(sim: MineSim, reach: int) -> int:
 	var found: int = 0
 	for y: int in range(sim.cell.y - reach, sim.cell.y + reach + 1):
 		for x: int in range(sim.cell.x - reach, sim.cell.x + reach + 1):
@@ -79,8 +81,10 @@ static func wants_a_blast(bot: MineBot, sim: MineSim) -> bool:
 		return false
 	if not sim.bombs.is_empty():
 		return false
+	if sim.gear.has_relic(PatentTable.FUSELINE) and sim.rope.piton_count() > 0:
+		return PatentCraft.wants_a_blast(sim)
 	if sim.gear.has_relic(RelicTable.FUSE):
-		var rock: Vector2i = MineDig.bomb_cell(sim)
+		var rock: Vector2i = PerkRules.charges(sim)[0]
 		var gap: Vector2i = (rock - sim.cell).abs()
 		var far: bool = maxi(gap.x, gap.y) > 2
 		return far and sim.rope.corner_count() >= FUSE_BENDS
@@ -110,13 +114,16 @@ static func _work_below(sim: MineSim) -> int:
 ## True while a stick burns too close: the miner lets the winch take him and the cable out
 ## of the way, then waits.
 static func takes_cover(sim: MineSim) -> bool:
-	return not sim.bombs.is_empty() and not sim.gear.has_relic(RelicTable.FUSE)
+	if sim.bombs.is_empty() or not PerkRules.spares_cable(sim):
+		return not sim.bombs.is_empty()
+	return sim.gear.has_relic(PatentTable.FUSELINE) and is_in_the_blast(sim)
 
 
 static func is_in_the_blast(sim: MineSim) -> bool:
 	for bomb: Vector3i in sim.bombs:
 		for cell: Vector2i in MineHazards.blast_cells(sim, Vector2i(bomb.x, bomb.y)):
-			if cell == sim.cell or (not sim.cable_cut and sim.rope.crosses_cell(cell)):
+			var tears: bool = not sim.cable_cut and not PerkRules.spares_cable(sim)
+			if cell == sim.cell or (tears and sim.rope.crosses_cell(cell)):
 				return true
 	return false
 
@@ -271,3 +278,7 @@ static func worth_of_pile(pile: PackedInt32Array) -> float:
 	for ore: int in Tiles.ORE_COUNT:
 		total += float(pile[ore] * Tiles.ORE_VALUE[ore])
 	return total
+
+
+static func is_magnetic(sim: MineSim, x: int, y: int) -> bool:
+	return sim.world.beside(x, y, Tiles.MAGNET) or sim.world.beside(x, y, Tiles.SPARK)

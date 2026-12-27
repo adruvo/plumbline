@@ -4,14 +4,9 @@ extends Button
 ## a lit board with a gold price can be bought, a dark one with a bar that fills up waits for
 ## money, and a board with a tick is done. The board itself says which group the part is of.
 
-const CARD: Vector2 = Vector2(252.0, 196.0)
-const CARD_ROOMY: Vector2 = Vector2(252.0, 262.0)
+const CARD: Vector2 = Vector2(252.0, 262.0)
 const CARD_PHONE: Vector2 = Vector2(252.0, 188.0)
-## A board that is as wide as half the wall, for the tools of the cable.
-const CARD_WIDE: Vector2 = Vector2(400.0, 92.0)
-const ICON_WIDE: float = 70.0
 const ICON: float = 96.0
-const ICON_ROOMY: float = 118.0
 const ICON_PHONE: float = 76.0
 ## The bar of savings. Beside the large picture of a first shop it has no more room than this.
 const BAR: Vector2 = Vector2(88.0, 10.0)
@@ -19,7 +14,6 @@ const HOVER: Color = Color(1.16, 1.14, 1.1)
 
 var id: StringName = &""
 
-var _wide: bool = false
 var _icon: Emblem
 var _title: Label
 var _pips: GaugeBar
@@ -32,9 +26,8 @@ var _tag: PanelContainer
 var _tag_text: Label
 
 
-static func create(part: StringName, wide: bool = false) -> ShopCard:
+static func create(part: StringName) -> ShopCard:
 	var card: ShopCard = ShopCard.new()
-	card._wide = wide
 	card.id = part
 	card.name = "Card_%s" % part
 	card.theme_type_variation = &"CardButton"
@@ -42,20 +35,9 @@ static func create(part: StringName, wide: bool = false) -> ShopCard:
 	return card
 
 
-func fit(roomy: bool) -> void:
-	if _wide:
-		custom_minimum_size = CARD_WIDE
-		return
-	if PhonePage.active():
-		custom_minimum_size = CARD_PHONE
-		_icon.custom_minimum_size = Vector2.ONE * ICON_PHONE
-		return
-	custom_minimum_size = CARD_ROOMY if roomy else CARD
-	_icon.custom_minimum_size = Vector2.ONE * (ICON_ROOMY if roomy else ICON)
-
-
 func _build() -> void:
-	var margin: int = 10 if _wide else 16
+	var phone: bool = PhonePage.active()
+	custom_minimum_size = CARD_PHONE if phone else CARD
 	var box: VBoxContainer = VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 0)
@@ -63,30 +45,18 @@ func _build() -> void:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.add_theme_constant_override("separation", 12)
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_icon = Emblem.create(Emblem.part(id), ICON_WIDE if _wide else ICON)
+	_icon = Emblem.create(Emblem.part(id), ICON_PHONE if phone else ICON)
 	middle.add_child(_icon)
-	# The picture beside the words, or under the name.
-	var outer: BoxContainer = box
-	if _wide:
-		outer = middle
-	add_child(outer)
-	outer.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, margin
-	)
-	if _wide:
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		middle.add_child(box)
+	add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	_title = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
 	_title.uppercase = true
 	_title.add_theme_font_size_override("font_size", 31)
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if not _wide:
-		box.add_child(middle)
+	box.add_child(middle)
 	var facts: VBoxContainer = VBoxContainer.new()
 	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	facts.size_flags_horizontal = Control.SIZE_FILL if _wide else Control.SIZE_EXPAND_FILL
-	facts.custom_minimum_size.x = 150.0 if _wide else 0.0
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	facts.add_theme_constant_override("separation", 5)
 	middle.add_child(facts)
@@ -182,8 +152,3 @@ func _place_tag() -> void:
 	_tag.offset_right = -4.0
 	_tag.offset_top = -46.0
 	_tag.offset_bottom = -2.0
-	if _wide:
-		# Under the name: the price stands beside it.
-		_tag.offset_left = ICON_WIDE + 18.0
-		_tag.offset_right = -172.0
-		_tag.offset_top = -40.0

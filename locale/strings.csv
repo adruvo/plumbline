@@ -121,7 +121,7 @@ SHOP_NEW_MINE_CONFIRM,New mine,Nová baňa
 SHOP_MEND,Mend the cable: {count} m for {price},Opraviť lano: {count} m za {price}
 SHOP_GROUP_ROPE,Cable,Lano
 SHOP_GROUP_DIG,Digging,Kopanie
-SHOP_GROUP_AIR,Survival,Prežitie
+SHOP_GROUP_AIR,Way home,Cesta domov
 SHOP_GROUP_HAUL,Hauling,Náklad
 SHOP_GROUP_SIGHT,Finding,Hľadanie
 SHOP_TAG_AIR,Air ran low,Málo vzduchu
@@ -143,7 +143,7 @@ SHOP_WHY_NEXT,"Worth more to you than anything you can pay for today.","Dá ti v
 TOAST_MENDED,The cable is whole again,Lano je opäť celé
 SHOP_BOUGHT,Bought: {name},Kúpené: {name}
 UPGRADE_CABLE,Longer cable,Dlhšie lano
-UPGRADE_CABLE_TEXT,How far from the winch you can go.,Ako ďaleko od navijaka sa dostaneš.
+UPGRADE_CABLE_TEXT,"How far from the winch you can go. Each step also stands more heat.","Ako ďaleko od navijaka sa dostaneš. Každý stupeň znesie aj viac tepla."
 UPGRADE_DRILL,Drill bit,Vrták
 UPGRADE_DRILL_TEXT,Digs faster and bites harder rock.,Vŕta rýchlejšie a zvládne tvrdšiu horninu.
 UPGRADE_TANK,Air tank,Vzduchová fľaša
@@ -153,19 +153,11 @@ UPGRADE_BAG_TEXT,Carries more ore per trip.,Naraz unesieš viac rudy.
 UPGRADE_LAMP,Headlamp,Čelovka
 UPGRADE_LAMP_TEXT,A wider circle of light.,Širší kruh svetla.
 UPGRADE_WINCH,Winch motor,Motor navijaka
-UPGRADE_WINCH_TEXT,Reels you in faster.,Navijak ťa ťahá rýchlejšie.
-UPGRADE_GREASE,Cable grease,Mazivo na lano
-UPGRADE_GREASE_TEXT,Bends slow the winch less.,Ohyby brzdia navijak menej.
-UPGRADE_BOOTS,Spiked boots,Čižmy s hrotmi
-UPGRADE_BOOTS_TEXT,Walk and climb faster.,Rýchlejšie chodíš aj lezieš.
+UPGRADE_WINCH_TEXT,"Reels you in faster, and bends slow it less.","Ťahá ťa rýchlejšie a ohyby ho menej brzdia."
 UPGRADE_PITONS,Pitons,Skoby
 UPGRADE_PITONS_TEXT,Pin the cable: bends above stop counting.,Prichytia lano. Ohyby nad nimi sa nepočítajú.
 UPGRADE_DYNAMITE,Dynamite,Dynamit
 UPGRADE_DYNAMITE_TEXT,Blasts a 3 by 3 hole through anything soft enough.,"Vyrazí dieru 3 x 3 do všetkého, čo povolí."
-UPGRADE_SCANNER,Ore scanner,Detektor rudy
-UPGRADE_SCANNER_TEXT,Ore glints through the dark around you.,Ruda okolo teba sa leskne aj v tme.
-UPGRADE_SHEATH,Steel sheath,Oceľový oplet
-UPGRADE_SHEATH_TEXT,"Saves the cable from a cut, once per trip and level.",Zachráni lano pred pretrhnutím. Každá úroveň raz za zostup.
 RELIC_FOUND,Relic found,Nájdená relikvia
 RELIC_CONTINUE,Keep digging,Kopať ďalej
 RELIC_HINT,Yours until you leave this mine.,"Patrí ti, kým neopustíš túto baňu."
@@ -178,7 +170,7 @@ RELIC_LUNG_TEXT,The air tank holds forty percent more.,Fľaša pojme o štyridsa
 RELIC_BIT,Hungry bit,Hladný vrták
 RELIC_BIT_TEXT,"Drill power +2, but air runs out two fifths faster.","Sila vrtáka +2, no vzduch ubúda o dve pätiny rýchlejšie."
 RELIC_CANARY,Brass canary,Mosadzný kanárik
-RELIC_CANARY_TEXT,Gas and steam no longer hurt you. In gas you use no air.,Plyn ani para ti neublížia. V plyne ti vzduch neubúda.
+RELIC_CANARY_TEXT,Gas and steam no longer hurt you. Gas refills your air.,Plyn ani para ti neublížia. V plyne ti vzduch pribúda.
 ORE_COPPER,Copper,Meď
 ORE_SILVER,Silver,Striebro
 ORE_GOLD,Gold,Zlato
@@ -240,7 +232,7 @@ CABLE_SPRING,Spring line,Pružné lano
 CABLE_SPRING_GOOD,Stretches a third past its end and snaps you back.,Natiahne sa o tretinu ďalej a rýchlo ťa vtiahne späť.
 CABLE_SPRING_BAD,A far stretch shakes ore out of the bag. A little shorter.,Pri silnom natiahnutí ti vysype rudu z vaku. Je o niečo kratšie.
 CABLE_CHAIN,Anchor chain,Kotvová reťaz
-CABLE_CHAIN_GOOD,Shrugs off two cuts per trip. Stays cool and saws fast.,Dve pretrhnutia za zostup vydrží. Málo sa zohrieva a rýchlo píli.
+CABLE_CHAIN_GOOD,Shrugs off a cut per trip. Stays cool and saws fast.,Jedno pretrhnutie za zostup vydrží. Málo sa zohrieva a rýchlo píli.
 CABLE_CHAIN_BAD,"Shorter and heavy. Slow to winch up, magnets hold it hard.",Kratšia a ťažká. Pomaly sa navíja a magnety ju držia pevne.
 CONTRACTS_TITLE,Contracts,Zákazky
 CONTRACTS_SUB,Fixed mines with a kit on loan. The full reward is paid once.,Pripravené bane s požičanou výbavou. Odmenu dostaneš raz.
@@ -273,7 +265,7 @@ CONTRACT_ROOMS_TEXT,Visit 5 forgotten rooms in 3 dives. They are marked on your 
 CONTRACT_GOLD,Short breath,Krátky dych
 CONTRACT_GOLD_TEXT,Bring up 8 gold with the smallest tank.,Vynes 8 kusov zlata s najmenšou fľašou.
 CONTRACT_OPAL,Cold hands,Chladné ruky
-CONTRACT_OPAL_TEXT,Bring 5 fire opals to the lower winch. The cable must stay at 60 % heat or less.,Prines k dolnému navijaku 5 ohnivých opálov. Lano sa nesmie zohriať nad 60 %.
+CONTRACT_OPAL_TEXT,Bring 5 fire opals to the lower winch. The cable must stay at 70 % heat or less.,Prines k dolnému navijaku 5 ohnivých opálov. Lano sa nesmie zohriať nad 70 %.
 CONTRACT_PLATES,Between the plates,Medzi platňami
 CONTRACT_PLATES_TEXT,"Go 24 m deep in a faulted mine and come home, in 3 dives.",V zlomenej bani zostúp do 24 m a vráť sa. Máš 3 zostupy.
 CONTRACT_PULLEY,Borrowed metres,Požičané metre
@@ -323,12 +315,6 @@ ITEM_AIR,Air refilled,Vzduch doplnený
 ITEM_SPARE_CABLE,8 m more cable,Lano dlhšie o 8 m
 ITEM_DYNAMITE,2 dynamite,2 x dynamit
 ITEM_STRONGBOX,Strongbox. Bring it up!,Trezor. Vynes ho!
-UPGRADE_JACKET,Heat jacket,Tepelný obal
-UPGRADE_JACKET_TEXT,The cable heats up more slowly beside glowing rock.,Lano sa pri žeravej hornine zohrieva pomalšie.
-UPGRADE_BEACON,Rescue beacon,Záchranný maják
-UPGRADE_BEACON_TEXT,After a blackout a part of your bag is still sold.,Po bezvedomí sa časť vaku aj tak predá.
-UPGRADE_SURVEY,Survey map,Banská mapa
-UPGRADE_SURVEY_TEXT,Shows old rooms in a new mine before you dig.,Ukáže staré miesta v novej bani ešte pred kopaním.
 RELIC_SAW,Wire saw,Drôtená píla
 RELIC_SAW_TEXT,"Your cable saws through every ordinary rock it bends around, in every layer.","Lano v každej vrstve prepíli obyčajnú horninu, okolo ktorej sa ohýba."
 RELIC_KNIFE,Splicing knife,Zväzovací nôž
@@ -340,7 +326,7 @@ RELIC_AIRPIN_TEXT,No air is used within three tiles of a set piton. Comes with o
 RELIC_BALLAST,Counterweight,Protizávažie
 RELIC_BALLAST_TEXT,"The fuller the bag, the faster the winch pulls.","Čím plnší vak, tým rýchlejšie navijak ťahá."
 RELIC_GEODE,Geode heart,Srdce geódy
-RELIC_GEODE_TEXT,Falling boulders burst into four pieces of ore when they land.,Padajúce balvany sa pri dopade rozpadnú na štyri kusy rudy.
+RELIC_GEODE_TEXT,Falling boulders burst into six pieces of ore when they land.,Padajúce balvany sa pri dopade rozpadnú na šesť kusov rudy.
 RELIC_BELL,Guardian bell,Strážny zvon
 RELIC_BELL_TEXT,The first blackout pulls you back to the winch. The bag is lost.,Pri prvom bezvedomí ťa vytiahne k navijaku. O vak prídeš.
 RELIC_COIL,Ember coil,Žeravá cievka
@@ -430,7 +416,7 @@ ROOM_RIBCAGE_TEXT,Pearls between the ribs,Perly medzi rebrami
 ROOM_VALVES,Valve gate,Chlopňová brána
 ROOM_VALVES_TEXT,It opens and shuts on the beat,Otvára sa a zatvára do rytmu
 RELIC_PLUMB,Plumb bob,Olovnica
-RELIC_PLUMB_TEXT,While the cable has no more than two bends you use half the air.,"Kým má lano najviac dva ohyby, míňaš polovicu vzduchu."
+RELIC_PLUMB_TEXT,While the cable has no more than two bends you use a third of the air.,"Kým má lano najviac dva ohyby, míňaš tretinu vzduchu."
 RELIC_GREENLUNG,Green lung,Zelené pľúca
 RELIC_GREENLUNG_TEXT,Every bud you dig gives a breath of air.,Každý vykopaný púčik ti dá dúšok vzduchu.
 RELIC_SHOE,Iron shoe,Železná podkova
@@ -438,7 +424,7 @@ RELIC_SHOE_TEXT,"The more cable the magnets hold, the harder you drill.","Čím 
 RELIC_INCH,Last inch,Posledný lakeť
 RELIC_INCH_TEXT,On the last 12 m of cable the drill bites twice as hard.,Na posledných 12 m lana vŕtaš dvojnásobnou silou.
 RELIC_ECHO,Echo stone,Kameň ozveny
-RELIC_ECHO_TEXT,Every forgotten room you enter for the first time fills your tank.,"Každé zabudnuté miesto, do ktorého prvýkrát vojdeš, ti naplní fľašu."
+RELIC_ECHO_TEXT,Every forgotten room you enter for the first time fills your tank and shows you two more below.,"Každé zabudnuté miesto, do ktorého prvýkrát vojdeš, ti naplní fľašu a ukáže dve ďalšie pod tebou."
 RELIC_EATER,Spark eater,Požierač iskier
 RELIC_EATER_TEXT,Shocks along the cable give you air instead of taking it.,"Výboje z lana ti vzduch dopĺňajú, namiesto toho, aby ho brali."
 SHIFT_5,Shift 5: Rusty winch,Zmena 5: Hrdzavý navijak
@@ -489,7 +475,7 @@ CABLE_ROOT,Root line,Koreňové lano
 CABLE_ROOT_GOOD,A bend that stands takes root and gives 3 m more cable.,"Ohyb, ktorý chvíľu stojí, zapustí korene a pridá 3 m lana."
 CABLE_ROOT_BAD,"A quarter shorter. Roots slow the winch, and it burns like tinder.",O štvrtinu kratšie. Korene brzdia navijak a horí ako trieska.
 CABLE_GLASS,Glass line,Sklené lano
-CABLE_GLASS_GOOD,"Lights the way and shows ore beside it. Stays cool, no magnet holds it. 2 pitons.","Svieti na rudu vedľa seba. Nehreje sa, magnety ho nedržia. 2 skoby."
+CABLE_GLASS_GOOD,"Lights the way and shows ore beside it. Stays cool, no magnet holds it. 1 piton.","Svieti na rudu vedľa seba. Nehreje sa, magnety ho nedržia. 1 skoba."
 CABLE_GLASS_BAD,Five bends since the last piton crack it. Sparks too.,Praská pri piatich ohyboch od poslednej skoby a od iskier.
 ENDING_CABLE_ROOT,a living root line,živé koreňové lano
 ENDING_CABLE_GLASS,a thread of glass,sklené vlákno
@@ -497,13 +483,13 @@ RELIC_CHOOSE,Two relics. Take one.,Dve relikvie. Vezmi si jednu.
 RELIC_BOTH,Take both for {price},Vziať obe za {price}
 RELIC_TAKE,Take this one,Vziať túto
 RELIC_PULLEY,Pulley,Kladka
-RELIC_PULLEY_TEXT,Every piton in the rock gives you 8 m more cable. Comes with one piton.,Každá zatlčená skoba ti pridá 8 m lana. Jednu dostaneš hneď.
+RELIC_PULLEY_TEXT,"Up to four pitons in the rock give you 10 m more cable each. Comes with one piton.","Najviac štyri zatlčené skoby ti pridajú po 10 m lana. Jednu dostaneš hneď."
 RELIC_WORM,Worm gear,Závitovkový prevod
 RELIC_WORM_TEXT,"From the fourth bend on the cable, the drill is one step stronger.","Od štvrtého ohybu lana je vrták o stupeň silnejší."
 RELIC_TROLLEY,Ore trolley,Vozík na lane
 RELIC_TROLLEY_TEXT,"The winch feels less than half of your load. Ore your full bag has no room for hangs on the cable; a cut drops it.","Navijak cíti menej ako polovicu nákladu. Ruda, ktorá sa do plného vaku nezmestí, visí na lane; pretrhnutie ju zhodí."
 RELIC_SHEARPIN,Shear pin,Strižný kolík
-RELIC_SHEARPIN_TEXT,A set piton tears out instead of the cable. Comes with two pitons.,Namiesto lana sa vytrhne zatlčená skoba. Dve skoby dostaneš hneď.
+RELIC_SHEARPIN_TEXT,A set piton tears out instead of the cable. Comes with three pitons.,Namiesto lana sa vytrhne zatlčená skoba. Tri skoby dostaneš hneď.
 RELIC_AIRHOSE,Air hose,Vzduchová hadica
 RELIC_AIRHOSE_TEXT,"On a short cable you use half the air, at the full length half as much again.","Na krátkom lane míňaš polovicu vzduchu, na plnej dĺžke o polovicu viac."
 RELIC_BEADS,Knotted string,Uzlíkový motúz
@@ -978,7 +964,7 @@ ACTION_STRIKE_CABLE,Strike the cable,Udrieť na lano
 UPGRADE_RUNNER,Runner,Bežec
 UPGRADE_RUNNER_TEXT,"Sends the bag up the cable while you dig on. Bends slow it, a cut drops it.","Pošle batoh hore po lane, kým ty kopeš ďalej. Ohyby ho brzdia, pri prerezaní spadne."
 UPGRADE_FORK,Tuning hammer,Ladiace kladivko
-UPGRADE_FORK_TEXT,"A tone runs up the cable: ore answers, skins tear open, hunters run. Every bend swallows some of it.","Po lane prebehne tón: ruda odpovie, kože sa roztrhnú, lovci utečú. Každý ohyb z neho kus zhltne."
+UPGRADE_FORK_TEXT,"A tone runs up the cable: ore answers, skins tear open, hunters let go. Every bend swallows some of it.","Po lane prebehne tón: ruda odpovie, kože sa roztrhnú, lovci sa pustia. Každý ohyb z neho kus zhltne."
 GAME_RUNNER_NONE,No runner yet,Bežca ešte nemáš
 GAME_RUNNER_CUT,No cable to climb,"Niet lana, po ktorom by liezol"
 GAME_RUNNER_OUT,No hook left on this trip,Na tejto ceste už niet háka
@@ -1163,3 +1149,19 @@ GAME_HOIST_NONE,No hoist yet,Kladku ešte nemáš
 GAME_HOIST_LINE,Only on a tied line,Iba na uviazanom lane
 GAME_HOIST_HOT,Not on a line in the heat,Nie na lane v horúčave
 GAME_HOIST_BUSY,The hoist is on its way,Kladka je práve na ceste
+PATENT_LONGDRUM,Long drum,Dlhý bubon
+PATENT_LONGDRUM_TEXT,"25 m more cable, but the bag holds no more than 10 pieces.","O 25 m lana viac, no vak unesie najviac 10 kusov."
+PATENT_TWINHOOK,Twin hook,Dvojitý hák
+PATENT_TWINHOOK_TEXT,"The bag holds twice as much, but every bend slows the winch twice.","Vak unesie dvojnásobok, no každý ohyb brzdí navijak dvakrát."
+PATENT_RIVETGUN,Rivet gun,Nitovačka
+PATENT_RIVETGUN_TEXT,"Nine more pitons, but a quarter less air.","O deväť skôb viac, no o štvrtinu menej vzduchu."
+PATENT_PLUMBDRILL,Plumb drill,Olovnicový vrták
+PATENT_PLUMBDRILL_TEXT,"With one bend at most the drill bites twice as hard, with more than three half as hard.","Najviac s jedným ohybom vŕtaš dvojnásobnou silou, s viac než troma len polovičnou."
+PATENT_BREATHER,Breather line,Dýchacie lano
+PATENT_BREATHER_TEXT,"The cable brings you air: you use a third of it. A cut cable is a blackout.","Lano ti privádza vzduch: míňaš len tretinu. Keď sa pretrhne, stratíš vedomie."
+PATENT_FUSELINE,Fuse line,Zápalné lano
+PATENT_FUSELINE_TEXT,"One stick goes off at every piton. The ore lands in your bag, the cable is spared. Two more sticks.","Jeden dynamit vybuchne pri každej skobe. Ruda skončí vo vaku, lano vydrží. Dva kusy navyše."
+PATENT_CHOOSE,The hall you passed: two patents. Take one.,Sieň nad tebou: dva patenty. Vezmi si jeden.
+PATENT_WALK,Walk up to it to take it,Príď k nemu a máš ho
+PATENT_TRIAL,Yours. Change it for {count} more trips,Tvoj. Vymeniť sa dá ešte na {count} cesty
+TIP_PATENT,"The patent is yours in this mine. For three trips you can still take the other one instead.","Patent je v tejto bani tvoj. Ešte tri cesty si ho môžeš vymeniť za druhý."

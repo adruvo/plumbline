@@ -6,16 +6,7 @@ extends "res://tools/autoplay_driver.gd"
 const SHEET_CELL: Vector2i = Vector2i(300, 300)
 const SHEET_COLUMNS: int = 4
 const LATE_LEVELS: Dictionary = {
-	"cable": 5,
-	"drill": 4,
-	"tank": 4,
-	"bag": 1,
-	"winch": 3,
-	"grease": 2,
-	"lamp": 2,
-	"jacket": 1,
-	"pitons": 2,
-	"dynamite": 1
+	"cable": 5, "drill": 4, "tank": 4, "bag": 1, "winch": 3, "lamp": 2, "pitons": 2, "dynamite": 1
 }
 
 const VAULT_LEVELS: Dictionary = {
@@ -24,10 +15,7 @@ const VAULT_LEVELS: Dictionary = {
 	"tank": 5,
 	"bag": 3,
 	"winch": 4,
-	"grease": 3,
 	"lamp": 3,
-	"jacket": 2,
-	"sheath": 1
 }
 
 var _sheet: Array[Image] = []

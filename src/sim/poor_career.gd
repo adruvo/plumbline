@@ -84,7 +84,7 @@ func _shop() -> Array[StringName]:
 func _wish() -> StringName:
 	var first: Array[StringName] = []
 	if kind == PoorMiner.Kind.AFRAID:
-		first = [UpgradeTable.TANK, UpgradeTable.SHEATH, UpgradeTable.BEACON]
+		first = [UpgradeTable.TANK, UpgradeTable.WINCH]
 	elif kind == PoorMiner.Kind.GREEDY:
 		first = [UpgradeTable.BAG, UpgradeTable.DRILL]
 	for id: StringName in first:

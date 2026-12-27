@@ -54,9 +54,6 @@ static func handle(sim: MineSim) -> void:
 static func limit(sim: MineSim) -> float:
 	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss + HunterPack.keeps(sim)
 	var more: float = sim.spare_cable + sim.strand.extra_length(sim)
-	if sim.gear.has_relic(RelicTable.KNIFE):
-		# Every piton in the cable holds a spliced-in spare length.
-		more += RelicTable.KNIFE_SPARE * float(sim.rope.piton_count())
 	return maxf(sim.gear.cable_length + more - lost, 8.0)
 
 
@@ -98,17 +95,7 @@ static func reel_ticks(sim: MineSim) -> int:
 	ticks *= 1.0 + sim.grip * MineMagnets.GRIP_SLOW
 	if strain(sim, sim.cable_used()) > 0.0:
 		ticks /= SNAP_SPEED
-	var felt: float = load_share(sim)
-	if sim.gear.has_relic(RelicTable.TROLLEY):
-		felt *= RelicTable.TROLLEY_WEIGHT
-	if sim.gear.has_relic(RelicTable.BALLAST):
-		ticks /= 1.0 + felt * RelicTable.BALLAST_LIFT
-	else:
-		ticks *= 1.0 + felt * LOAD_SLOW
-	if sim.gear.has_relic(RelicTable.COIL):
-		ticks /= 1.0 + sim.heat
-	else:
-		ticks *= 1.0 + sim.heat * HEAT_SLOW
+	ticks *= PerkRules.pull(sim, load_share(sim))
 	if sim.carries_heart:
 		ticks *= MineHeart.SLOW * (PaidHelp.HARNESS_SLOW if sim.tally.has("harness") else 1.0)
 	ticks *= sim.haul.slow() * HunterPack.slow(sim)
@@ -200,9 +187,9 @@ static func saw(sim: MineSim) -> void:
 
 ## The same at one bend, by its point in the rope.
 static func saw_at(sim: MineSim, at: int) -> void:
-	var glows: bool = sim.gear.has_relic(RelicTable.HOTWIRE) and sim.heat >= RelicTable.HOTWIRE_FROM
-	var any_rock: bool = sim.gear.saws_any_rock or sim.carries_heart or glows
-	var reaps: bool = sim.gear.has_relic(RelicTable.HARVEST)
+	var melts: int = PerkRules.melts(sim)
+	var any_rock: bool = sim.gear.saws_any_rock or sim.carries_heart or melts > 0
+	var reaps: bool = PerkRules.saws_ore(sim)
 	if sim.gear.saw_power <= 0 and not any_rock and not reaps:
 		return
 	var tile: Vector2i = sim.rope.corner_tile(at)
@@ -213,7 +200,7 @@ static func saw_at(sim: MineSim, at: int) -> void:
 	if not Tiles.sawable(kind, MineWorld.layer_of(tile.y), any_rock) and not (reaps and is_ore):
 		return
 	var bite: int = maxi(sim.gear.saw_power, 1) + (MineHeart.SAW if sim.carries_heart else 0)
-	bite += RelicTable.HOTWIRE_BITE if glows else 0
+	bite += maxi(melts, 0)
 	var key: int = MineWorld.index(tile.x, tile.y)
 	var left: int = sim.damage.get(key, Tiles.hp(kind)) - bite
 	if left > 0:
@@ -258,7 +245,7 @@ static func cut(sim: MineSim, at: Vector2i) -> bool:
 		sim.sheath_left -= 1
 		sim.emit(MineSim.Ev.SHEATH, at)
 		return false
-	if sim.gear.has_relic(RelicTable.SHEARPIN) and sim.rope.tear_piton():
+	if PerkRules.takes_the_cut(sim):
 		sim.emit(MineSim.Ev.PIN_TORN, at)
 		return false
 	sim.count("cuts")
@@ -273,7 +260,8 @@ static func cut(sim: MineSim, at: Vector2i) -> bool:
 	sim.strand.drop_trolley(sim)
 	sim.rope.reset(sim.anchor)
 	sim.emit(MineSim.Ev.CUT, at)
-	if sim.cargo_count() > 0 and sim.cell.y >= 0 and not sim.gear.has_relic(RelicTable.KNIFE):
+	PerkRules.after_cut(sim)
+	if sim.cargo_count() > 0 and sim.cell.y >= 0 and not PerkRules.ties_pitons(sim):
 		for ore: int in Tiles.ORE_COUNT:
 			if sim.cargo[ore] > 0:
 				MineItems.add_drop(sim, sim.cell, ore, sim.cargo[ore])

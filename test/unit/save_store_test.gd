@@ -57,8 +57,8 @@ func test_fixture_v7_is_migrated() -> void:
 	assert_bool(profile.can_start_at(ShiftTable.START_ENDLESS)).is_true()
 
 
-func test_fixture_v13_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v13.json")
+func test_fixture_v14_loads_unchanged_and_v12_keeps_its_open_relics() -> void:
+	var store: SaveStore = _store_with("v14.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var profile: Profile = Profile.from_dict(Loose.dict(data["mine"]))
@@ -77,6 +77,13 @@ func test_fixture_v13_loads_unchanged() -> void:
 	assert_array(Array(profile.tales_known)).is_empty()
 	assert_array(Array(profile.stops)).is_equal([TripLog.Stop.BAG])
 	assert_int(profile.first_dives).is_equal(5)
+	store = _store_with("v12.json")
+	data = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	profile = Profile.from_dict(Loose.dict(data["mine"]))
+	assert_int(RelicShelf.open(profile).size()).is_equal(5)
+	assert_int(profile.money).is_equal(85)
+	assert_int(profile.level(UpgradeTable.CABLE)).is_equal(2)
 
 
 ## Everything is kept, and nobody has been told a tale yet.

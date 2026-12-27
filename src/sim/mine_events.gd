@@ -91,6 +91,7 @@ enum Ev {
 	STITCH,
 	RIG,
 	RIG_FOUND,
+	PATENT
 }
 
 var events: Array[Vector4i] = []

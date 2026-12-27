@@ -144,7 +144,7 @@ func test_the_shear_pin_lets_go_instead_of_the_cable() -> void:
 	assert_int(sim.rope.piton_count()).is_equal(0)
 	assert_bool(sim.cable_cut).is_false()
 	assert_bool(sim.cut_cable(Vector2i(X, 3))).is_true()
-	assert_int(sim.gear.pitons).is_equal(2)
+	assert_int(sim.gear.pitons).is_equal(3)
 
 
 ## With the knife a cut costs the cable, not the bag.
@@ -296,7 +296,8 @@ func test_the_strand_survives_the_save() -> void:
 	sim.strand.trolley[3] = 2
 	sim.strand.stress = 0.4
 	sim.order = OrderTable.WINDING
-	sim.relics_open = 4
+	sim.relics_open = PackedInt32Array([RelicTable.WORM, RelicTable.POLE])
+	sim.prize = RelicTable.FUSE
 	sim.offer = PackedInt32Array([RelicTable.LUNG, RelicTable.BEADS])
 	sim.world.nature = NatureTable.IRON
 	var text: String = JSON.stringify(MineSnapshot.save(sim))
@@ -307,7 +308,8 @@ func test_the_strand_survives_the_save() -> void:
 	assert_float(again.strand.stress).is_equal_approx(0.4, 0.001)
 	assert_int(again.strand.trip_bends).is_equal(sim.strand.trip_bends)
 	assert_int(again.order).is_equal(OrderTable.WINDING)
-	assert_int(again.relics_open).is_equal(4)
+	assert_array(Array(again.relics_open)).is_equal([RelicTable.WORM, RelicTable.POLE])
+	assert_int(again.prize).is_equal(RelicTable.FUSE)
 	assert_array(Array(again.offer)).is_equal(Array(sim.offer))
 	assert_int(again.world.nature).is_equal(NatureTable.IRON)
 	assert_float(MineCable.reach(again)).is_equal_approx(MineCable.reach(sim), 0.01)

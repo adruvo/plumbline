@@ -140,7 +140,7 @@ func _hang_up() -> void:
 	_column.add_to_group(Toast.PARTS)
 	_content.move_child(post, 0)
 	var pictures: Dictionary[Button, ImageTexture] = {
-		_contracts: Emblem.part(UpgradeTable.SURVEY),
+		_contracts: Emblem.map(),
 		_daily: Emblem.part(UpgradeTable.LAMP),
 		_weekly: Emblem.part(UpgradeTable.DYNAMITE),
 		_ledger: Emblem.book(),

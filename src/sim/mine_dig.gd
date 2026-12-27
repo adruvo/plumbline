@@ -35,12 +35,8 @@ static func dig(sim: MineSim, target: Vector2i) -> void:
 
 ## Damage the next hit does to this kind of tile.
 static func strength(sim: MineSim, kind: int) -> int:
-	var power: int = sim.gear.drill_power + MineMagnets.shoe_power(sim) + JobRules.edge(sim, kind)
-	if sim.gear.has_relic(RelicTable.WORM):
-		power += mini(sim.rope.total_corners() / RelicTable.WORM_BENDS, RelicTable.WORM_MOST)
-	var hit: int = Tiles.hit_damage(kind, power)
-	var last: bool = not sim.cable_cut and sim.cable_left() <= RelicTable.INCH_FROM
-	return hit * 2 if last and sim.gear.has_relic(RelicTable.INCH) else hit
+	var power: int = sim.gear.drill_power + PerkRules.power(sim) + JobRules.edge(sim, kind)
+	return PerkRules.hit(sim, Tiles.hit_damage(kind, power))
 
 
 static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
@@ -80,8 +76,7 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 		Tiles.AIRSAC, Tiles.KNOT, Tiles.RESIN:
 			MineLiving.open_pocket(sim, target, kind)
 		Tiles.BUD:
-			if sim.gear.has_relic(RelicTable.GREENLUNG):
-				MineAir.gain(sim, RelicTable.BUD_AIR)
+			PerkRules.bud(sim)
 	MineLiving.wound(sim, target)
 	if not sim.cable_cut:
 		sim.rope.relax()
@@ -92,7 +87,7 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 ## The Drag hook: ore right and left of the broken tile, across the way the drill went, comes
 ## out of the rock into the bag. The rock stays, so a plumb shaft reaps three columns.
 static func _hook_beside(sim: MineSim, target: Vector2i) -> void:
-	if not sim.gear.has_relic(RelicTable.HOOK) or sim.cable_cut:
+	if not PerkRules.reaps_beside(sim):
 		return
 	var way: Vector2i = target - sim.cell
 	var across: Vector2i = Vector2i(way.y, way.x).abs()
@@ -113,7 +108,7 @@ static func _hook_beside(sim: MineSim, target: Vector2i) -> void:
 
 ## True when the Splicing knife can knot a piton from the cable right now.
 static func can_knot(sim: MineSim) -> bool:
-	if not sim.gear.has_relic(RelicTable.KNIFE) or sim.cable_cut:
+	if not PerkRules.ties_pitons(sim) or sim.cable_cut:
 		return false
 	return sim.cable_left() > RelicTable.KNIFE_KNOT + 1.0
 
@@ -149,24 +144,15 @@ static func take_piton(sim: MineSim) -> bool:
 static func place_bomb(sim: MineSim) -> void:
 	if sim.dynamite_left <= 0 or sim.at_base():
 		return
-	var at: Vector2i = bomb_cell(sim)
+	var cells: Array[Vector2i] = PerkRules.charges(sim)
 	for bomb: Vector3i in sim.bombs:
-		if bomb.x == at.x and bomb.y == at.y:
+		if cells.has(Vector2i(bomb.x, bomb.y)):
 			return
 	sim.dynamite_left -= 1
-	sim.bombs.append(Vector3i(at.x, at.y, MineSim.FUSE_TICKS))
-	sim.emit(MineSim.Ev.BOMB_SET, at)
-
-
-## Where the miner's dynamite goes off: at his feet, or with the Long fuse in the rock the
-## cable bends around last.
-static func bomb_cell(sim: MineSim) -> Vector2i:
-	if sim.gear.has_relic(RelicTable.FUSE) and not sim.cable_cut:
-		var corner: int = sim.rope.last_corner()
-		var rock: Vector2i = sim.rope.corner_tile(corner) if corner >= 0 else Vector2i(-1, -1)
-		if rock.x >= 0:
-			return rock
-	return sim.cell
+	for at: int in cells.size():
+		var wait: int = MineSim.FUSE_TICKS + at * PatentTable.STAGGER
+		sim.bombs.append(Vector3i(cells[at].x, cells[at].y, wait))
+		sim.emit(MineSim.Ev.BOMB_SET, cells[at])
 
 
 static func loosen_above(sim: MineSim, opened: Vector2i) -> void:

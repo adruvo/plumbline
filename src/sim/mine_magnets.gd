@@ -29,7 +29,7 @@ static func update(sim: MineSim) -> void:
 
 ## Nothing pulls at the cable: the magnets sleep, or a fresh tone runs through it.
 static func lets_go(sim: MineSim) -> bool:
-	return sim.gear.has_relic(RelicTable.POLE) or sim.tales.still or sim.fork.magnets_off > 0
+	return PerkRules.magnets_let_go(sim) or sim.tales.still or sim.fork.magnets_off > 0
 
 
 ## Tiles of cable the magnet rock holds on to.
@@ -65,13 +65,6 @@ static func pull_cells(sim: MineSim, stone: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## Extra power the Magnet shoe gives the drill right now.
-static func shoe_power(sim: MineSim) -> int:
-	if not sim.gear.has_relic(RelicTable.SHOE):
-		return 0
-	return mini(int(sim.grip * RelicTable.SHOE_POWER), RelicTable.SHOE_MOST)
-
-
 static func _beat(sim: MineSim, stone: Vector2i) -> int:
 	return posmod(sim.ticks + stone.x * 71 + stone.y * 37, PULSE_PERIOD)
 
@@ -99,8 +92,8 @@ static func _feel_the_cable(sim: MineSim) -> void:
 		return
 	sim.count("sparks")
 	var smoulder: float = CableTable.SPARK_HEAT[sim.gear.cable]
-	if sim.gear.has_relic(RelicTable.EATER):
-		MineAir.gain(sim, RelicTable.EATER_AIR)
+	if PerkRules.eats_spark(sim):
+		pass
 	elif sim.gear.cable == CableTable.GLASS:
 		sim.strand.add_stress(sim, MineStrand.SPARK_STRESS)
 	elif smoulder > 0.0:

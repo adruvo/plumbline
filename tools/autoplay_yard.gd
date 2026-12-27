@@ -48,12 +48,8 @@ static func yard_profile(stage: String) -> Profile:
 		"bag": 3,
 		"lamp": 2,
 		"winch": 3,
-		"grease": 2,
-		"boots": 2,
 		"pitons": 2,
 		"dynamite": 1,
-		"scanner": 1,
-		"jacket": 1
 	}
 	profile.tales_known = PackedInt32Array(
 		[TaleTable.Tale.MOLE, TaleTable.Tale.EEL, TaleTable.Tale.STOKER, TaleTable.Tale.HERMIT]

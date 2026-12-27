@@ -44,8 +44,9 @@ var shift: int = 0
 
 ## The order that came with the chart of this mine, see OrderTable.
 var order: int = OrderTable.NONE
-## How many of the closed relics lie in chests, see RelicTable.FIRST_CLOSED.
-var relics_open: int = RelicTable.COUNT - RelicTable.FIRST_CLOSED
+## The closed relics that lie in chests by now, and the one the order of this mine opens.
+var relics_open: PackedInt32Array = RelicTable.closed()
+var prize: int = -1
 ## The two relics of an open chest while the miner makes up his mind.
 var offer: PackedInt32Array = PackedInt32Array()
 ## Which of them he takes when the mine goes on, PaidHelp.BOTH for both.
@@ -195,7 +196,6 @@ func _init(
 	has_nests = world.tiles.has(Tiles.NEST)
 	heart_home = world.heart
 	restock()
-	MineItems.survey(self)
 	light.update(world, cell, JobRules.lamp(self))
 
 
@@ -251,7 +251,6 @@ func set_levels(upgrade_levels: Dictionary) -> void:
 	air = minf(air, float(gear.air_ticks))
 	if at_base():
 		restock()
-	MineItems.survey(self)
 	light_dirty = true
 
 
@@ -271,6 +270,7 @@ func begin_at_station(number: int = 1) -> void:
 	stations = number
 	deepest_layer = 2 + number
 	cell = MineWorld.STATIONS[number - 1]
+	PatentRules.sweep(self, number - 1)
 	prev_cell = cell
 	max_depth = depth()
 	MineCable.restring(self, cell)

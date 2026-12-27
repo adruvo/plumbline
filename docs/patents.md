@@ -8,7 +8,7 @@ everybody needs, and what makes one mine different from the next hangs in the ha
 - In each of the three halls two machines hang on the wall, one to the left of the winch and one to the right.
   **Whoever walks up to one has it.** No menu, no price.
 - A patent is for this mine only. The one across the hall can be had instead by walking over to it.
-- **The first two trips are a trial.** From the third trip out of the hall on it is bolted on.
+- **Three trips are a trial.** After that it is bolted on.
 - A miner who takes the lift past a hall picks one of its two at the start, on the two cards of a chest.
 - Endless mines keep the patents. Contracts, the daily and the weekly dig have none: their kit is fixed.
 
@@ -32,13 +32,13 @@ bag and runner, lamp and tuning hammer.
 |---|---|
 | Cable grease | every step of the winch slows less at bends |
 | Heat jacket | every step of the cable stands more heat |
-| Spiked boots | everybody walks a little faster from the start |
+| Spiked boots | nowhere: speed is a straight line and a good winch |
 | Ore scanner | the tuning hammer |
 | Steel sheath | the shear pin (relic) and the workbench underground |
 | Rescue beacon | the lost pack, since 0.21.0 |
 | Survey map | the echo stone (relic) shows the next rooms |
 
-**Old saves:** what was paid for the seven lines goes back into the purse, once (save version 13).
+**Old saves:** what was paid for the seven lines goes back into the purse, once (save version 14).
 
 ## Relics
 

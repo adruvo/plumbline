@@ -86,7 +86,7 @@ static func _deeper_mine(profile: Profile) -> MineSim:
 	var below: MineSim = EndlessRules.start(
 		deeper_seed, profile.levels, profile.cable, profile.shift, deeper_relics
 	)
-	below.relics_open = profile.relics_open()
+	below.relics_open = RelicShelf.open(profile)
 	EndlessRules.lay_pack(below, profile.pack)
 	TripDealer.begin(below, profile)
 	return below
@@ -161,8 +161,9 @@ func _mine(world_seed: int) -> MineSim:
 		world_seed, game.profile.levels, world, game.profile.cable, game.profile.shift
 	)
 	fresh.goal_layer = goal_layer()
-	fresh.relics_open = game.profile.relics_open()
+	fresh.relics_open = RelicShelf.open(game.profile)
 	fresh.order = chart.order if chart != null else OrderTable.NONE
+	fresh.prize = chart.relic if chart != null else -1
 	TripDealer.begin(fresh, game.profile)
 	return fresh
 
@@ -212,5 +213,6 @@ func begin(world_seed: int, start: int) -> MineSim:
 	var fresh: MineSim = _mine(world_seed)
 	if start > 0:
 		fresh.begin_at_station(start)
+		PatentRules.lay_out_skipped(fresh)
 		fresh.tally["lift"] = start
 	return fresh

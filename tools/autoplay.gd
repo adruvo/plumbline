@@ -112,6 +112,8 @@ func _tour() -> void:
 		await _jobs(argument.trim_prefix("jobs").trim_prefix("_"))
 	if argument.begins_with("hunters"):
 		await _hunters(argument.trim_prefix("hunters").trim_prefix("_"))
+	if argument == "patents":
+		await _patents()
 	if all or argument == "quick" or argument == "start":
 		await _menu_and_settings()
 		await _first_dive()
@@ -442,9 +444,7 @@ func _kiln(cable: int) -> void:
 	profile.money = 1500
 	profile.deepest_layer = 3
 	profile.take_cable(cable)
-	profile.levels = {
-		"cable": 5, "drill": 4, "tank": 4, "bag": 2, "winch": 3, "grease": 2, "lamp": 3, "jacket": 1
-	}
+	profile.levels = {"cable": 5, "drill": 4, "tank": 4, "bag": 2, "winch": 3, "lamp": 3}
 	profile.hints_seen.assign(["TIP_START", "TIP_ORE", "TIP_CABLE"])
 	var start: MineSim = MineSim.new(40 + cable, profile.levels, null, cable)
 	start.begin_at_station()

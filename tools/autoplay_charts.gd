@@ -8,10 +8,7 @@ const CHART_LEVELS: Dictionary = {
 	"tank": 5,
 	"bag": 2,
 	"winch": 4,
-	"grease": 3,
 	"lamp": 4,
-	"jacket": 2,
-	"sheath": 1
 }
 
 
@@ -73,7 +70,7 @@ func _nature(nature: int) -> void:
 	var start: MineSim = MineSim.new(70 + nature, CHART_LEVELS, world, cable)
 	start.goal_layer = 5
 	start.order = NatureTable.ORDERS[nature][0]
-	start.relics_open = 10
+	start.relics_open = RelicTable.closed()
 	if nature != NatureTable.FAULTED:
 		start.begin_at_station()
 	var game: Game = await _continue_with(start, _old_hand(cable))

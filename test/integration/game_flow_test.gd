@@ -204,8 +204,8 @@ func test_who_knows_the_vault_picks_a_chart_and_gets_its_order() -> void:
 	game.sim.count(OrderTable.counter(picked.order, "need"), 999)
 	await _ticks(runner, OrderRules.STEP + 2)
 	assert_int(game.profile.orders_done).is_equal(1)
-	assert_int(game.profile.money).is_equal(OrderTable.pay(0))
-	assert_int(game.sim.relics_open).is_equal(1)
+	assert_int(game.profile.money).is_equal(OrderTable.pay(0, picked.nature))
+	assert_array(Array(game.sim.relics_open)).is_equal([picked.relic])
 
 
 func test_a_chest_left_open_is_open_again_after_the_save() -> void:

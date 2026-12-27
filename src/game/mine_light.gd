@@ -131,7 +131,7 @@ func update(delta: float) -> void:
 		_glow_due = NO_ROWS
 	_glow_waits = false
 	var light: LightField = sim.light
-	var scan: float = maxf(sim.gear.scanner_radius, sim.gear.lamp_radius + 1.0)
+	var scan: float = sim.gear.lamp_radius + 1.0
 	var source: Vector4 = Vector4(light.version, sim.cell.x, sim.cell.y, scan)
 	if source != _read_from:
 		_read_from = source

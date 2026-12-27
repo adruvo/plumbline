@@ -110,7 +110,11 @@ func _build_choice(center: Container) -> void:
 	column.add_theme_constant_override("separation", 20)
 	center.add_child(column)
 	_panel = column
-	var title: Label = Parts.label(column, &"HeaderLabel", "RELIC_CHOOSE")
+	var title: Label = Parts.label(
+		column,
+		&"HeaderLabel",
+		"PATENT_CHOOSE" if PatentTable.is_valid(relics[0]) else "RELIC_CHOOSE"
+	)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)

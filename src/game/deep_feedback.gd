@@ -68,6 +68,8 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 			to.rise(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
 			to.hud.punch_money()
 			to.tip.call("TIP_STATION", &"open_shop")
+		MineSim.Ev.PATENT:
+			PatentView.on_taken(to, center, value)
 		MineSim.Ev.RESCUE:
 			Audio.play_sfx(&"relic")
 			to.light_up(Palette.ACCENT_BRIGHT, 0.7)

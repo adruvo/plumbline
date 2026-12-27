@@ -97,10 +97,8 @@ func test_every_part_hangs_in_one_group_with_its_own_board() -> void:
 		var lit: ImageTexture = ShelfBox.picture_of(group, true)
 		assert_object(lit).is_not_same(ShelfBox.picture_of(group, false))
 		assert_int(lit.get_width()).is_equal(ShelfBox.SIDE * ShelfBox.PIXEL)
-	# The two tools for the cable have a shelf of their own.
-	for id: StringName in UpgradeTable.TOOLS:
-		assert_bool(seen.has(id)).is_false()
-	assert_int(seen.size() + UpgradeTable.TOOLS.size()).is_equal(UpgradeTable.IDS.size())
+	assert_int(seen.size()).is_equal(UpgradeTable.IDS.size())
+	assert_int(seen.size()).is_equal(10)
 
 
 func test_a_card_shows_whether_it_can_be_had() -> void:
@@ -129,8 +127,7 @@ func test_with_little_money_the_small_parts_come_first() -> void:
 	var advice: ShopAdvice = ShopAdvice.of(profile, 420)
 	assert_int(advice.price).is_less(100)
 	assert_bool(advice.buy).is_true()
-	assert_str(String(advice.id)).is_equal("boots")
-	assert_int(advice.why).is_equal(TripLog.Stop.AIR)
+	assert_str(String(advice.id)).is_equal("pitons")
 
 
 func test_it_says_to_wait_only_when_nothing_else_comes_close() -> void:

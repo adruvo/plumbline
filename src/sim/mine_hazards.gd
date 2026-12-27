@@ -15,7 +15,7 @@ const BLAST_PROOF: PackedInt32Array = [
 	Tiles.SKIN
 ]
 ## Pieces of ore a boulder bursts into with the Geode heart.
-const BOULDER_ORE: int = 4
+const BOULDER_ORE: int = 6
 
 
 static func update(sim: MineSim) -> void:
@@ -99,7 +99,7 @@ static func _fall_step(sim: MineSim, at: int) -> void:
 	var below: Vector2i = here + Vector2i.DOWN
 	if sim.world.is_solid(below.x, below.y):
 		sim.rocks.remove_at(at)
-		if rock.z == Tiles.BOULDER and sim.gear.has_relic(RelicTable.GEODE):
+		if rock.z == Tiles.BOULDER and PerkRules.geode(sim):
 			_burst_into_ore(sim, here)
 			return
 		sim.world.set_tile(here.x, here.y, rock.z)
@@ -134,7 +134,7 @@ static func _burst_into_ore(sim: MineSim, at: Vector2i) -> void:
 ## Cells a blast opens: a square, or a shaft straight down with the Shaped charge.
 static func blast_cells(sim: MineSim, center: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	if sim.gear.has_relic(RelicTable.CHARGE):
+	if PerkRules.drops_shaft(sim):
 		for dy: int in range(0, RelicTable.CHARGE_ROWS + 1):
 			cells.append(center + Vector2i(0, dy))
 		return cells
@@ -150,7 +150,8 @@ static func _explode(sim: MineSim, center: Vector2i) -> void:
 	if cells.has(sim.cell):
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * MineSim.BLAST_AIR_LOSS, 1.0)
 		sim.emit(MineSim.Ev.ROCK_HIT, sim.cell, Tiles.EMPTY)
-	var spares: bool = sim.gear.has_relic(RelicTable.FUSE)
+	var spares: bool = PerkRules.spares_cable(sim)
+	var brings: bool = PerkRules.ore_comes_along(sim)
 	for target: Vector2i in cells:
 		if not spares and not sim.cable_cut and sim.rope.crosses_cell(target):
 			sim.cut_cable(target)
@@ -160,4 +161,4 @@ static func _explode(sim: MineSim, center: Vector2i) -> void:
 		RigRules.strike(sim, target)
 		var kind: int = sim.world.tile(target.x, target.y)
 		if kind != Tiles.EMPTY and not BLAST_PROOF.has(kind):
-			sim.break_tile(target, false)
+			sim.break_tile(target, brings and Tiles.ore_index(kind) >= 0)

@@ -1,11 +1,14 @@
 class_name RelicTable
 extends RefCounted
-## Relics found in chests underground. Each changes the rules of the current descent.
+## Relics found in chests underground. Each changes the rules of the current descent. A record says
+## what a relic needs to be of use and what it adds to the kit; what it does in the mine stands in
+## PerkRules. Patents, see PatentTable, are carried and read like relics but hang in the halls.
 
 const LODESTONE: int = 0
 const SPOOL: int = 1
 const LUNG: int = 2
 const BIT: int = 3
+## Gas gives air instead of taking it.
 const CANARY: int = 4
 ## The cable saws through every ordinary rock, not only shale.
 const SAW: int = 5
@@ -35,7 +38,7 @@ const GREENLUNG: int = 15
 const SHOE: int = 16
 ## The drill bites twice as hard on the last tiles of cable.
 const INCH: int = 17
-## Finding a room fills the tank.
+## Finding a room fills the tank and shows the next ones.
 const ECHO: int = 18
 ## Sparks give air instead of taking it.
 const EATER: int = 19
@@ -64,48 +67,44 @@ const HOTWIRE: int = 28
 const POLE: int = 29
 const COUNT: int = 30
 
-const IDS: PackedStringArray = [
-	"lodestone",
-	"spool",
-	"lung",
-	"bit",
-	"canary",
-	"saw",
-	"knife",
-	"hook",
-	"airpin",
-	"ballast",
-	"geode",
-	"bell",
-	"coil",
-	"charge",
-	"plumb",
-	"greenlung",
-	"shoe",
-	"inch",
-	"echo",
-	"eater",
-	"pulley",
-	"worm",
-	"trolley",
-	"shearpin",
-	"airhose",
-	"beads",
-	"fuse",
-	"harvest",
-	"hotwire",
-	"pole"
+## id, and what is not plain about it:
+##   gone    no longer dealt; a mine in progress keeps it
+##   from, until   layers it is of use in; or: the nature in which it is of use in every layer
+##   heat, grip, sparks   what the cable has to be like
+##   gear    changes of the kit: name in Loadout, factor, plus
+const LIST: Array[Dictionary] = [
+	{"id": "lodestone", "gone": true, "gear": [["value_multiplier", 1.2, 0]]},
+	{"id": "spool", "gone": true, "gear": [["corner_friction", 0.5, 0]]},
+	{"id": "lung", "gone": true, "gear": [["air_ticks", 1.4, 0]]},
+	{"id": "bit", "gone": true, "gear": [["drill_power", 1, 2], ["air_drain", 1.4, 0]]},
+	{"id": "canary", "until": 3, "gear": [["gas_proof", 1, 1]]},
+	{"id": "saw", "gear": [["saws_any_rock", 1, 1]]},
+	{"id": "knife", "gear": [["can_splice", 1, 1]]},
+	{"id": "hook"},
+	{"id": "airpin", "gear": [["pitons", 1, 1]]},
+	{"id": "ballast"},
+	{"id": "geode"},
+	{"id": "bell"},
+	{"id": "coil", "from": 2},
+	{"id": "charge", "gear": [["dynamite", 1, 1]]},
+	{"id": "plumb"},
+	{"id": "greenlung", "from": 5, "or": NatureTable.LIVING},
+	{"id": "shoe", "from": 4, "or": NatureTable.IRON, "grip": true},
+	{"id": "inch", "gone": true},
+	{"id": "echo"},
+	{"id": "eater", "from": 4, "or": NatureTable.IRON, "sparks": true},
+	{"id": "pulley", "gear": [["pitons", 1, 1]]},
+	{"id": "worm"},
+	{"id": "trolley"},
+	{"id": "shearpin", "gear": [["pitons", 1, 3]]},
+	{"id": "airhose"},
+	{"id": "beads"},
+	{"id": "fuse", "gear": [["dynamite", 1, 1]]},
+	{"id": "harvest"},
+	{"id": "hotwire", "from": 2, "heat": 0.5},
+	{"id": "pole", "from": 4, "or": NatureTable.IRON, "grip": true},
 ]
 
-## Ore sells for this much more with the Lodestone.
-const LODESTONE_VALUE: float = 1.2
-## Corner friction is multiplied by this with the Silk spool.
-const SPOOL_FRICTION: float = 0.5
-## Air capacity multiplier of the Iron lung.
-const LUNG_AIR: float = 1.4
-## Hungry bit: extra drill power and the price in air.
-const BIT_POWER: int = 2
-const BIT_AIR_DRAIN: float = 1.4
 ## Tiles around the miner the Drag hook reaches.
 const HOOK_REACH: int = 3
 ## Tiles of cable one knotted piton of the Splicing knife costs until the next winch.
@@ -115,13 +114,13 @@ const KNIFE_SPARE: float = 1.0
 ## Tiles around a piton where the Breathing pin stops the air from running down.
 const AIRPIN_REACH: int = 3
 const CHARGE_ROWS: int = 5
-const PLUMB_DRAIN: float = 0.5
+const PLUMB_DRAIN: float = 0.35
 ## Bends the Plumb bob puts up with.
 const PLUMB_BENDS: int = 2
 ## Share of a full bag the winch of the Counterweight runs faster by.
 const BALLAST_LIFT: float = 0.5
 ## Share of the tank one bud is worth.
-const BUD_AIR: float = 0.03
+const BUD_AIR: float = 0.06
 ## Drill power per tile of cable the magnets hold, and the most it can give.
 const SHOE_POWER: float = 0.35
 const SHOE_MOST: int = 4
@@ -129,7 +128,9 @@ const SHOE_MOST: int = 4
 const INCH_FROM: float = 12.0
 const EATER_AIR: float = 0.1
 ## Tiles of cable one piton gives with the Pulley.
-const PULLEY_LENGTH: float = 8.0
+const PULLEY_LENGTH: float = 10.0
+## Pitons the Pulley counts at most.
+const PULLEY_MOST: int = 4
 ## Bends that make one step of drill power with the Worm gear, and the most steps.
 const WORM_BENDS: int = 4
 const WORM_MOST: int = 1
@@ -146,37 +147,61 @@ const BEADS_MOST: int = 8
 const HOTWIRE_FROM: float = 0.3
 const HOTWIRE_BITE: int = 3
 ## Tiles of cable every held tile gives with the Reversed pole, and the most of it.
-const POLE_LENGTH: float = 1.5
-const POLE_MOST: float = 24.0
+const POLE_LENGTH: float = 2.5
+const POLE_MOST: float = 40.0
+## Share of the tank a tick in gas gives with the Brass canary, and the rooms the Echo stone shows.
+const CANARY_AIR: float = 0.0012
+const ECHO_ROOMS: int = 2
+
+
+static func record(relic: int) -> Dictionary:
+	return (
+		PatentTable.LIST[relic - PatentTable.FIRST] if PatentTable.is_valid(relic) else LIST[relic]
+	)
+
+
+static func is_valid(relic: int) -> bool:
+	return relic >= 0 and relic < COUNT or PatentTable.is_valid(relic)
 
 
 static func name_key(relic: int) -> String:
-	return "RELIC_%s" % IDS[relic].to_upper()
+	var kind: String = "PATENT" if PatentTable.is_valid(relic) else "RELIC"
+	return "%s_%s" % [kind, str(record(relic)["id"]).to_upper()]
 
 
 static func text_key(relic: int) -> String:
-	return "RELIC_%s_TEXT" % IDS[relic].to_upper()
+	return "%s_TEXT" % name_key(relic)
 
 
-## False for relics that would do nothing here: relics about a danger above the layer that
-## has it. Nor the bit over the Kiln: with it the first drill is through the door of the Ember
-## Hall, and the shale is over before it began.
+## Relics that still lie in chests.
+static func dealt() -> PackedInt32Array:
+	var all: PackedInt32Array = PackedInt32Array()
+	for relic: int in COUNT:
+		if not LIST[relic].has("gone"):
+			all.append(relic)
+	return all
+
+
+## Those of them that are closed until an order or the heart opens them.
+static func closed() -> PackedInt32Array:
+	var all: PackedInt32Array = PackedInt32Array()
+	for relic: int in range(FIRST_CLOSED, COUNT):
+		all.append(relic)
+	return all
+
+
+## False for relics that would do nothing here: relics about a danger above the layer that has it,
+## or that ask for another cable.
 static func is_useful(relic: int, layer: int, cable: int, nature: int = NatureTable.PLAIN) -> bool:
-	var magnets: bool = layer >= 4 or nature == NatureTable.IRON
-	if relic == CANARY:
-		return layer <= 3
-	if relic == COIL:
-		return layer >= 2
-	if relic == BIT:
-		return layer >= 3
-	if relic == GREENLUNG:
-		return layer >= 5 or nature == NatureTable.LIVING
-	if relic == HOTWIRE:
-		return layer >= 2 and CableTable.HEAT[cable] >= 0.5
-	if relic == SHOE:
-		return magnets and CableTable.GRIP[cable] > 0.0
-	if relic == POLE:
-		return magnets and CableTable.GRIP[cable] > 0.0
-	if relic == EATER:
-		return magnets and CableTable.SPARK_HEAT[cable] <= 0.0
-	return true
+	var about: Dictionary = LIST[relic]
+	var from: int = about.get("from", 1)
+	var until: int = about.get("until", 5)
+	var home: int = about.get("or", NatureTable.PLAIN)
+	if layer > until or (layer < from and (home == NatureTable.PLAIN or home != nature)):
+		return false
+	var warm: float = about.get("heat", 0.0)
+	if CableTable.HEAT[cable] < warm:
+		return false
+	if about.has("grip") and CableTable.GRIP[cable] <= 0.0:
+		return false
+	return not about.has("sparks") or CableTable.SPARK_HEAT[cable] <= 0.0

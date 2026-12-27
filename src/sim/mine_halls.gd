@@ -86,7 +86,9 @@ static func enter(sim: MineSim) -> void:
 			sim.count("halls")
 			sim.banked += bonus
 			sim.emit(MineSim.Ev.STATION, sim.cell, bonus)
+			PatentRules.sweep(sim, at)
 		_hand_over(sim, winch)
+	PatentRules.enter(sim)
 
 
 static func _hand_over(sim: MineSim, winch: Vector2i) -> void:

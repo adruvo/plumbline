@@ -172,6 +172,10 @@ static func _wants_the_lump(bot: MineBot, sim: MineSim, lump: RigLodes.Lump) -> 
 		return true
 	if sim.gear.rig <= 0 or sim.pitons_left <= 0:
 		return false
+	var home: Vector2i = (lump.cell - sim.anchor).abs()
+	if float(home.x + home.y) < RigTable.LEAST:
+		# Too near the winch for a line: he would hammer there for ever.
+		return false
 	var gap: Vector2i = (lump.cell - sim.cell).abs()
 	return sim.cable_left() > float(gap.x + gap.y) + LUMP_SPARE
 

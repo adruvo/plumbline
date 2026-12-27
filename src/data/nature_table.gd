@@ -33,6 +33,8 @@ const ORDERS: Array[Array] = [
 	[OrderTable.COLD, OrderTable.SWIFT, OrderTable.OPAL],
 	[OrderTable.HEALED, OrderTable.SWIFT, OrderTable.COLLECTOR],
 ]
+## What the order of a chart pays there, as a share of OrderTable.PAY: the harder, the more.
+const PAY: PackedFloat32Array = [1.0, 1.0, 1.4, 1.2, 1.3, 1.4, 1.6]
 ## The dig of the day has only the first two layers and a small kit.
 const DAILY: PackedInt32Array = [PLAIN, HOLLOW, FAULTED, DROWNED]
 

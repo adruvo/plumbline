@@ -127,6 +127,7 @@ func test_every_cable_type_gets_through_the_lock() -> void:
 	var fastest: float = INF
 	var slowest: float = 0.0
 	var short: int = 0
+	var means: String = ""
 	var careers: Array[Career] = []
 	for at: int in CableTable.COUNT * LOCK_SEEDS.size():
 		var fresh: Career = Career.new()
@@ -154,10 +155,11 @@ func test_every_cable_type_gets_through_the_lock() -> void:
 			minutes += career.minutes()
 		for ticks: int in stay:
 			assert_int(ticks / LOCK_SEEDS.size()).is_greater(LAYER_MEAN)
+		means += "%s %.1f  " % [CableTable.IDS[cable], minutes / LOCK_SEEDS.size()]
 		fastest = minf(fastest, minutes)
 		slowest = maxf(slowest, minutes)
 	assert_int(short).is_less_equal(LAYER_SHORT)
-	assert_float(slowest / fastest).is_less(2.5)
+	assert_float(slowest / fastest).override_failure_message(means).is_less(1.3)
 
 
 ## Ticks the best drill needs from the top of the Kiln (0) or the Vault (1) to its floor, through
