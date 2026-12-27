@@ -46,9 +46,17 @@ static var _room: ImageTexture
 static var _hearts: Array[ImageTexture] = []
 static var _painted: Array[Image] = []
 static var _task: int = -1
+## The heart of HeartTable in this chamber.
+static var _which: int = 0
 
 
-static func prepare() -> void:
+static func prepare(heart: int = 0) -> void:
+	if heart != _which:
+		finish()
+		_painted.clear()
+		_hearts.clear()
+		_room = null
+		_which = heart
 	if _task < 0 and _painted.is_empty() and _room == null:
 		_task = WorkerThreadPool.add_task(_paint_all)
 
@@ -80,7 +88,7 @@ static func heart(beat: float) -> ImageTexture:
 static func _take() -> void:
 	if _room != null:
 		return
-	prepare()
+	prepare(_which)
 	finish()
 	_room = ImageTexture.create_from_image(_painted[0])
 	for step: int in HeartArt.BEATS:
@@ -103,7 +111,7 @@ static func along(line: PackedVector2Array, share: float) -> Vector2:
 static func _paint_all() -> void:
 	var painted: Array[Image] = [_paint_room()]
 	for step: int in HeartArt.BEATS:
-		painted.append(HeartArt.paint(HEART_SCALE, float(step) / float(HeartArt.BEATS - 1)))
+		painted.append(HeartArt.paint(HEART_SCALE, float(step) / float(HeartArt.BEATS - 1), _which))
 	_painted = painted
 
 

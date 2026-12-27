@@ -21,6 +21,7 @@ func record(won: bool) -> bool:
 		game.profile.last_nature = sim.world.nature
 	if game.counts():
 		TripLog.note(game.profile, sim)
+		GreatWinch.close(game.profile, sim)
 	var is_record: bool = game.profile.record_descent(sim.max_depth, sim.banked, won)
 	SaveProfile.record_run(Save.data, sim.score(), game.feedback.ore_dug)
 	game.add_stat(GameConfig.STAT_RUNS)
@@ -78,7 +79,7 @@ func _finish_mine(screen: RunEndScreen) -> void:
 		screen.opened_shift = game.profile.shifts_open if opened else 0
 		game.profile.hearts += 1
 		var sim: MineSim = game.sim
-		if game.profile.record_heart(sim.cable, sim.shift, sim.world.nature):
+		if game.profile.record_heart(sim.cable, sim.shift, MineHeart.kind(sim)):
 			screen.seal = Vector2i(sim.cable, sim.shift)
 	screen.is_record = record(won)
 	screen.stake = game.sim.tally.get("stake", 0)

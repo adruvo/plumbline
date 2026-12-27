@@ -71,7 +71,7 @@ func advance(now: float, pulse: float) -> void:
 	if sim.cell.y < MineWorld.LAYER5_ROW:
 		visible = false
 		return
-	HeartRoomArt.prepare()
+	HeartRoomArt.prepare(MineHeart.kind(sim))
 	var near: bool = absf(view.camera.y / CELL - float(sim.heart_home.y)) < REACH
 	visible = near and not EndlessRules.runs(sim) and HeartRoomArt.is_ready()
 	if not visible:
@@ -160,8 +160,10 @@ func _draw_lamps() -> void:
 
 func _draw_heart() -> void:
 	var at: Vector2 = heart_spot()
-	LampGlow.draw(self, at, 104.0, Color(1.0, 0.2, 0.18, (0.2 + 0.34 * beat) * shown))
-	LampGlow.draw(self, at, 52.0, Color(1.0, 0.55, 0.36, (0.16 + 0.36 * beat) * shown))
+	var heart: int = MineHeart.kind(sim)
+	var tone: Color = Color(1.0, 0.2, 0.18) if heart == 0 else HeartTable.COLORS[heart]
+	LampGlow.draw(self, at, 104.0, Color(tone, (0.2 + 0.34 * beat) * shown))
+	LampGlow.draw(self, at, 52.0, Color(tone.lightened(0.35), (0.16 + 0.36 * beat) * shown))
 	var picture: Texture2D = HeartRoomArt.heart(beat)
 	var place: Vector2 = ((at / ART) - picture.get_size() * 0.5).round() * ART
 	var dim: float = lerpf(0.25, 1.0, shown)

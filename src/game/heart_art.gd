@@ -49,11 +49,18 @@ static var _vessels: Array[PackedVector2Array] = [
 static var _kept: Array[ImageTexture] = []
 static var _painted: Array[Image] = []
 static var _task: int = -1
+## The heart of HeartTable these pictures are of.
+static var _which: int = 0
 
 
 ## Paints the pictures in the background. They take 100 ms, so this happens when a mine
 ## opens and not when the heart comes into sight.
-static func prepare() -> void:
+static func prepare(heart: int = 0) -> void:
+	if heart != _which:
+		finish()
+		_kept.clear()
+		_painted.clear()
+		_which = heart
 	if _task < 0 and _painted.is_empty() and _kept.is_empty():
 		_task = WorkerThreadPool.add_task(_paint_all)
 
@@ -66,7 +73,7 @@ static func finish() -> void:
 
 static func picture(size: Size, beat: float) -> ImageTexture:
 	if _kept.is_empty():
-		prepare()
+		prepare(_which)
 		finish()
 		for image: Image in _painted:
 			_kept.append(ImageTexture.create_from_image(image))
@@ -78,11 +85,12 @@ static func _paint_all() -> void:
 	var painted: Array[Image] = []
 	for which: int in Size.size():
 		for step: int in BEATS:
-			painted.append(paint(SCALES[which], float(step) / float(BEATS - 1)))
+			painted.append(paint(SCALES[which], float(step) / float(BEATS - 1), _which))
 	_painted = painted
 
 
-static func paint(scale: float, beat: float) -> Image:
+static func paint(scale: float, beat: float, heart: int = 0) -> Image:
+	var flesh: PackedColorArray = flesh_of(heart)
 	var side: int = int(float(REACH * 2) * scale) + 4
 	var canvas: PixelCanvas = PixelCanvas.new(side, side)
 	var middle: Vector2 = Vector2(side, side) * 0.5
@@ -109,15 +117,33 @@ static func paint(scale: float, beat: float) -> Image:
 			var tone: float = 0.16 + 0.70 * maxf(light, 0.0) + 0.12 * beat
 			# Light that bounces back from the rock on the dark side.
 			tone += 0.16 * maxf(normal.dot(Vector3(0.75, 0.55, 0.3)), 0.0)
-			canvas.dot(x, y, PixelCanvas.blend(FLESH, tone, x, y))
+			canvas.dot(x, y, PixelCanvas.blend(flesh, tone, x, y))
 	for vessel: PackedVector2Array in _vessels:
-		_vessel(canvas, middle, vessel, scale)
+		_vessel(canvas, middle, vessel, scale, flesh)
+	HeartMarks.paint(canvas, middle, scale, heart)
 	# One wet glint, off the middle.
 	var glint: Vector2i = Vector2i((middle + Vector2(-6.5, -3.5) * scale).round())
 	canvas.rect(glint.x, glint.y, 4, 1, Color("ffd9c2"))
 	canvas.rect(glint.x - 1, glint.y + 1, 3, 1, Color("ffc0a4"))
 	canvas.outline(Color("1c0614"))
 	return canvas.image
+
+
+## The heavy heart is red flesh, every other one has the color of its mine.
+static func flesh_of(heart: int) -> PackedColorArray:
+	if heart == NatureTable.PLAIN:
+		return FLESH
+	var body: Color = HeartTable.COLORS[heart]
+	return PackedColorArray(
+		[
+			body.darkened(0.78),
+			body.darkened(0.62).lerp(FLESH[1], 0.25),
+			body.darkened(0.42).lerp(FLESH[2], 0.2),
+			body.darkened(0.2).lerp(FLESH[3], 0.12),
+			body,
+			body.lightened(0.35)
+		]
+	)
 
 
 ## How far the flesh bulges out at a place, 0 outside of it.
@@ -162,7 +188,11 @@ static func _tube(
 
 
 static func _vessel(
-	canvas: PixelCanvas, middle: Vector2, line: PackedVector2Array, scale: float
+	canvas: PixelCanvas,
+	middle: Vector2,
+	line: PackedVector2Array,
+	scale: float,
+	flesh: PackedColorArray
 ) -> void:
 	for at: int in line.size() - 1:
 		var from: Vector2 = middle + line[at] * scale
@@ -172,5 +202,5 @@ static func _vessel(
 			var spot: Vector2i = Vector2i(from.lerp(to, float(step) / float(steps)).round())
 			if not canvas.filled(spot.x, spot.y):
 				continue
-			canvas.dot(spot.x, spot.y, Color("7a1430"))
-			canvas.dot(spot.x - 1, spot.y, Color("ff8f74") if at == 0 else Color("e0584f"))
+			canvas.dot(spot.x, spot.y, flesh[1])
+			canvas.dot(spot.x - 1, spot.y, flesh[5].lightened(0.12) if at == 0 else flesh[4])

@@ -135,6 +135,7 @@ func _init() -> void:
 	for step: int in TownArt.STEPS:
 		towns.append(TownArt.new(step))
 	FolkArt.paint_all()
+	GreatWinchArt.paint_all()
 
 
 static func done(canvas: PixelCanvas) -> ImageTexture:

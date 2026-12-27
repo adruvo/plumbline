@@ -278,10 +278,7 @@ func open_shop() -> void:
 		_shelve_shop()
 	_shop.suggest_new_mine = sim.empty_dives >= 2
 	_shop.offer_new_mine = sim.dives >= 3 or sim.empty_dives > 0 or profile.descents > 0
-	_shop.metres_lost = PaidHelp.metres_lost(sim)
-	_shop.mend_price = PaidHelp.mend_price(sim)
-	_shop.relic_price = PaidHelp.relic_price(sim)
-	_shop.harness_price = PaidHelp.harness_price(sim)
+	_shop.ask(sim)
 	open_overlay(_shop)
 	_shop.appear()
 	Audio.play_ui(&"ui_confirm")
@@ -297,6 +294,8 @@ func _shelve_shop() -> void:
 	_shop.relic_requested.connect(_choices.on_relic_wish.bind(_shop))
 	_shop.harness_requested.connect(_choices.on_harness.bind(_shop))
 	_shop.homes_requested.connect(_choices.on_homes.bind(_shop))
+	_shop.hearts_requested.connect(_choices.on_hearts.bind(_shop))
+	_shop.cable_requested.connect(_choices.on_cable_wish.bind(_shop))
 	_shop.new_mine_requested.connect(_on_new_mine)
 	_shop.closed.connect(close_overlay)
 	add_child(_shop)

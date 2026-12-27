@@ -122,6 +122,33 @@ func on_relic_wish(shop: ShopScreen) -> void:
 	Save.save_soon()
 
 
+## Another of his cables on this winch.
+func on_cable_wish(shop: ShopScreen) -> void:
+	if not GreatWinch.change_cable(game.profile, game.sim):
+		Audio.play_ui(&"ui_error")
+		return
+	Audio.play_sfx(&"buy")
+	shop.next_cable = GreatWinch.next_cable(game.profile, game.sim)
+	shop.refresh()
+	Events.toast_requested.emit("TOAST_CABLE")
+	game.store_progress()
+	Save.save_soon()
+
+
+## The page of the seven hearts. A mine chosen there is kept with the profile.
+func on_hearts(shop: ShopScreen) -> void:
+	var screen: GreatWinchScreen = GreatWinchScreen.new()
+	screen.profile = game.profile
+	screen.set_out.connect(_on_set_out)
+	screen.closed.connect(shop.refresh)
+	UiOverlay.open(shop, screen, game)
+
+
+func _on_set_out(_nature: int) -> void:
+	game.store_progress()
+	Save.save_soon()
+
+
 ## The list of the yard. What he orders stands there when he steps out of the winch house.
 func on_homes(shop: ShopScreen) -> void:
 	var screen: HomeScreen = HomeScreen.new()

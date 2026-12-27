@@ -18,7 +18,7 @@ const NAME_SIZE: int = 34
 const TEXT_SIZE: int = 25
 const STATE_SIZE: int = 23
 ## All of that on a phone, where the canvas is small.
-const PHONE: float = 1.3
+const PHONE: float = 1.9
 ## Tiles from a machine at which its plate is there, once he has one of the two.
 const NEAR: int = 2
 

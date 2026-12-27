@@ -55,7 +55,7 @@ var _drips_at: float = -10.0
 
 
 func _ready() -> void:
-	HeartArt.prepare()
+	HeartArt.prepare(0)
 
 
 func _exit_tree() -> void:
@@ -241,7 +241,8 @@ func _draw_valve(valve: Vector2i) -> void:
 func _draw_carried(at: Vector2) -> void:
 	var below: bool = sim.world.is_solid(sim.cell.x, sim.cell.y + 1)
 	var wanted: Vector2 = Vector2(-14.0 * view.actors.miner.flip, 1.0)
-	_hang = _hang.lerp(wanted if below else Vector2(0.0, 22.0), 0.12)
+	var under: Vector2 = wanted if below else Vector2(0.0, 22.0)
+	_hang = _hang.lerp(HeartPlay.hang(sim, clock, under), 0.12)
 	var knot: Vector2 = Vector2(0.0, 2.0)
 	if not _was_carried:
 		_was_carried = true
@@ -255,7 +256,9 @@ func _draw_carried(at: Vector2) -> void:
 		_draw_heart(Vector2.ZERO, HeartArt.Size.SMALL, false, size)
 		draw_set_transform(Vector2.ZERO)
 		return
-	_strand(at, [knot, _hang / ART + Vector2(0.0, -15.0)], MineActors.cable_color(sim.cable))
+	HeartPlay.draw(self, sim, at + _hang, clock)
+	var tie: Vector2 = Vector2(0.0, -15.0 if _hang.y > 0.0 else 13.0)
+	_strand(at, [knot, _hang / ART + tie], MineActors.cable_color(sim.cable))
 	_draw_heart(at + _hang, HeartArt.Size.SMALL, false)
 
 
@@ -276,9 +279,14 @@ func _draw_ride(at: Vector2) -> void:
 	_draw_heart(at, HeartArt.Size.LARGE, true)
 
 
+func _glow_tone() -> Color:
+	var heart: int = MineHeart.kind(sim)
+	return HEART_GLOW if heart == NatureTable.PLAIN else HeartTable.COLORS[heart]
+
+
 func _draw_heart(at: Vector2, size: HeartArt.Size, slung: bool, zoom: float = 1.0) -> void:
 	var reach: float = HeartArt.SCALES[size]
-	LampGlow.draw(self, at, 56.0 * reach, Color(HEART_GLOW, 0.28 + 0.35 * beat))
+	LampGlow.draw(self, at, 56.0 * reach, Color(_glow_tone(), 0.28 + 0.35 * beat))
 	LampGlow.draw(self, at, 22.0 * reach, Color(1.0, 0.6, 0.4, 0.2 + 0.4 * beat))
 	var picture: Texture2D = HeartArt.picture(size, beat)
 	var corner: Vector2 = ((at / ART) - picture.get_size() * 0.5).round()

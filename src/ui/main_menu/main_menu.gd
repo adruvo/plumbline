@@ -5,6 +5,7 @@ extends Control
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 ## The smallest share of its size the title shrinks to on a short screen.
+const WINCH_ASIDE: int = 40
 const TITLE_LOWEST: float = 0.55
 ## The column is centred and the hint bar sits at the bottom, so the bar's room is kept above
 ## and below the column.
@@ -19,6 +20,7 @@ const PLANK: Vector2 = Vector2(440.0, 66.0)
 const SMALL: Vector2 = Vector2(154.0, 58.0)
 
 var _clock: float = 0.0
+var _winch: WinchSign
 var _warming: bool = true
 
 @onready var _content: MarginContainer = %Content
@@ -48,6 +50,7 @@ func _ready() -> void:
 	else:
 		_lay_out_desk()
 	_hang_up()
+	_hang_winch()
 	_play.pressed.connect(_on_play)
 	_contracts.pressed.connect(_on_contracts)
 	_daily.pressed.connect(_on_daily)
@@ -93,6 +96,7 @@ static func _paint_pages() -> void:
 	for kind: MaterialBox.Kind in MaterialBox.Kind.values():
 		MaterialBox.picture_of(kind)
 	ShelfBox.prepare()
+	GreatWinchArt.paint_large()
 	for id: StringName in UpgradeTable.IDS:
 		Emblem.part(id)
 	for cable: int in CableTable.COUNT:
@@ -149,6 +153,32 @@ func _hang_up() -> void:
 		button.icon = Emblem.enlarged(pictures[button], 2)
 		button.add_theme_constant_override("h_separation", 18)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+## The Great Winch in the sky on the right, where nothing else of the menu is.
+func _hang_winch() -> void:
+	_winch = WinchSign.create(Profile.from_dict(Loose.dict(Save.data.get("mine"))))
+	add_child(_winch)
+	_winch.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, WINCH_ASIDE
+	)
+	_winch.pressed.connect(_on_winch)
+	_winch.focus_neighbor_left = _winch.get_path_to(_play)
+	_play.focus_neighbor_right = _play.get_path_to(_winch)
+
+
+func _on_winch() -> void:
+	Audio.play_ui(&"ui_confirm")
+	var screen: GreatWinchScreen = GreatWinchScreen.new()
+	screen.profile = Profile.from_dict(Loose.dict(Save.data.get("mine")))
+	screen.set_out.connect(_on_set_out.bind(screen))
+	_open_page(screen)
+
+
+## Where the next charts lead is kept at once.
+func _on_set_out(_nature: int, screen: GreatWinchScreen) -> void:
+	Save.data["mine"] = screen.profile.to_dict()
+	Save.save_soon()
 
 
 ## A phone is wide and low: under "Descend" (and the demo's way to the store) the buttons stand
@@ -336,12 +366,14 @@ func _open_page(screen: Control) -> void:
 	for part: Node in _content.get_children():
 		if part is CanvasItem:
 			(part as CanvasItem).modulate.a = 0.0
+	_winch.visible = false
 	screen.tree_exiting.connect(_on_page_closed)
 
 
 func _on_page_closed() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
+	_winch.visible = true
 	for part: Node in _content.get_children():
 		if part is CanvasItem:
 			Juice.fade_in(part as CanvasItem, 0.2)

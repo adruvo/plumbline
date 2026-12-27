@@ -39,12 +39,15 @@ const RELICS: StringName = &"relics"
 const HEARTS: StringName = &"hearts"
 const DEPTH: StringName = &"depth"
 const SPOOLS: StringName = &"spools"
+const GREAT_WINCH: StringName = &"great_winch"
 const TOWN_ID: StringName = &"town"
 
 var levels: Dictionary[StringName, int] = {}
 var spools: PackedInt32Array = PackedInt32Array([CableTable.LINE])
 var relics: PackedInt32Array = PackedInt32Array()
 var hearts: int = 0
+## The hearts that hang in the Great Winch.
+var hooks: PackedInt32Array = PackedInt32Array()
 ## Cables that brought a heart up: their colors fly in the yard.
 var banners: PackedInt32Array = PackedInt32Array()
 ## The depth record in metres, 0 for none.
@@ -73,6 +76,7 @@ static func of(profile: Profile) -> YardPlan:
 	plan.relics = profile.relics_seen.duplicate()
 	plan.relics.sort()
 	plan.hearts = profile.hearts
+	plan.hooks = GreatWinch.gifts(profile)
 	for cable: int in CableTable.COUNT:
 		if profile.cable_shift[cable] >= 0:
 			plan.banners.append(cable)
@@ -111,6 +115,8 @@ func amount(id: StringName) -> int:
 			return relics.size()
 		HEARTS:
 			return hearts
+		GREAT_WINCH:
+			return hooks.size()
 		DEPTH:
 			return layer if depth > 0 else 0
 		SPOOLS:
@@ -124,7 +130,7 @@ func amount(id: StringName) -> int:
 
 static func things() -> Array[StringName]:
 	var all: Array[StringName] = UpgradeTable.IDS.duplicate()
-	all.append_array([RELICS, HEARTS, DEPTH, SPOOLS, TOWN_ID])
+	all.append_array([RELICS, HEARTS, DEPTH, SPOOLS, TOWN_ID, GREAT_WINCH])
 	all.append_array(HomeTable.IDS)
 	return all
 

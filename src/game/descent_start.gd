@@ -162,6 +162,7 @@ func _mine(world_seed: int) -> MineSim:
 	)
 	fresh.goal_layer = goal_layer()
 	fresh.relics_open = RelicShelf.open(game.profile)
+	GreatWinch.open(game.profile, fresh)
 	fresh.order = chart.order if chart != null else OrderTable.NONE
 	fresh.prize = chart.relic if chart != null else -1
 	TripDealer.begin(fresh, game.profile)

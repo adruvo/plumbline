@@ -42,6 +42,8 @@ func _on_lump(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 		MineRigging.Sign.TOO_HEAVY:
 			Audio.play_sfx_pitched(&"rig_weight", 1.3, -8.0)
 			to.say(center, "GAME_LUMP_HEAVY", TWINE)
+		MineRigging.Sign.LUMP_HAND:
+			to.say(center, "GAME_LUMP_HAND", Palette.gold())
 		MineRigging.Sign.LUMP_UP:
 			Audio.play_sfx(&"rig_weight")
 			Audio.play_sfx(&"rig_hoist")

@@ -10,18 +10,28 @@ func test_before_the_heart_the_goal_panel_speaks() -> void:
 	assert_str(goal.key()).is_equal("NEXT_SAVE")
 
 
-func test_after_the_heart_a_closed_shift_comes_first() -> void:
+func test_after_the_seventh_heart_a_closed_shift_comes_first() -> void:
 	var profile: Profile = Profile.new()
-	profile.hearts = 1
+	profile.hearts = 7
+	profile.natures_won = PackedInt32Array(range(HeartTable.COUNT))
 	profile.shifts_open = 2
 	var goal: NextGoal = NextGoal.after(profile, NextGoal.After.MINE)
 	assert_int(goal.kind).is_equal(NextGoal.Kind.SHIFT)
 	assert_int(goal.shift).is_equal(3)
 
 
+func test_after_the_first_heart_the_missing_ones_are_next() -> void:
+	var profile: Profile = Profile.new()
+	profile.hearts = 1
+	var goal: NextGoal = NextGoal.after(profile, NextGoal.After.MINE)
+	assert_int(goal.kind).is_equal(NextGoal.Kind.HOOK)
+	assert_bool(GreatWinch.has(profile, goal.nature)).is_false()
+
+
 func test_with_every_shift_open_the_weakest_seal_is_next() -> void:
 	var profile: Profile = Profile.new()
-	profile.hearts = 4
+	profile.hearts = 7
+	profile.natures_won = PackedInt32Array(range(HeartTable.COUNT))
 	profile.shifts_open = ShiftTable.LAST
 	profile.cables_owned = PackedInt32Array([CableTable.LINE, CableTable.SPRING])
 	profile.cable_shift[CableTable.LINE] = 5

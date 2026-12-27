@@ -6,6 +6,8 @@ extends Node2D
 ## the ground in a puff of dust. Placed in art pixels from the mouth of the shaft.
 
 const ART: float = MinerPainter.ART
+## The middle of the Great Winch, between the wall and the garden.
+const WINCH_X: float = -404.0
 const HALL_X: float = -243.0
 const CART_X: float = -172.0
 const POST_X: float = -118.0
@@ -76,6 +78,7 @@ func _draw() -> void:
 	# Things step back into the dusk behind the winch the more of them there are.
 	tint = light.yard * Color.WHITE.lerp(BACKED, plan.fullness())
 	tint.a = 1.0
+	_draw_great_winch()
 	_draw_left()
 	_draw_house_things()
 	_draw_right()
@@ -83,6 +86,16 @@ func _draw() -> void:
 	if homes != null:
 		homes.paint_front(self)
 	_draw_lights()
+
+
+## Seven hooks on one wheel. It stands there from the first heart on, with six of them empty.
+func _draw_great_winch() -> void:
+	if plan.hooks.is_empty():
+		return
+	var low: float = (1.0 - how_far(YardPlan.GREAT_WINCH)) * (GreatWinchArt.HIGH * 2.0)
+	GreatWinchArt.draw_stand(self, Vector2(WINCH_X, low), 1.0, tint)
+	var middle: Vector2 = Vector2(WINCH_X, low - GreatWinchArt.HIGH)
+	GreatWinchArt.draw(self, middle.round(), 1.0, plan.hooks, tint)
 
 
 func _draw_left() -> void:

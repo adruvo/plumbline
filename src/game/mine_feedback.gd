@@ -142,7 +142,11 @@ func see_the_heart() -> void:
 	view.living.beat = 1.0
 	Audio.play_sfx(&"heartbeat")
 	Audio.play_sfx(&"arrival")
-	hud.show_banner(tree.root.tr("GAME_CHAMBER"), tree.root.tr("GAME_CHAMBER_SUB"), Color("ff8a78"))
+	var heart: int = MineHeart.kind(sim)
+	var name_of_it: String = tree.root.tr(HeartTable.name_key(heart))
+	hud.show_banner(name_of_it, tree.root.tr("GAME_CHAMBER"), HeartTable.COLORS[heart])
+	# Said every time: with seven hearts nobody has to keep it in mind.
+	hud.show_tip(tree.root.tr(HeartTable.rule_key(heart)))
 	view.moments.wave(view.heart_room.heart_spot(), LivingView.HEART, 1.6, 2.0)
 
 

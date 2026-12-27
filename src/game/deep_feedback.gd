@@ -168,10 +168,21 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 			to.light_up(Color("ff5a5a"), 0.6)
 			to.blow(Vector2.DOWN)
 			to.view.fx.burst(center, Color("ff8a78"), 60, 140.0, 0.1, 1.2)
-			to.hud.show_banner(
-				to.tree.root.tr("GAME_HEART"), to.tree.root.tr("GAME_HEART_SUB"), Color("ff8a78")
-			)
-			to.tip.call("TIP_HEART", &"action_primary")
+			_say_heart(to, "GAME_HEART_SUB")
+			var heart: int = MineHeart.kind(to.sim)
+			if heart == NatureTable.PLAIN:
+				to.tip.call("TIP_HEART", &"action_primary")
+			else:
+				to.hud.show_tip(to.tree.root.tr(HeartTable.rule_key(heart)))
+		MineSim.Ev.HEART_BROKEN:
+			Audio.play_sfx(&"cracked")
+			to.light_up(HeartTable.COLORS[NatureTable.FAULTED], 0.5)
+			to.view.fx.burst(center, HeartTable.COLORS[NatureTable.FAULTED], 50, 120.0, 0.2, 1.0)
+			_say_heart(to, "GAME_HEART_BROKEN")
+		MineSim.Ev.HEART_HALF:
+			Audio.play_sfx(&"station")
+			if value < HeartTable.HALVES:
+				_say_heart(to, "GAME_HEART_HALF")
 		MineSim.Ev.HEART_LOST:
 			to.hud.show_banner(to.tree.root.tr("GAME_HEART_LOST"), "", Palette.negative())
 			to.tip.call("TIP_HEART_LOST", &"")
@@ -180,6 +191,15 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 			to.say(center, "GAME_STRAIN", Palette.negative())
 		_:
 			_handle_strand(kind, center, value, to)
+
+
+## Its name, and under it what just happened to it.
+func _say_heart(to: MineFeedback, words: String) -> void:
+	var heart: int = MineHeart.kind(to.sim)
+	var root: Node = to.tree.root
+	to.hud.show_banner(
+		root.tr(HeartTable.name_key(heart)), root.tr(words), HeartTable.COLORS[heart]
+	)
 
 
 ## What the cable does on its own (see MineStrand), and the order of the mine.

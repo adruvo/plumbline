@@ -142,6 +142,8 @@ static func goal_text(goal: NextGoal) -> String:
 	if goal.cable >= 0:
 		values["cable"] = TranslationServer.translate(CableTable.name_key(goal.cable))
 	values["shift"] = TranslationServer.translate(ShiftTable.name_key(maxi(goal.shift - 1, 0)))
+	if goal.kind == NextGoal.Kind.HOOK:
+		values["name"] = TranslationServer.translate(HeartTable.name_key(goal.nature))
 	if goal.kind == NextGoal.Kind.SEAL:
 		values["shift"] = TranslationServer.translate(ShiftTable.name_key(goal.shift))
 	values["next"] = TranslationServer.translate(ShiftTable.name_key(goal.shift))

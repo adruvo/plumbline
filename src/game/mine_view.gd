@@ -212,6 +212,7 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	vault.sim = sim
 	vault.view = self
 	living.sim = sim
+	HeartArt.prepare(MineHeart.kind(sim))
 	living.view = self
 	heart_room.sim = sim
 	heart_room.view = self

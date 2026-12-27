@@ -12,6 +12,8 @@ signal relic_requested
 signal harness_requested
 ## The list of what could be built in the yard.
 signal homes_requested
+signal hearts_requested
+signal cable_requested
 signal closed
 
 const UNITS: Dictionary[StringName, String] = {
@@ -46,6 +48,9 @@ var metres_lost: int = 0
 var mend_price: int = 0
 ## Price of a relic of the keeper, 0 where he sells none.
 var relic_price: int = 0
+## The first relic of this mine costs nothing, and the cable he could change to, -1 for none.
+var relic_is_free: bool = false
+var next_cable: int = -1
 var harness_price: int = 0
 
 var _content: Container
@@ -65,6 +70,8 @@ var _advice: ShopAdvice = ShopAdvice.new()
 var _close: Button
 var _mend: Button
 var _relic: Button
+var _cable: Button
+var _hearts: Button
 var _harness: Button
 var _stage: Control
 var _new_mine: Button
@@ -182,12 +189,26 @@ func card(id: StringName) -> ShopCard:
 	return _cards[id]
 
 
+## What money buys at this winch beside the parts.
+func ask(sim: MineSim) -> void:
+	metres_lost = PaidHelp.metres_lost(sim)
+	mend_price = PaidHelp.mend_price(sim)
+	relic_price = PaidHelp.relic_price(sim)
+	relic_is_free = PaidHelp.is_a_gift(sim)
+	next_cable = GreatWinch.next_cable(profile, sim)
+	harness_price = PaidHelp.harness_price(sim)
+
+
 func mend_button() -> Button:
 	return _mend
 
 
 func relic_button() -> Button:
 	return _relic
+
+
+func cable_button() -> Button:
+	return _cable
 
 
 func homes_button() -> Button:
@@ -207,7 +228,14 @@ func refresh() -> void:
 	_mend.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
 	_relic.visible = relic_price > 0
 	_relic.text = tr("SHOP_RELIC").format({"price": relic_price})
-	rich = profile.money >= relic_price
+	if relic_is_free:
+		_relic.text = tr("SHOP_RELIC_FREE")
+	_cable.visible = next_cable >= 0
+	if next_cable >= 0:
+		_cable.text = tr("SHOP_CABLE").format({"name": tr(CableTable.name_key(next_cable))})
+		_cable.add_theme_color_override("font_color", MineActors.cable_color(next_cable))
+	_hearts.visible = profile.hearts > 0
+	rich = relic_is_free or profile.money >= relic_price
 	_relic.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
 	_harness.visible = harness_price > 0
 	_harness.text = tr("SHOP_HARNESS").format({"price": harness_price})
@@ -215,7 +243,7 @@ func refresh() -> void:
 	_harness.add_theme_color_override("font_color", Palette.gold() if rich else Palette.TEXT_DIM)
 	var room: float = STAGE_HEIGHT_PHONE if PhonePage.active() else STAGE_HEIGHT
 	_homes.visible = Homestead.is_open(profile)
-	for line: Button in [_mend, _relic, _harness]:
+	for line: Button in [_mend, _relic, _harness, _cable]:
 		room -= EXTRA_LINE if line.visible else 0.0
 	_stage.custom_minimum_size.y = maxf(room, 60.0)
 	_advice = ShopAdvice.of(profile, profile.money)
@@ -359,6 +387,11 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_relic.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_relic.theme_type_variation = &"SmallButton"
 	_relic.pressed.connect(relic_requested.emit)
+	_cable = Parts.button(left, "", false)
+	_cable.name = "Cable"
+	_cable.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_cable.theme_type_variation = &"SmallButton"
+	_cable.pressed.connect(cable_requested.emit)
 	_harness = Parts.button(left, "", false)
 	_harness.name = "Harness"
 	_harness.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -371,15 +404,18 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_homes = Parts.button(pair, "SHOP_HOMES", false)
 	_homes.name = "Homes"
 	_homes.pressed.connect(homes_requested.emit)
+	_hearts = Parts.button(pair, "SHOP_HEARTS", false)
+	_hearts.name = "Hearts"
+	_hearts.pressed.connect(hearts_requested.emit)
 	_new_mine = Parts.button(pair, "SHOP_NEW_MINE", false)
-	for button: Button in [_homes, _new_mine]:
+	for button: Button in [_homes, _hearts, _new_mine]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.theme_type_variation = &"SmallButton"
 	_new_mine.pressed.connect(_on_new_mine)
 	_close = Parts.button(left, "SHOP_CLOSE", true)
 	_close.name = "Close"
 	_close.pressed.connect(close)
-	for button: Button in [_mend, _relic, _harness, _homes, _new_mine, _close]:
+	for button: Button in [_mend, _relic, _cable, _harness, _homes, _hearts, _new_mine, _close]:
 		button.custom_minimum_size = Vector2(0.0, 72.0)
 		PhonePage.touch(button)
 	var hints: HintBar = HintBar.new()

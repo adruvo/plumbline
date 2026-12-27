@@ -208,6 +208,11 @@ func _build_card(at: int) -> Button:
 	if not phone:
 		var about: Label = _paragraph(box, NatureTable.text_key(chart.nature), MaterialBox.INK)
 		about.custom_minimum_size.y = ABOUT_ROOM
+		if profile.hearts > 0:
+			var heart: Label = _paragraph(box, "", MaterialBox.INK_RED)
+			heart.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			heart.text = heart_text(chart.nature)
+			heart.add_theme_font_size_override("font_size", 23)
 	var signature: ChartSignature = ChartSignature.new()
 	if phone:
 		signature.gap = 8
@@ -236,7 +241,7 @@ func _build_card(at: int) -> Button:
 	mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.add_theme_font_size_override("font_size", 24)
-	mark.visible = not profile.natures_won.has(chart.nature)
+	mark.visible = not GreatWinch.has(profile, chart.nature)
 	if phone:
 		return button
 	var take: Label = Parts.label(foot, &"AccentLabel", "CHART_TAKE")
@@ -306,6 +311,8 @@ func _select(at: int) -> void:
 			_cards[index].remove_theme_stylebox_override(&"normal")
 	var chart: Chart = charts[at]
 	_about.text = tr(NatureTable.text_key(chart.nature))
+	if profile.hearts > 0:
+		_about.text = heart_text(chart.nature)
 	var known: bool = OrderTable.is_valid(chart.order)
 	_order.visible = known
 	_goal.visible = known
@@ -315,6 +322,11 @@ func _select(at: int) -> void:
 	_order.text = tr("ORDER_TITLE").format({"name": tr(OrderTable.name_key(chart.order))})
 	_goal.text = tr(OrderTable.text_key(chart.order))
 	_reward.text = reward_text(chart)
+
+
+## Its heart, and how that comes up: he can take what it needs with him.
+func heart_text(nature: int) -> String:
+	return "%s. %s" % [tr(HeartTable.name_key(nature)), tr(HeartTable.rule_key(nature))]
 
 
 func _build_order(box: VBoxContainer, chart: Chart) -> void:

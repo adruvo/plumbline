@@ -49,6 +49,9 @@ func _draw() -> void:
 
 func _draw_waiting(lump: RigLodes.Lump) -> void:
 	var middle: Vector2 = RigView.middle(lump.cell)
+	if lump.prize == HeartTable.HALF:
+		HeartPlay.draw_half(self, middle, lump.cell.x < sim.heart_home.x)
+		return
 	var ore: int = main_ore(lump.ores)
 	var color: Color = TileAtlas.ore_color(ore)
 	var breath: float = 0.5 + 0.5 * sin(clock * 1.3 + float(lump.cell.x))
@@ -73,7 +76,10 @@ func _draw_climbing(bag: RigLoads.Load) -> void:
 		var ear: Vector2 = Vector2(wide.x * 0.3 * side, 7.0)
 		draw_line(Vector2.ZERO, ear, RigLineView.COAT, 2.6)
 		draw_line(Vector2.ZERO, ear, RigLineView.TWINE, 1.1)
-	draw_texture_rect(picture(ore), Rect2(Vector2(-wide.x * 0.5, 3.0), wide), false)
+	if bag.prize == HeartTable.HALF:
+		HeartPlay.draw_half(self, Vector2(0.0, 16.0), at.x < (float(sim.heart_home.x) + 0.5) * CELL)
+	else:
+		draw_texture_rect(picture(ore), Rect2(Vector2(-wide.x * 0.5, 3.0), wide), false)
 	draw_arc(Vector2.ZERO, 2.6, 0.0, TAU, 12, RigView.BRASS[1], 1.4, true)
 	draw_set_transform(Vector2.ZERO)
 
