@@ -123,6 +123,10 @@ func test_the_keeper_sells_relics_in_the_depth_and_dearer_each_time() -> void:
 	career.begin_at_station(1)
 	assert_int(PaidHelp.relic_price(career)).is_equal(PaidHelp.RELIC_PRICE)
 	var sim: MineSim = _start(_knows_everything())
+	# First he chooses what is different in this round.
+	assert_bool(PaidHelp.buy_relic(sim, profile)).is_false()
+	TwistRules.take(sim, sim.offer[0])
+	sim.offer.clear()
 	assert_int(PaidHelp.relic_price(sim)).is_equal(PaidHelp.RELIC_PRICE)
 	assert_bool(PaidHelp.buy_relic(sim, profile)).is_true()
 	assert_int(profile.money).is_equal(8000 - PaidHelp.RELIC_PRICE)

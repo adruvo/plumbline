@@ -229,7 +229,9 @@ static func take_offer(sim: MineSim, pick: int) -> void:
 	sim.offer.clear()
 	sim.offer_pick = 0
 	for relic: int in taken:
-		if PatentTable.is_valid(relic):
+		if TwistTable.is_valid(relic):
+			TwistRules.take(sim, relic)
+		elif PatentTable.is_valid(relic):
 			PatentRules.take(sim, relic)
 			PatentRules.lay_out_skipped(sim)
 		else:

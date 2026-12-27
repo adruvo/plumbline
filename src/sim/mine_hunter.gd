@@ -387,6 +387,8 @@ func end(sim: MineSim, how: String, sign: Sign = Sign.GONE) -> void:
 	if mood == Mood.NONE or mood == Mood.FLEE:
 		return
 	sim.count("beat_%s_%s" % [HunterTable.id_of(kind), how])
+	if sign == Sign.FENDED:
+		TwistRules.trophy(sim)
 	if EARNS.has(how):
 		MineItems.add_drop(sim, at, _spoil(), 1)
 	tell(sim, sign)

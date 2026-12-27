@@ -407,11 +407,8 @@ func _enter_round() -> void:
 
 
 func _greet_round() -> void:
-	var less: int = int(EndlessRules.cable_loss(sim.round_number))
 	hud.show_banner(
-		tr("GAME_ROUND").format({"round": sim.round_number + 1}),
-		tr("GAME_ROUND_LESS").format({"count": less}),
-		Palette.lamp()
+		tr("GAME_ROUND").format({"round": sim.round_number + 1}), tr("TWIST_CHOOSE"), Palette.lamp()
 	)
 	Audio.play_sfx(&"station")
 	_store_due = true

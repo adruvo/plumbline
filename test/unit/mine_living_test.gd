@@ -266,8 +266,9 @@ func test_endless_rounds_go_deeper_on_less_cable() -> void:
 	assert_int(second.depth()).is_greater(first.depth() - 4)
 	assert_int(second.banked).is_greater(50)
 	assert_array(Array(second.relics)).is_equal(Array(first.relics))
-	assert_float(MineCable.limit(second)).is_less(MineCable.limit(first))
-	assert_float(EndlessRules.cable_loss(50)).is_equal(EndlessRules.MOST_LOSS)
+	# Not less cable, but something else that is different: see drum_test.
+	assert_float(MineCable.limit(second)).is_equal_approx(MineCable.limit(first), 0.001)
+	assert_int(second.offer.size()).is_equal(2)
 	# From the second round on the dangers mix.
 	var glands: int = 0
 	for y: int in range(MineWorld.VAULT_ROW, MineWorld.LOCK_ROW):

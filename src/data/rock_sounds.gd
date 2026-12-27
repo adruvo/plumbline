@@ -55,6 +55,7 @@ const DIG: Dictionary[int, StringName] = {
 	Tiles.ICHOR: &"dig_flesh",
 	Tiles.NEST: &"dig_nest",
 	Tiles.TIMBER: &"dig_wood",
+	Tiles.WOUND: &"dig_wood",
 	Tiles.RELIC: &"dig_wood",
 }
 const BREAK: Dictionary[StringName, StringName] = {

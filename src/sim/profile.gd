@@ -23,6 +23,8 @@ var deepest_layer: int = 1
 ## How often the heart was brought up, and the deepest endless mine.
 var hearts: int = 0
 var best_endless: int = 0
+## Times the Old Drum came up, see DrumRules.
+var drums: int = 0
 ## Metre his last endless descent ended at and what lies there, see EndlessRules.leave_pack.
 var pack: Vector2i = Vector2i.ZERO
 ## The same for his last blackout in any other mine, see StakeRules.
@@ -100,6 +102,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.deepest_layer = clampi(Loose.whole(data.get("deepest_layer", 1)), 1, 5)
 	profile.hearts = maxi(Loose.whole(data.get("hearts", 0)), 0)
 	profile.best_endless = maxi(Loose.whole(data.get("best_endless", 0)), 0)
+	profile.drums = maxi(Loose.whole(data.get("drums", 0)), 0)
 	profile.pack = Loose.pair(data.get("pack", []))
 	profile.lost_pack = Loose.pair(data.get("lost_pack", []))
 	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
@@ -192,6 +195,7 @@ func to_dict() -> Dictionary:
 		"deepest_layer": deepest_layer,
 		"hearts": hearts,
 		"best_endless": best_endless,
+		"drums": drums,
 		"pack": [pack.x, pack.y],
 		"lost_pack": [lost_pack.x, lost_pack.y],
 		"shifts_open": shifts_open,
@@ -372,6 +376,8 @@ func finish_shift(done: int, start: int = 0) -> bool:
 
 func can_start_at(start: int) -> bool:
 	if start == ShiftTable.START_ENDLESS and hearts == 0:
+		return false
+	if start == ShiftTable.START_DRUM and not DrumRules.is_open(self):
 		return false
 	return deepest_layer >= ShiftTable.START_LAYER[start] and money >= ShiftTable.START_PRICE[start]
 

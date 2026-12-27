@@ -80,7 +80,9 @@ const COMB: int = 56
 const AIRSAC: int = 57
 const KNOT: int = 58
 const RESIN: int = 59
-const COUNT: int = 60
+## The Old Drum: cable wound on cable. Whoever cuts one turn has those beside it too.
+const WOUND: int = 60
+const COUNT: int = 61
 
 const ORE_COUNT: int = 11
 
@@ -145,7 +147,8 @@ const HP: PackedInt32Array = [
 	28,
 	12,
 	12,
-	12
+	12,
+	20
 ]
 ## Subtracted from the drill power on every hit. Power at or below armor does nothing.
 const ARMOR: PackedInt32Array = [
@@ -206,6 +209,7 @@ const ARMOR: PackedInt32Array = [
 	3,
 	3,
 	3,
+	2,
 	2,
 	2,
 	2

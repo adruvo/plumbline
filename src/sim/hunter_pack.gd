@@ -100,13 +100,14 @@ static func deal(sim: MineSim, layer: int, rng: SimRng) -> void:
 		kinds = [HunterTable.Kind.MOLE, HunterTable.Kind.SALAMANDER, HunterTable.Kind.EEL]
 		kinds.append_array([HunterTable.Kind.CRAB, HunterTable.Kind.WARDEN])
 		rng.shuffle(kinds)
-	if not tales.hunter.is_about() and _knows(sim, kinds[0]) and tales.more.is_empty():
-		if rng.chance(HunterTable.AGAIN[layer - 1]):
+	var pair: bool = TwistRules.comes_in_pairs(sim)
+	if not tales.hunter.is_about() and _knows(sim, kinds[0]) and (pair or tales.more.is_empty()):
+		if pair or rng.chance(HunterTable.AGAIN[layer - 1]):
 			tales.hunter.settle(sim, kinds[0], layer, rng)
 	if not tales.hunter.is_about() or not _knows(sim, tales.hunter.kind):
 		return
 	var others: Array = kinds.slice(1) if tales.deeper else HunterTable.NEIGHBORS[layer - 1]
-	if others.is_empty() or not rng.chance(HunterTable.NEIGHBOR):
+	if others.is_empty() or not (pair or rng.chance(HunterTable.NEIGHBOR)):
 		return
 	var neighbor: int = others[0]
 	if neighbor != tales.hunter.kind and _knows(sim, neighbor):

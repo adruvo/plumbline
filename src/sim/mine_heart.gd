@@ -19,6 +19,8 @@ const BONUS: int = 8000
 ## The nature whose heart lies here. Every heart is the heavy one until that hangs in the yard, and
 ## in the mines that are not of a career.
 static func kind(sim: MineSim) -> int:
+	if DrumRules.is_here(sim):
+		return DrumRules.heart(sim)
 	if sim.goal_layer != DemoRules.LAST_LAYER or not sim.gifts.has(HeartTable.Gift.UNDER):
 		return NatureTable.PLAIN
 	return sim.world.nature
@@ -35,6 +37,7 @@ static func take(sim: MineSim) -> bool:
 	sim.carries_heart = true
 	sim.tension = 0.0
 	sim.count("hooked")
+	sim.tally.erase("drum_heart")
 	sim.emit(MineSim.Ev.HEART_TAKEN, sim.cell)
 	return true
 
@@ -43,6 +46,8 @@ static func update(sim: MineSim) -> void:
 	if not sim.carries_heart:
 		sim.tension = 0.0
 		return
+	if DrumRules.is_here(sim):
+		DrumRules.turn(sim)
 	sim.heart.tick(sim)
 	if not sim.carries_heart:
 		return
@@ -110,4 +115,4 @@ static func deliver(sim: MineSim) -> void:
 static func won(sim: MineSim) -> void:
 	sim.count("heart")
 	if sim.goal_layer == DemoRules.LAST_LAYER:
-		sim.win(BONUS)
+		sim.win(DrumRules.BONUS if DrumRules.is_here(sim) else BONUS)

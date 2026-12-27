@@ -155,17 +155,26 @@ const ECHO_ROOMS: int = 2
 
 
 static func record(relic: int) -> Dictionary:
+	if TwistTable.is_valid(relic):
+		return TwistTable.LIST[relic - TwistTable.FIRST]
 	return (
 		PatentTable.LIST[relic - PatentTable.FIRST] if PatentTable.is_valid(relic) else LIST[relic]
 	)
 
 
 static func is_valid(relic: int) -> bool:
-	return relic >= 0 and relic < COUNT or PatentTable.is_valid(relic)
+	return is_found(relic) or PatentTable.is_valid(relic) or TwistTable.is_valid(relic)
+
+
+## One of those that lie in chests: neither a patent nor what is different in a round.
+static func is_found(relic: int) -> bool:
+	return relic >= 0 and relic < COUNT
 
 
 static func name_key(relic: int) -> String:
 	var kind: String = "PATENT" if PatentTable.is_valid(relic) else "RELIC"
+	if TwistTable.is_valid(relic):
+		kind = "TWIST"
 	return "%s_%s" % [kind, str(record(relic)["id"]).to_upper()]
 
 

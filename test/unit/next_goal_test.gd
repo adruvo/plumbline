@@ -10,10 +10,11 @@ func test_before_the_heart_the_goal_panel_speaks() -> void:
 	assert_str(goal.key()).is_equal("NEXT_SAVE")
 
 
-func test_after_the_seventh_heart_a_closed_shift_comes_first() -> void:
+func test_after_the_old_drum_a_closed_shift_comes_first() -> void:
 	var profile: Profile = Profile.new()
 	profile.hearts = 7
 	profile.natures_won = PackedInt32Array(range(HeartTable.COUNT))
+	profile.drums = 1
 	profile.shifts_open = 2
 	var goal: NextGoal = NextGoal.after(profile, NextGoal.After.MINE)
 	assert_int(goal.kind).is_equal(NextGoal.Kind.SHIFT)
@@ -32,6 +33,7 @@ func test_with_every_shift_open_the_weakest_seal_is_next() -> void:
 	var profile: Profile = Profile.new()
 	profile.hearts = 7
 	profile.natures_won = PackedInt32Array(range(HeartTable.COUNT))
+	profile.drums = 1
 	profile.shifts_open = ShiftTable.LAST
 	profile.cables_owned = PackedInt32Array([CableTable.LINE, CableTable.SPRING])
 	profile.cable_shift[CableTable.LINE] = 5

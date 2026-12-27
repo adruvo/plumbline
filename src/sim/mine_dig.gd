@@ -77,6 +77,9 @@ static func break_tile(sim: MineSim, target: Vector2i, by_miner: bool) -> void:
 			MineLiving.open_pocket(sim, target, kind)
 		Tiles.BUD:
 			PerkRules.bud(sim)
+		Tiles.WOUND:
+			if by_miner:
+				DrumRules.unwind(sim, target)
 	MineLiving.wound(sim, target)
 	if not sim.cable_cut:
 		sim.rope.relax()

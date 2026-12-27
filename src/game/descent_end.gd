@@ -72,6 +72,11 @@ func _finish_mine(screen: RunEndScreen) -> void:
 		_finish_endless(screen)
 		return
 	var won: bool = screen.mode == RunEndScreen.Mode.WIN
+	if won and DrumRules.is_here(game.sim):
+		game.profile.drums += 1
+		screen.is_drum = true
+		screen.is_record = record(won)
+		return
 	var full_game: bool = Platform.entitlements.is_full_game()
 	if won and full_game:
 		var lift: int = game.sim.tally.get("lift", 0)

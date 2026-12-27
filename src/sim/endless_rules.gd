@@ -1,13 +1,11 @@
 class_name EndlessRules
 extends RefCounted
 ## The mine under the heart. Every round is the Kiln, the Vault and the Living Rock again,
-## newly dug, deeper, on less cable and with the dangers of one layer leaking into the
-## others. The depth goes on counting, and it is what the best list keeps. Static.
+## newly dug, deeper, with the dangers of one layer leaking into the others and one thing of two
+## that is different in this round (TwistRules). The depth goes on counting, and it is what the
+## best list keeps. Static.
 
 const SEED_STEP: int = 7919
-## Tiles of cable that are gone for good in every round after the first, up to a point.
-const CABLE_LOSS: float = 4.0
-const MOST_LOSS: float = 20.0
 const BOARD: String = "endless_depth"
 ## Share of soft rock that turns into a stranger per round, and the most it can be.
 const MIX_SHARE: float = 0.012
@@ -36,6 +34,7 @@ static func start(
 	sim.relics = relics.duplicate()
 	sim.gear = Loadout.from_levels(levels, relics, cable, shift)
 	sim.begin_at_station(1)
+	TwistRules.lay_out(sim)
 	return sim
 
 
@@ -53,8 +52,9 @@ static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	deeper.goal_layer = DemoRules.ENDLESS
 	deeper.round_number = number
 	deeper.depth_offset = sim.depth_offset + MineWorld.HEART_ROW - MineWorld.LAYER3_ROW
-	deeper.cut_loss = maxf(sim.cut_loss, cable_loss(number))
+	deeper.cut_loss = sim.cut_loss
 	deeper.relics = sim.relics.duplicate()
+	TwistRules.drop(deeper)
 	deeper.gear = Loadout.from_levels(sim.levels, deeper.relics, sim.cable, sim.shift)
 	deeper.relics_open = sim.relics_open.duplicate()
 	deeper.bell_used = sim.bell_used
@@ -72,6 +72,7 @@ static func next(sim: MineSim, dug: MineWorld = null) -> MineSim:
 	deeper.banked += sim.tales.deliver()
 	if sim.tales.open:
 		TripDealer.fall(sim, deeper)
+	TwistRules.lay_out(deeper)
 	return deeper
 
 
@@ -119,10 +120,6 @@ static func dig_next(seed_above: int, number: int) -> MineWorld:
 ## True for a mine without a bottom.
 static func runs(sim: MineSim) -> bool:
 	return sim.goal_layer == DemoRules.ENDLESS
-
-
-static func cable_loss(number: int) -> float:
-	return minf(CABLE_LOSS * float(number), MOST_LOSS)
 
 
 ## True when the miner has fallen through the bottom of this round.

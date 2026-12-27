@@ -7,9 +7,10 @@ extends RefCounted
 ## How the beds over the Kiln are laid. Mines of 0.17.0 have all nine of them in thin layers:
 ## too many colors in one picture. Newer ones have two of the topsoil and two of the shale,
 ## each thicker than a screen is high. A descent keeps the plan it was begun with.
-enum Plan { THIN, THICK }
+## The mine over the Old Drum is like those, but wound out of cable under the last hall.
+enum Plan { THIN, THICK, DRUM }
 
-const FIRST_ROWS: PackedInt32Array = [3, 5]
+const FIRST_ROWS: PackedInt32Array = [3, 5, 5]
 const SEED_SALT: int = 0x3BED5
 ## Last row of the beds over the Kiln, and of the bed picture: the Living Rock goes to the end.
 const UPPER_ROWS: int = MineWorld.SEAL_ROW
@@ -57,7 +58,9 @@ func _init(world_seed: int, laid: Plan = Plan.THICK) -> void:
 	var alive: Array = Array(BedTable.LIVING).duplicate()
 	rng.shuffle(alive)
 	living = PackedInt32Array(alive.slice(0, LIVING))
-	if plan == Plan.THICK:
+	if plan == Plan.DRUM:
+		living = PackedInt32Array([BedTable.Bed.WINDING])
+	if plan != Plan.THIN:
 		upper = upper.slice(0, THICK)
 		lower = lower.slice(0, THICK)
 		lens = BedTable.NONE
@@ -74,7 +77,7 @@ func at(x: int, y: int) -> int:
 	if y < 0 or y >= ROWS or (y >= UPPER_ROWS and y < MineWorld.LAYER5_ROW):
 		return BedTable.NONE
 	var row: float = float(y) + _dip * float(x - MineWorld.SHAFT_X)
-	if plan == Plan.THICK:
+	if plan != Plan.THIN:
 		# One long wave: a border of two beds is one calm line across the screen.
 		row += 1.1 * sin(float(x) * 0.27 + _phase)
 	else:

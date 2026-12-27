@@ -396,7 +396,6 @@ GAME_HEART_LOST,The heart sank back,Srdce kleslo späť
 GAME_STRAIN,The cable is straining,Lano je na prasknutie
 GAME_GOAL_HEART,bring up the heart,vyniesť srdce
 GAME_ROUND,Round {round},Kolo {round}
-GAME_ROUND_LESS,The cable is {count} m shorter from here,Odtiaľto máš lano o {count} m kratšie
 TIP_LIVING,"The rock heals. Holes soon close, only your cable and pitons keep them open.","Hornina sa hojí. Diery sa o chvíľu zatvoria, otvorené ostanú len pri lane a skobách."
 TIP_HEAL,Closed flesh is soft. A shortcut away from the cable will not be there on the way back.,Zrastená hornina je mäkká. Skratka mimo lana sa ti za chrbtom zatvorí.
 TIP_GLAND,A cable that touches a gland makes it swell and burst. Dig it out early or pull the cable away.,"Žľaza, ktorej sa lano dotýka, sa nafukuje a praskne. Včas ju vykop alebo lano odtiahni."
@@ -1201,3 +1200,33 @@ TOAST_CABLE,Another cable is on the winch,Na navijaku je iné lano
 NEXT_HOOK,Next heart: {name},Ďalšie srdce: {name}
 GAME_LUMP_HAND,Near enough: you roll it to the winch,"Je dosť blízko: k navijaku ju dokotúľaš"
 SHOP_HEARTS,Hearts,Srdcia
+TWIST_CHOOSE,This round is different. How?,Toto kolo je iné. V čom?
+TWIST_HINT,Until you fall through the bottom of this round.,"Kým neprepadneš cez dno tohto kola."
+TWIST_DEEPAIR,Air from below,Vzduch zdola
+TWIST_DEEPAIR_TEXT,A winch fills only half the tank. Every new metre down gives air. Go down fast.,Navijak naplní len pol nádrže. Každý nový meter dole pridá vzduch. Choď rýchlo dole.
+TWIST_COUNTERWEIGHT,Counterweight,Protizávažie
+TWIST_COUNTERWEIGHT_TEXT,"The winch has no motor. With a third of a bag of ore it pulls you up twice as fast, with less you climb.","Navijak nemá motor. S tretinou vaku rudy ťa vytiahne dvakrát rýchlejšie, s menej lezieš."
+TWIST_PAIR,In pairs,V pároch
+TWIST_PAIR_TEXT,Two hunters are awake on every trip. Each one you drive off pays 600.,Na každej ceste sú hore dvaja lovci. Za každého odohnaného dostaneš 600.
+TWIST_NIGHT,Lamp out,Bez lampy
+TWIST_NIGHT_TEXT,Your lamp hardly glows. You have 5 more pitons and each one in the cable is a light.,Lampa sotva svieti. Máš o 5 skôb viac a každá v lane je svetlo.
+TWIST_THREAD,Thin cable,Tenké lano
+TWIST_THREAD_TEXT,Nearly half as long again. More than 4 bends since the last piton and it cracks.,Skoro o polovicu dlhšie. Viac ako 4 ohyby od poslednej skoby a praskne.
+TWIST_POWDER,Sticks for a drill,Dynamit namiesto vŕtačky
+TWIST_POWDER_TEXT,The drill bites a third less. A new stick is in your belt every 9 seconds.,Vŕtačka hryzie o tretinu menej. Každých 9 sekúnd máš za pásom novú nálož.
+TWIST_ROOF,The roof follows,Strop ide za tebou
+TWIST_ROOF_TEXT,Every 15 seconds rock breaks loose over your cable. Only a plumb cable has none above it.,Každých 15 sekúnd sa nad lanom uvoľní skala. Len nad zvislým lanom nie je žiadna.
+GAME_TOO_LIGHT,Too light for the winch,Na navijak si priľahký
+TIP_TOO_LIGHT,Fill a third of the bag and the counterweight pulls you up. Or climb by hand.,Naplň tretinu vaku a protizávažie ťa vytiahne. Alebo vylez rukami.
+GAME_UNWOUND,+1 m of cable,+1 m lana
+TIP_UNWOUND,The walls are old cable. Every turn you cut makes yours a metre longer.,Steny sú staré lano. Každý odrezaný závit predĺži tvoje o meter.
+GAME_DRUM_TURNS,The drum turns,Bubon sa otočil
+GAME_DRUM,The Old Drum,Starý bubon
+START_DRUM,The Old Drum,Starý bubon
+START_DRUM_TEXT,"The last place. Its walls are cable, its heart is all of them.","Posledné miesto. Steny má z lana a srdce zo všetkých."
+NEXT_DRUM,All seven hang. Start at the Old Drum.,Visí všetkých sedem. Začni pri Starom bubne.
+WINCH_DRUM,"All seven hang, and the wheel reaches the Old Drum. Choose it as the start of your next mine.","Visí všetkých sedem a koleso dosiahne na Starý bubon. Vyber si ho ako začiatok ďalšej bane."
+WINCH_DRUM_UP,The Old Drum is on the axle. Endless rounds offer three changes instead of two.,Starý bubon je na osi. Bezodné kolá ponúkajú tri zmeny namiesto dvoch.
+END_DRUM_TITLE,The Old Drum is up,Starý bubon je hore
+END_DRUM_TEXT,"Every cable in this town was wound off it once. It hangs in the Great Winch now, and under the heart you choose from three changes instead of two.","Každé lano v tomto meste bolo raz navinuté na ňom. Teraz visí vo Veľkom navijaku a pod srdcom si vyberáš z troch zmien namiesto dvoch."
+TWIST_TAKEN,This round,Toto kolo

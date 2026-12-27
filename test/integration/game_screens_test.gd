@@ -296,3 +296,16 @@ func _tap(runner: GdUnitSceneRunner, at: Vector2) -> void:
 		touch.pressed = pressed
 		_game(runner).get_viewport().push_input(touch, true)
 		await runner.simulate_frames(8)
+
+
+## The Old Drum is no heart and opens no shift, it goes on the axle of the wheel in the yard.
+func test_the_old_drum_ends_with_a_win_of_its_own() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var game: Game = _game(runner)
+	game.sim.world.bed_plan = MineBeds.Plan.DRUM
+	game.sim.state = MineSim.State.WON
+	game.ending.finish(RunEndScreen.Mode.WIN, DrumRules.BONUS)
+	await runner.simulate_frames(5)
+	assert_int(game.profile.drums).is_equal(1)
+	assert_int(game.profile.hearts).is_equal(0)
+	assert_int(game.profile.shifts_open).is_equal(0)

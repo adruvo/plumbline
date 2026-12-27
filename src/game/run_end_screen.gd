@@ -37,6 +37,8 @@ var opened_shift: int = 0
 var seal: Vector2i = Vector2i(-1, 0)
 ## Round of an endless mine it ended in.
 var round_number: int = 1
+## The Old Drum came up, not one more heart.
+var is_drum: bool = false
 ## Translation key of the contract this is about.
 var subject: String = ""
 ## True where the full game is one purchase away (mobile) instead of another store page.
@@ -121,6 +123,8 @@ func again_button() -> Button:
 
 
 func title_key() -> String:
+	if is_drum:
+		return "END_DRUM_TITLE"
 	var keys: PackedStringArray = [
 		"END_WIN_TITLE",
 		"END_LOSS_TITLE",
@@ -211,6 +215,8 @@ func _build_texts(column: VBoxContainer) -> void:
 	text.custom_minimum_size = Vector2(800.0, 0.0)
 	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	match mode:
+		Mode.WIN when is_drum:
+			text.text = tr("END_DRUM_TEXT")
 		Mode.WIN:
 			var more: String = tr("END_WIN_MORE")
 			if opened_shift > 0:

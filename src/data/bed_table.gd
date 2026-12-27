@@ -19,11 +19,12 @@ enum Bed {
 	MUSCLE,
 	GILLS,
 	NERVES,
-	COMB
+	COMB,
+	WINDING
 }
 
 const NONE: int = -1
-const COUNT: int = 15
+const COUNT: int = 16
 const IDS: PackedStringArray = [
 	"humus",
 	"clay",
@@ -39,13 +40,14 @@ const IDS: PackedStringArray = [
 	"muscle",
 	"gills",
 	"nerves",
-	"comb"
+	"comb",
+	"winding"
 ]
 ## The beds of the topsoil under the first one, and those of the shale: every mine has them in
 ## another order.
 const TOPSOIL: PackedInt32Array = [Bed.CLAY, Bed.SAND, Bed.CHALK, Bed.COAL, Bed.MOSS]
 const SHALE: PackedInt32Array = [Bed.SLATE, Bed.IRON, Bed.VERDIGRIS, Bed.AMETHYST]
-## The beds of the Living Rock, three of them in a mine.
+## The beds of the Living Rock, three of them in a mine. The winding is the Old Drum alone.
 const LIVING: PackedInt32Array = [Bed.OSSUARY, Bed.MUSCLE, Bed.GILLS, Bed.NERVES, Bed.COMB]
 ## The ground of a bed. The shale stays shale, so a cable saws all of it alike: only its color
 ## is another one, see ROCK_DYE.
@@ -64,7 +66,8 @@ const GROUND: PackedInt32Array = [
 	Tiles.FLESH,
 	Tiles.GILL,
 	Tiles.NERVE,
-	Tiles.COMB
+	Tiles.COMB,
+	Tiles.WOUND
 ]
 ## The wall behind the tunnels: dark and almost grey in every bed, a little cool behind warm
 ## ground and a little warm behind cool ground. Open space is told from rock by how light it is,
@@ -84,7 +87,8 @@ const WALLS: PackedColorArray = [
 	Color("262338"),
 	Color("35222e"),
 	Color("2e2a26"),
-	Color("2a2038")
+	Color("2a2038"),
+	Color("1f2a33")
 ]
 ## The color the shale and the hard rock of a bed are dyed in, alpha says how much. In the Living
 ## Rock only sinew takes it, and it is the color that runs in the vessels.
@@ -103,7 +107,8 @@ const ROCK_DYE: PackedColorArray = [
 	Color(1.00, 0.30, 0.22, 0.45),
 	Color(0.20, 0.86, 0.72, 0.45),
 	Color(0.36, 0.56, 1.00, 0.45),
-	Color(1.00, 0.66, 0.16, 0.45)
+	Color(1.00, 0.66, 0.16, 0.45),
+	Color(0.86, 0.70, 0.42, 0.45)
 ]
 
 ## The earth right under the yard is the first thing of every mine: not always the same brown.
@@ -134,7 +139,8 @@ static func is_living(bed: int) -> bool:
 ## The ground ore can lie in at this depth: soil, shale or living rock.
 static func is_ground(kind: int, row: int) -> bool:
 	if row >= MineRows.LAYER5_ROW:
-		return kind == Tiles.BONE or (kind >= Tiles.FLESH and kind <= Tiles.COMB)
+		var is_bed: bool = kind >= Tiles.FLESH and kind <= Tiles.COMB
+		return kind == Tiles.BONE or kind == Tiles.WOUND or is_bed
 	return kind == Tiles.SHALE if row >= MineRows.LAYER2_ROW else is_soil(kind)
 
 

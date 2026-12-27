@@ -95,7 +95,7 @@ static func reel_ticks(sim: MineSim) -> int:
 	ticks *= 1.0 + sim.grip * MineMagnets.GRIP_SLOW
 	if strain(sim, sim.cable_used()) > 0.0:
 		ticks /= SNAP_SPEED
-	ticks *= PerkRules.pull(sim, load_share(sim))
+	ticks *= PerkRules.pull(sim, load_share(sim)) * TwistRules.pull(sim)
 	if sim.carries_heart:
 		ticks *= MineHeart.SLOW * (PaidHelp.HARNESS_SLOW if sim.tally.has("harness") else 1.0)
 	ticks *= sim.haul.slow() * HunterPack.slow(sim)
@@ -117,6 +117,9 @@ static func reel_step(sim: MineSim) -> bool:
 		return false
 	if sim.rigging.rides(sim):
 		return sim.rigging.ride_up(sim)
+	if TwistRules.is_too_light(sim):
+		refuse(sim, MineSim.Ev.LIGHT)
+		return false
 	var ticks_needed: int = reel_ticks(sim)
 	var shorter: CableRope = pulled(sim, sim.rope)
 	if shorter == null and (MineDig.take_piton(sim) or HunterPack.lets_by(sim)):

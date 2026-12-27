@@ -226,6 +226,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	fork.update(self)
 	rigging.update(self)
 	OrderRules.update(self)
+	TwistRules.update(self)
 	MineAir.update(self)
 	log.update(self)
 	if state != State.PLAYING:
@@ -244,6 +245,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		light.update(world, cell, JobRules.lamp(self))
 		if cable == CableTable.GLASS and not cable_cut:
 			light.shine(rope.cells())
+		TwistRules.light(self)
 
 
 ## New gear after a purchase. Refills what the surface refills.

@@ -57,6 +57,19 @@ func update(world: MineWorld, cell: Vector2i, radius: float) -> void:
 			explored[at] = 1
 
 
+## Something that shines by itself: everything round it that is not behind rock.
+func glow(cell: Vector2i, reach: int) -> void:
+	version += 1
+	for y: int in range(maxi(cell.y - reach, 0), mini(cell.y + reach, MineWorld.HEIGHT - 1) + 1):
+		for x: int in range(maxi(cell.x - reach, 0), mini(cell.x + reach, MineWorld.WIDTH - 1) + 1):
+			var far: float = Vector2(Vector2i(x, y) - cell).length() / (float(reach) + 0.5)
+			if far >= 1.0:
+				continue
+			var at: int = y * MineWorld.WIDTH + x
+			lit[at] = maxi(lit[at], int(sqrt(1.0 - far) * float(GLASS_LIGHT)))
+			explored[at] = 1
+
+
 ## A cable of glass carries light: the cells it runs through and the rock beside them.
 func shine(cells: Array[Vector2i]) -> void:
 	version += 1

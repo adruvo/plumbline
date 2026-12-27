@@ -161,6 +161,29 @@ const PATENTS: PackedStringArray = [
 	),
 ]
 
+## What is different in a round of the endless mine, in the order of TwistTable.
+const TWISTS: PackedStringArray = [
+	(
+		"l12,2,12,12,3a t6,11,13,8a r3,20,18,3w l6,5,6,12,1a l18,5,18,12,1a "
+		+ "p4,8h p20,9h p9,3h p15,4h"
+	),
+	(
+		"o12,5,5i o12,5,2k l7,5,7,14,1c l17,5,17,10,1c r3,14,9,8s r5,16,5,1h "
+		+ "r14,10,7,5b r15,11,3,1g"
+	),
+	(
+		"o7,8,5r o17,14,5v o5,7,1h o9,7,1h o15,13,1h o19,13,1h l3,13,5,17,1r l11,13,9,17,1r "
+		+ "l13,19,15,22,1v l21,19,19,22,1v"
+	),
+	(
+		"r1,1,22,22k o12,8,5i o12,8,3k l4,18,4,22,2s l12,16,12,22,2s l20,18,20,22,2s "
+		+ "o4,17,2y o12,15,2y o20,17,2y"
+	),
+	"l5,1,5,8,1t l5,8,18,11,1t l18,11,7,16,1t l7,16,19,22,1t o18,11,2r r15,20,7,3s",
+	"r5,8,4,13r r10,6,4,15r r15,8,4,13r r4,12,16,3w l12,6,15,2,1c o16,2,2o p16,1y " + "l3,3,8,6,2i",
+	"r1,1,22,4d r1,4,22,2w t2,7,7,8s t10,9,6,7i t17,7,6,8s r3,20,4,3i r15,21,6,2s p9,18s p20,18i",
+]
+
 static var _painted: Dictionary[String, ImageTexture] = {}
 
 
@@ -182,6 +205,8 @@ func _init() -> void:
 static func relic(id: int) -> ImageTexture:
 	if PatentTable.is_valid(id):
 		return _picture(PATENTS[id - PatentTable.FIRST])
+	if TwistTable.is_valid(id):
+		return _picture(TWISTS[id - TwistTable.FIRST])
 	return _picture(RELICS[id])
 
 

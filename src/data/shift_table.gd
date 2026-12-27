@@ -40,10 +40,12 @@ const PAY_STEP: float = 0.1
 
 ## Price of starting a mine at the surface or in one of the halls: Ember, Iron, Living.
 ## The last one is the mine under the heart, for whoever has brought it up once.
-const START_PRICE: PackedInt32Array = [0, 800, 4000, 9000, 0]
+const START_PRICE: PackedInt32Array = [0, 800, 4000, 9000, 0, 0]
 ## The layer a miner must have seen before he can start there.
-const START_LAYER: PackedInt32Array = [1, 3, 4, 5, 5]
+const START_LAYER: PackedInt32Array = [1, 3, 4, 5, 5, 5]
 const START_ENDLESS: int = 4
+## The Old Drum, for whoever has all seven hearts, see DrumRules.
+const START_DRUM: int = 5
 
 ## The deepest start that still counts: whoever lets the lift take him past the Kiln brings
 ## up a heart, but opens no shift with it.
@@ -52,7 +54,12 @@ const DEEPEST_COUNTED_START: int = 1
 
 static func start_key(start: int) -> String:
 	var keys: PackedStringArray = [
-		"START_SURFACE", "GAME_LAYER_3", "GAME_LAYER_4", "GAME_LAYER_5", "START_ENDLESS"
+		"START_SURFACE",
+		"GAME_LAYER_3",
+		"GAME_LAYER_4",
+		"GAME_LAYER_5",
+		"START_ENDLESS",
+		"START_DRUM"
 	]
 	return keys[start]
 

@@ -205,6 +205,15 @@ static func generate_career(world_seed: int, kind: int = NatureTable.PLAIN) -> M
 	return CareerGenerator.new(generate_charted(world_seed, kind)).build()
 
 
+## The mine over the Old Drum, see DrumRules.
+static func generate_drum(world_seed: int) -> MineWorld:
+	var world: MineWorld = NatureGenerator.new(generate(world_seed), NatureTable.PLAIN).build()
+	world.bed_plan = MineBeds.Plan.DRUM
+	TopsoilGenerator.new(world).build()
+	VerbGenerator.build(LivingGenerator.new(world).build())
+	return DrumGenerator.new(world).build()
+
+
 ## One round of the endless mine, see EndlessRules. Every round has another nature.
 static func generate_endless(world_seed: int, number: int) -> MineWorld:
 	var upper: MineWorld = VaultGenerator.new(MineGenerator.new(world_seed).build()).build()

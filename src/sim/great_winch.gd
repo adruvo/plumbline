@@ -23,6 +23,14 @@ static func gifts(profile: Profile) -> PackedInt32Array:
 	return all
 
 
+## What the wheel shows: the hearts, and the Old Drum on its axle as one more.
+static func hooks(profile: Profile) -> PackedInt32Array:
+	var all: PackedInt32Array = gifts(profile)
+	if profile.drums > 0:
+		all.append(HeartTable.COUNT)
+	return all
+
+
 static func missing(profile: Profile) -> PackedInt32Array:
 	var all: PackedInt32Array = PackedInt32Array()
 	for heart: int in HeartTable.COUNT:
@@ -55,6 +63,8 @@ static func set_wish(profile: Profile, nature: int) -> bool:
 ## A mine is about to begin: what hangs in the yard goes down with him.
 static func open(profile: Profile, sim: MineSim) -> void:
 	sim.gifts = gifts(profile)
+	if profile.drums > 0:
+		sim.tally[DrumRules.UP] = 1
 	if not sim.gifts.has(HeartTable.Gift.HEIRLOOM) or not sim.offer.is_empty():
 		return
 	var kept: PackedInt32Array = PackedInt32Array()
@@ -72,7 +82,7 @@ static func open(profile: Profile, sim: MineSim) -> void:
 static func close(profile: Profile, sim: MineSim) -> void:
 	var kept: PackedInt32Array = PackedInt32Array()
 	for at: int in range(sim.relics.size() - 1, -1, -1):
-		if not PatentTable.is_valid(sim.relics[at]) and kept.size() < HEIRLOOMS:
+		if RelicTable.is_found(sim.relics[at]) and kept.size() < HEIRLOOMS:
 			kept.append(sim.relics[at])
 	profile.heirlooms = kept
 	if sim.world.nature == profile.wish and sim.state == MineSim.State.WON:

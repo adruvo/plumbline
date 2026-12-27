@@ -216,7 +216,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 
 
 func _open_chest(sim: MineSim) -> void:
-	if PatentTable.is_valid(sim.offer[0]):
+	if not RelicTable.is_found(sim.offer[0]):
 		return
 	if _spares(PaidHelp.both_price(sim)) and PaidHelp.take_both(sim, profile):
 		return

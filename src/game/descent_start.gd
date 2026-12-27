@@ -211,6 +211,8 @@ func begin(world_seed: int, start: int) -> MineSim:
 	if start == ShiftTable.START_ENDLESS:
 		deeper_seed = world_seed
 		return _start_deeper()
+	if start == ShiftTable.START_DRUM:
+		return DrumRules.start(game.profile, world_seed)
 	var fresh: MineSim = _mine(world_seed)
 	if start > 0:
 		fresh.begin_at_station(start)

@@ -4,7 +4,9 @@ extends RefCounted
 ## goal. Before the first heart it is what the goal panel asks for (GoalRules); after it, the
 ## next seal of the ledger, a harder shift, a contract still open or the depth to beat.
 
-enum Kind { BUY, SAVE, HEART, CABLE, DEPTH, SEAL, SHIFT, CONTRACT, ENDLESS, DAILY, WEEKLY, HOOK }
+enum Kind {
+	BUY, SAVE, HEART, CABLE, DEPTH, SEAL, SHIFT, CONTRACT, ENDLESS, DAILY, WEEKLY, HOOK, DRUM
+}
 ## What just ended.
 enum After { MINE, ENDLESS, DAILY, WEEKLY, CONTRACT }
 
@@ -21,6 +23,7 @@ const KEYS: PackedStringArray = [
 	"NEXT_DAILY",
 	"NEXT_WEEKLY",
 	"NEXT_HOOK",
+	"NEXT_DRUM",
 ]
 
 var kind: Kind = Kind.DEPTH
@@ -98,6 +101,9 @@ static func _after_heart(profile: Profile, full_game: bool) -> NextGoal:
 	if full_game and not missing.is_empty():
 		goal.kind = Kind.HOOK
 		goal.nature = maxi(GreatWinch.wish(profile), missing[0])
+		return goal
+	if full_game and profile.drums == 0:
+		goal.kind = Kind.DRUM
 		return goal
 	if profile.shifts_open < ShiftTable.LAST:
 		goal.kind = Kind.SHIFT

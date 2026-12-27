@@ -13,7 +13,8 @@ const FREE_CLIMB_DRAIN: float = 1.25
 static func update(sim: MineSim) -> void:
 	var full: float = float(sim.gear.air_ticks)
 	if sim.at_base():
-		sim.air = minf(sim.air + full / MineSim.SURFACE_REFILL_TICKS, full)
+		var top: float = maxf(TwistRules.tank(sim), sim.air)
+		sim.air = minf(sim.air + full / MineSim.SURFACE_REFILL_TICKS, top)
 		return
 	sim.air -= drain(sim)
 	if sim.in_gas():

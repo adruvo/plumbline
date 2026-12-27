@@ -202,7 +202,7 @@ static func restore(source: Dictionary) -> MineSim:
 	world.has_landing = data.get("has_landing", false) == true
 	world.has_rib = data.get("has_rib", false) == true
 	# A descent from before there were two plans has the first one.
-	var plan: int = clampi(Loose.whole(data.get("beds", 0)), 0, MineBeds.Plan.THICK)
+	var plan: int = clampi(Loose.whole(data.get("beds", 0)), 0, MineBeds.Plan.DRUM)
 	world.bed_plan = plan as MineBeds.Plan
 	world.nature = maxi(NatureTable.IDS.find(str(data.get("nature", "plain"))), 0)
 	var cable: int = maxi(CableTable.IDS.find(str(data.get("cable", "line"))), 0)
