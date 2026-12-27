@@ -22,13 +22,13 @@ const FAR_LIGHT: Vector3 = Vector3(1.5, 1.2, 1.1)
 const RIM: PackedColorArray = [Color("ffe0cc"), Color("cfe0ff"), Color("ffdcd0")]
 ## Rock nobody has seen yet.
 const SHADE: PackedColorArray = [Color("988a9a"), Color("7c8cb8"), Color("a08aa0")]
-## A mine of another nature leans to colors of its own: the hollow to that of its Kiln, the rock less
-## and to that of its heart.
+## A mine of another nature leans to colors of its own: the hollow to that of its Kiln, the rock
+## less and to that of its heart.
 const LEANS: Vector2 = Vector2(0.5, 0.34)
 
-## The hollow of the Kiln in the mine of every nature, in the order of NatureTable: mixed with the red
-## of the common one most of them would turn grey, the one hue the ash has. Never the blue green of
-## water, least of all in the Drowned mine: a dry way and a lake must not look alike.
+## The hollow of the Kiln in the mine of every nature, in the order of NatureTable: mixed with the
+## red of the common one most of them would turn grey, the one hue the ash has. Never the blue
+## green of water, least of all in the Drowned mine: a dry way and a lake must not look alike.
 const KILN_WALLS: PackedColorArray = [
 	Color("421a1c"),
 	Color("2a2456"),
