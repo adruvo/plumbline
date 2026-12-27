@@ -322,8 +322,13 @@ static func _shuffle_slips(sim: MineSim) -> void:
 	if sim.dives == 0 and not board.known.is_empty():
 		# Another mine: the job he went down with before is the last of those he knows.
 		just_had = board.known[-1]
+	var ropeway: bool = sim.gifts.has(HeartTable.Gift.ROPEWAY)
 	for kind: int in JobTable.COUNT:
-		if kind == just_had or JobTable.RESTS.has(kind) or not JobTable.fits(kind, layer):
+		if (
+			kind == just_had
+			or (JobTable.RESTS.has(kind) and not ropeway)
+			or not JobTable.fits(kind, layer)
+		):
 			continue
 		if not JobRules.is_due(sim, kind):
 			continue

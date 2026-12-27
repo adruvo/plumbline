@@ -119,10 +119,21 @@ func _pay(sim: MineSim, bag: Load) -> void:
 		sim.rigging.lodes.delivered(bag.ores)
 		sim.count("rig_lumps_home")
 		sim.emit(MineSim.Ev.RIG, sim.anchor, MineRigging.Sign.LUMP_HOME)
-		if bag.prize > 0:
+		if bag.prize == HeartTable.HALF:
+			HeartBroken.half_home(sim)
+		elif bag.prize > 0:
 			RigJobs.lump_home(sim, bag.prize)
 		return
 	sim.emit(MineSim.Ev.RUNNER, sim.anchor, MineRunner.Sign.HOME)
+
+
+## A lump so near the winch that no line can be tied to it: he rolls it there himself.
+func roll(sim: MineSim, ores: PackedInt32Array, prize: int) -> void:
+	var bag: Load = Load.new()
+	bag.heavy = true
+	bag.ores = ores
+	bag.prize = prize
+	_pay(sim, bag)
 
 
 ## The bags are taken off the lines of this winch: the miner is there himself. A lump goes on

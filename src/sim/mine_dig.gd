@@ -128,6 +128,8 @@ static func place_piton(sim: MineSim) -> void:
 		else:
 			sim.pitons_left -= 1
 		sim.count("pitons")
+		if sim.carries_heart:
+			sim.heart.nail(sim)
 		sim.emit(MineSim.Ev.PITON_SET, sim.cell)
 
 

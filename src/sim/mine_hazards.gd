@@ -146,6 +146,7 @@ static func blast_cells(sim: MineSim, center: Vector2i) -> Array[Vector2i]:
 
 static func _explode(sim: MineSim, center: Vector2i) -> void:
 	sim.emit(MineSim.Ev.BOOM, center)
+	sim.heart.blast(sim, center)
 	var cells: Array[Vector2i] = blast_cells(sim, center)
 	if cells.has(sim.cell):
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * MineSim.BLAST_AIR_LOSS, 1.0)

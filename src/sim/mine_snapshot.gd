@@ -69,6 +69,8 @@ static func save(sim: MineSim) -> Dictionary:
 		"round": sim.round_number,
 		"carries_heart": sim.carries_heart,
 		"tension": sim.tension,
+		"heart_rule": sim.heart.save(),
+		"gifts": Array(sim.gifts),
 		"heart": [sim.heart_home.x, sim.heart_home.y],
 		"scars": _pairs(sim.scars),
 		"swell": _pairs(sim.swell),
@@ -257,6 +259,12 @@ static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
 	sim.round_number = maxi(Loose.whole(data.get("round", 0)), 0)
 	sim.carries_heart = data.get("carries_heart", false) == true and not sim.cable_cut
 	sim.tension = clampf(Loose.number(data.get("tension", 0.0)), 0.0, 0.99)
+	sim.gifts = Loose.numbers(data.get("gifts", []), HeartTable.COUNT)
+	sim.heart = HeartRule.of(sim)
+	var rule: Variant = data.get("heart_rule", [])
+	if rule is Array:
+		var kept: Array = rule
+		sim.heart.restore(kept)
 	sim.heart_home = Loose.cell(data.get("heart", []), sim.heart_home)
 	sim.heat = clampf(Loose.number(data.get("heat", 0.0)), 0.0, 0.99)
 	sim.spare_cable = Loose.number(data.get("spare_cable", 0.0))

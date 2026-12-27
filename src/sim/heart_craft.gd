@@ -1,0 +1,94 @@
+class_name HeartCraft
+extends RefCounted
+## How MineBot brings up each heart when it knows what the plate said (MineBot.knows_hearts).
+## Without that it plays the Heavy heart everywhere. Static functions.
+
+## Share of the bag it has filled before it hooks the Floating heart.
+const BALLAST: float = 0.72
+const NEAR: int = 50
+const NAIL_AT: float = 0.55
+const LAVA_NEAR: float = 7.0
+const HURRY: float = 0.85
+
+
+## Heavy heart: pull until the limit, rest until most of it is gone.
+static func rests(bot: MineBot, sim: MineSim) -> bool:
+	if sim.tension > bot.strain_limit:
+		bot.resting = true
+	elif sim.tension < bot.strain_limit * 0.35:
+		bot.resting = false
+	return bot.resting
+
+
+## The next move with the heart on the cable. False: as with any other bag.
+static func act(bot: MineBot, sim: MineSim) -> bool:
+	if not sim.carries_heart or not bot.knows_hearts:
+		return false
+	var rule: HeartRule = sim.heart
+	if rule is HeartSwinging:
+		var long: bool = HeartSwinging.hangs_free(sim) > HeartTable.CALM_LENGTH
+		bot.piton = long and rests(bot, sim) and sim.pitons_left > 0 and sim.move_left == 0
+		bot.reel = not rests(bot, sim)
+	elif rule is HeartClinging:
+		bot.reel = not rests(bot, sim)
+		if not bot.reel and HeartClinging.walls(sim) > 0:
+			bot.move = _wall(sim)
+	elif rule is HeartFloating:
+		bot.piton = sim.tension > NAIL_AT and sim.pitons_left > 0 and sim.move_left == 0
+		bot.reel = true
+	elif rule is HeartListening:
+		bot.reel = HeartListening.next_beat(sim) > MineCable.reel_ticks(sim) + 2
+	elif rule is HeartWaking:
+		bot.reel = not rests(bot, sim)
+		bot.reel = bot.reel or (rule.lava_row() - float(sim.cell.y) < 3.0 and sim.tension < HURRY)
+		var near: bool = rule.lava_row() - float(sim.cell.y) < LAVA_NEAR
+		bot.dynamite = near and sim.dynamite_left > 0 and sim.bombs.is_empty()
+	else:
+		return false
+	return true
+
+
+## Rock beside him that he digs away.
+static func _wall(sim: MineSim) -> Vector2i:
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
+		if sim.world.is_solid(sim.cell.x + side.x, sim.cell.y):
+			return side
+	return Vector2i.ZERO
+
+
+## He is ready for this heart: it is worth going to.
+static func is_ready(bot: MineBot, sim: MineSim) -> bool:
+	if bot.knows_hearts and MineHeart.kind(sim) == NatureTable.DROWNED:
+		return HeartFloating.ballast(sim) >= BALLAST or sim.empty_dives > 0
+	return true
+
+
+## He turns for nothing else: a door is near, or he has what this heart needs.
+static func heads_down(bot: MineBot, sim: MineSim) -> bool:
+	if BotCraft.is_at_the_door(sim):
+		return true
+	if not bot.knows_hearts or MineHeart.kind(sim) != NatureTable.DROWNED or sim.carries_heart:
+		return false
+	return sim.anchor == MineWorld.HEART_STATION and is_ready(bot, sim)
+
+
+## The cell of the heart when that is what he goes down for and a way to it is known, else -1.
+static func goal(bot: MineBot, sim: MineSim, cost: PackedInt32Array) -> int:
+	var at: int = MineWorld.index(sim.heart_home.x, sim.heart_home.y)
+	if BotCraft.is_at_the_door(sim) or not heads_down(bot, sim) or not sim.items.has(at):
+		return -1
+	return at if cost[at] > 0 and cost[at] < MineBot.UNREACHED else -1
+
+
+## A full bag is what this heart needs: he does not turn round for it.
+static func keeps_the_bag(bot: MineBot, sim: MineSim) -> bool:
+	if not bot.knows_hearts or MineHeart.kind(sim) != NatureTable.DROWNED or sim.cable_cut:
+		return false
+	return sim.anchor == MineWorld.HEART_STATION and sim.heart_home.y - sim.cell.y < NEAR
+
+
+## Whoever walks over a heart has it on his hook: not before he is ready.
+static func shuns(bot: MineBot, sim: MineSim, x: int, y: int) -> bool:
+	if y != sim.heart_home.y or x != sim.heart_home.x:
+		return false
+	return sim.items.has(MineWorld.index(x, y)) and not is_ready(bot, sim)

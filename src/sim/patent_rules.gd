@@ -12,6 +12,7 @@ const TRIALS: int = 3
 ## left with one, plus one.
 const TRIPS: String = "patent_%d"
 const OUT: String = "patent_out"
+const BOTH_HALL: int = 1
 
 
 ## Mines that somebody lends the kit for have none.
@@ -35,7 +36,18 @@ static func trials_left(sim: MineSim, hall: int) -> int:
 static func can_take(sim: MineSim, hall: int) -> bool:
 	if not has_any(sim) or sim.stations <= hall:
 		return false
-	return taken(sim, hall) < 0 or trials_left(sim, hall) > 0
+	if has_both(sim, hall):
+		return false
+	return taken(sim, hall) < 0 or trials_left(sim, hall) > 0 or takes_both(sim, hall)
+
+
+## The Swinging heart in the yard: he can have both of the hall in the middle.
+static func takes_both(sim: MineSim, hall: int) -> bool:
+	return hall == BOTH_HALL and sim.gifts.has(HeartTable.Gift.PATENTS)
+
+
+static func has_both(sim: MineSim, hall: int) -> bool:
+	return sim.relics.has(PatentTable.of(hall, 0)) and sim.relics.has(PatentTable.of(hall, 1))
 
 
 static func place(hall: int, side: int) -> Vector2i:
@@ -87,7 +99,7 @@ static func take(sim: MineSim, patent: int) -> void:
 	if sim.relics.has(patent):
 		return
 	var at: int = sim.relics.find(PatentTable.other(patent))
-	if at >= 0:
+	if at >= 0 and not takes_both(sim, PatentTable.hall_of(patent)):
 		sim.relics.remove_at(at)
 	sim.relics.append(patent)
 	MineItems.refit(sim)

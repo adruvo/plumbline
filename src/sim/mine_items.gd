@@ -234,6 +234,9 @@ static func take_offer(sim: MineSim, pick: int) -> void:
 			PatentRules.lay_out_skipped(sim)
 		else:
 			grant_relic(sim, relic)
+			if sim.dives == 0 and sim.at_base():
+				# An heirloom came first: the patents of the halls the lift went past.
+				PatentRules.lay_out_skipped(sim)
 
 
 ## The kit after something was added or taken away: what is in the tank keeps its share.

@@ -312,6 +312,13 @@ static func touch(sim: MineSim) -> void:
 	if lump == null:
 		return
 	var line: FixedLine = sim.rigging.line_at(sim.cell)
+	if line == null and not sim.cable_cut and sim.rope.length() < RigTable.LEAST:
+		lodes.lumps.erase(lump)
+		if lump.more > 0:
+			lodes.veins[lump.cell] = lump.more
+		sim.emit(MineSim.Ev.RIG, sim.cell, MineRigging.Sign.LUMP_HAND)
+		sim.rigging.loads.roll(sim, lump.ores, lump.prize)
+		return
 	if line == null or sim.cable_cut or sim.rigging.step_at(sim.cell) <= 0:
 		sim.emit(MineSim.Ev.RIG, sim.cell, MineRigging.Sign.TOO_HEAVY)
 		return

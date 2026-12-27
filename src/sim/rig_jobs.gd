@@ -151,7 +151,8 @@ static func goes_on(sim: MineSim, slip: JobSlip) -> bool:
 	if is_on_its_way(sim):
 		return true
 	for lump: RigLodes.Lump in sim.rigging.lodes.lumps:
-		lump.prize = 0
+		if lump.prize != HeartTable.HALF:
+			lump.prize = 0
 	return false
 
 

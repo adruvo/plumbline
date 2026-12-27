@@ -26,7 +26,8 @@ enum Sign {
 	LUMP_FELL,
 	LUMP_HOME,
 	HUNTED,
-	PAID
+	PAID,
+	LUMP_HAND
 }
 
 ## Lines of every winch, each after the one it hangs from.

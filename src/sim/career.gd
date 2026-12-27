@@ -39,6 +39,9 @@ var first_layer4_tick: int = -1
 var first_layer5_tick: int = -1
 ## Times the heart was hooked to the cable, and times it sank back.
 var hooked: int = 0
+## Hearts he wants to have in the Great Winch, and the tick each one came up at.
+var hearts: int = 1
+var heart_ticks: PackedInt32Array = PackedInt32Array()
 var heart_lost: int = 0
 ## Orders filled, the natures of the mines in order, and the relics offered and taken.
 var orders: int = 0
@@ -86,7 +89,7 @@ var longest_still: int = 0
 ## Runs until a win or until max_ticks of play. Returns true when the bot won.
 func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	var seeds: SimRng = SimRng.new(career_seed)
-	while not won and not has_enough() and total_ticks < max_ticks:
+	while not _is_done() and not has_enough() and total_ticks < max_ticks:
 		var sim: MineSim = open_mine(seeds)
 		var start: int = _best_start() if lifts else 0
 		if start > 0 and profile.pay_start(start):
@@ -97,6 +100,10 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 		bot.rigs = rigs
 		play_descent(sim, bot, max_ticks - total_ticks)
 	return won
+
+
+func _is_done() -> bool:
+	return won and (goal_layer != DemoRules.LAST_LAYER or GreatWinch.count(profile) >= hearts)
 
 
 ## Who plays, what he buys, and whether he would switch the game off now. PoorCareer has other
@@ -125,14 +132,23 @@ func open_mine(seeds: SimRng) -> MineSim:
 	var chart: Chart = Chart.of(seeds.next_int() & 0x3FFFFFFF, maxi(nature, 0), OrderTable.NONE)
 	if nature < 0 and profile.has_charts():
 		var charts: Array[Chart] = Chart.offer(
-			chart.world_seed, profile.last_nature, RelicShelf.still_closed(profile)
+			chart.world_seed,
+			profile.last_nature,
+			RelicShelf.still_closed(profile),
+			GreatWinch.wish(profile)
 		)
 		while profile.redraws < REDRAWS and _spares(profile.redraw_price()):
 			profile.redraw_charts()
 			charts = Chart.offer(
-				seeds.next_int() & 0x3FFFFFFF, profile.last_nature, RelicShelf.still_closed(profile)
+				seeds.next_int() & 0x3FFFFFFF,
+				profile.last_nature,
+				RelicShelf.still_closed(profile),
+				GreatWinch.wish(profile)
 			)
 		chart = charts[seeds.pick_index(charts.size())]
+		for card: Chart in charts:
+			if profile.hearts > 0 and not GreatWinch.has(profile, card.nature):
+				chart = card
 		profile.last_nature = chart.nature
 	natures.append(chart.nature)
 	var world: MineWorld = MineWorld.generate_career(chart.world_seed, chart.nature)
@@ -142,6 +158,7 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.relics_open = RelicShelf.open(profile)
 	sim.goal_layer = goal_layer
 	sim.blind = true
+	GreatWinch.open(profile, sim)
 	sim.rigging.closed = bare
 	TripDealer.begin(sim, profile)
 	return sim
@@ -181,7 +198,9 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	if sim.state == MineSim.State.WON:
 		won = true
 		if goal_layer == DemoRules.LAST_LAYER:
+			profile.record_heart(cable, shift, MineHeart.kind(sim))
 			profile.hearts += 1
+			heart_ticks.append(total_ticks)
 	elif sim.state == MineSim.State.LOST:
 		lost_value += last_cargo
 		losses += 1
@@ -192,6 +211,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 			var before: int = rigged.get(key, 0)
 			rigged[key] = before + sim.tally[key]
 	TripLog.note(profile, sim)
+	GreatWinch.close(profile, sim)
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
 
 
@@ -281,7 +301,10 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 				sim.set_levels(profile.levels)
 			PaidHelp.buy_harness(sim, profile)
 			var price: int = PaidHelp.relic_price(sim)
-			if price > 0 and price <= int(float(profile.money) * RELIC_SHARE):
+			if (
+				price > 0
+				and (PaidHelp.is_a_gift(sim) or price <= int(float(profile.money) * RELIC_SHARE))
+			):
 				PaidHelp.buy_relic(sim, profile)
 			_build_home(sim)
 		MineSim.Ev.RIG_FOUND:

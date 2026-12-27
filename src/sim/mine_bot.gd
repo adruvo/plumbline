@@ -49,6 +49,9 @@ var taste: JobCraft.Taste = JobCraft.Taste.JUDGEMENT
 var chose_at: int = -1
 ## He turned round for want of anything to do; and where no ring fitted through his cable.
 var gave_up: bool = false
+var resting: bool = false
+## It plays each heart as its plate says, not every one like the Heavy heart.
+var knows_hearts: bool = true
 var no_ring: Vector2i = Vector2i(-1, -1)
 ## The side it takes in every hall, 0 or 1. Empty: it judges for itself.
 var patents: PackedInt32Array = PackedInt32Array()
@@ -59,7 +62,6 @@ var _path: Array[Vector2i] = []
 var _planned_at: Vector2i = Vector2i(-9, -9)
 var _planned_tick: int = -1000
 var _returning: bool = false
-var _resting: bool = false
 var _idle_ticks: int = 0
 ## When it last broke a tile or stood at a winch.
 var _busy_at: int = 0
@@ -177,7 +179,7 @@ func decide(sim: MineSim) -> void:
 	sim.send_now = lifts or (uses_tools and BotCraft.wants_to_send(self, sim))
 	sim.strike_now = uses_tools and BotCraft.wants_to_strike(self, sim)
 	var back: bool = JobCraft.goes_back(sim) or FoeCraft.pulls_free(self, sim)
-	var waits_there: bool = JobCraft.waits(sim) or FoeCraft.holds_still(self, sim)
+	var waits_there: bool = JobCraft.stands(sim, _busy_at) or FoeCraft.holds_still(self, sim)
 	if (back or waits_there) and not _returning and not _should_return(sim):
 		_path.clear()
 		reel = back
@@ -201,7 +203,8 @@ func decide(sim: MineSim) -> void:
 		piton = true
 		reel = false
 	elif _returning:
-		reel = not _rests(sim)
+		if not HeartCraft.act(self, sim):
+			reel = not HeartCraft.rests(self, sim)
 		# The winch cannot move the miner (a rock in the way): walk and dig out instead.
 		var waits: bool = sim.move_left > 0 or sim.pinched or not reel
 		_idle_ticks = 0 if waits else _idle_ticks + 1
@@ -214,15 +217,6 @@ func decide(sim: MineSim) -> void:
 			reel = true
 
 
-## Lets the cable rest between pulls at the heart.
-func _rests(sim: MineSim) -> bool:
-	if sim.tension > strain_limit:
-		_resting = true
-	elif sim.tension < strain_limit * 0.35:
-		_resting = false
-	return _resting
-
-
 func _should_return(sim: MineSim) -> bool:
 	if sim.carries_heart or sim.haul.item > 0 or JobCraft.is_far_enough(sim):
 		return true
@@ -230,7 +224,12 @@ func _should_return(sim: MineSim) -> bool:
 
 
 func _is_full(sim: MineSim) -> bool:
-	if BotCraft.is_at_the_door(sim) or JobCraft.aim(sim).x >= 0 or JobCraft.is_breaking(sim):
+	if (
+		HeartCraft.keeps_the_bag(self, sim)
+		or BotCraft.is_at_the_door(sim)
+		or JobCraft.aim(sim).x >= 0
+		or JobCraft.is_breaking(sim)
+	):
 		return false
 	return sim.cargo_count() + sim.strand.trolley_count() >= BotCraft.room_for_ore(sim)
 
@@ -310,7 +309,7 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 			high = high.max(wonder + Vector2i.ONE).min(Vector2i(MineWorld.WIDTH - 2, bottom))
 	_lights = BotCraft.lights(sim)
 	RigCraft.add_lumps(self, sim, _lights)
-	var rush: bool = not to_surface and BotCraft.is_at_the_door(sim)
+	var rush: bool = not to_surface and HeartCraft.heads_down(self, sim)
 	if rush:
 		low = Vector2i(1, top)
 		high = Vector2i(MineWorld.WIDTH - 2, bottom)
@@ -321,7 +320,8 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		if _cost[goal] >= UNREACHED:
 			goal = -1
 	elif rush:
-		goal = _deepest(sim, low, high)
+		goal = HeartCraft.goal(self, sim, _cost)
+		goal = _deepest(sim, low, high) if goal < 0 else goal
 	elif _is_full(sim):
 		# There is no room for more ore: only the lump is worth going on for.
 		goal = _lump_goal(sim)
@@ -418,7 +418,7 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 		price += int(500.0 * fear)
 	if sim.gas.has(y * MineWorld.WIDTH + x) and not sim.gear.gas_proof:
 		price += int(400.0 * fear)
-	if sim.rock_at(Vector2i(x, y)):
+	if sim.rock_at(Vector2i(x, y)) or HeartCraft.shuns(self, sim, x, y):
 		return -1
 	if kind == Tiles.MAGMA or sim.lava.has(y * MineWorld.WIDTH + x):
 		price += int(900.0 * fear)
@@ -494,7 +494,7 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 	if kind == Tiles.EMPTY and BotCraft.opens_a_skin(sim, Vector2i(x, y)):
 		return BotCraft.SKIN
 	if sim.items.has(key):
-		return BotCraft.worth_of(sim, sim.items[key])
+		return BotCraft.worth_of(self, sim, sim.items[key])
 	if sim.drops.has(key):
 		return BotCraft.worth_of_pile(sim.drops[key])
 	return 0.0

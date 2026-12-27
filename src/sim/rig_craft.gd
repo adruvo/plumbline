@@ -164,6 +164,8 @@ static func add_lumps(bot: MineBot, sim: MineSim, lights: Dictionary[int, float]
 static func _wants_the_lump(bot: MineBot, sim: MineSim, lump: RigLodes.Lump) -> bool:
 	if bot.rigs != Use.WELL or not bot.uses_tools or sim.cable_cut or sim.carries_heart:
 		return false
+	if lump.prize == HeartTable.HALF and not bot.knows_hearts:
+		return false
 	var rows: Vector2i = MineWorld.range_below(sim.anchor)
 	if sim.air_fraction() < LUMP_AIR or lump.cell.y < rows.x or lump.cell.y >= rows.y:
 		# One over his winch belongs to the winch above.

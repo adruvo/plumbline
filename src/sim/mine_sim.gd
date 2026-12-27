@@ -118,6 +118,9 @@ var haul: MineHaul = MineHaul.new()
 var log: TripLog = TripLog.new()
 ## The heart hangs on the cable, and how close that is to parting: 0 slack .. 1 gone.
 var carries_heart: bool = false
+## What the hearts in the yard have opened, see HeartTable.Gift.
+var gifts: PackedInt32Array = PackedInt32Array()
+var heart: HeartRule = HeartRule.new()
 ## Set by the player who ends a dive, from any place: the air runs out in the next tick.
 var gives_up: bool = false
 var tension: float = 0.0

@@ -391,7 +391,6 @@ START_PRICE,Lift down for {price}. You skip what lies above.,Výťah nadol za {p
 GAME_LIVING,The Living Rock,Živá hornina
 GAME_GLAND,The gland swells,Žľaza sa nadúva
 GAME_PINCHED,Pinched,Zovreté
-GAME_HEART,The heart,Srdce
 GAME_HEART_SUB,It hangs on your cable,Visí na tvojom lane
 GAME_HEART_LOST,The heart sank back,Srdce kleslo späť
 GAME_STRAIN,The cable is straining,Lano je na prasknutie
@@ -738,7 +737,6 @@ GAME_MAN_HOME_SUB,He stays and works in your yard,Ostáva a pracuje u teba na dv
 GAME_CHEST_HOME,The chest is up,Truhla je hore
 GAME_CHEST_HOME_SUB,It was worth the air,Ten vzduch za to stál
 GAME_CHAMBER,The heart of the mine,Srdce bane
-GAME_CHAMBER_SUB,Others came this far,Až sem došli aj iní
 KEEPER_LEFT,to the left,vľavo
 KEEPER_RIGHT,to the right,vpravo
 KEEPER_MOLE,"A big mole lives down there. It hauls slack cable into its burrow. It cannot pull past a piton.","Žije tam veľký krt. Voľné lano si vťahuje do nory. Cez skobu ho neutiahne."
@@ -1165,3 +1163,41 @@ PATENT_CHOOSE,The hall you passed: two patents. Take one.,Sieň nad tebou: dva p
 PATENT_WALK,Walk up to it to take it,Príď k nemu a máš ho
 PATENT_TRIAL,Yours. Change it for {count} more trips,Tvoj. Vymeniť sa dá ešte na {count} cesty
 TIP_PATENT,"The patent is yours in this mine. For three trips you can still take the other one instead.","Patent je v tejto bani tvoj. Ešte tri cesty si ho môžeš vymeniť za druhý."
+GAME_HEART_BROKEN,It broke in two. Tie a line to each half.,Rozlomilo sa. Priviaž lano ku každej polovici.
+GAME_HEART_HALF,One half is home. The other still lies there.,Jedna polovica je hore. Druhá tam ešte leží.
+HEART_HEAVY,The Heavy Heart,Ťažké srdce
+HEART_HEAVY_RULE,"Every pull and every bend strains the cable. Go straight, and rest.","Každé potiahnutie a každý ohyb namáha lano. Choď rovno a oddychuj."
+HEART_HEAVY_GIFT,Opens the mine under the heart,Otvára baňu pod srdcom
+HEART_SWINGING,The Swinging Heart,Kývavé srdce
+HEART_SWINGING_RULE,"It swings on a long cable. Set a piton every five metres and it hangs still.","Na dlhom lane sa kýve. Zatĺkaj skobu každých päť metrov a bude visieť pokojne."
+HEART_SWINGING_GIFT,"The Ember Hall gives you both of its patents, not one","Žeravá hala ti dá oba patenty, nie jeden"
+HEART_BROKEN,The Broken Heart,Zlomené srdce
+HEART_BROKEN_RULE,"It breaks when you touch it. No miner carries a half: tie a line to each.","Pri dotyku sa zlomí. Polovicu nikto neunesie: ku každej priviaž lano."
+HEART_BROKEN_GIFT,The whole map: choose the kind of your next mine here,Celá mapa: tu si vyber druh ďalšej bane
+HEART_FLOATING,The Floating Heart,Plávajúce srdce
+HEART_FLOATING_RULE,"It wants up and tears at the cable. A full bag of ore holds it down, a piton does for a while.","Ťahá nahor a trhá lanom. Udrží ho plný batoh rudy, na chvíľu aj skoba."
+HEART_FLOATING_GIFT,Change your cable at every winch below,Pri každom navijaku dole si vymeníš lano
+HEART_CLINGING,The Clinging Heart,Lipnúce srdce
+HEART_CLINGING_RULE,"It sticks to rock beside it. Dig the walls away left and right on your way up.","Lepí sa na skalu vedľa seba. Cestou hore odkopávaj steny vľavo aj vpravo."
+HEART_CLINGING_GIFT,A new job on the board: the rope way,Nová práca na tabuli: lanovka
+HEART_WAKING,The Waking Heart,Prebudené srdce
+HEART_WAKING_RULE,"Lava climbs after it. Hurry, and hold it back with dynamite below you.","Stúpa za ním láva. Ponáhľaj sa a zdrž ju dynamitom pod sebou."
+HEART_WAKING_GIFT,The keeper gives you one relic for nothing in every mine,Správca ti v každej bani dá jednu relikviu zadarmo
+HEART_LISTENING,The Listening Heart,Načúvajúce srdce
+HEART_LISTENING_RULE,"It listens. Stand still when the ring closes, move between the beats.","Načúva. Keď sa kruh zavrie, stoj. Hýb sa medzi údermi."
+HEART_LISTENING_GIFT,"An heirloom: keep one of your last two relics for the next mine","Dedičstvo: jednu z posledných dvoch relikvií si necháš do ďalšej bane"
+WINCH_TITLE,The Great Winch,Veľký navijak
+WINCH_SUB,{count} of 7 hearts. Every kind of mine has its own.,{count} zo 7 sŕdc. Každý druh bane má svoje.
+WINCH_FROM,From: {mine},Z: {mine}
+WINCH_HOW,How it comes up,Ako ho vytiahnuť
+WINCH_OPENS,What it opens,Čo otvára
+WINCH_FIRST,The first heart comes out of any mine.,Prvé srdce je v každej bani.
+WINCH_HERE,Dig there next,Kopať tam nabudúce
+WINCH_SET,The next charts lead there,Vedú tam ďalšie mapy
+WINCH_WAITS,Bring up the Heavy Heart first,Najprv vytiahni Ťažké srdce
+SHOP_CABLE,Cable: {name},Lano: {name}
+SHOP_RELIC_FREE,A relic from the keeper: free,Relikvia od správcu: zadarmo
+TOAST_CABLE,Another cable is on the winch,Na navijaku je iné lano
+NEXT_HOOK,Next heart: {name},Ďalšie srdce: {name}
+GAME_LUMP_HAND,Near enough: you roll it to the winch,"Je dosť blízko: k navijaku ju dokotúľaš"
+SHOP_HEARTS,Hearts,Srdcia

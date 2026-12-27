@@ -44,6 +44,9 @@ var feats: Array[String] = []
 ## and the natures a heart came out of.
 var cable_shift: PackedInt32Array = PackedInt32Array()
 var natures_won: PackedInt32Array = PackedInt32Array()
+## The mine he has set the Great Winch for, -1 for none, and the relics of the last mine.
+var wish: int = -1
+var heirlooms: PackedInt32Array = PackedInt32Array()
 ## Daily and weekly digs finished.
 var seeded: int = 0
 ## First trips made, see TaleTable, and whether the man behind the rock was brought up.
@@ -116,6 +119,10 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.home = Homestead.from_dict(data.get("home", {}))
 	profile._read_cables(data)
 	profile._read_ledger(data)
+	profile.wish = NatureTable.IDS.find(str(data.get("wish", "")))
+	for relic: Variant in Loose.list(data.get("heirlooms", [])):
+		if RelicTable.is_valid(Loose.whole(relic)):
+			profile.heirlooms.append(Loose.whole(relic))
 	var raw_contracts: Variant = data.get("contracts_done", [])
 	if raw_contracts is Array:
 		var contracts: Array = raw_contracts
@@ -197,6 +204,8 @@ func to_dict() -> Dictionary:
 		"feats": feats.duplicate(),
 		"cable_shift": _shift_dict(),
 		"natures_won": _nature_ids(),
+		"wish": NatureTable.IDS[wish] if wish >= 0 else "",
+		"heirlooms": Array(heirlooms),
 		"seeded": seeded,
 		"first_dives": first_dives,
 		"rescued": rescued,
@@ -329,7 +338,12 @@ func has_charts() -> bool:
 
 ## The mines on offer, the same ones until he has dug in one of them.
 func charts() -> Array[Chart]:
-	return Chart.offer(chart_seed + descents * 7907, last_nature, RelicShelf.still_closed(self))
+	return Chart.offer(
+		chart_seed + descents * 7907,
+		last_nature,
+		RelicShelf.still_closed(self),
+		GreatWinch.wish(self)
+	)
 
 
 func redraw_price() -> int:

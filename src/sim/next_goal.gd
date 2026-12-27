@@ -4,7 +4,7 @@ extends RefCounted
 ## goal. Before the first heart it is what the goal panel asks for (GoalRules); after it, the
 ## next seal of the ledger, a harder shift, a contract still open or the depth to beat.
 
-enum Kind { BUY, SAVE, HEART, CABLE, DEPTH, SEAL, SHIFT, CONTRACT, ENDLESS, DAILY, WEEKLY }
+enum Kind { BUY, SAVE, HEART, CABLE, DEPTH, SEAL, SHIFT, CONTRACT, ENDLESS, DAILY, WEEKLY, HOOK }
 ## What just ended.
 enum After { MINE, ENDLESS, DAILY, WEEKLY, CONTRACT }
 
@@ -20,6 +20,7 @@ const KEYS: PackedStringArray = [
 	"NEXT_ENDLESS",
 	"NEXT_DAILY",
 	"NEXT_WEEKLY",
+	"NEXT_HOOK",
 ]
 
 var kind: Kind = Kind.DEPTH
@@ -31,6 +32,8 @@ var cable: int = -1
 var shift: int = 0
 ## Contract for CONTRACT.
 var contract: int = -1
+## Heart of HeartTable for HOOK.
+var nature: int = 0
 var have: int = 0
 var need: int = 0
 
@@ -87,10 +90,15 @@ static func _before_heart(profile: Profile, full_game: bool) -> NextGoal:
 	return goal
 
 
-## After the first heart: a shift still closed first, then the owned cable with the weakest
-## seal, then the deepest endless mine.
+## After the first heart: the hearts that are missing, then a shift still closed, then the owned
+## cable with the weakest seal, then the deepest endless mine.
 static func _after_heart(profile: Profile, full_game: bool) -> NextGoal:
 	var goal: NextGoal = NextGoal.new()
+	var missing: PackedInt32Array = GreatWinch.missing(profile)
+	if full_game and not missing.is_empty():
+		goal.kind = Kind.HOOK
+		goal.nature = maxi(GreatWinch.wish(profile), missing[0])
+		return goal
 	if profile.shifts_open < ShiftTable.LAST:
 		goal.kind = Kind.SHIFT
 		goal.shift = profile.shifts_open + 1

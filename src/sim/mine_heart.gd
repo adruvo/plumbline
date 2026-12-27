@@ -10,17 +10,27 @@ extends RefCounted
 const SLOW: float = 5.0
 ## Extra bite of a loaded cable at every bend.
 const SAW: int = 3
-const REST: float = 0.4
 const STRAIN_WARN: float = 0.7
 ## Strain left when a sheath held the last strand.
 const AFTER_SHEATH: float = 0.5
 const BONUS: int = 8000
 
 
-## Hooks the heart to the cable. False without a cable to hang it on.
+## The nature whose heart lies here. Every heart is the heavy one until that hangs in the yard, and
+## in the mines that are not of a career.
+static func kind(sim: MineSim) -> int:
+	if sim.goal_layer != DemoRules.LAST_LAYER or not sim.gifts.has(HeartTable.Gift.UNDER):
+		return NatureTable.PLAIN
+	return sim.world.nature
+
+
+## Hooks the heart to the cable. True when it is no longer where it lay.
 static func take(sim: MineSim) -> bool:
 	if sim.cable_cut:
 		return false
+	sim.heart = HeartRule.of(sim)
+	if not sim.heart.take(sim):
+		return true
 	RigHands.gather(sim)
 	sim.carries_heart = true
 	sim.tension = 0.0
@@ -33,34 +43,28 @@ static func update(sim: MineSim) -> void:
 	if not sim.carries_heart:
 		sim.tension = 0.0
 		return
+	sim.heart.tick(sim)
+	if not sim.carries_heart:
+		return
 	var before: float = sim.tension
 	if sim.move_left > 0:
 		sim.tension += pull(sim) / float(Loadout.TICKS_PER_SECOND)
 	elif HunterPack.strain(sim) == 0.0:
-		sim.tension = maxf(sim.tension - REST / float(Loadout.TICKS_PER_SECOND), 0.0)
+		var eased: float = sim.heart.rest(sim) / float(Loadout.TICKS_PER_SECOND)
+		sim.tension = maxf(sim.tension - eased, 0.0)
 	_judge(sim, before)
 
 
-## Strain one second of pulling adds, with the bends the cable has right now.
+## Strain one second of pulling adds, with the way the cable runs right now.
 static func pull(sim: MineSim) -> float:
-	var type: int = sim.gear.cable
 	var share: float = PaidHelp.HARNESS_PULL if sim.tally.has("harness") else 1.0
-	return (
-		share
-		* (
-			CableTable.HAUL[type]
-			+ CableTable.HAUL_BEND[type] * float(sim.rope.corner_count())
-			+ sim.grip * 0.02
-			+ HunterPack.strain(sim)
-		)
-	)
+	return share * (sim.heart.pull(sim) + HunterPack.strain(sim))
 
 
 ## A beat of the heart jerks at the cable.
 static func kick(sim: MineSim) -> void:
-	if not sim.carries_heart or sim.fork.takes_the_beat():
-		return
-	jerk(sim, CableTable.HAUL_KICK[sim.gear.cable])
+	if sim.carries_heart:
+		sim.heart.beat(sim)
 
 
 ## Something pulls at the cable all at once.
@@ -68,7 +72,7 @@ static func jerk(sim: MineSim, strain: float) -> void:
 	if not sim.carries_heart:
 		return
 	var before: float = sim.tension
-	sim.tension += strain
+	sim.tension = maxf(sim.tension + strain, 0.0)
 	_judge(sim, before)
 
 
@@ -100,6 +104,10 @@ static func deliver(sim: MineSim) -> void:
 		return
 	sim.carries_heart = false
 	sim.tension = 0.0
+	won(sim)
+
+
+static func won(sim: MineSim) -> void:
 	sim.count("heart")
 	if sim.goal_layer == DemoRules.LAST_LAYER:
 		sim.win(BONUS)

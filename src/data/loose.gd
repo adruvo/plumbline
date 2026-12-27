@@ -45,3 +45,13 @@ static func cell(value: Variant, fallback: Vector2i) -> Vector2i:
 	if row.size() < 2:
 		return fallback
 	return Vector2i(whole(row[0]), whole(row[1]))
+
+
+## Whole numbers from 0 up to below most, each one once.
+static func numbers(value: Variant, most: int) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	for each: Variant in list(value):
+		var number_at: int = whole(each)
+		if number_at >= 0 and number_at < most and not found.has(number_at):
+			found.append(number_at)
+	return found

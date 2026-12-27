@@ -169,10 +169,10 @@ static func is_at_the_door(sim: MineSim) -> bool:
 
 
 ## What a thing in a room is worth going to.
-static func worth_of(sim: MineSim, item: int) -> float:
+static func worth_of(bot: MineBot, sim: MineSim, item: int) -> float:
 	match item:
 		RoomTable.Item.HEART:
-			return 0.0 if sim.cable_cut else 9000.0
+			return 0.0 if sim.cable_cut or not HeartCraft.is_ready(bot, sim) else 9000.0
 		RoomTable.Item.STRONGBOX:
 			return 2000.0
 		RoomTable.Item.IRONS:
