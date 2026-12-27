@@ -10,6 +10,10 @@ const ICON: float = 96.0
 const ICON_PHONE: float = 80.0
 ## The bar of savings. Beside the large picture of a first shop it has no more room than this.
 const BAR: Vector2 = Vector2(88.0, 10.0)
+## Size of the name, and the smallest a long one may get.
+const TITLE: int = 31
+const TITLE_PHONE: int = 34
+const TITLE_LEAST: int = 24
 const WORDS_PHONE: float = 78.0
 const HOVER: Color = Color(1.16, 1.14, 1.1)
 
@@ -63,7 +67,6 @@ func _build() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	_title = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
 	_title.uppercase = true
-	_title.add_theme_font_size_override("font_size", 34 if phone else 31)
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	box.add_child(middle)
 	var facts: VBoxContainer = VBoxContainer.new()
@@ -114,12 +117,26 @@ func _build_tag() -> void:
 	_tag_text.add_theme_font_size_override("font_size", 29 if PhonePage.active() else 25)
 
 
+## A long name is set smaller, in Slovak three of the ten are, and never cut.
+func _fit_title() -> void:
+	var words: String = tr(UpgradeTable.name_key(id)).to_upper()
+	var font: Font = _title.get_theme_font(&"font")
+	var tall: int = TITLE_PHONE if PhonePage.active() else TITLE
+	var room: float = custom_minimum_size.x - 34.0
+	while tall > TITLE_LEAST:
+		if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x <= room:
+			break
+		tall -= 1
+	_title.add_theme_font_size_override("font_size", tall)
+
+
 ## change: what the next level brings, as words. advice: the one part worth having most.
 func fill(profile: Profile, change: String, advice: ShopAdvice) -> void:
 	var maxed: bool = profile.is_maxed(id)
 	var pays: bool = profile.can_buy(id)
 	var price: int = profile.next_cost(id)
 	_pips.value = float(profile.level(id)) / float(maxi(UpgradeTable.max_level(id), 1))
+	_fit_title()
 	_change.text = change
 	_coin.visible = not maxed
 	_saved.visible = not maxed and not pays
