@@ -2,6 +2,16 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.26.0, light in the deep
+
+1. **Rock, hollow and rim have a hue each** from the Kiln down (`DeepLook`): grey ash round dark red, blue steel round brass, the beds of the Living
+   Rock round deep blue. Every nature has a hollow of its own in the Kiln, never in the color of water. Pixels under 40 of 255 in a normal picture:
+   Kiln 78 to 42 percent, Vault 80 to 45, Living Rock 74 to 34 (`tools\darkness.cmd`). Topsoil and shale are as they were, 64 to 66 percent.
+2. **Seven chambers** (`ChamberLook`, `HeartLandmarkArt`, [hearts.md](hearts.md)): colors of their own and one great thing in each, art only.
+3. **The shop on a phone** uses the whole height: larger names and prices, words on two lines, long names set smaller and not cut.
+4. **Taking a chart** is spread over four frames (`GameChoices`): the colors of the tiles are painted in one of their own.
+5. **Open:** no person and no real phone has seen it. The chambers differ only to the eye, their shapes and rules come later.
+
 ## Done: 0.25.0, the Old Drum and rounds that differ
 
 1. **The Old Drum** ([drum.md](drum.md); `DrumRules`, `DrumGenerator`): the last place, free to start at once all seven hearts hang. Its walls are cable
