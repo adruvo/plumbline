@@ -11,6 +11,8 @@ var game: Game
 var _start: DescentStart
 ## Relics on their way into the bag that the player has just read about.
 var _picked: int = 0
+## The mine of the chart he took, dug but not shown yet.
+var _fresh: MineSim
 
 
 func _init(owner_game: Game, start: DescentStart) -> void:
@@ -256,16 +258,29 @@ func _on_chart(chart: Chart, world: MineWorld) -> void:
 	var began: int = Time.get_ticks_usec()
 	_start.take_chart(chart, world)
 	FrameWatch.span("take chart", began)
-	game.do_later(_begin_chart.bind(chart))
+	game.do_later(_dig_chart.bind(chart))
+	game.do_later(_paint_chart)
+	game.do_later(_show_chart)
 	game.do_later(_open_cables)
 
 
-func _begin_chart(chart: Chart) -> void:
+func _dig_chart(chart: Chart) -> void:
 	var began: int = Time.get_ticks_usec()
-	var fresh: MineSim = _start.begin(chart.world_seed, 0)
+	_fresh = _start.begin(chart.world_seed, 0)
 	FrameWatch.span("chart mine", began)
-	began = Time.get_ticks_usec()
-	game.change_sim(fresh)
+
+
+## The colors of every tile: half of what a new mine costs the view.
+func _paint_chart() -> void:
+	var began: int = Time.get_ticks_usec()
+	game.view.prepare(_fresh.world)
+	FrameWatch.span("chart paint", began)
+
+
+func _show_chart() -> void:
+	var began: int = Time.get_ticks_usec()
+	game.change_sim(_fresh)
+	_fresh = null
 	FrameWatch.span("chart bind", began)
 
 
