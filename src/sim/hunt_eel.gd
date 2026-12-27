@@ -130,7 +130,7 @@ func hold(sim: MineSim, me: MineHunter) -> void:
 		me.end(sim, "fed")
 		return
 	if sim.move_left == 0:
-		sim.reel_step()
+		MineCable.reel_step(sim)
 		sim.reeling = false
 
 

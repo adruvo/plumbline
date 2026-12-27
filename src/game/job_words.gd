@@ -27,6 +27,11 @@ static func progress(sim: MineSim, slip: JobSlip) -> String:
 				return where(sim, slip)
 		JobTable.Kind.TRAP, JobTable.Kind.WHEEL:
 			return where(sim, slip)
+		JobTable.Kind.LUMP:
+			return _tr("JOB_CLIMBS") if RigJobs.is_on_its_way(sim) else where(sim, slip)
+		JobTable.Kind.ROPE:
+			if slip.have == 0:
+				return where(sim, slip)
 	return "%d / %d" % [slip.have, slip.need]
 
 
@@ -59,6 +64,9 @@ static func spoils(sim: MineSim, slip: JobSlip) -> String:
 		JobTable.Kind.BELL:
 			if sim.haul.item == RoomTable.Item.BELL:
 				return _tr("JOB_PULLS")
+		JobTable.Kind.LUMP:
+			if RigJobs.hangs_still(sim):
+				return _tr("JOB_STUCK")
 		JobTable.Kind.DIGGER:
 			if sim.board.engine.z > 0 and is_close(sim, slip):
 				return _tr("JOB_TOO_FAR")
@@ -73,6 +81,8 @@ static func is_close(sim: MineSim, slip: JobSlip) -> bool:
 			return slip.left < 15 * Loadout.TICKS_PER_SECOND
 		JobTable.Kind.BELL:
 			return sim.haul.item > 0
+		JobTable.Kind.LUMP:
+			return RigJobs.hangs_still(sim)
 		JobTable.Kind.DIGGER:
 			var gap: Vector2i = sim.cell - Vector2i(sim.board.engine.x, sim.board.engine.y)
 			return maxi(absi(gap.x), absi(gap.y)) > JobRules.ENGINE_NEAR

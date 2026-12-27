@@ -94,6 +94,7 @@ static func _hand_over(sim: MineSim, winch: Vector2i) -> void:
 	if comes_in or sim.cable_cut:
 		var was_cut: bool = sim.cable_cut
 		sim.runner.come_home(sim)
+		sim.rigging.loads.come_home(sim, true)
 		sim.cable_cut = false
 		MineCable.restring(sim, winch)
 		if was_cut:
@@ -115,6 +116,8 @@ static func arrive(sim: MineSim, comes_in: bool = false) -> void:
 		MineCable.restring(sim, winch)
 	var sent: bool = sim.runner.sent > 0
 	sim.runner.come_home(sim)
+	sim.rigging.loads.come_home(sim)
+	sim.rigging.at_winch()
 	sim.runner.sent = 0
 	MineHeart.deliver(sim)
 	if sim.state != MineSim.State.PLAYING:
@@ -144,7 +147,12 @@ static func arrive(sim: MineSim, comes_in: bool = false) -> void:
 		if is_dive:
 			sim.empty_dives = 0 if pays else sim.empty_dives + 1
 		sim.ore_streak = 0
+		# With the whole drum tied off he can never get far enough for a dive.
+		if is_dive or sim.cable_left() < float(MineSim.DIVE_REACH + 1):
+			RigHands.wind_in(sim)
 		if is_dive:
 			TripDealer.open_trip(sim)
+			sim.rigging.behind = true
 			sim.log.close()
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)
+	RigFinds.at_winch(sim, winch_near(sim))

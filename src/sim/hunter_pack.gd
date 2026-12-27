@@ -181,6 +181,14 @@ static func lets_by(sim: MineSim) -> bool:
 	return true
 
 
+## He tied his cable off or stepped onto a line: what held the live cable has nothing left to hold.
+static func shake_off(sim: MineSim) -> void:
+	for beast: MineHunter in both(sim):
+		if beast.mood == MineHunter.Mood.HOLD and not beast.habit is HuntEel:
+			beast.end(sim, "line", MineHunter.Sign.FENDED)
+	CableHold.release(sim)
+
+
 static func leave(sim: MineSim) -> void:
 	for beast: MineHunter in both(sim):
 		beast.leave(sim)

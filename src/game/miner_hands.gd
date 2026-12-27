@@ -32,6 +32,7 @@ func read() -> void:
 func act(sim: MineSim) -> void:
 	sim.send_now = _send
 	sim.strike_now = _strike
+	sim.rigging.follows = true
 	_send = false
 	_strike = false
 	sim.step(move, reel, _piton > 0, _bomb > 0)

@@ -143,10 +143,9 @@ func _tour() -> void:
 	if all or argument == "finale":
 		print("AUTOPLAY: the heart, the ending, the endless mine")
 		await _finale()
-	if argument.begins_with("ground"):
-		await _ground(argument.trim_prefix("ground").trim_prefix("_"))
-	if argument.begins_with("tools"):
-		await _tools(argument.trim_prefix("tools").trim_prefix("_"))
+	for part: String in ["ground", "tools", "rigging"]:
+		if argument.begins_with(part):
+			await call("_" + part, argument.trim_prefix(part).trim_prefix("_"))
 	if argument == "surface":
 		await _surface_only()
 	if argument.begins_with("look"):

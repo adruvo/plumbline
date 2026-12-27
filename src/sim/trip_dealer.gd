@@ -34,6 +34,8 @@ static func begin(sim: MineSim, profile: Profile) -> void:
 	var made: int = clampi(profile.first_dives, 0, TaleTable.OPENINGS)
 	sim.tales.opening = made if made < TaleTable.OPENINGS else MineTales.NO_OPENING
 	next(sim)
+	if made >= TaleTable.OPENINGS:
+		RigLodes.open(sim, profile.deepest_layer)
 
 
 ## A mine that was begun before there were any tales goes on with them from the next trip.
@@ -150,6 +152,7 @@ static func move(sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	if tales.trip == 0:
 		return
+	RigLodes.open(sim, sim.deepest_layer)
 	var waiting: PackedInt32Array = tales.unheard.duplicate()
 	if tales.is_new:
 		waiting.append(tales.now)
@@ -320,7 +323,9 @@ static func _shuffle_slips(sim: MineSim) -> void:
 		# Another mine: the job he went down with before is the last of those he knows.
 		just_had = board.known[-1]
 	for kind: int in JobTable.COUNT:
-		if kind == just_had or not JobTable.fits(kind, layer) or not JobRules.is_due(sim, kind):
+		if kind == just_had or JobTable.RESTS.has(kind) or not JobTable.fits(kind, layer):
+			continue
+		if not JobRules.is_due(sim, kind):
 			continue
 		if before.has(kind):
 			again.append(kind)
@@ -343,12 +348,16 @@ static func _shuffle_slips(sim: MineSim) -> void:
 
 ## Something of the next trip is not laid out yet.
 static func is_busy(sim: MineSim) -> bool:
-	return sim.tales.owes or not sim.board.deck.is_empty()
+	return sim.tales.owes or sim.rigging.behind or not sim.board.deck.is_empty()
 
 
 static func go_on(sim: MineSim) -> void:
 	if sim.tales.owes:
 		_deal_the_rest(sim)
+	elif sim.rigging.behind:
+		# Before the slips: a job looks for its place around what lies there by now.
+		sim.rigging.behind = false
+		RigFinds.next(sim)
 	else:
 		hang(sim)
 

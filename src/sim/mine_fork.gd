@@ -48,7 +48,8 @@ static func refusal(sim: MineSim) -> String:
 		return "GAME_FORK_CUT"
 	if sim.fork.rest > 0:
 		return "GAME_FORK_REST"
-	return "GAME_FORK_NEAR" if sim.at_base() or sim.rope.length() < LEAST else ""
+	var out: float = sim.rope.length() + float(sim.rigging.steps_home(MineRigging.ring(sim)))
+	return "GAME_FORK_NEAR" if sim.at_base() or out < LEAST else ""
 
 
 func strike(sim: MineSim) -> bool:
@@ -59,6 +60,8 @@ func strike(sim: MineSim) -> bool:
 	answers = 0
 	_heard = false
 	way = carried(sim.rope, sim.gear.fork)
+	if way.has(MineRigging.ring(sim)):
+		way.append_array(RigRules.tone(sim))
 	if sim.carries_heart:
 		steady = STEADY_TICKS
 	sim.count("strikes")
@@ -168,6 +171,7 @@ func _tear(sim: MineSim, first: Vector2i) -> void:
 			for dx: int in range(-1, 2):
 				waiting.append(at + Vector2i(dx, dy))
 	sim.rope.relax()
+	sim.rigging.settle(sim)
 	sim.count("skins")
 	sim.emit(MineSim.Ev.FORK, first, Sign.OPENED)
 

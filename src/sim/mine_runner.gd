@@ -28,7 +28,8 @@ static func refusal(sim: MineSim) -> String:
 		return "GAME_RUNNER_CUT"
 	if sim.runner.left(sim) <= 0:
 		return "GAME_RUNNER_OUT"
-	if sim.at_base() or sim.rope.length() < LEAST or sim.carries_heart:
+	var out: float = sim.rope.length() + float(sim.rigging.steps_home(MineRigging.ring(sim)))
+	if sim.at_base() or out < LEAST or sim.carries_heart:
 		return "GAME_RUNNER_NEAR"
 	return "GAME_RUNNER_EMPTY" if sim.cargo_count() == 0 else ""
 
@@ -67,7 +68,12 @@ func update(sim: MineSim) -> void:
 				_pass_bend(sim, bend)
 				if sim.cable_cut:
 					return
-		if places[at] <= 0.0:
+		if places[at] > 0.0:
+			continue
+		if sim.rigging.loads.take(sim, loads[at]):
+			loads.remove_at(at)
+			places.remove_at(at)
+		else:
 			_arrive(sim, at)
 
 

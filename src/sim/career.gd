@@ -53,6 +53,13 @@ var nature: int = -1
 var style: MineBot.Style = MineBot.Style.CAREFUL
 ## How it chooses from the board at the winch.
 var taste: JobCraft.Taste = JobCraft.Taste.JUDGEMENT
+## How it uses the rigging, and mines that have none of it: the game before the fixed lines.
+var rigs: RigCraft.Use = RigCraft.Use.WELL
+var bare: bool = false
+## Counters of the rigging over all mines.
+var rigged: Dictionary[String, int] = {}
+## When he found each piece of the rigging, in ticks: 0 for never.
+var rig_ticks: PackedInt32Array = [0, 0, 0, 0]
 var shift: int = 0
 ## Cables burnt and frayed through, spilled is ore shaken out by a spring line.
 var burnt: int = 0
@@ -81,6 +88,7 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 			sim.begin_at_station(start)
 		var bot: MineBot = _player()
 		bot.caution = caution
+		bot.rigs = rigs
 		play_descent(sim, bot, max_ticks - total_ticks)
 	return won
 
@@ -122,6 +130,7 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.relics_open = profile.relics_open()
 	sim.goal_layer = goal_layer
 	sim.blind = true
+	sim.rigging.closed = bare
 	TripDealer.begin(sim, profile)
 	return sim
 
@@ -162,6 +171,10 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		losses += 1
 		layer_losses[_layer(sim.cell.y)] += 1
 	purse[LAYERS - 1] = profile.money
+	for key: String in sim.tally:
+		if key.begins_with("rig_"):
+			var before: int = rigged.get(key, 0)
+			rigged[key] = before + sim.tally[key]
 	TripLog.note(profile, sim)
 	profile.record_descent(sim.max_depth, sim.banked, sim.state == MineSim.State.WON)
 
@@ -233,6 +246,8 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			if price > 0 and price <= int(float(profile.money) * RELIC_SHARE):
 				PaidHelp.buy_relic(sim, profile)
 			_build_home(sim)
+		MineSim.Ev.RIG_FOUND:
+			rig_ticks[event.w] = total_ticks + sim.ticks
 		MineSim.Ev.LAYER:
 			if event.w >= 2 and event.w <= LAYERS and purse[event.w - 2] < 0:
 				purse[event.w - 2] = profile.money

@@ -3,12 +3,12 @@ extends RefCounted
 ## The jobs on the slips at the winch, see docs/board.md: each of them asks the miner to go down in
 ## another way. One row of DATA is a kind of job, JobRules has the one rule it brings.
 
-enum Kind { PLUMB, STONE, BELL, KNOCK, TRAP, WHEEL, DARK, STAR, DIGGER, BIT, LAMPS }
+enum Kind { PLUMB, STONE, BELL, KNOCK, TRAP, WHEEL, DARK, STAR, DIGGER, BIT, LAMPS, LUMP, ROPE }
 enum Field { ID, WHO, FROM, TO, ROOM, NEED, PAY }
 ## Who asks, see FolkArt.
 enum Who { KEEPER, SMITH, SCHOLAR, STOKER, HERMIT, CLOCKMAKER }
 
-const COUNT: int = 11
+const COUNT: int = 13
 const NONE: int = -1
 const SLIPS: int = 2
 ## Name in saves and texts, who asks, first and last layer it is dealt in, the room it needs (-1 for
@@ -25,7 +25,11 @@ const DATA: Array[Array] = [
 	["digger", Who.SMITH, 2, 5, RoomTable.SHED, 14, 1.2],
 	["bit", Who.SMITH, 1, 5, RoomTable.SMITHY, 6, 1.5],
 	["lamps", Who.SCHOLAR, 1, 5, RoomTable.STUDY, 2, 1.4],
+	["lump", Who.SMITH, 2, 5, -1, 1, 1.6],
+	["rope", Who.SCHOLAR, 3, 5, -1, 1, 1.4],
 ]
+## Kinds that work and are not dealt, see "For later" in docs/rigging.md.
+const RESTS: PackedInt32Array = [Kind.ROPE]
 ## Coins by layer, and what every metre under the winch adds, as a share of them.
 const PAY: PackedInt32Array = [40, 160, 620, 1350, 2100]
 const PAY_METRE: float = 0.01

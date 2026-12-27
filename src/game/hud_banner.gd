@@ -25,6 +25,8 @@ var _plate: PanelContainer
 var _title: Label
 var _sub: Label
 var _tween: Tween
+## What is said when the plate has gone up again, see after.
+var _next: Callable
 ## The slot the words were fitted to: the HUD may be laid out only after they were given.
 var _fitted: Vector2 = Vector2.ZERO
 ## 0 the plate is out of the picture, 1 it hangs in its place.
@@ -73,8 +75,17 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 	_leave()
 
 
+## Says it at once, or as soon as what hangs there now has been read.
+func after(title_text: String, sub: String, color: Color) -> void:
+	if visible:
+		_next = announce.bind(title_text, sub, color)
+	else:
+		announce(title_text, sub, color)
+
+
 ## Up before its time.
 func fold() -> void:
+	_next = Callable()
 	if not visible:
 		return
 	_restart()
@@ -104,7 +115,15 @@ func _restart() -> void:
 func _leave() -> void:
 	if not Juice.reduced_motion:
 		_tween.tween_property(self, "_down", 0.0, 0.2).set_trans(Tween.TRANS_QUAD)
-	_tween.tween_callback(hide)
+	_tween.tween_callback(_gone)
+
+
+func _gone() -> void:
+	hide()
+	var next: Callable = _next
+	_next = Callable()
+	if next.is_valid():
+		next.call()
 
 
 ## Free room between the panels, x to y, in units of this control.

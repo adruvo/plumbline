@@ -93,7 +93,7 @@ func refresh(delta: float) -> void:
 	# Whoever has come up a few times knows the keys.
 	_hints.visible = profile.descents == 0 and sim.dives < HINT_DIVES and not counts_on_buttons
 	_items.visible = not counts_on_buttons
-	_pitons.visible = sim.gear.pitons > 0
+	_pitons.visible = sim.gear.pitons > 0 or sim.pitons_left > 0
 	_bombs.visible = sim.gear.dynamite > 0
 	_refresh_tool(_pitons, &"pitons", sim.pitons_left)
 	_refresh_tool(_bombs, &"bombs", sim.dynamite_left)
@@ -173,6 +173,11 @@ func tip_text() -> String:
 ## Big words across the top: a new layer, a cut cable.
 func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> void:
 	_banner.announce(title, sub, color)
+
+
+## The same for news that can wait until the banner that hangs there has been read.
+func show_banner_after(title: String, sub: String, color: Color) -> void:
+	_banner.after(title, sub, color)
 
 
 ## What was just said is no longer true: the big words and the tip go at once.

@@ -16,6 +16,7 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 	var value: int = roundi(float(sim.cargo_value()) * share)
 	if share >= 1.0:
 		value += value_of(sim, sim.strand.trolley) + sim.haul.deliver(sim) + sim.tales.deliver()
+	value = RigHands.after_the_bill(sim, value)
 	if value > 0:
 		sim.banked += value
 		sim.count("sold", value)
@@ -33,6 +34,7 @@ static func sell(sim: MineSim, share: float = 1.0) -> void:
 static func pay(sim: MineSim, ores: PackedInt32Array, at: Vector2i) -> void:
 	var value: int = value_of(sim, ores)
 	JobRules.note_sent(sim, ores, value)
+	value = RigHands.after_the_bill(sim, value)
 	sim.banked += value
 	sim.count("sold", value)
 	for ore: int in Tiles.ORE_COUNT:
@@ -161,6 +163,9 @@ static func _use(sim: MineSim, item: int) -> void:
 			GroundRules.cut_vein(sim)
 		RoomTable.Item.CURIO:
 			_keep_curio(sim)
+		RoomTable.Item.IRONS:
+			RigFinds.give(sim, RigTable.HITCH)
+			return
 		RoomTable.Item.PACK:
 			sim.tales.purse += sim.tally.get(EndlessRules.PACK, 0)
 			sim.count(EndlessRules.PACK_FOUND)

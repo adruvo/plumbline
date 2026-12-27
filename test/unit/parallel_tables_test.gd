@@ -32,7 +32,7 @@ func test_rooms_tales_cables_beds_and_finds_have_whole_tables() -> void:
 	]
 	_check_lengths(RoomTable, RoomTable.COUNT, by_layer)
 	_check_lengths(TaleTable, TaleTable.COUNT, ["FIRST", "MORE", "ROWS"])
-	_check_lengths(JobTable, JobTable.COUNT, ["PAY", "HARD"])
+	_check_lengths(JobTable, JobTable.COUNT, ["PAY", "HARD", "RESTS"])
 	assert_int(JobArt.ICONS.size()).is_equal(JobTable.COUNT)
 	assert_int(JobCraft.ODDS.size()).is_equal(JobTable.COUNT)
 	_check_lengths(CableTable, CableTable.COUNT, [])

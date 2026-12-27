@@ -55,6 +55,12 @@ const LIGHTS: PackedColorArray = [
 	WATER,
 	WATER,
 	WATER,
+	WARM,
+	COLD,
+	HOT,
+	GEM,
+	ROSE,
+	WARM,
 ]
 ## Who stands in a room, and what he does before and after the miner came: FolkArt.
 const FOLK: Dictionary[int, Array] = {

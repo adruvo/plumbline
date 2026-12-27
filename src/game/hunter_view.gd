@@ -66,8 +66,11 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 	match MineHunter.sign_of(event.w):
 		MineHunter.Sign.WAKE:
 			_sound(StringName("wake_%s" % id), center, 1.0, 0.0)
-			feedback.say(center, "GAME_HEARD", glow)
-			feedback.tip.call("TIP_%s" % id.to_upper(), &"")
+			if RigPrey.is_after_a_line(sim, kind):
+				feedback.tip.call("TIP_HUNTER_LINE", &"")
+			else:
+				feedback.say(center, "GAME_HEARD", glow)
+				feedback.tip.call("TIP_%s" % id.to_upper(), &"")
 			view.moments.wave(center, glow, 0.5, 1.1)
 		MineHunter.Sign.CALM:
 			feedback.say(center, "GAME_LOST_YOU", Palette.ACCENT_BRIGHT)

@@ -94,13 +94,14 @@ func refresh(sim: MineSim, prompt: String) -> void:
 		return
 	_drum.cable = sim.cable
 	var piton: TouchKey = button(&"action_secondary")
-	piton.visible = sim.gear.pitons > 0 or sim.pitons_left > 0
+	piton.visible = sim.gear.pitons > 0 or sim.pitons_left > 0 or not sim.rigging.is_empty()
 	piton.count = sim.pitons_left
 	var bomb: TouchKey = button(&"use_dynamite")
 	bomb.visible = sim.gear.dynamite > 0 or sim.dynamite_left > 0
 	bomb.count = sim.dynamite_left
 	var send: TouchKey = button(MinerHands.SEND)
-	send.visible = sim.gear.runner > 0 and not sim.at_base()
+	var hoists: bool = RigLoads.refusal(sim) == ""
+	send.visible = (sim.gear.runner > 0 or hoists) and not sim.at_base()
 	send.count = sim.runner.left(sim)
 	var strike: TouchKey = button(MinerHands.STRIKE)
 	strike.visible = sim.gear.fork > 0.0 and not sim.at_base()

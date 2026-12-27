@@ -122,8 +122,13 @@ static func _update_pulses(sim: MineSim) -> void:
 			sim.emit(MineSim.Ev.PULSE, stone)
 		if beat < PULSE_PERIOD - PULSE_PULL or (gap.x != 0 and gap.y != 0):
 			continue
-		if not sim.at_base() and pull_cells(sim, stone).has(sim.cell):
-			_drag(sim, stone)
+		if sim.at_base() or not pull_cells(sim, stone).has(sim.cell):
+			continue
+		if sim.rigging.rides(sim):
+			# The ring holds him.
+			RigRules.note(sim, "line", "pulse")
+			continue
+		_drag(sim, stone)
 
 
 ## One tile towards the stone, and a blow when he gets there.

@@ -25,11 +25,15 @@ const RELIC_REACH: int = 2
 
 ## A kind that makes sense for this miner by now.
 static func is_due(sim: MineSim, kind: int) -> bool:
-	return kind != JobTable.Kind.DARK or sim.gear.fork > 0.0
+	return (
+		RigJobs.is_due(sim, kind)
+		if kind >= JobTable.Kind.LUMP
+		else (kind != JobTable.Kind.DARK or sim.gear.fork > 0.0)
+	)
 
 
 static func bends(sim: MineSim) -> int:
-	return sim.rope.total_corners()
+	return sim.rope.total_corners() + RigJobs.bends(sim)
 
 
 static func update(sim: MineSim) -> void:
@@ -281,6 +285,8 @@ static func settle(sim: MineSim) -> void:
 	if slip == null:
 		return
 	board.taken = -1
+	if RigJobs.goes_on(sim, slip):
+		return
 	board.last = slip.kind
 	match slip.kind:
 		JobTable.Kind.BELL:

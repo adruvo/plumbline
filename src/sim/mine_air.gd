@@ -22,9 +22,11 @@ static func update(sim: MineSim) -> void:
 	sim.air = 0.0
 	# What hangs on the cable is pulled in without him.
 	sim.runner.come_home(sim)
+	sim.rigging.loads.come_home(sim)
 	if sim.gear.has_relic(RelicTable.BELL) and not sim.bell_used:
 		_ring_bell(sim)
 		return
+	sim.rigging.loads.come_home(sim, true)
 	if sim.gear.rescue_share > 0.0:
 		MineItems.sell(sim, sim.gear.rescue_share)
 	sim.state = MineSim.State.LOST
@@ -75,6 +77,7 @@ static func way_home(sim: MineSim) -> float:
 	if sim.at_base() or sim.cable_cut:
 		return 0.0
 	var ticks: float = sim.rope.length() * float(MineCable.reel_ticks(sim))
+	ticks += sim.rigging.ticks_home(sim)
 	return ticks * drain(sim) / float(Loadout.TICKS_PER_SECOND)
 
 

@@ -41,6 +41,7 @@ enum Item {
 	BELL,
 	RATTLE,
 	LANTERN,
+	IRONS,
 }
 
 const CAMP: int = 0
@@ -120,7 +121,16 @@ const POOL: int = 63
 const PUDDLE: int = 64
 ## The pool of an eel he knows: nothing under it, the water comes down his shaft with him.
 const TARN: int = 65
-const COUNT: int = 66
+## The gallery of the old line, see RigFinds.
+const OLD_LINE: int = 66
+## The lodes, see RigLodes: a lump too heavy to carry in every layer from the second on, and a
+## gallery with more ore than a bag holds.
+const SUMP: int = 67
+const FURNACE_NEST: int = 68
+const COIL_PIT: int = 69
+const GULLET: int = 70
+const SEAM: int = 71
+const COUNT: int = 72
 ## Rooms laid out late whose water is real.
 const WET: PackedInt32Array = [LAKE, POOL, PUDDLE, TARN]
 
@@ -190,7 +200,13 @@ const IDS: PackedStringArray = [
 	"lake",
 	"pool",
 	"puddle",
-	"tarn"
+	"tarn",
+	"old_line",
+	"sump",
+	"furnace_nest",
+	"coil_pit",
+	"gullet",
+	"seam"
 ]
 
 const SHAPES: Array[Array] = [
@@ -277,6 +293,12 @@ const SHAPES: Array[Array] = [
 	["#.....#", "#wwwww#", "#wwwww#", "###a###", "#.....#", "#b...b#"],
 	["##...##", "#.....#", "#wwwww#", "#######"],
 	["#.....#", "#wwwww#", "#wwwww#", "##bwa##"],
+	["W.WWW", "W...W", "WWW.W", "W...W", "WxWWW", "WWWWW"],
+	["B.BBBB", "B....B", "BBBB.B", "B....B", "B.BBBB", "B...BB", "BBBBBB"],
+	["B.BBBBB", "B....BB", "BHB..BB", "BBBB.HB", "BH...BB", "BB.BBBB", "BBBBBBB"],
+	["BBBBB.B", "B.....B", "B.BMBBB", "B....MB", "BBBB.BB", "BM...BB", "BBBBBBB"],
+	["BBvBBBB", "B....GB", "BBBB.BB", "BG...BB", "BB.BBBB", "BB..BBB", "BBBBBBB"],
+	["B.BBBBBBB", "B..aaabbB", "BB.aaaabB", "BB....abB", "Baaa.aabB", "Bbaa.aaaB", "BBBBBBBBB"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -359,6 +381,12 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.FORK, -1),
 	Vector2i(Item.PACK, -1),
 	Vector2i(Item.RATTLE, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.IRONS, -1),
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),

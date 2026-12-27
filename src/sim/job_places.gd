@@ -114,6 +114,8 @@ static func _find_places(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRn
 			return slip.other.x >= 0
 		JobTable.Kind.WHEEL:
 			return _find_lake(sim, slip, rows, rng)
+		JobTable.Kind.LUMP, JobTable.Kind.ROPE:
+			return RigJobs.find(sim, slip, rows, rng)
 		JobTable.Kind.LAMPS:
 			var side: int = -signi(slip.spot.x - sim.anchor.x)
 			for attempt: int in TRIES:
@@ -227,6 +229,9 @@ static func build(sim: MineSim, slip: JobSlip) -> bool:
 			sim.items[MineWorld.index(slip.other.x, slip.other.y)] = RoomTable.Item.LANTERN
 		JobTable.Kind.TRAP:
 			sim.tales.hunter.sleep_at(slip.other, trapped(slip.layer), slip.layer)
+		JobTable.Kind.LUMP, JobTable.Kind.ROPE:
+			if not RigJobs.build(sim, slip):
+				return false
 	sim.light_dirty = true
 	return true
 

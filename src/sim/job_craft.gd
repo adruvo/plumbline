@@ -11,7 +11,9 @@ enum Taste { JUDGEMENT, BLIND, RICHEST, NEVER }
 const AIM: float = 4000.0
 const STONE: float = 700.0
 ## What a kind comes to for somebody who knows it, as a share of its pay, in the order of JobTable.
-const ODDS: PackedFloat32Array = [0.7, 0.45, 0.8, 0.85, 0.55, 0.65, 0.7, 0.8, 0.8, 0.5, 0.6]
+const ODDS: PackedFloat32Array = [
+	0.7, 0.45, 0.8, 0.85, 0.55, 0.65, 0.7, 0.8, 0.8, 0.5, 0.6, 0.6, 0.7
+]
 ## He would like to see what he has never done.
 const CURIOUS: float = 1.35
 ## Ticks a cell off the straight way costs him with a plumb line.
@@ -77,6 +79,10 @@ static func aim(sim: MineSim) -> Vector2i:
 			return slip.spot
 		JobTable.Kind.STONE:
 			return _past_the_stone(sim, slip)
+		JobTable.Kind.LUMP:
+			return RigJobs.mark(sim, slip)
+		JobTable.Kind.ROPE:
+			return RigJobs.aim(sim, slip)
 		JobTable.Kind.WHEEL:
 			for room: Vector4i in sim.rooms:
 				if room.x == RoomTable.WHEEL and room.w == 0:

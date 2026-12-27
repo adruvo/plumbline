@@ -54,6 +54,8 @@ var lure: Vector2i = NOWHERE
 var road: Dictionary[Vector2i, int] = {}
 ## The tiles it came through, the last one first.
 var trail: Array[Vector2i] = []
+## The place on a fixed line it goes for, see RigPrey.
+var prey: Vector2i = NOWHERE
 
 
 func save() -> Dictionary:
@@ -163,6 +165,7 @@ func leave(sim: MineSim) -> void:
 		habit.let_go(sim, self)
 	mood = Mood.NONE
 	be_called(NOWHERE)
+	prey = NOWHERE
 
 
 ## A rattle calls it here, (-1, -1) once that is silent.
@@ -209,6 +212,8 @@ func update(sim: MineSim) -> void:
 		mood = Mood.SLEEP
 		return
 	_listen(sim)
+	if mood == Mood.SLEEP or mood == Mood.SEEK:
+		RigPrey.announce(sim, self)
 	match mood:
 		Mood.SLEEP:
 			if (quiet == 0 and _far(heard) <= _ears(sim)) or habit.feels(sim, self):
@@ -237,6 +242,9 @@ func _listen(sim: MineSim) -> void:
 		quiet = 0
 	elif loud or sim.carries_heart:
 		heard = sim.cell
+		quiet = 0
+	elif prey != NOWHERE:
+		heard = prey
 		quiet = 0
 	else:
 		quiet += 1
@@ -274,12 +282,12 @@ func _seek(sim: MineSim) -> void:
 		return
 	if quiet > LISTENS:
 		return
-	var goal: Vector2i = habit.goal(sim, self)
+	var goal: Vector2i = _after(sim)
 	# On its way to a rattle it takes hold once, whatever hangs in its way.
-	var reach: int = habit.arm() if lure.x < 0 else 1
+	var reach: int = habit.arm() if lure.x < 0 and prey == NOWHERE else 1
 	if goal != NOWHERE and gap_to(goal) <= reach and (lure.x < 0 or tries == 0):
 		mood = Mood.LUNGE
-		total = HunterTable.READY[kind - 1]
+		total = HunterTable.READY[kind - 1] if prey == NOWHERE else RigPrey.GNAW_TICKS
 		left = total
 		tell(sim, Sign.LUNGE)
 		return
@@ -326,18 +334,33 @@ func step(sim: MineSim, goal: Vector2i) -> void:
 	for way: Vector2i in ways:
 		if way != Vector2i.ZERO and at + way != sim.cell and habit.goes(sim, at + way):
 			move_to(sim, at + way)
+			if sim.rigging.is_rail(at):
+				# It runs along a line like the miner does.
+				total = ceili(float(total) * RigTable.SLIDE)
+				left = total
 			return
 	move_to(sim, at)
+
+
+## What climbs a fixed line goes before the live cable.
+func _after(sim: MineSim) -> Vector2i:
+	return prey if prey != NOWHERE else habit.goal(sim, self)
 
 
 func _lunge(sim: MineSim) -> void:
 	left -= 1
 	if left > 0:
 		return
-	var goal: Vector2i = habit.goal(sim, self)
-	if goal == NOWHERE or gap_to(goal) > habit.arm():
+	var goal: Vector2i = _after(sim)
+	if goal == NOWHERE or gap_to(goal) > (habit.arm() if prey == NOWHERE else 1):
 		# What it was after is not there any more.
 		mood = Mood.SEEK
+		return
+	if prey != NOWHERE:
+		if RigRules.bitten(sim, prey, kind):
+			sim.count("hunter_bites")
+			tell(sim, Sign.BITE)
+		_make_off(sim)
 		return
 	steps = HunterTable.HOLDS[kind - 1] if lure.x < 0 else LURED_HOLD
 	if sim.carries_heart:
@@ -408,6 +431,7 @@ func _make_off(sim: MineSim) -> void:
 		left = 0
 		return
 	mood = Mood.FLEE
+	prey = NOWHERE
 	steps = FLEE_STEPS
 	left = 0
 	heard = sim.cell

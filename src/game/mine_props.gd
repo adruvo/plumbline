@@ -166,6 +166,8 @@ func _draw_item(item: int, at: Vector2, dark: float) -> void:
 			_hang(UpgradeTable.RUNNER, at, dark)
 		RoomTable.Item.PACK:
 			_stand(GroundArt.pack(), at, dark)
+		RoomTable.Item.IRONS:
+			_stand(RigArt.irons(), at, dark)
 		RoomTable.Item.FORK:
 			_hang(UpgradeTable.FORK, at, dark)
 
@@ -201,7 +203,7 @@ func _draw_station(place: Vector2i, runs: bool) -> void:
 	var hub: Vector2 = corner + (Vector2(FindArt.HUB) + Vector2(0.5, 0.5)) * ART
 	var wide: Vector2 = wheel.get_size() * ART
 	draw_texture_rect(wheel, Rect2(hub - wide * 0.5, wide), false, Color.WHITE.darkened(dark))
-	if sim.anchor == place and not sim.cable_cut and not MineActors.runs_off_the_drum(sim):
+	if sim.anchor == place and not sim.cable_cut and not RigView.runs_off_the_drum(sim):
 		# From the wheel down to where the line of the sim begins.
 		var start: Vector2 = (Vector2(place) + Vector2(0.5, 0.5)) * CELL
 		RopePainter.paint(self, sim.cable, PackedVector2Array([hub, start]), _rope_colors())

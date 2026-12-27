@@ -31,6 +31,8 @@ var dynamite: bool = false
 var caution: float = 1.0
 ## Cable heat at which it turns back.
 var heat_limit: float = 0.62
+## How it uses the fixed lines.
+var rigs: RigCraft.Use = RigCraft.Use.WELL
 ## Spare share of the way home, and spare ticks on top.
 var reserve: Vector2 = Vector2(1.3, 150.0)
 ## Share of the danger it sees in loose rock, gas and lava.
@@ -45,6 +47,9 @@ var uses_tools: bool = true
 ## How it chooses from the board, and the trip it did that for last.
 var taste: JobCraft.Taste = JobCraft.Taste.JUDGEMENT
 var chose_at: int = -1
+## He turned round for want of anything to do; and where no ring fitted through his cable.
+var gave_up: bool = false
+var no_ring: Vector2i = Vector2i(-1, -1)
 
 var _path: Array[Vector2i] = []
 ## Where and when it planned last: something in the way there is waited for, not planned
@@ -131,7 +136,7 @@ func decide(sim: MineSim) -> void:
 	if not sim.offer.is_empty():
 		sim.offer_pick = pick(sim)
 	for event: Vector4i in sim.events:
-		if event.x == MineSim.Ev.BREAK:
+		if event.x == MineSim.Ev.BREAK and absi(event.z - sim.cell.y) <= 2:
 			_busy_at = sim.ticks
 			_refused = 0
 		elif event.x == MineSim.Ev.TAUT and not sim.pinched:
@@ -145,10 +150,10 @@ func decide(sim: MineSim) -> void:
 		_refused = 0
 		reel = false
 		_path.clear()
-		if sim.cell.x != MineWorld.SHAFT_X:
-			move = Vector2i(signi(MineWorld.SHAFT_X - sim.cell.x), 0)
-		else:
-			move = Vector2i.DOWN
+		piton = RigCraft.pulls_in(self, sim)
+		if not piton:
+			var aside: int = signi(MineWorld.SHAFT_X - sim.cell.x)
+			move = Vector2i.DOWN if aside == 0 else Vector2i(aside, 0)
 		if (sim.away > 0 and sim.move_left > 0) or TripDealer.is_busy(sim):
 			# The last step home: he looks at the board before he goes again.
 			move = Vector2i.ZERO
@@ -166,7 +171,8 @@ func decide(sim: MineSim) -> void:
 		move = foe
 		reel = false
 		return
-	sim.send_now = uses_tools and BotCraft.wants_to_send(self, sim)
+	var lifts: bool = uses_tools and RigCraft.hoists(self, sim)
+	sim.send_now = lifts or (uses_tools and BotCraft.wants_to_send(self, sim))
 	sim.strike_now = uses_tools and BotCraft.wants_to_strike(self, sim)
 	var back: bool = JobCraft.goes_back(sim) or FoeCraft.pulls_free(self, sim)
 	var waits_there: bool = JobCraft.waits(sim) or FoeCraft.holds_still(self, sim)
@@ -176,8 +182,9 @@ func decide(sim: MineSim) -> void:
 		return
 	if sim.send_now:
 		# The next tick decides anew, with an empty bag.
+		_returning = _returning and not lifts
 		return
-	piton = BotCraft.wants_a_piton(self, sim)
+	piton = BotCraft.wants_a_piton(self, sim) and RigCraft.may_hammer(self, sim)
 	dynamite = BotCraft.wants_a_blast(self, sim)
 	if sim.cable_cut:
 		reel = false
@@ -186,19 +193,23 @@ func decide(sim: MineSim) -> void:
 	var tired: bool = sim.ticks - _busy_at > BORED or _refused >= REFUSALS
 	if not _returning and (tired or _should_return(sim)):
 		_returning = true
+		gave_up = tired
 		_path.clear()
-	if _returning:
+	if RigCraft.presses(self, sim, _returning):
+		piton = true
+		reel = false
+	elif _returning:
 		reel = not _rests(sim)
 		# The winch cannot move the miner (a rock in the way): walk and dig out instead.
 		var waits: bool = sim.move_left > 0 or sim.pinched or not reel
 		_idle_ticks = 0 if waits else _idle_ticks + 1
 		if _idle_ticks > 20:
 			_follow_or_plan(sim, true)
-		return
-	_follow_or_plan(sim, false)
-	if move == Vector2i.ZERO and not _path_is_fresh(sim):
-		_returning = true
-		reel = true
+	else:
+		_follow_or_plan(sim, false)
+		if move == Vector2i.ZERO and not _path_is_fresh(sim):
+			_returning = true
+			reel = true
 
 
 ## Lets the cable rest between pulls at the heart.
@@ -213,7 +224,7 @@ func _rests(sim: MineSim) -> bool:
 func _should_return(sim: MineSim) -> bool:
 	if sim.carries_heart or sim.haul.item > 0 or JobCraft.is_far_enough(sim):
 		return true
-	return _is_full(sim) or must_go(sim)
+	return (_is_full(sim) and RigCraft.lump(self, sim).x < 0) or must_go(sim)
 
 
 func _is_full(sim: MineSim) -> bool:
@@ -238,16 +249,7 @@ func must_go(sim: MineSim, spare: float = 0.0) -> bool:
 		return true
 	if sim.in_gas() and fear > 0.0:
 		return true
-	var per_tile: int = sim.gear.reel_ticks(0)
-	if sees_the_winch:
-		per_tile = MineCable.reel_ticks(sim)
-	var way_back: float = sim.rope.length() * float(per_tile)
-	if sees_the_winch:
-		# Roots that stood long grip hard, the winch has to tear every one of them loose.
-		way_back += float(sim.strand.tear_ahead())
-	if sees_the_winch and not sim.valves.is_empty() and sim.cell.y >= MineWorld.LAYER5_ROW:
-		# Every valve above can hold the winch once.
-		way_back += float(MineLiving.VALVE_SHUT) * 2.0
+	var way_back: float = BotCraft.way_back(sim, sees_the_winch)
 	# The air of a Breathing pin stays behind with the pin.
 	var drain: float = maxf(MineAir.drain(sim), sim.gear.air_drain)
 	var needed: float = (way_back * reserve.x + reserve.y) * drain * caution
@@ -297,11 +299,13 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		high = Vector2i(
 			mini(sim.cell.x + WINDOW_X, MineWorld.WIDTH - 2), mini(sim.cell.y + WINDOW_DOWN, bottom)
 		)
-		var wonder: Vector2i = BotCraft.wonder(sim)
+		var wonder: Vector2i = RigCraft.goal(self, sim)
+		wonder = BotCraft.wonder(sim) if wonder.x < 0 else wonder
 		if wonder.x >= 0:
 			low = low.min(wonder - Vector2i.ONE).max(Vector2i(1, top))
 			high = high.max(wonder + Vector2i.ONE).min(Vector2i(MineWorld.WIDTH - 2, bottom))
 	_lights = BotCraft.lights(sim)
+	RigCraft.add_lumps(self, sim, _lights)
 	var rush: bool = not to_surface and BotCraft.is_at_the_door(sim)
 	if rush:
 		low = Vector2i(1, top)
@@ -314,8 +318,13 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 			goal = -1
 	elif rush:
 		goal = _deepest(sim, low, high)
+	elif _is_full(sim):
+		# There is no room for more ore: only the lump is worth going on for.
+		goal = _lump_goal(sim)
 	else:
-		goal = _best_goal(sim, low, high, true)
+		goal = _lump_goal(sim)
+		if goal < 0:
+			goal = _best_goal(sim, low, high, true)
 		if goal < 0:
 			# Nothing close by: look over everything the cable can reach.
 			low = Vector2i(1, top)
@@ -335,6 +344,13 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		_path.append(Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW))
 
 
+## The lump he set out for, when his cable gets him there. -1 for none.
+func _lump_goal(sim: MineSim) -> int:
+	var lump: Vector2i = RigCraft.lump(self, sim)
+	var goal: int = MineWorld.index(lump.x, lump.y) if lump.x >= 0 else -1
+	return goal if goal >= 0 and _cost[goal] < UNREACHED else -1
+
+
 ## Cheapest way to every cell of the window, in ticks of work, limited by the cable.
 func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> void:
 	_cost.fill(UNREACHED)
@@ -348,6 +364,7 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 	var slack: float = reach - sim.cable_used() - 0.6
 	var hall: bool = sim.anchor != MineSim.ANCHOR
 	var base_end: int = MineHalls.base_end(sim.anchor)
+	var nets: bool = not sim.rigging.is_empty() and not sim.cable_cut
 	var queue: Array[int] = [start]
 	var head: int = 0
 	while head < queue.size():
@@ -361,7 +378,8 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			var ny: int = y + dir.y
 			if nx < low.x or nx > high.x or ny < low.y or ny > high.y:
 				continue
-			if not ignore_cable and float(_steps[at] + 1) > slack:
+			var rail: bool = nets and sim.rigging.is_rail(Vector2i(nx, ny))
+			if not ignore_cable and float(_steps[at] + 1) > slack and not rail:
 				continue
 			# Ore next to the lower winch: going there is a visit to the base, not a dive.
 			if not ignore_cable and hall and absi(nx - sim.anchor.x) <= 1 and ny < base_end:
@@ -374,7 +392,8 @@ func _flood(sim: MineSim, low: Vector2i, high: Vector2i, ignore_cable: bool) -> 
 			if price >= 0 and _cost[at] + price < _cost[next]:
 				_cost[next] = _cost[at] + price
 				_from[next] = at
-				_steps[next] = _steps[at] + 1
+				# The ring goes with him along a line: no cable runs out there.
+				_steps[next] = 0 if rail else _steps[at] + 1
 				if _waiting[next] == 0:
 					_waiting[next] = 1
 					queue.append(next)
@@ -477,9 +496,5 @@ func _worth(sim: MineSim, x: int, y: int) -> float:
 	if sim.items.has(key):
 		return BotCraft.worth_of(sim, sim.items[key])
 	if sim.drops.has(key):
-		var pile: PackedInt32Array = sim.drops[key]
-		var total: float = 0.0
-		for index: int in Tiles.ORE_COUNT:
-			total += float(pile[index] * Tiles.ORE_VALUE[index])
-		return total
+		return BotCraft.worth_of_pile(sim.drops[key])
 	return 0.0

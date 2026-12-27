@@ -139,11 +139,6 @@ func rope_color() -> Color:
 	return slack.lerp(ROPE_WARM, 0.6).lerp(ROPE_TAUT, (pull - 0.7) / 0.3)
 
 
-## In a hall, level with the winch or above it, the cable comes straight off the drum.
-static func runs_off_the_drum(mine: MineSim) -> bool:
-	return mine.anchor.y > 0 and mine.rope.points.size() == 1 and mine.cell.y <= mine.anchor.y
-
-
 ## The cable as it was drawn last, from the winch to the miner.
 func last_line() -> PackedVector2Array:
 	return _rope_points.duplicate()
@@ -165,10 +160,12 @@ func _draw_rope(at_miner: Vector2) -> void:
 	base = base.lerp(ROPE_HOT, sim.heat * 0.55)
 	for at: int in count - 1:
 		var from: Vector2 = line[at] * CELL
-		if at == 0 and sim.anchor == MineSim.ANCHOR:
+		if at == 0 and sim.rigging.is_rail(MineRigging.ring(sim)) and not sim.at_base():
+			from = view.rigging.ring_place()
+		elif at == 0 and sim.anchor == MineSim.ANCHOR:
 			# Up to the wheel of the headframe, straight over the shaft.
 			from = SurfaceView.MOUTH + Vector2(0.0, SurfaceView.HUB.y * ART)
-		elif at == 0 and runs_off_the_drum(sim):
+		elif at == 0 and RigView.runs_off_the_drum(sim):
 			from += DRUM
 		var to: Vector2 = hook if at == count - 2 else line[at + 1] * CELL
 		var length: float = from.distance_to(to)

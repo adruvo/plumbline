@@ -168,6 +168,8 @@ static func worth_of(sim: MineSim, item: int) -> float:
 			return 0.0 if sim.cable_cut else 9000.0
 		RoomTable.Item.STRONGBOX:
 			return 2000.0
+		RoomTable.Item.IRONS:
+			return RigCraft.irons_worth(sim)
 		RoomTable.Item.CHEST, RoomTable.Item.MAN, RoomTable.Item.BELL:
 			# Heavy: only with air for a slow way home, and never without a cable.
 			return 0.0 if sim.cable_cut or sim.air_fraction() < 0.5 else 200.0
@@ -194,6 +196,9 @@ static func wonder(sim: MineSim) -> Vector2i:
 ## Rooms with a light in them that nobody has looked into: the cells of their middles.
 static func lights(sim: MineSim) -> Dictionary[int, float]:
 	var found: Dictionary[int, float] = {}
+	if sim.rigging.old != null and not sim.cable_cut:
+		var top: Vector2i = sim.rigging.old.way[0]
+		found[MineWorld.index(top.x, top.y)] = RigCraft.IRONS_WORTH
 	for room: Vector4i in sim.rooms:
 		if room.x < RoomTable.SMITHY or room.w != 0:
 			continue
@@ -234,8 +239,35 @@ static func wants_to_strike(bot: MineBot, sim: MineSim) -> bool:
 static func opens_a_skin(sim: MineSim, cell: Vector2i) -> bool:
 	if sim.gear.fork <= 0.0 or not sim.world.has_skin or sim.fork.rest > 0:
 		return false
+	var off: Vector2i = (cell - sim.anchor).abs()
+	if off.x + off.y < ceili(MineFork.LEAST) + 1:
+		# So near the winch the hammer does not sound.
+		return false
 	for dy: int in range(-MineFork.REACH, MineFork.REACH + 1):
 		for dx: int in range(-MineFork.REACH, MineFork.REACH + 1):
 			if sim.world.tile(cell.x + dx, cell.y + dy) == Tiles.SKIN:
 				return true
 	return false
+
+
+## Ticks the way back along the cable takes him. sees: he counts what holds the winch up too.
+static func way_back(sim: MineSim, sees: bool) -> float:
+	var per_tile: int = sim.gear.reel_ticks(0)
+	if sees:
+		per_tile = MineCable.reel_ticks(sim)
+	var ticks: float = sim.rope.length() * float(per_tile) + sim.rigging.ticks_home(sim)
+	if sees:
+		# Roots that stood long grip hard, the winch has to tear every one of them loose.
+		ticks += float(sim.strand.tear_ahead())
+	if sees and not sim.valves.is_empty() and sim.cell.y >= MineWorld.LAYER5_ROW:
+		# Every valve above can hold the winch once.
+		ticks += float(MineLiving.VALVE_SHUT) * 2.0
+	return ticks
+
+
+## What a pile of ore on the ground is worth to him.
+static func worth_of_pile(pile: PackedInt32Array) -> float:
+	var total: float = 0.0
+	for ore: int in Tiles.ORE_COUNT:
+		total += float(pile[ore] * Tiles.ORE_VALUE[ore])
+	return total

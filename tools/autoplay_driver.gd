@@ -120,7 +120,9 @@ func _bot_play(done: Callable, max_seconds: float, each_frame: Callable = Callab
 		# The bot thinks again when a tile is done, and the button follows a frame later: under
 		# the heart he lets go in the middle of a tile, as a person does.
 		var pulls: bool = not game.sim.carries_heart or game.sim.tension < _bot.strain_limit
-		_apply(_bot.move, _bot.reel and pulls, _bot.piton, _bot.dynamite)
+		# A piton and the knot on it are two presses: the key goes up between them.
+		var hammers: bool = _bot.piton and thought % 6 < 3
+		_apply(_bot.move, _bot.reel and pulls, hammers, _bot.dynamite)
 		_set_action(MinerHands.SEND, game.sim.send_now)
 		_set_action(MinerHands.STRIKE, game.sim.strike_now)
 		if each_frame.is_valid():

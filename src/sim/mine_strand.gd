@@ -52,7 +52,7 @@ func update(sim: MineSim) -> void:
 		gnaw.clear()
 		stress = 0.0
 		return
-	trip_bends = maxi(trip_bends, sim.rope.total_corners())
+	trip_bends = maxi(trip_bends, sim.rope.total_corners() + sim.rigging.bends_over(sim))
 	if sim.gear.cable == CableTable.ROOT:
 		_grow_roots(sim)
 	if sim.gear.brittle > 0:

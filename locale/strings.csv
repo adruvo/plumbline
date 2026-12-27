@@ -867,6 +867,7 @@ TIP_ERUPTION,Lava behind the glowing rock. Keep away from it.,Za žeravou skalou
 TIP_STILL,No magnet holds your cable on this trip.,Na tejto ceste ti lano nedrží žiadny magnet.
 TIP_GUIDE,The small lights sit on pearls. Dig for them.,Svetielka sedia na perlách. Kop k nim.
 GAME_CLOSE,"Made it, {seconds} s of air left","Stihol si to, vzduch na {seconds} s"
+TIP_HUNTER_LINE,The load on your line woke something. Ride there and drill at it before it bites through.,Náklad na tvojom lane niečo zobudil. Dobehni tam po lane a odožeň to vrtákom.
 GAME_HEARD,It heard you,Začulo ťa
 GAME_LOST_YOU,It lost you,Stratilo ťa
 GAME_FENDED,Driven off,Zahnané
@@ -963,6 +964,7 @@ CURIO_TEAR,A violet tear,Fialová slza
 CURIO_TEAR_TEXT,Warm in the hand,V ruke hreje
 ITEM_CURIO,A small find,Malý nález
 ITEM_RUNNER,The runner is yours,Bežec je tvoj
+ITEM_IRONS,Irons and twine,Skoby a motúz
 ITEM_PACK,Your own pack,Tvoj vlastný batoh
 ITEM_FORK,The tuning hammer is yours,Ladiace kladivko je tvoje
 GAME_CURIO_NEW,New on the shelf,Nové na poličke
@@ -1085,6 +1087,14 @@ TIP_JOB_BIT,Fetch the bit at the forge below. With it you break what you always 
 JOB_LAMPS,Two lamps,Dve lampy
 JOB_LAMPS_GOAL,"Light two lamps, left and right",Zažni lampy vľavo aj vpravo
 TIP_JOB_LAMPS,"One lamp on each side of the shaft, both on this trip. Pitons keep your air on the way across.","Na každej strane šachty jedna lampa, obe na jednu cestu. Skoby ti cestou naprieč šetria vzduch."
+JOB_LUMP,The big one,Veľká hruda
+JOB_LUMP_GOAL,Bring the marked lump up whole,Dostaň označenú hrudu hore vcelku
+TIP_JOB_LUMP,"Too heavy for you: tie your line to it. It stops at every bend and saws there. Fewer bends or a sandbag, and it climbs sooner.","Na teba je priťažká: uviaž k nej lano. Pri každom ohybe zastane a píli. S menej ohybmi alebo so závažím je hore skôr."
+JOB_ROPE,Rope way,Lanovka
+JOB_ROPE_GOAL,A bag up from the mark,Pošli od značky batoh
+TIP_JOB_ROPE,"Tie your line off at the chalk mark. Then hang a bag on the hoist there, all on this trip.","Uviaž lano pri kriedovej značke. Potom odtiaľ pošli po kladke batoh, všetko na jednu cestu."
+JOB_CLIMBS,On its way up,Ide hore
+JOB_STUCK,A bend holds it,Drží ju ohyb
 JOB_IS_DONE,Done,Hotovo
 JOB_IS_LOST,Lost,Stratené
 JOB_HOME,Now home,Teraz domov
@@ -1115,3 +1125,41 @@ ROOM_WHEEL,The mill wheel,Mlynské koleso
 ROOM_WHEEL_TEXT,Dry for forty years. The water is up there.,Štyridsať rokov suché. Voda je tam hore.
 ROOM_LAKE,The still lake,Tiché jazero
 ROOM_LAKE_TEXT,It has been waiting for a way down,Čaká na cestu dolu
+ROOM_OLD_LINE,An old line,Staré lano
+ROOM_OLD_LINE_TEXT,Somebody left the way open,Niekto tu nechal cestu otvorenú
+ROOM_SUMP,The big lump,Veľká hruda
+ROOM_SUMP_TEXT,A whole vein in one piece,Celá žila v jednom kuse
+ROOM_FURNACE_NEST,A lump in the embers,Hruda v pahrebe
+ROOM_FURNACE_NEST_TEXT,The way out runs along hot rock,Cesta von vedie popri žeravej skale
+ROOM_COIL_PIT,A lump between magnets,Hruda medzi magnetmi
+ROOM_COIL_PIT_TEXT,Every bend holds your cable,Každý ohyb ti drží lano
+ROOM_GULLET,A lump behind a valve,Hruda za chlopňou
+ROOM_GULLET_TEXT,Glands wait beside the way,Pri ceste čakajú žľazy
+ROOM_SEAM,A rich seam,Bohatá žila
+ROOM_SEAM_TEXT,More than one trip can carry,Viac než sa odnesie na jednu cestu
+GAME_LUMP_HEAVY,Too heavy. Tie a line here.,Priťažké. Uviaž tu lano.
+GAME_LUMP_UP,Up it goes,A už ide hore
+GAME_LUMP_MORE,Up it goes. There is more behind it.,A už ide hore. Za ňou je ďalšia.
+GAME_LUMP_FELL,The lump fell,Hruda spadla
+GAME_RIG_BILL,New irons are paid off the bag,Nové skoby sa platia z batoha
+GAME_RIG_HUNTED,Something is after your line,Niečo ti ide po lane
+GAME_LUMP_HOME,The lump is up,Hruda je hore
+RIG_HITCH,Irons for a line,Skoby na uväz
+RIG_HITCH_TEXT,Tie your cable off and leave it here,Uviaž lano a nechaj ho tu
+RIG_HOIST,The hoist,Kladka
+RIG_HOIST_TEXT,A bag goes up a tied line by itself,Batoh vylezie po uviazanom lane sám
+RIG_WEIGHT,The sandbag,Závažie
+RIG_WEIGHT_TEXT,Hang ore on a line and it saws for you,Zaves rudu na lano a bude píliť za teba
+TIP_RIG_HITCH,"Hammer a piton in with {key}, press again and the cable stays here.","Zatlč skobu cez {key}, stlač ešte raz a lano tu ostane."
+GAME_RIG_TIED,Tied off,Uviazané
+GAME_RIG_UNTIED,Untied,Odviazané
+GAME_RIG_WEIGHT,It pulls,Ťahá
+GAME_RIG_PULLED,All lines are in,Všetky laná sú vytiahnuté
+GAME_RIG_WOUND,A line nobody used is back,Lano bez využitia je späť
+GAME_RIG_ASK,Once more pulls every line in,Ešte raz a vytiahneš všetky laná
+GAME_RIG_PARTED,A line tore,Lano sa pretrhlo
+GAME_RIG_NO,Not here,Tu nie
+GAME_HOIST_NONE,No hoist yet,Kladku ešte nemáš
+GAME_HOIST_LINE,Only on a tied line,Iba na uviazanom lane
+GAME_HOIST_HOT,Not on a line in the heat,Nie na lane v horúčave
+GAME_HOIST_BUSY,The hoist is on its way,Kladka je práve na ceste

@@ -73,9 +73,12 @@ func _one_job(kind: int, film: bool) -> void:
 
 ## The first mine that can hold this job, on its board beside another one.
 func _job_mine(kind: int) -> MineSim:
+	var kit: Dictionary = JOB_LEVELS.duplicate()
+	if kind >= JobTable.Kind.LUMP:
+		kit[String(RigTable.ID)] = RigTable.HOIST
 	for number: int in 20:
 		var world: MineWorld = MineWorld.generate_career(JOB_SEED + number, NatureTable.PLAIN)
-		var sim: MineSim = MineSim.new(world.seed_value, JOB_LEVELS, world, CableTable.LINE)
+		var sim: MineSim = MineSim.new(world.seed_value, kit, world, CableTable.LINE)
 		sim.goal_layer = 9
 		sim.tales.open = true
 		sim.tales.trip = 7

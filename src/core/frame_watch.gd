@@ -15,6 +15,8 @@ const EXCUSE: String = "~"
 const SPAN_MSEC: float = 3.0
 const REFRESH_MSEC: float = 17.5
 const LATE_KEPT: int = 60
+## The engine hands out what it spent on a frame only some frames later.
+const LAG: int = 4
 
 ## Where the tour is, for the report: the last screenshot or part.
 static var place: String = ""
@@ -43,10 +45,13 @@ var _notes: PackedStringArray = PackedStringArray()
 var _last_usec: int = 0
 var _excluded: int = 0
 var _last_pipelines: int = 0
-## What the engine itself spent on the pictures of the frame, in milliseconds: on the processor
-## and on the graphics card. A drawing that takes much longer than both waited for a card or a
-## screen that something else on the machine had.
+## What the engine itself spent on the pictures of a frame, in milliseconds: on the processor
+## and on the graphics card. It comes LAG frames late, so a hitch waits for the most of these. A
+## drawing that took much longer than both waited for a card or a screen that something else on the
+## machine had.
 var _own_msec: Vector2 = Vector2.ZERO
+var _most_msec: Vector2 = Vector2.ZERO
+var _owed: int = 0
 var _screen: RID
 ## Time the scripts of the frame took, and the moments drawing began and ended. The rest of a
 ## late frame went to the driver or to whatever else runs on the machine.
@@ -110,6 +115,13 @@ func _on_draw_ends() -> void:
 		),
 		RenderingServer.viewport_get_measured_render_time_gpu(_screen)
 	)
+	if _owed > 0:
+		_most_msec = _most_msec.max(_own_msec)
+		_owed -= 1
+		if _owed == 0 and not hitches.is_empty():
+			hitches[-1] += (
+				", most within %d frames own %.0f, card %.0f ms" % [LAG, _most_msec.x, _most_msec.y]
+			)
 
 
 func _process(_delta: float) -> void:
@@ -165,6 +177,8 @@ func take(msec: float, notes: PackedStringArray) -> void:
 
 func _remember(msec: float, notes: PackedStringArray) -> void:
 	hitches.append(_told(msec, notes))
+	_owed = LAG
+	_most_msec = Vector2.ZERO
 
 
 func _told(msec: float, notes: PackedStringArray) -> String:

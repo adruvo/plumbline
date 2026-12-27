@@ -78,7 +78,8 @@ static func haul(sim: MineSim, to: Vector2i) -> bool:
 	lower.end = rope.points[at]
 	upper.move_end(to)
 	lower.move_end(to)
-	if upper.length() + lower.length() + sim.grip > MineCable.limit(sim):
+	var used: float = upper.length() + lower.length() + sim.grip + sim.rigging.tied()
+	if used > MineCable.limit(sim):
 		return false
 	_join(sim, upper, lower, CableRope.HELD)
 	return true

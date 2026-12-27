@@ -150,6 +150,9 @@ func _draw() -> void:
 			_draw_plumb(slip)
 		JobTable.Kind.STONE:
 			_draw_stone(slip)
+		JobTable.Kind.LUMP, JobTable.Kind.ROPE:
+			if RigJobs.mark(sim, slip) != RigJobs.NOWHERE:
+				_draw_stone(slip)
 		JobTable.Kind.BIT:
 			_draw_hard(slip)
 

@@ -21,6 +21,7 @@ const BONUS: int = 8000
 static func take(sim: MineSim) -> bool:
 	if sim.cable_cut:
 		return false
+	RigHands.gather(sim)
 	sim.carries_heart = true
 	sim.tension = 0.0
 	sim.count("hooked")
