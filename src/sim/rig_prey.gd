@@ -3,8 +3,8 @@ extends RefCounted
 ## Three of the hunters go for what climbs a fixed line: a lump or a bag creaks on its way up. The
 ## mole tears the line, the salamander heats it, the crab stops what hangs on it. The miner is told
 ## when one sets out, and has time to ride there and drill at it, to strike his fork or to take the
-## line in. An empty line is nothing to them, and to the eel and the warden no line ever is: there
-## is no slack in it. Chain is not to be bitten. Static functions on a MineHunter and a MineSim.
+## line in. An empty line is no prey to them, and to the eel and the warden no load ever is. Chain
+## is not to be bitten. Static functions on a MineHunter and a MineSim.
 
 const NOWHERE: Vector2i = Vector2i(-1, -1)
 ## The kinds that go for a line, and the one that lives beside lines, by layer from the second on.

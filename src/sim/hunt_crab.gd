@@ -10,6 +10,8 @@ const UNSEEN: float = 100.0
 
 ## The warden has sewn it in: it stays and carries, but slows nobody any more.
 var sewn: bool = false
+## He tied the cable off under it: it sits on the bend of a line now.
+var on_line: bool = false
 
 
 ## The bend it goes for, as a cell the cable runs through: the nearest to it of those that he sees,
@@ -50,12 +52,18 @@ func seize(sim: MineSim, me: MineHunter) -> bool:
 		return false
 	me.from = me.at
 	me.at = cell
+	take_the_winch(sim)
+	on_line = false
 	return true
 
 
 func hold(sim: MineSim, me: MineHunter) -> void:
-	if CableHold.held(sim.rope) < 0:
+	if CableHold.held(sim.rope) < 0 and not (on_line and sim.rigging.is_rail(me.at)):
 		me.end(sim, "cut")
+	elif on_line and me.gap_to(sim.cell) <= 1:
+		me.end(sim, "reached", MineHunter.Sign.FENDED)
+	elif count_the_winch(sim):
+		me.end(sim, "winch", MineHunter.Sign.FENDED)
 
 
 func let_go(sim: MineSim, _me: MineHunter) -> void:

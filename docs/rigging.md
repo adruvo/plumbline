@@ -86,7 +86,7 @@ the reel button goes up. Send works as before, on a line it is the hoist.
 | Magnets | held cells cost cable, but neither winch nor bag feels them; a pulse stone cannot drag a miner on a line | hangs too heavy to be held: no extra cable |
 | Living rock | stays open along the line and round the hitch | keeps a valve open |
 | Glands, grubs | eat it through slowly, a tone stops them | |
-| Hunters | tying off or stepping onto a line shakes off what holds the live cable; the eel and the warden have no use for a line, the mole tears one with a load on it, the salamander heats it, the crab stops the load. See below | |
+| Hunters | tying off or stepping onto a line shakes off the mole only; the salamander, the crab and the warden go on along the line. The mole tears one with a load on it, the salamander heats it, the crab stops the load. See below | |
 | Runner | its bag changes onto the line at the ring and passes no bend | faster |
 | Hammer | a tone that reaches the ring runs through the whole net | |
 | Falling rock, blast | part it | |
@@ -111,13 +111,12 @@ both). After any cut, reaching a whole line gives the cable back.
 |---|---|---|
 | Mole | the answer, and prey with a load on it | it cannot haul what is tied at both ends; a load creaks, and it tears the line there |
 | Eel | the answer | no slack to wind up, and what goes through its pool on a line passes |
-| Salamander | the answer, and prey with a load on it | it finds too little live cable to run down; it heats a loaded line |
-| Crab | the answer, and prey with a load on it | no bend of the live cable near him; it stops a load for nine seconds and goes |
-| Warden | the answer | it sews only along the live cable |
+| Salamander | no answer: it runs on, and burns the line | it stops at iron, so at the hitch, or in water; until then the line gets hot |
+| Crab | no answer: it stays on its bend | the winch is slow until it has pulled three tiles running |
+| Warden | no answer: it sews on | the way home is the way home, whatever hangs in it; it makes room for who comes up at it on the winch |
 
-Tying the cable off, and stepping onto a line, takes the live cable out of the claws of whatever holds it
-(`HunterPack.shake_off`), but not out of the water of the eel. So a line never locks anybody in with a beast, and nobody who
-runs lines is left alone either.
+So one button does not answer four of them (it did in 0.22.0): tying off (`HunterPack.shake_off`) frees nobody but the
+prey of the mole. Going on along the line means `HunterHabit.hanging`, the tied lines over the ring and the live cable as one way.
 
 What climbs a line creaks, and the mole, the salamander and the crab hear it from 9 tiles away (`src/sim/rig_prey.gd`). One
 sets out for the stretch just above the load. A sound and a word tell the miner that something is after his line,

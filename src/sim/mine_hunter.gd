@@ -26,6 +26,8 @@ const FLEE_STEPS: int = 9
 ## It comes back until it struck or was driven off this often.
 const MOST_TRIES: int = 2
 const BLAST_REACH: int = 2
+## What makes it drop a piece of its ore beside the cable: the answers that need a plan.
+const EARNS: PackedStringArray = ["piton", "winch"]
 ## Pieces of good ore in its den, and what it drops when it is driven off.
 const SPOILS: int = 3
 const DEN: Vector2i = Vector2i(4, 7)
@@ -385,6 +387,8 @@ func end(sim: MineSim, how: String, sign: Sign = Sign.GONE) -> void:
 	if mood == Mood.NONE or mood == Mood.FLEE:
 		return
 	sim.count("beat_%s_%s" % [HunterTable.id_of(kind), how])
+	if EARNS.has(how):
+		MineItems.add_drop(sim, at, _spoil(), 1)
 	tell(sim, sign)
 	_make_off(sim)
 
@@ -402,7 +406,8 @@ func hear(sim: MineSim, cell: Vector2i, reach: float) -> bool:
 		tell(sim, Sign.WAKE)
 		return true
 	sim.count("scared")
-	end(sim, "tone", Sign.FENDED)
+	if not habit.shaken(sim, self):
+		end(sim, "tone", Sign.FENDED)
 	return true
 
 

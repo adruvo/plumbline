@@ -100,22 +100,26 @@ func _is_prey(kind: int) -> MineSim:
 	return sim
 
 
-## Tying off takes the cable out of its claws, and all that is left of it is his line.
-func _is_shaken_off(kind: int) -> void:
+## What it does once he has tied his cable off under it. Returns the mine two presses later.
+func _tied(kind: int) -> MineSim:
 	var sim: MineSim = _held(kind)
+	if kind == HunterTable.Kind.CRAB:
+		sim = RigBench.bent()
+		sim.tales.open = true
+		var crab: MineHunter = sim.tales.hunter
+		crab.sleep_at(sim.cell + Vector2i(1, -5), kind, 2)
+		assert_bool(crab.habit.seize(sim, crab)).is_true()
+		crab.mood = MineHunter.Mood.HOLD
+		crab.steps = 900
 	RigBench.press(sim, 2)
 	assert_int(sim.rigging.lines.size()).is_equal(1)
-	assert_int(sim.tales.hunter.mood).is_not_equal(MineHunter.Mood.HOLD)
 	assert_int(CableHold.held(sim.rigging.lines[0].rope)).is_equal(-1)
-	var air: float = sim.air
-	assert_float(sim.heat).is_less(0.1)
-	assert_float(air).is_greater(float(sim.gear.air_ticks) * 0.5)
-	RigBench.reel(sim, 60)
-	assert_int(sim.cell.y).is_less_equal(0)
+	return sim
 
 
 func test_the_mole_cannot_haul_a_tied_line_and_tears_a_loaded_one() -> void:
-	_is_shaken_off(HunterTable.Kind.MOLE)
+	var free: MineSim = _tied(HunterTable.Kind.MOLE)
+	assert_int(free.tales.hunter.mood).is_not_equal(MineHunter.Mood.HOLD)
 	var sim: MineSim = _is_prey(HunterTable.Kind.MOLE)
 	assert_int(sim.tally.get("rig_parted", 0)).is_equal(1)
 	assert_int(sim.rigging.lines[0].way.size()).is_less(40)
@@ -137,25 +141,54 @@ func test_the_eel_finds_no_slack_in_a_line_and_lets_loads_pass() -> void:
 	assert_vector(RigPrey.of(sim, eel)).is_equal(RigPrey.NOWHERE)
 
 
-func test_the_salamander_burns_a_loaded_line_and_no_empty_one() -> void:
-	_is_shaken_off(HunterTable.Kind.SALAMANDER)
+func test_the_salamander_burns_the_line_until_it_meets_iron() -> void:
+	var tied: MineSim = _tied(HunterTable.Kind.SALAMANDER)
+	var beast: MineHunter = tied.tales.hunter
+	beast.at = tied.rigging.lines[0].way[8]
+	assert_int(beast.mood).is_equal(MineHunter.Mood.HOLD)
+	_wait(tied, 60)
+	assert_float(tied.rigging.lines[0].heat).is_greater(0.1)
+	assert_float(tied.heat).is_less(tied.rigging.lines[0].heat)
+	_wait(tied, 600)
+	assert_bool(tied.tally.has("beat_salamander_piton")).is_true()
 	var sim: MineSim = _is_prey(HunterTable.Kind.SALAMANDER)
 	assert_float(sim.rigging.lines[0].heat).is_greater(0.4)
 
 
-func test_the_crab_stops_what_hangs_on_a_line_for_a_while() -> void:
-	_is_shaken_off(HunterTable.Kind.CRAB)
+func test_the_crab_sits_on_a_tied_line_until_the_winch_has_it_off() -> void:
+	var tied: MineSim = _tied(HunterTable.Kind.CRAB)
+	_wait(tied, 60)
+	assert_int(tied.tales.hunter.mood).is_equal(MineHunter.Mood.HOLD)
+	assert_float(HunterPack.slow(tied)).is_equal(HuntCrab.SLOW)
+	for tick: int in 200:
+		tied.step(Vector2i.ZERO, true, false, false)
+	(
+		assert_bool(tied.tally.has("beat_crab_winch"))
+		. override_failure_message(str(tied.tally))
+		. is_true()
+	)
 	var sim: MineSim = _is_prey(HunterTable.Kind.CRAB)
 	assert_int(sim.rigging.lines[0].clamped).is_greater(0)
 	_wait(sim, RigTable.CLAMP_TICKS + 2)
 	assert_int(sim.rigging.lines[0].clamped).is_equal(0)
 
 
-func test_the_warden_has_nothing_to_sew_on_a_line() -> void:
-	_is_shaken_off(HunterTable.Kind.WARDEN)
-	var sim: MineSim = _hunted(CableTable.LINE, HunterTable.Kind.WARDEN)
-	var warden: MineHunter = sim.tales.hunter
-	assert_vector(warden.habit.goal(sim, warden)).is_equal(MineHunter.NOWHERE)
-	assert_vector(RigPrey.of(sim, warden)).is_equal(RigPrey.NOWHERE)
-	_wait(sim, 600)
-	assert_bool(sim.tales.stitches.is_empty()).is_true()
+func test_the_warden_sews_the_way_along_a_line_too() -> void:
+	var tied: MineSim = _tied(HunterTable.Kind.WARDEN)
+	tied.tales.hunter.at = tied.rigging.lines[0].way[2]
+	_wait(tied, 200)
+	assert_int(tied.tales.hunter.mood).is_equal(MineHunter.Mood.HOLD)
+	assert_int(tied.tales.stitches.size()).is_greater(0)
+	# No load is prey to it.
+	assert_vector(RigPrey.of(tied, tied.tales.hunter)).is_equal(RigPrey.NOWHERE)
+
+
+func test_the_way_he_hangs_on_runs_from_the_winch_over_the_ring() -> void:
+	var sim: MineSim = _held(HunterTable.Kind.MOLE)
+	var live: Array[Vector2i] = HunterHabit.hanging(sim)
+	RigBench.press(sim, 2)
+	RigBench.go(sim, Vector2i.DOWN, 3)
+	var all: Array[Vector2i] = HunterHabit.hanging(sim)
+	assert_int(all.size()).is_equal(live.size() + 3)
+	assert_vector(all[-1]).is_equal(sim.cell)
+	assert_bool(HunterHabit.is_iron(sim, sim.cell + Vector2i.UP * 3)).is_true()

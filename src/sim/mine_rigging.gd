@@ -262,7 +262,7 @@ func ride_up(sim: MineSim) -> bool:
 	sim.count("rig_steps")
 	# The ring goes with him: he does not clip on anew at every cell.
 	sim.rope.reset(target)
-	sim.pull_to(target, maxi(ceili(ticks), 2))
+	sim.pull_to(target, maxi(ceili(ticks), 2) + HuntWarden.tear(sim, target))
 	RigRules.pass_over(sim, line, step, step - 1)
 	return true
 

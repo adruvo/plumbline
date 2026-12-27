@@ -8,7 +8,7 @@ extends RefCounted
 const NEAR: int = 2
 const FLEES_FROM: int = 4
 ## Ticks between two beasts that come for the heart.
-const RIDE_TICKS: int = 1300
+const RIDE_TICKS: int = 1700
 const RIDE_KINDS: Array[int] = [
 	HunterTable.Kind.WARDEN, HunterTable.Kind.CRAB, HunterTable.Kind.MOLE
 ]
@@ -181,11 +181,16 @@ static func lets_by(sim: MineSim) -> bool:
 	return true
 
 
-## He tied his cable off or stepped onto a line: what held the live cable has nothing left to hold.
+## He tied his cable off or stepped onto a line. Only the mole has nothing left to haul then: the
+## crab goes on sitting on its bend, the salamander and the warden go on along the line.
 static func shake_off(sim: MineSim) -> void:
 	for beast: MineHunter in both(sim):
-		if beast.mood == MineHunter.Mood.HOLD and not beast.habit is HuntEel:
+		if beast.mood != MineHunter.Mood.HOLD:
+			continue
+		if beast.habit is HuntMole:
 			beast.end(sim, "line", MineHunter.Sign.FENDED)
+		elif beast.habit is HuntCrab:
+			(beast.habit as HuntCrab).on_line = true
 	CableHold.release(sim)
 
 

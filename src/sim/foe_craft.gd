@@ -8,15 +8,24 @@ const STILL_REACH: float = 7.0
 const STILL_AIR: float = 0.5
 ## Slack the eel may take before he tears himself loose.
 const EEL_MOST: float = 4.0
+## Steps to the warden from which he rides up at it.
+const WARDEN_NEAR: int = 9
 
 
 static func calls_for_a_tone(sim: MineSim) -> bool:
 	if sim.tales.stitches.size() >= 3:
 		return true
 	for beast: MineHunter in HunterPack.both(sim):
-		if beast.mood == MineHunter.Mood.HOLD:
+		if beast.mood == MineHunter.Mood.HOLD and not _has_better(sim, beast):
 			return true
 	return false
+
+
+## Iron or the winch finishes this one, the hammer would only shake it.
+static func _has_better(sim: MineSim, beast: MineHunter) -> bool:
+	if beast.kind == HunterTable.Kind.CRAB or beast.kind == HunterTable.Kind.WARDEN:
+		return true
+	return beast.kind == HunterTable.Kind.SALAMANDER and sim.pitons_left > 0
 
 
 ## The salamander runs down to him, or the mole digs towards slack cable: a piton stops both.
@@ -62,4 +71,10 @@ static func pulls_free(bot: MineBot, sim: MineSim) -> bool:
 	for beast: MineHunter in HunterPack.both(sim):
 		if beast.kind == HunterTable.Kind.EEL and beast.mood == MineHunter.Mood.HOLD:
 			return beast.habit.keeps() >= EEL_MOST or sim.cable_left() < 2.0
+		if beast.mood != MineHunter.Mood.HOLD:
+			continue
+		if beast.kind == HunterTable.Kind.CRAB:
+			return true
+		if beast.kind == HunterTable.Kind.WARDEN and beast.gap_to(sim.cell) <= WARDEN_NEAR:
+			return true
 	return false

@@ -19,6 +19,9 @@ const WORK_SECONDS: float = 1.5
 const TIGHT_SECONDS: float = 0.7
 ## Tiles the cable stays warm behind the salamander.
 const WARM: int = 7
+## Tiles over the miner from which the camera looks up to it, and how far it does.
+const RAISE_FROM: float = 1.8
+const RAISE_MOST: float = 3.0
 ## Its middle over the bend that it holds.
 const CLAWS: Vector2 = Vector2(0.0, -7.0)
 
@@ -124,9 +127,21 @@ func advance(now: float) -> void:
 			_work(trace, delta)
 		draws = draws or trace.beast.hunts()
 		draws = draws or ((about or not trace.crumbs.is_empty()) and _is_near(trace.beast.at))
+	view.raise = _raise()
 	if draws or _was_drawn:
 		queue_redraw()
 	_was_drawn = draws
+
+
+## Tiles the picture has to rise so that what holds the cable a little over it comes into view.
+func _raise() -> float:
+	var most: float = 0.0
+	for trace: Trace in _traces:
+		if trace.beast.mood in [MineHunter.Mood.LUNGE, MineHunter.Mood.HOLD]:
+			var over: float = view.miner_position().y - float(trace.beast.at.y)
+			if over > RAISE_FROM and over < RAISE_FROM + RAISE_MOST * 2.0:
+				most = clampf(over - RAISE_FROM, most, RAISE_MOST)
+	return most
 
 
 func _is_near(cell: Vector2i) -> bool:
@@ -188,6 +203,7 @@ func _draw() -> void:
 		if _is_near(cell):
 			var tight: float = _tight.get(key, 1.0)
 			HunterMarks.stitch(self, cell, tight, HunterArt.GLOW[HunterTable.Kind.WARDEN - 1])
+	var stands: PackedVector2Array = PackedVector2Array()
 	for trace: Trace in _traces:
 		if trace.beast == null:
 			continue
@@ -201,9 +217,24 @@ func _draw() -> void:
 			_draw_it(trace)
 		if trace.beast.hunts():
 			var place: Vector2 = trace.beast.place(view.alpha) * CELL
-			var stand: Vector2 = HunterBadge.stand(view.fx, place)
+			var stand: Vector2 = HunterBadge.stand(view.fx, place, _others(trace, stands))
+			stands.append(stand)
 			if stand != place:
 				HunterBadge.draw(self, stand, trace.beast, place)
+
+
+## What the plate of this one may not cover: the miner, the hitches of his lines, the
+## other beasts and their plates.
+func _others(own: Trace, stands: PackedVector2Array) -> PackedVector2Array:
+	var places: PackedVector2Array = stands.duplicate()
+	places.append((view.miner_position() + Vector2(0.5, 0.5)) * CELL)
+	for trace: Trace in _traces:
+		if trace != own and trace.beast != null and trace.beast.is_about():
+			places.append(trace.beast.place(view.alpha) * CELL)
+	for line: FixedLine in sim.rigging.lines:
+		if _is_near(line.hitch()):
+			places.append((Vector2(line.hitch()) + Vector2(0.5, 0.5)) * CELL)
+	return places
 
 
 func _draw_it(trace: Trace) -> void:

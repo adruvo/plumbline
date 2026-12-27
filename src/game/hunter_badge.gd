@@ -5,6 +5,8 @@ extends RefCounted
 
 const ART: float = MinerPainter.ART
 const HALF: float = 11.0
+## Units of the mine between its middle and that of anything else that can be read there.
+const APART: float = 34.0
 ## Art pixels the plate takes, for the place it gets beside the panels.
 const ROOM: Vector2 = Vector2(32.0, 32.0)
 ## Pixels of the screen that its middle has to be inside to count as seen.
@@ -26,12 +28,24 @@ static func is_seen(screen: Rect2, panels: Array[Rect2], point: Vector2) -> bool
 	return screen.grow(-SEEN).has_point(point)
 
 
-## Where the plate of something at this place stands, or the place itself while it is in view.
-static func stand(fx: MineFx, place: Vector2) -> Vector2:
+## Where the plate of something at this place stands, or the place itself while it is in view. It
+## keeps clear of the panels and of others: whoever else is in the picture, and other plates.
+static func stand(fx: MineFx, place: Vector2, others: PackedVector2Array) -> Vector2:
 	var point: Vector2 = fx.get_global_transform_with_canvas() * place
 	if is_seen(fx.get_viewport_rect(), fx.panels, point):
 		return place
-	return fx.on_screen(place + Vector2(0.0, HALF), ROOM) - Vector2(0.0, HALF)
+	var at: Vector2 = fx.on_screen(place + Vector2(0.0, HALF), ROOM) - Vector2(0.0, HALF)
+	var middle: Vector2 = (
+		fx.get_global_transform_with_canvas().affine_inverse()
+		* (fx.get_viewport_rect().get_center())
+	)
+	for turn: int in others.size():
+		for other: Vector2 in others:
+			if at.distance_to(other) < APART:
+				# Past it along the edge, on the side that is nearer to the middle.
+				var way: float = signf(middle.x - other.x)
+				at.x = other.x + (1.0 if way == 0.0 else way) * APART
+	return at
 
 
 static func draw(on: CanvasItem, at: Vector2, beast: MineHunter, place: Vector2) -> void:

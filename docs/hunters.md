@@ -12,8 +12,9 @@ who understands cables can prevent, undo or use. Whatever only took a bit of ore
 What all share: they sleep in a den and hear the drill and the winch from 9 tiles, the warden from 14. Only the eel feels
 who is in its water without a sound. They set out, get ready
 (the pose with the mark over it), then hold on. A drill in the face drives one off while it gets ready or holds,
-a tone of the hammer drives off all that hang on the cable near it, a blast or a falling rock finishes it.
-When the winch brings the miner to the place it holds, it lets go. So nobody is ever locked in.
+a tone of the hammer drives off mole and eel and shakes the other three loose for five seconds and never away, a blast or a falling rock finishes it.
+When the winch brings the miner to the place it holds, it lets go. So nobody is ever locked in. A piton or the winch also makes it
+drop a piece of good ore, the hammer does not.
 
 ## The five
 
@@ -23,9 +24,9 @@ When the winch brings the miner to the place it holds, it lets go. So nobody is 
 | **Does** | digs a real tunnel to it and hauls the cable into it: longer, with new bends | winds up slack, a tile at a time, and when none is left winds him in | runs down the cable to him and heats every tile it is on | sits down on a bend, which stays even when the rock is gone; the winch crawls | sews the shaft shut from the top down, a stitch every few tiles |
 | **Costs him** | cable and time | reach, then air | the cable, when it burns | time | time and air on the way home |
 | **Seen before** | dust trickles from the wall it will come through | rings on dark water, a fin | the top of the cable glows, and the glow comes closer | ticks and scrapes on iron, sparks at the bend | a pale light climbs down behind him |
-| **Answers** | stand still; a piton over it; drill; tone | go round the pool; open its floor so that it lies dry; reel three tiles running; a piton under the pool; drill, tone | a piton: it does not cross iron; water on the way; tone; drill when it arrives | hang straight; blast; tone; drill at it | go home early; pitons keep the way open; tone tears all stitches; meet it with the drill |
+| **Answers** | stand still; a piton over it; drill; tone | go round the pool; open its floor so that it lies dry; reel three tiles running; a piton under the pool; drill, tone | a piton: it does not cross iron; water on the way; a tone gives him five seconds; drill when it arrives | hang straight; reel three tiles running; blast; a tone gives him five seconds; drill at it | go home early; pitons keep the way open; ride up at it on the winch; tone tears all stitches and sends it back to the top; meet it with the drill |
 | **Used** | its tunnel is dug for nothing, through hard rock too, and ore in it falls out | its pool on hot rock or lava | melts obsidian and slag beside the cable, so a bend can melt out of it | carries what hangs under it: bends over it do not slow the winch | while it sews, the rock forgets to heal: side ways stay open |
-| **A tied line**, planned | cannot be hauled, it is iron at both ends | held like a cable in its water | runs down it, stops at the hitch | sits on its bends, stops what rides there | sews it shut unless a weight hangs on it |
+| **A tied line** | cannot be hauled, it is iron at both ends: tying off frees him | held like a cable in its water | runs down it and heats it, stops at the hitch | stays on its bend, the winch is slow | sews the way whatever hangs in it |
 | **A job** | its new bends spoil the plumb line | winds in whoever swims for something | burns the cable the bell hangs on | the winch crawls while a clock runs | stitches on the way home cost the time of a clock |
 
 No two do the same: one lengthens, one winds in, one burns, one locks, one shuts the door.
@@ -33,8 +34,9 @@ No two do the same: one lengthens, one winds in, one burns, one locks, one shuts
 The mole and the crab take hold within sight of him when they can. What works farther up the cable has a small plate
 with its head at the edge of the screen (`HunterBadge`), yellow while it holds.
 
-**Fixed lines.** What is tied off gives none of them anything to hold, and tying off shakes off what holds. The mole, the
-salamander and the crab go for a line while a load climbs it, see "The hunters at the line" in [rigging.md](rigging.md).
+**Fixed lines.** Tying off frees from the mole only: there is no slack left to haul. The salamander runs on and burns
+the line until it meets iron or water, the crab stays on its bend, the warden sews on. The mole, the salamander and the
+crab also go for a line while a load climbs it, see "The hunters at the line" in [rigging.md](rigging.md).
 
 ## First meeting
 
@@ -60,9 +62,9 @@ So a second hunter is not twice the trouble. It may be the answer.
 
 ## The heart
 
-While the heart hangs on the cable a warden, a crab or a mole comes for it every twenty seconds or so, from farther than
+While the heart hangs on the cable a warden, a crab or a mole comes for it every half a minute or so, from farther than
 usual. The jerk when one takes hold strains the cable, it pulls on, and until it lets go a rest of
-the winch gives nothing back; after seven seconds it lets go by itself. At full strain the strand parts, the heart sinks back to its chamber, and he can go and
+the winch gives nothing back; after five seconds it lets go by itself. At full strain the strand parts, the heart sinks back to its chamber, and he can go and
 fetch it again.
 
 ## What a blackout costs

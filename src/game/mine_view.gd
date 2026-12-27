@@ -6,6 +6,8 @@ extends Node2D
 
 const CELL: float = 16.0
 const MARGIN_TILES: int = 16
+## Tiles a second the camera rises for that.
+const RAISE_PACE: float = 1.6
 ## Part of the screen height the miner stays in, from the top.
 const BAND: Vector2 = Vector2(0.3, 0.7)
 ## Room around the miner's middle that nothing of the HUD may touch, in canvas units, and
@@ -30,6 +32,9 @@ var camera: Vector2 = Vector2.ZERO
 var shake_offset: Vector2 = Vector2.ZERO
 ## Shifts what the camera looks at, in tiles (the menu keeps the miner off center).
 var focus_offset: Vector2 = Vector2(0.0, 0.8)
+## Tiles the camera looks higher while something hangs on the cable over him, slow enough
+## to go unnoticed.
+var raise: float = 0.0
 ## How many tiles of sky the camera may show above the ground.
 var sky_tiles: float = 9.0
 ## Fraction of the current tick that has passed, for drawing between ticks.
@@ -82,6 +87,7 @@ var _ready_for: MineWorld
 var _clock: float = 0.0
 var _was_up: bool = true
 var _camera_ready: bool = false
+var _raised: float = 0.0
 ## First row whose light a new mine still waits for: all of them at once would cost a frame.
 var _glow_is_old: bool = false
 var _row_to_light: int = MineWorld.HEIGHT
@@ -425,7 +431,9 @@ static func margins_of(
 
 func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 	var visible_size: Vector2 = screen_size / zoom
-	var target: Vector2 = (miner + (focus_offset if ride == NO_RIDE else RIDE_FOCUS)) * CELL
+	_raised = move_toward(_raised, raise if ride == NO_RIDE else 0.0, delta * RAISE_PACE)
+	var focus: Vector2 = focus_offset - Vector2(0.0, _raised)
+	var target: Vector2 = (miner + (focus if ride == NO_RIDE else RIDE_FOCUS)) * CELL
 	var world_width: float = float(MineWorld.WIDTH) * CELL
 	if visible_size.x >= world_width:
 		target.x = world_width * 0.5

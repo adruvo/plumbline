@@ -204,10 +204,34 @@ func test_the_crab_needs_a_bend_and_carries_what_hangs_under_it() -> void:
 			sim.world.set_tile(x, y, Tiles.EMPTY)
 	sim.rope.relax()
 	assert_int(sim.rope.points.size()).is_equal(2)
+	# A tone only shakes it loose.
 	assert_bool(sim.tales.hunter.hear(sim, sim.tales.hunter.at, 3.0)).is_true()
 	sim.rope.relax()
 	assert_int(sim.rope.kinds.count(CableRope.GRIPPED)).is_equal(0)
-	assert_bool(sim.tally.has("beat_crab_tone")).is_true()
+	assert_int(sim.tales.hunter.mood).is_equal(MineHunter.Mood.SEEK)
+	assert_bool(sim.tally.has("beat_crab_tone")).is_false()
+
+
+func test_the_winch_tears_the_crab_off_the_bend() -> void:
+	var sim: MineSim = _bent(HunterTable.Kind.CRAB)
+	assert_bool(_until(sim, MineHunter.Sign.BITE)).is_true()
+	for tick: int in 900:
+		if sim.tally.has("beat_crab_winch"):
+			break
+		sim.step(Vector2i.ZERO, true, false, false)
+	assert_bool(sim.tally.has("beat_crab_winch")).is_true()
+	assert_int(sim.rope.kinds.count(CableRope.GRIPPED)).is_equal(0)
+
+
+func test_the_warden_makes_room_for_who_comes_up_at_it() -> void:
+	var sim: MineSim = _mine(HunterTable.Kind.WARDEN)
+	assert_bool(_until(sim, MineHunter.Sign.BITE)).is_true()
+	for tick: int in 3000:
+		if sim.tales.hunter.mood != MineHunter.Mood.HOLD:
+			break
+		sim.air = float(sim.gear.air_ticks)
+		sim.step(Vector2i.ZERO, sim.tales.hunter.gap_to(sim.cell) < 9, false, false)
+	assert_bool(sim.tally.has("beat_warden_winch")).is_true()
 
 
 func test_who_follows_a_rattle_does_not_run_to_the_top_of_the_cable() -> void:
@@ -223,7 +247,9 @@ func test_the_bot_knows_an_answer_to_what_holds() -> void:
 	var sim: MineSim = _bent(HunterTable.Kind.CRAB)
 	assert_bool(FoeCraft.calls_for_a_tone(sim)).is_false()
 	assert_bool(_until(sim, MineHunter.Sign.BITE)).is_true()
-	assert_bool(FoeCraft.calls_for_a_tone(sim)).is_true()
+	# The winch has it off, the hammer would only shake it.
+	assert_bool(FoeCraft.calls_for_a_tone(sim)).is_false()
+	assert_bool(FoeCraft.pulls_free(MineBot.new(), sim)).is_true()
 	sim = _mine(HunterTable.Kind.MOLE)
 	sim.pitons_left = 3
 	assert_bool(_until(sim, MineHunter.Sign.WAKE)).is_true()

@@ -11,8 +11,6 @@ const MOST: float = 14.0
 const WIND_TICKS: int = 30
 const AIR_TAKEN: float = 0.12
 const DRY_TICKS: int = 50
-## Tiles of winch without a rest that tear it off.
-const TEARS: int = 3
 const SLOW: float = 1.5
 ## Tiles of its pool that are looked at.
 const POOL: int = 48
@@ -28,8 +26,6 @@ var taken: float = 0.0
 var _pool: Dictionary[Vector2i, bool] = {}
 var _pool_at: int = -1000
 var _dry: int = 0
-var _reeled: int = 0
-var _last: Vector2i = Vector2i(-1, -1)
 
 
 ## A pool right across the way down, where nobody has been, or a lake that is there anyway.
@@ -102,8 +98,7 @@ func _look(sim: MineSim, me: MineHunter) -> void:
 
 func seize(sim: MineSim, _me: MineHunter) -> bool:
 	taken = 0.0
-	_reeled = 0
-	_last = sim.cell
+	take_the_winch(sim)
 	return not sim.cable_cut
 
 
@@ -111,7 +106,7 @@ func hold(sim: MineSim, me: MineHunter) -> void:
 	if sim.cable_cut:
 		me.end(sim, "cut")
 		return
-	if _count_the_winch(sim):
+	if count_the_winch(sim):
 		me.end(sim, "winch", MineHunter.Sign.FENDED)
 		return
 	var place: Vector2i = goal(sim, me)
@@ -138,16 +133,6 @@ func _is_pinned(sim: MineSim) -> bool:
 	return (
 		sim.rope.kinds[sim.rope.kinds.size() - 1] == CableRope.PITON or sim.rope.piton_count() > 0
 	)
-
-
-## Tiles the winch pulled in without a rest: true when that tears the cable away.
-func _count_the_winch(sim: MineSim) -> bool:
-	if sim.cell != _last:
-		_reeled = _reeled + 1 if sim.reeling else 0
-		_last = sim.cell
-	elif sim.move_left == 0 and not sim.reeling:
-		_reeled = 0
-	return _reeled >= TEARS
 
 
 func let_go(_sim: MineSim, _me: MineHunter) -> void:
