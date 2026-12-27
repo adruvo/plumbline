@@ -5,11 +5,12 @@ extends Button
 ## money, and a board with a tick is done. The board itself says which group the part is of.
 
 const CARD: Vector2 = Vector2(252.0, 262.0)
-const CARD_PHONE: Vector2 = Vector2(252.0, 188.0)
+const CARD_PHONE: Vector2 = Vector2(230.0, 254.0)
 const ICON: float = 96.0
-const ICON_PHONE: float = 76.0
+const ICON_PHONE: float = 80.0
 ## The bar of savings. Beside the large picture of a first shop it has no more room than this.
 const BAR: Vector2 = Vector2(88.0, 10.0)
+const WORDS_PHONE: float = 78.0
 const HOVER: Color = Color(1.16, 1.14, 1.1)
 
 var id: StringName = &""
@@ -35,6 +36,17 @@ static func create(part: StringName) -> ShopCard:
 	return card
 
 
+## Words about a part on a phone: two lines, and room for both from the start, so no card moves
+## when the words change.
+static func two_lines(words: Label) -> void:
+	words.add_theme_font_size_override("font_size", 28)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.max_lines_visible = 2
+	words.custom_minimum_size.y = WORDS_PHONE
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
 func _build() -> void:
 	var phone: bool = PhonePage.active()
 	custom_minimum_size = CARD_PHONE if phone else CARD
@@ -51,7 +63,7 @@ func _build() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	_title = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
 	_title.uppercase = true
-	_title.add_theme_font_size_override("font_size", 31)
+	_title.add_theme_font_size_override("font_size", 34 if phone else 31)
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	box.add_child(middle)
 	var facts: VBoxContainer = VBoxContainer.new()
@@ -68,12 +80,16 @@ func _build() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 8)
-	facts.add_child(row)
-	_coin = HudIcon.create(HudIcon.Kind.COIN, 30.0)
+	# A phone has the height: the price stands on a line of its own there, in large figures.
+	var shelf: BoxContainer = facts
+	if phone:
+		shelf = box
+	shelf.add_child(row)
+	_coin = HudIcon.create(HudIcon.Kind.COIN, 34.0 if phone else 30.0)
 	row.add_child(_coin)
 	_cost = Parts.label(row, &"GoldLabel", "")
 	_cost.name = "Cost"
-	_cost.add_theme_font_size_override("font_size", 38)
+	_cost.add_theme_font_size_override("font_size", 44 if phone else 38)
 	_saved = GaugeBar.create(Palette.gold(), 1, BAR.x)
 	_saved.custom_minimum_size = BAR
 	_saved.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -81,7 +97,7 @@ func _build() -> void:
 	_change = Parts.label(box, &"", "")
 	_change.name = "Change"
 	_change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_change.add_theme_font_size_override("font_size", 27)
+	_change.add_theme_font_size_override("font_size", 30 if phone else 27)
 	_change.clip_text = true
 	_change.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_build_tag()
@@ -95,7 +111,7 @@ func _build_tag() -> void:
 	_tag_text = Parts.label(_tag, &"AccentLabel", "")
 	_tag_text.uppercase = true
 	_tag_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tag_text.add_theme_font_size_override("font_size", 25)
+	_tag_text.add_theme_font_size_override("font_size", 29 if PhonePage.active() else 25)
 
 
 ## change: what the next level brings, as words. advice: the one part worth having most.

@@ -32,9 +32,9 @@ const UNITS: Dictionary[StringName, String] = {
 const DEMO: Vector2 = Vector2(344.0, 236.0)
 ## The part of the screen where the workshop shows, with the sign and the ways out.
 const STAGE: float = 432.0
-const STAGE_PHONE: float = 420.0
+const STAGE_PHONE: float = 344.0
 const STAGE_HEIGHT: float = 400.0
-const STAGE_HEIGHT_PHONE: float = 230.0
+const STAGE_HEIGHT_PHONE: float = 210.0
 ## What a line that is not always for sale takes from the room above it.
 const EXTRA_LINE: float = 66.0
 
@@ -346,8 +346,8 @@ func _build_detail(column: VBoxContainer) -> void:
 		_detail_text.add_theme_font_size_override("font_size", 30)
 		_detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	else:
-		_detail_text.clip_text = true
-		_detail_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_detail_name.add_theme_font_size_override("font_size", 34)
+		ShopCard.two_lines(_detail_text)
 
 
 func _demo(row: HBoxContainer) -> PartDemo:
@@ -407,7 +407,11 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	_hearts = Parts.button(pair, "SHOP_HEARTS", false)
 	_hearts.name = "Hearts"
 	_hearts.pressed.connect(hearts_requested.emit)
-	_new_mine = Parts.button(pair, "SHOP_NEW_MINE", false)
+	# On a phone it has a row of its own: three words side by side are too small for a thumb.
+	var beside: BoxContainer = left
+	if not PhonePage.active():
+		beside = pair
+	_new_mine = Parts.button(beside, "SHOP_NEW_MINE", false)
 	for button: Button in [_homes, _hearts, _new_mine]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.theme_type_variation = &"SmallButton"
@@ -422,6 +426,7 @@ func _build_ways_out(left: VBoxContainer) -> void:
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_BUY", "HINT_CLOSE"])
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	left.add_child(hints)
+	hints.visible = not PhonePage.active()
 
 
 ## "18 m/s > 23 m/s" says the unit once: "18 > 23 m/s", so it fits on the card.
