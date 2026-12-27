@@ -11,6 +11,7 @@ extends "res://tools/autoplay_career.gd"
 ##   kiln    layer 3 on three cable types, through the gate
 ##   vault   layer 4 on every cable type, the lock
 ##   deep    layer 5 on every cable type
+##   hearts  the seven hearts and the Great Winch, "hearts_4" for one of them
 ##   finale  the heart, the ending and the endless mine under it
 ##   modes   the shift and start choice, every shift, the weekly dig
 ##   charts  the three charts, a played mine of every nature, two relics to choose from
@@ -112,8 +113,7 @@ func _tour() -> void:
 		await _jobs(argument.trim_prefix("jobs").trim_prefix("_"))
 	if argument.begins_with("hunters"):
 		await _hunters(argument.trim_prefix("hunters").trim_prefix("_"))
-	if argument == "patents":
-		await _patents()
+	await _halls_and_hearts(argument)
 	if all or argument == "quick" or argument == "start":
 		await _menu_and_settings()
 		await _first_dive()
