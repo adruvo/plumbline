@@ -177,7 +177,9 @@ climbing when he is home, and is paid when it comes up, on that trip or a later 
 not bring it up: it lies where it hung. One he never tied is a common lump afterwards. A line that tears is
 no failure: the lump lies there, the bag can be hung again.
 
-### For later: the rope way
+### The rope way
+
+It is dealt to who has the Clinging heart in the Great Winch ([hearts.md](hearts.md)), and to nobody else.
 
 It works and has its test and its tour, and the dealer leaves it out (`JobTable.RESTS`). Asked for two bags, bots
 took it in 14 of 100 cases and did it in 10 of those; asked for one bag they took it in 51 and did it in 20 (64 careers

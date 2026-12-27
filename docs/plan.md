@@ -2,6 +2,27 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.24.0, seven hearts
+
+1. **A heart of its own for every kind of mine** ([hearts.md](hearts.md); `HeartRule` and one file each, `HeartTable`, `HeartCraft`,
+   `HeartPlay`, `HeartMarks`). Six of them only wake once the first, heavy one hangs in the yard. What each asks for is said on its chart,
+   in its chamber, on the cable and on the page of the Great Winch.
+2. **The Great Winch** (`GreatWinch`, `GreatWinchArt`, `WinchSign`, `GreatWinchScreen`): a wheel with seven hooks in the yard and in the
+   main menu. Each heart opens one thing with a use: both patents of the Ember Hall, the whole map, another cable at every
+   hall, the rope way on the board, a free relic of the keeper, an heirloom. Older saves find their hearts in it.
+3. **Hearts are the goal after the first one**, no longer the 54 seals (`NextGoal`); one of three charts always leads to a missing heart.
+4. **Pace to the first heart.** The boots and seven firsts were gone since 0.23.0, so trips were slower and less was new. A step takes 7 ticks
+   (9), the first winch pulls 10 m/s (8), the fourth drill costs 6500 (11200). Bots on the splice line, 32 careers: all won, 22.9 minutes in the
+   middle (26.0), 37 at most, the longest time without anything new 2.3 minutes in the middle and 5.0 at worst (3.2 and 8.8), 0.53 blackouts, 18
+   different ends. The heart was lost in 13 of 32 careers, more than the 15 to 25 percent that were wanted: open.
+5. **A lump under four metres from the winch** is rolled home by hand. **Plates of the patents** have larger letters on a phone.
+6. **Numbers of the hearts.** Eight mines each, full kit, from the last winch. A bot with the plan of the heart brings up 8, 8, 7, 7, 6, 8 and 8 of 8. One that plays the
+   heavy heart everywhere: 8, 4, 1, 1, 0, 6 and 0; the waking one it gets by force, after 87 parted cables in eight mines.
+7. **A lode is laid in half the time** (7 ms to under 4, in the frame he comes home in), with the same result: only rooms in the way are asked,
+   and the cells around a place are sorted once for all.
+8. **Not reached:** all seven hearts take a bot 54 to 102 minutes (eight careers, 60 in the middle), not the 3.5 hours that were wanted. In two of the eight nothing new came for 11 and 13 minutes while one heart sank again and again. Only a grind
+   for money would stretch them, so the time has to come from the Old Drum and the twists of the endless mine.
+
 ## Done: 0.23.0, patents instead of price lists
 
 1. **Two patents in each hall, one of them for this mine** ([patents.md](patents.md); `PatentTable`, `PatentRules`, `PatentCraft`,
@@ -13,7 +34,7 @@ The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
    seconds with crab, salamander and warden, and never drives them away. Badges stand clear of gauges, lines and beasts, the view
    goes up slowly when something holds the cable over him.
 5. **A bot that never came home**: a lump less than four cells below the winch, where no line can be tied. It was in 0.22.0 too.
-   A lump that falls there stays there for a player as well: open.
+   Since 0.24.0 a miner rolls a lump that near to the winch himself.
 6. **Contracts and cables without the seven lines**: Cold hands allows 70 % heat (60), the beads get a bag more and the heart
    a tank more. The chain is shorter and shrugs off one cut (two), the glass line is shorter and brings one piton (two), the
    root line is longer.

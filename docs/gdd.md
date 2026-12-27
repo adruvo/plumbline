@@ -208,6 +208,9 @@ held at the last strand, or only after the heart was lost. Rules: `MineHeart`, s
 `HeartEnding`. Measured with a careful bot and full gear: a cable with 12 bends or fewer at the
 hook holds at the first pull in 7 of 8 tries, one with 17 or more in 5 of 16.
 
+**Every kind of mine has a heart of its own** once the first one hangs in the yard, seven in all, and each comes up in
+its own way: swinging, broken in two, floating, clinging, with the lava awake behind it, listening. See [hearts.md](hearts.md).
+
 ### Endless depth
 
 After the first heart the mine goes on (`EndlessRules`). Each round is the Kiln, the Vault and
@@ -445,8 +448,8 @@ the roof 450 (then any of five colors for nothing), a garden 800, an orchard 130
 tower 2800, a dome for the stars 4000 and a balloon 6000, 17600 in all. They open with the layers 2 to 5. Garden and orchard grow with
 the trips. **None of them helps in the mine**, and the page says so.
 
-Kept free: the left end of the yard, 80 art pixels from the wall to the garden beds. That is the place of the
-Great Winch for the hearts.
+The left end of the yard is the place of the Great Winch: a wheel with seven hooks, one for each heart
+([hearts.md](hearts.md)).
 
 ## Relics (25)
 
@@ -582,10 +585,11 @@ Fonts: Big Shoulders (display) and Outfit (text), both OFL.
 
 ## Mastery: the ledger and achievements
 
-After the first heart the game asks for mastery, not for more of the same:
+After the first heart the game asks for the other six ([hearts.md](hearts.md)): the last screen names the next one, one of the
+three charts leads to a heart that is missing, and the Great Winch hangs in the main menu with the empty hooks. Beside that:
 
 - **Seals.** The ledger (main menu) keeps the hardest shift each cable brought a heart up on:
-  six cables by nine shifts, 54 seals. A new seal is named on the last screen of the mine. A
+  six cables by nine shifts, 54 seals, a page for collectors. A new seal is named on the last screen of the mine. A
   harder shift therefore matters for each cable on its own, and the cable screen is a choice of
   which seal to go for next.
 - **Natures.** The ledger marks the natures a heart came out of; the charts are the way to the
@@ -606,7 +610,7 @@ After the first heart the game asks for mastery, not for more of the same:
   buys right now, else the nearest thing to save for, else a cable, else the next depth.
   When the money is only there with the bag sold, it says so.
 - Every last screen ends with a next goal (`NextGoal`): before the first heart the same as the
-  goal panel; after it a shift still closed, then the owned cable with the weakest seal, then
+  goal panel; after it the next missing heart, then a shift still closed, then the owned cable with the weakest seal, then
   the endless depth to beat. Contracts name the next open one, the daily and weekly digs say
   when they come again. Best lists on the last screen show the top three and this attempt.
 - Daily dig: the same mine for everybody on a UTC day, a fixed kit, one descent. Score is

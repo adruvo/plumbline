@@ -205,6 +205,9 @@ never used, used well and badly, and prints the money of a minute. See `docs/rig
 
 `tools\balance.cmd patents [careers] [cables 012345]` is the table of six cables and the eight sets of patents:
 minutes to the heart and blackouts.
+`tools\balance.cmd hearts [mines] [heart]` brings up every heart from the last winch, with a bot that knows its plan and
+with one that plays the heavy heart everywhere. `tools\balance.cmd seven [careers]` plays careers up to the seventh heart
+and prints when each came up and the longest time without anything new in the first three hours.
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.

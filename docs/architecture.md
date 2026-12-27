@@ -269,6 +269,9 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineDig` | What the miner does with his hands: digging, loosening rock, pitons, dynamite |
 | `MineLiving` | Layer 5: holes that heal, glands, valves, and what sits in the rock of a bed: air sacs, knots, resin |
 | `MineHeart` | The finale: strain of the cable while the heart hangs on it |
+| `HeartRule` and `HeartSwinging`, `HeartBroken`, `HeartFloating`, `HeartClinging`, `HeartWaking`, `HeartListening` | How the heart of each kind of mine comes up; numbers and names in `HeartTable` |
+| `HeartCraft` | How the bot brings each of them up |
+| `GreatWinch` | Which hearts hang in the yard and what they open; a mine knows it as `MineSim.gifts` |
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, shorter cable, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
 | `PatentRules`, `PatentTable`, `PerkRules` | Which patents hang in a hall, who may take or change one; their records; what every relic and patent does in the mine, asked for in one place |
 | `RelicShelf` | Which closed relics a miner has opened, and what an order opens |
