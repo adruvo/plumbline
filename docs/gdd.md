@@ -211,11 +211,14 @@ hook holds at the first pull in 7 of 8 tries, one with 17 or more in 5 of 16.
 **Every kind of mine has a heart of its own** once the first one hangs in the yard, seven in all, and each comes up in
 its own way: swinging, broken in two, floating, clinging, with the lava awake behind it, listening. See [hearts.md](hearts.md).
 
+**The Old Drum** is the last place, open once all seven hang: walls wound out of cable, a band of every layer in them, and a
+heart that is another one every six metres. See [drum.md](drum.md).
+
 ### Endless depth
 
 After the first heart the mine goes on (`EndlessRules`). Each round is the Kiln, the Vault and
-the Living Rock again, newly dug, with four tiles less cable than the round before (20 at most)
-and some rock of one layer mixed into the others. Depth goes on counting from the place of the
+the Living Rock again, newly dug, with some rock of one layer mixed into the others and one thing of two
+that is different until its bottom, which he chooses himself (`TwistRules`, [drum.md](drum.md)). Depth goes on counting from the place of the
 heart. A blackout ends it. The best tries are kept on this device and go to the board
 `endless_depth` through the platform interface. Relics come along, and it can be started from
 the choice of cable.
