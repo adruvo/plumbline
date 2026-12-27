@@ -28,6 +28,8 @@ var hearts: int = 0
 var best_endless: int = 0
 ## Metre his last endless descent ended at and what lies there, see EndlessRules.leave_pack.
 var pack: Vector2i = Vector2i.ZERO
+## The same for his last blackout in any other mine, see StakeRules.
+var lost_pack: Vector2i = Vector2i.ZERO
 ## Highest shift that may be picked, and the one picked last (see ShiftTable).
 var shifts_open: int = 0
 var shift: int = 0
@@ -97,6 +99,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.hearts = maxi(Loose.whole(data.get("hearts", 0)), 0)
 	profile.best_endless = maxi(Loose.whole(data.get("best_endless", 0)), 0)
 	profile.pack = Loose.pair(data.get("pack", []))
+	profile.lost_pack = Loose.pair(data.get("lost_pack", []))
 	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
 	profile.shift = clampi(Loose.whole(data.get("shift", 0)), 0, profile.shifts_open)
 	profile.orders_done = maxi(Loose.whole(data.get("orders_done", 0)), 0)
@@ -172,6 +175,7 @@ func to_dict() -> Dictionary:
 		"hearts": hearts,
 		"best_endless": best_endless,
 		"pack": [pack.x, pack.y],
+		"lost_pack": [lost_pack.x, lost_pack.y],
 		"shifts_open": shifts_open,
 		"shift": shift,
 		"orders_done": orders_done,

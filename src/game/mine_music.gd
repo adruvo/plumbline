@@ -61,10 +61,10 @@ static func danger(sim: MineSim) -> Dictionary[StringName, float]:
 	if not sim.cable_cut:
 		var worst: float = maxf(maxf(sim.heat, sim.fray), maxf(sim.tension, sim.strand.stress))
 		levels[&"strain"] = clampf((worst - STRAINED) / (1.0 - STRAINED) * 1.4, 0.0, 1.0)
-	match sim.tales.hunter.mood:
-		MineHunter.Mood.SEEK:
-			levels[&"hunter"] = 0.7
-		MineHunter.Mood.LUNGE:
+	for beast: MineHunter in HunterPack.both(sim):
+		if beast.mood == MineHunter.Mood.SEEK:
+			levels[&"hunter"] = maxf(levels[&"hunter"], 0.7)
+		elif beast.hunts():
 			levels[&"hunter"] = 1.0
 	return levels
 

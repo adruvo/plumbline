@@ -52,7 +52,7 @@ static func handle(sim: MineSim) -> void:
 
 ## Tiles of cable the miner has with him on this trip.
 static func limit(sim: MineSim) -> float:
-	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss
+	var lost: float = sim.splice_loss + sim.cut_loss + sim.drum_loss + HunterPack.keeps(sim)
 	var more: float = sim.spare_cable + sim.strand.extra_length(sim)
 	if sim.gear.has_relic(RelicTable.KNIFE):
 		# Every piton in the cable holds a spliced-in spare length.
@@ -107,7 +107,7 @@ static func reel_ticks(sim: MineSim) -> int:
 		ticks *= 1.0 + sim.heat * HEAT_SLOW
 	if sim.carries_heart:
 		ticks *= MineHeart.SLOW * (PaidHelp.HARNESS_SLOW if sim.tally.has("harness") else 1.0)
-	ticks *= sim.haul.slow() * TaleRules.slow(sim)
+	ticks *= sim.haul.slow() * HunterPack.slow(sim)
 	return maxi(ceili(ticks), 2)
 
 

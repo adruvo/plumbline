@@ -35,7 +35,7 @@ static func update(sim: MineSim) -> void:
 	var before: float = sim.tension
 	if sim.move_left > 0:
 		sim.tension += pull(sim) / float(Loadout.TICKS_PER_SECOND)
-	else:
+	elif HunterPack.strain(sim) == 0.0:
 		sim.tension = maxf(sim.tension - REST / float(Loadout.TICKS_PER_SECOND), 0.0)
 	_judge(sim, before)
 
@@ -50,6 +50,7 @@ static func pull(sim: MineSim) -> float:
 			CableTable.HAUL[type]
 			+ CableTable.HAUL_BEND[type] * float(sim.rope.corner_count())
 			+ sim.grip * 0.02
+			+ HunterPack.strain(sim)
 		)
 	)
 
@@ -58,8 +59,15 @@ static func pull(sim: MineSim) -> float:
 static func kick(sim: MineSim) -> void:
 	if not sim.carries_heart or sim.fork.takes_the_beat():
 		return
+	jerk(sim, CableTable.HAUL_KICK[sim.gear.cable])
+
+
+## Something pulls at the cable all at once.
+static func jerk(sim: MineSim, strain: float) -> void:
+	if not sim.carries_heart:
+		return
 	var before: float = sim.tension
-	sim.tension += CableTable.HAUL_KICK[sim.gear.cable]
+	sim.tension += strain
 	_judge(sim, before)
 
 
@@ -67,7 +75,10 @@ static func _judge(sim: MineSim, before: float) -> void:
 	sim.peak("tension_peak", int(minf(sim.tension, 1.0) * 100.0))
 	if before < STRAIN_WARN and sim.tension >= STRAIN_WARN:
 		sim.emit(MineSim.Ev.STRAIN_WARN, sim.cell)
-	if sim.tension >= 1.0 and not sim.cut_cable(sim.cell):
+	if sim.tension < 1.0:
+		return
+	sim.count("heart_held" if HunterPack.strain(sim) > 0.0 else "heart_strained")
+	if not sim.cut_cable(sim.cell):
 		sim.tension = AFTER_SHEATH
 
 

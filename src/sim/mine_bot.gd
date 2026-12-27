@@ -168,8 +168,9 @@ func decide(sim: MineSim) -> void:
 		return
 	sim.send_now = uses_tools and BotCraft.wants_to_send(self, sim)
 	sim.strike_now = uses_tools and BotCraft.wants_to_strike(self, sim)
-	var back: bool = JobCraft.goes_back(sim)
-	if (back or JobCraft.waits(sim)) and not _returning and not _should_return(sim):
+	var back: bool = JobCraft.goes_back(sim) or FoeCraft.pulls_free(self, sim)
+	var waits_there: bool = JobCraft.waits(sim) or FoeCraft.holds_still(self, sim)
+	if (back or waits_there) and not _returning and not _should_return(sim):
 		_path.clear()
 		reel = back
 		return

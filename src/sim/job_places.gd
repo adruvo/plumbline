@@ -221,16 +221,16 @@ static func build(sim: MineSim, slip: JobSlip) -> bool:
 			LateRoom.touch(sim, slip.spot)
 		JobTable.Kind.WHEEL:
 			LateRoom.build(sim, RoomTable.LAKE, slip.other, slip.layer)
-			for y: int in RoomTable.size(RoomTable.LAKE).y:
-				for x: int in RoomTable.size(RoomTable.LAKE).x:
-					if RoomTable.mark(RoomTable.LAKE, x, y) == "w":
-						sim.water[MineWorld.index(slip.other.x + x, slip.other.y + y)] = 1
-			sim.water_rest = Vector3i.ZERO
 		JobTable.Kind.LAMPS:
 			sim.world.set_tile(slip.other.x, slip.other.y, Tiles.EMPTY)
 			LateRoom.touch(sim, slip.other)
 			sim.items[MineWorld.index(slip.other.x, slip.other.y)] = RoomTable.Item.LANTERN
 		JobTable.Kind.TRAP:
-			sim.tales.hunter.sleep_at(slip.other, slip.layer)
+			sim.tales.hunter.sleep_at(slip.other, trapped(slip.layer), slip.layer)
 	sim.light_dirty = true
 	return true
+
+
+## What walks into a trap in this layer. An eel does not leave its water, its neighbor does.
+static func trapped(layer: int) -> int:
+	return HunterTable.Kind.MOLE if layer == HunterTable.Kind.EEL else layer

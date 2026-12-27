@@ -31,6 +31,22 @@ const FIRSTS: Dictionary[MineSim.Ev, String] = {
 	MineSim.Ev.HEART_TAKEN: "the heart",
 }
 
+const WATCHED: PackedStringArray = [
+	"beat_",
+	"ride_",
+	"eel_",
+	"heart_",
+	"held_",
+	"still_",
+	"missed_",
+	"pair_",
+	"stitches",
+	"melted",
+	"mole_dug",
+	"stake",
+	"pack"
+]
+
 ## Minute of every first.
 var seen: Dictionary[String, float] = {}
 ## By kind of JobTable: slips offered, taken and done, coins paid, and ticks on the way with them.
@@ -42,10 +58,21 @@ var spent: PackedInt32Array = _zeros()
 ## Trips with the same kind of job as the one before.
 var repeated: int = 0
 var gap_end: String = ""
+## How the beasts were beaten, what they did to each other and what was at stake, by counter of
+## MineSim.tally.
+var beasts: Dictionary[String, int] = {}
 
 var _trip: Vector2i = Vector2i(-1, -1)
 var _last: int = JobTable.NONE
 var _slip: JobSlip
+
+
+func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
+	super(sim, bot, budget)
+	for key: String in sim.tally:
+		for start: String in WATCHED:
+			if key.begins_with(start):
+				beasts[key] = beasts.get(key, 0) + sim.tally[key]
 
 
 static func _zeros() -> PackedInt32Array:
@@ -84,7 +111,9 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 		MineSim.Ev.ROOM:
 			_meet("room %s" % RoomTable.IDS[event.w], sim)
 		MineSim.Ev.HUNTER:
-			_meet("hunter %s" % TaleTable.id_of(TaleTable.hunter_of(sim.tales.hunter.kind)), sim)
+			_meet(
+				"hunter %s" % TaleTable.id_of(TaleTable.hunter_of(MineHunter.kind_of(event.w))), sim
+			)
 		MineSim.Ev.ITEM:
 			if event.w == RoomTable.Item.RUNNER or event.w == RoomTable.Item.FORK:
 				_meet("tool %s" % ("runner" if event.w == RoomTable.Item.RUNNER else "hammer"), sim)

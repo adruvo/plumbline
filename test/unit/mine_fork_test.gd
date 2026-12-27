@@ -78,7 +78,7 @@ func test_a_hunter_runs_off_and_a_sleeping_one_wakes() -> void:
 	var sim: MineSim = _sim()
 	_go(sim, Vector2i.DOWN, 20)
 	var hunter: MineHunter = sim.tales.hunter
-	hunter.kind = 3
+	hunter.be(3)
 	hunter.at = Vector2i(X + 3, 12)
 	hunter.mood = MineHunter.Mood.SEEK
 	assert_bool(hunter.hear(sim, Vector2i(X, 12), MineFork.HUNTER_REACH)).is_true()

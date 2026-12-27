@@ -23,6 +23,8 @@ var depth: int = 0
 var banked: int = 0
 var score: int = 0
 var bonus: int = 0
+## Coins that stayed down there with his pack, see StakeRules.
+var stake: int = 0
 var is_record: bool = false
 var board_name: String = ""
 ## Who keeps the list: the platform, or the best lists on this device.
@@ -219,6 +221,8 @@ func _build_texts(column: VBoxContainer) -> void:
 			text.text = "%s %s" % [tr("END_WIN_TEXT").format({"bonus": bonus}), more]
 		Mode.LOSS:
 			text.text = tr("END_LOSS_TEXT")
+			if stake > 0:
+				text.text = tr("END_LOSS_STAKE").format({"count": stake})
 		Mode.DEMO:
 			text.text = "%s %s" % [tr("DEMO_SEAL").format({"bonus": bonus}), tr("DEMO_TEXT")]
 		Mode.DAILY:

@@ -66,6 +66,45 @@ static func furnish(canvas: PixelCanvas, kind: int) -> void:
 			canvas.board(tile * 3 + 4, tile - 7, tile * 2 - 8, 5, SurfaceArt.WOOD_OLD)
 			canvas.rect(tile * 2 + 8, tile * 2 + 12, tile * 2, 4, SurfaceArt.IRON[1])
 			canvas.rect(tile * 2 + 8, tile * 2 + 12, tile * 2, 1, SurfaceArt.IRON[2])
+		RoomTable.POOL:
+			_pool(canvas, tile)
+		RoomTable.TARN:
+			_reeds(canvas, tile)
+		RoomTable.PUDDLE:
+			for reed: int in 7:
+				_reed(canvas, Vector2i(tile + 6 + reed * 4 + reed / 4 * 62, tile * 2 + 2), 14)
+
+
+## Pale reeds round the black water, and under its floor the cables of those who came before.
+static func _pool(canvas: PixelCanvas, tile: int) -> void:
+	_reeds(canvas, tile)
+	var floor_at: int = tile * 6 - 2
+	for coil: int in 2:
+		var middle: Vector2i = Vector2i(tile * 3 + coil * 44, floor_at - 4)
+		for turn: int in 4:
+			canvas.rect(
+				middle.x - 13 + turn, middle.y - turn * 3, 26 - turn * 2, 3, SurfaceArt.IRON[0]
+			)
+			canvas.rect(
+				middle.x - 13 + turn, middle.y - turn * 3, 26 - turn * 2, 1, SurfaceArt.IRON[2]
+			)
+		canvas.beam(middle + Vector2i(11, -9), middle + Vector2i(24, 4), 2, SurfaceArt.IRON)
+	for drip: int in 4:
+		canvas.rect(tile * 2 + 5 + drip * 25, tile * 4, 1, 5 + (drip * 5) % 9, PAPER[2])
+
+
+static func _reeds(canvas: PixelCanvas, tile: int) -> void:
+	for reed: int in 10:
+		var x: int = tile + 4 + reed * 5 if reed < 5 else tile * 6 - 4 - (reed - 5) * 5
+		_reed(canvas, Vector2i(x, tile + 3), 15 + (reed * 7) % 11)
+
+
+static func _reed(canvas: PixelCanvas, foot: Vector2i, tall: int) -> void:
+	for step: int in tall:
+		var bend: int = step * step / (tall * 3)
+		var tone: Color = PAPER[0] if step < tall / 2 else PAPER[1]
+		canvas.rect(foot.x + bend, foot.y - step, 1, 1, tone)
+	canvas.rect(foot.x + tall / 3, foot.y - tall - 3, 2, 5, SurfaceArt.WOOD[1])
 
 
 static func bell() -> ImageTexture:

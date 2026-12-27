@@ -39,14 +39,6 @@ static var _syllables: Array[PackedVector4Array] = [
 
 static func layers() -> Dictionary[StringName, Array]:
 	var sounds: Dictionary[StringName, Array] = {
-		# Something large turns over in its sleep.
-		&"hunter_wake":
-		[
-			[0.0, 0.5, 74.0, 128.0, 0.6, 0.22, 0.8],
-			[0.08, 0.5, 150.0, 236.0, 0.22, 0.35, 0.9],
-			[0.42, 0.36, 128.0, 66.0, 0.55, 0.3, 1.6],
-			[0.3, 0.3, 900.0, 380.0, 0.12, 0.95, 1.2]
-		],
 		# It draws breath through its teeth.
 		&"hunter_ready":
 		[

@@ -361,7 +361,7 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		MineDig.place_piton(self)
 	if use_dynamite:
 		MineDig.place_bomb(self)
-	if reel and not cable_cut and cell != anchor and _reel_step():
+	if reel and not cable_cut and cell != anchor and reel_step():
 		return
 	if move == Vector2i.ZERO:
 		_hang()
@@ -382,7 +382,7 @@ func _hang() -> void:
 	_hang_ticks += 1
 	if _hang_ticks >= MineCable.RECOIL_TICKS:
 		emit(Ev.RECOIL, cell)
-		_reel_step()
+		reel_step()
 
 
 ## One step into an open cell, if the cable lets him. Returns false when it does not.
@@ -462,7 +462,7 @@ func break_tile(target: Vector2i, by_miner: bool) -> void:
 
 
 ## One cell back along the cable. The cable runs over every bend and saws at it.
-func _reel_step() -> bool:
+func reel_step() -> bool:
 	if pinched:
 		if ticks - _last_taut_tick >= TAUT_REPEAT_TICKS:
 			_last_taut_tick = ticks
@@ -470,14 +470,14 @@ func _reel_step() -> bool:
 		return false
 	var ticks_needed: int = MineCable.reel_ticks(self)
 	var shorter: CableRope = MineCable.pulled(self, rope)
-	if shorter == null and MineDig.take_piton(self):
+	if shorter == null and (MineDig.take_piton(self) or HunterPack.lets_by(self)):
 		shorter = MineCable.pulled(self, rope)
 	if shorter == null:
 		return false
 	MineCable.whip(self)
 	var target: Vector2i = shorter.end_cell()
 	rope = shorter
-	ticks_needed += strand.uproot(self)
+	ticks_needed += strand.uproot(self) + HuntWarden.tear(self, target)
 	grip = MineMagnets.grip(self, rope)
 	facing = target - cell
 	reeling = true

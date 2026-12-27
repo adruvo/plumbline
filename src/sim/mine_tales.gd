@@ -52,7 +52,11 @@ var cracks: Array[Vector2i] = []
 ## Ticks until the rock splits, and ticks a cut vein still beats.
 var tremor: int = 0
 var roused: int = 0
+## The beast of this trip, and another one that lives near it, see HunterPack.
 var hunter: MineHunter = MineHunter.new()
+var rival: MineHunter = MineHunter.new()
+## Cells the warden has sewn shut.
+var stitches: Dictionary[int, bool] = {}
 ## Trips on which he was sent for a tool in vain, and the one the keeper gave him for this trip.
 var waited: int = 0
 ## The rest of what lies on the way of this trip is still to be laid out, see TripDealer.go_on.
@@ -89,6 +93,8 @@ func save() -> Dictionary:
 		"tremor": tremor,
 		"roused": roused,
 		"hunter": hunter.save(),
+		"rival": rival.save(),
+		"stitches": stitches.keys(),
 		"waited": waited,
 		"gift": TaleTable.id_of(gift),
 	}
@@ -126,6 +132,10 @@ func restore(data: Dictionary, old: Dictionary = {}) -> void:
 	var beats: Variant = data.get("roused", old.get("roused", 0))
 	roused = clampi(Loose.whole(beats), 0, GroundRules.ROUSED_TICKS)
 	hunter.restore(Loose.dict(data.get("hunter", {})))
+	rival.restore(Loose.dict(data.get("rival", {})))
+	stitches.clear()
+	for key: Variant in Loose.list(data.get("stitches", [])):
+		stitches[Loose.whole(key)] = true
 	waited = clampi(Loose.whole(data.get("waited", 0)), 0, TaleTable.PATIENCE)
 	gift = TaleTable.find(str(data.get("gift", "")))
 
@@ -166,7 +176,7 @@ func meet(tale: int = now) -> void:
 
 
 ## The trip is over: what it left him with ends here.
-func close() -> void:
+func close(sim: MineSim) -> void:
 	last = now
 	last_end = End.MET if met else End.MISSED
 	if not met and not seen.is_empty():
@@ -190,7 +200,8 @@ func close() -> void:
 	calm = false
 	hush = 0
 	cracks.clear()
-	hunter.leave()
+	stitches.clear()
+	HunterPack.leave(sim)
 
 
 ## At a winch: what no bag holds changes hands.

@@ -81,6 +81,7 @@ func _finish_mine(screen: RunEndScreen) -> void:
 		if game.profile.record_heart(sim.cable, sim.shift, sim.world.nature):
 			screen.seal = Vector2i(sim.cable, sim.shift)
 	screen.is_record = record(won)
+	screen.stake = game.sim.tally.get("stake", 0)
 	if won and not full_game:
 		screen.mode = RunEndScreen.Mode.DEMO
 		screen.can_unlock = not Platform.entitlements.is_demo()

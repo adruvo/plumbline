@@ -139,6 +139,6 @@ func _meet_hunter(game: Game, id: String) -> void:
 	_release_all()
 	await _wait(0.4)
 	await _shot("tale_%s_ready" % id)
-	await _bot_wait(func() -> bool: return hunter.mood == MineHunter.Mood.FLEE)
+	await _bot_wait(func() -> bool: return hunter.mood == MineHunter.Mood.HOLD)
 	await _wait(0.15)
-	await _shot("tale_%s_bites" % id)
+	await _shot("tale_%s_holds" % id)

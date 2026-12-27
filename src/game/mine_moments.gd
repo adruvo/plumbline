@@ -114,7 +114,7 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 	view.tales.handle(event, feedback)
 	var center: Vector2 = (Vector2(event.y, event.z) + Vector2(0.5, 0.5)) * CELL
 	match event.x:
-		MineSim.Ev.HUNTER:
+		MineSim.Ev.HUNTER, MineSim.Ev.STITCH:
 			view.hunter.handle(event, feedback)
 		MineSim.Ev.CUT:
 			cut(center)

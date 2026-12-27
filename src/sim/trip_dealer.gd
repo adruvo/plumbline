@@ -21,15 +21,16 @@ const OPENING_END: int = 6
 const SHALE_REACH: int = 40
 ## Row it has to reach from the surface before there is work for him down there.
 const JOB_REACH: int = 56
-## Chance of a tale once all of a layer are told, and of a hunter that is known already on a
-## trip that brings something else.
+## Chance of a tale once all of a layer are told.
 const AGAIN_CHANCE: float = 0.75
-const HUNTER_CHANCE: float = 0.22
+## Chance that the two jobs which fit anywhere wait behind all others he knows.
+const COMMON_LAST: float = 0.6
 
 
 ## A mine of a career: this miner has made these openings, heard these tales and had these jobs.
 static func begin(sim: MineSim, profile: Profile) -> void:
 	join(sim, profile)
+	StakeRules.lay(sim, profile)
 	var made: int = clampi(profile.first_dives, 0, TaleTable.OPENINGS)
 	sim.tales.opening = made if made < TaleTable.OPENINGS else MineTales.NO_OPENING
 	next(sim)
@@ -72,7 +73,7 @@ static func open_trip(sim: MineSim) -> void:
 		return
 	if not tales.open:
 		return
-	tales.close()
+	tales.close(sim)
 	_deal(sim)
 	_shuffle_slips(sim)
 
@@ -155,7 +156,7 @@ static func move(sim: MineSim) -> void:
 	for tale: int in waiting:
 		if not tales.known.has(tale):
 			tales.told.remove_at(tales.told.find(tale))
-	tales.close()
+	tales.close(sim)
 	tales.last = TaleTable.NONE
 	tales.trip = 1
 	_deal(sim)
@@ -188,10 +189,7 @@ static func _deal_the_rest(sim: MineSim) -> void:
 	var salt: int = (REST_SALT * (tales.told.size() + 1)) ^ (tales.trip * 7919)
 	var rng: SimRng = SimRng.new(sim.world.seed_value ^ salt)
 	_deal_more(sim, layer, rng)
-	var known_hunter: bool = tales.known.has(TaleTable.hunter_of(layer))
-	if known_hunter and tales.more.is_empty() and tales.hunter.mood == MineHunter.Mood.NONE:
-		if rng.chance(HUNTER_CHANCE):
-			tales.hunter.settle(sim, layer, rng)
+	HunterPack.deal(sim, layer, rng)
 
 
 ## Nobody goes without a tool because he dug past it: after two trips in vain the keeper has it.
@@ -263,6 +261,7 @@ static func _deck(
 	var fresh: PackedInt32Array = PackedInt32Array()
 	var past: Array[int] = []
 	var old: Array[int] = []
+	var beast: int = TaleTable.NONE
 	for tale: int in range(TaleTable.OPENINGS, TaleTable.COUNT):
 		var home: int = TaleTable.layer_of(tale)
 		var fits: bool = home == layer or (layer == 2 and home == 1)
@@ -277,13 +276,22 @@ static func _deck(
 			# From the landing nobody goes up into the soil again, but what lives there comes down.
 			fits = TaleTable.is_hunter(tale)
 		if fits and not tales.told.has(tale):
-			fresh.append(tale)
+			if home == layer and TaleTable.is_hunter(tale):
+				beast = tale
+			else:
+				fresh.append(tale)
 		elif tale == tales.last:
 			continue
 		elif fits and not tales.known.has(tale):
 			past.append(tale)
 		elif fits and (tales.deeper or TaleTable.comes_again(tale)):
 			old.append(tale)
+	if beast != TaleTable.NONE:
+		# What hunts in a layer is met soon after he comes there, right after the tools.
+		var tools: int = 0
+		while tools < fresh.size() and TaleTable.FIRST.has(fresh[tools]):
+			tools += 1
+		fresh.insert(tools, beast)
 	rng.shuffle(past)
 	fresh.append_array(PackedInt32Array(past))
 	if not tales.deeper and (only_new or (fresh.is_empty() and not rng.chance(AGAIN_CHANCE))):
@@ -322,6 +330,12 @@ static func _shuffle_slips(sim: MineSim) -> void:
 			fresh.append(kind)
 	rng.shuffle(fresh)
 	rng.shuffle(known)
+	if rng.chance(COMMON_LAST):
+		# They fit into every mine, so they would hang there on half of all trips.
+		for kind: int in [JobTable.Kind.PLUMB, JobTable.Kind.STONE]:
+			if known.has(kind):
+				known.erase(kind)
+				known.append(kind)
 	rng.shuffle(again)
 	# One new kind a trip: the other slip is something he has done before, if there is anything.
 	board.deck = PackedInt32Array(fresh.slice(0, 1) + known + again + fresh.slice(1))

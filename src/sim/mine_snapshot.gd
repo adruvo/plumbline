@@ -232,6 +232,8 @@ static func restore(source: Dictionary) -> MineSim:
 	_restore_chart(sim, data)
 	if not sim.rope.from_array(Loose.list(data.get("rope", []))):
 		return null
+	# Whatever held the cable begins anew when he is back.
+	CableHold.release(sim)
 	if sim.cell.y < MineWorld.SURFACE_ROW or sim.world.is_solid(sim.cell.x, sim.cell.y):
 		return null
 	_restore_lists(sim, data)

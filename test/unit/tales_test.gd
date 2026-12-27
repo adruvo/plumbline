@@ -269,6 +269,13 @@ func test_what_he_finds_on_the_way_counts_and_the_keeper_speaks_of_it() -> void:
 
 
 ## A room nobody has looked into is not built twice: the keeper speaks of it again.
+func _rooms_of(sim: MineSim, tale: int) -> int:
+	var count: int = 0
+	for room: Vector4i in sim.rooms:
+		count += 1 if room.x == TaleTable.room_of(tale) else 0
+	return count
+
+
 func test_a_room_he_went_past_is_still_there() -> void:
 	var sim: MineSim = _mine(4, 0, {"cable": 3, "runner": 1, "fork": 1})
 	assert_bool(_tell(sim, TaleTable.Tale.CELLAR)).is_true()
@@ -277,13 +284,13 @@ func test_a_room_he_went_past_is_still_there() -> void:
 			sim.tales.known.append(tale)
 		sim.tales.told.append(tale)
 	var place: Vector2i = sim.tales.spot
-	var rooms: int = sim.rooms.size()
+	var rooms: int = _rooms_of(sim, TaleTable.Tale.CELLAR)
 	sim.tales.now = TaleTable.NONE
 	TripDealer.next(sim)
 	assert_int(sim.tales.now).is_equal(TaleTable.Tale.CELLAR)
 	assert_bool(sim.tales.is_new).is_false()
 	assert_object(sim.tales.spot).is_equal(place)
-	assert_int(sim.rooms.size()).is_equal(rooms)
+	assert_int(_rooms_of(sim, TaleTable.Tale.CELLAR)).is_equal(rooms)
 	var words: String = KeeperSays.keys_for(sim, 0, 0)[0]
 	assert_str(words).is_equal("KEEPER_AGAIN_ROOM")
 	assert_str(tr(words)).is_not_equal(words)

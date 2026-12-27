@@ -128,6 +128,9 @@ static func build(sim: MineSim, kind: int, corner: Vector2i, layer: int = 1) -> 
 				sim.has_nests = true
 			elif mark == "D":
 				sim.world.has_skin = true
+			elif mark == "w" and RoomTable.WET.has(kind):
+				sim.water[MineWorld.index(at.x, at.y)] = 1
+				sim.water_rest = Vector3i.ZERO
 			elif mark == "L":
 				# Beside the runner lies more than a bag holds: there it is tried out at once.
 				var many: int = HOIST_PIECES if kind == RoomTable.HOIST else 1

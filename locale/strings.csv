@@ -188,6 +188,7 @@ END_WIN_TITLE,The heart is up,Srdce je hore
 END_WIN_TEXT,The client pays {bonus} for the heart.,Zákazník platí za srdce {bonus}.
 END_WIN_MORE,"Your gear stays with you, and under the heart the mine has no bottom.",Výbava ti ostáva. A pod srdcom je baňa bezodná.
 END_LOSS_TITLE,Blackout,Bezvedomie
+END_LOSS_STAKE,"Your pack stayed down there, and {count} coins with it. In the next mine your lamp burns beside it: fetch it and all of it is yours again. Upgrades are safe.","Batoh ostal dole a s ním {count} mincí. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú."
 END_LOSS_TEXT,What you carried is lost. Sold ore and upgrades are safe.,Ruda z vaku prepadla. Predaná ruda aj vylepšenia ti ostávajú.
 END_DAILY_TITLE,Daily dig finished,Denná šachta dokončená
 END_DEPTH,Depth,Hĺbka
@@ -754,26 +755,26 @@ GAME_CHAMBER,The heart of the mine,Srdce bane
 GAME_CHAMBER_SUB,Others came this far,Až sem došli aj iní
 KEEPER_LEFT,to the left,vľavo
 KEEPER_RIGHT,to the right,vpravo
-KEEPER_MOLE,Mind the big mole. It follows the drill and eats out of your bag. Stand still and it forgets you.,Pozor na veľkého krta. Ide za vrtákom a žerie ti z vaku. Stoj ticho a zabudne na teba.
+KEEPER_MOLE,"A big mole lives down there. It hauls slack cable into its burrow. It cannot pull past a piton.","Žije tam veľký krt. Voľné lano si vťahuje do nory. Cez skobu ho neutiahne."
 KEEPER_CANARY,"We had a lamp room at {depth} m, {side}, and a canary in it. She always knew where the gas was.","V {depth} m, {side}, bola lampáreň a v nej kanárik. Vždy vedel, kde je plyn."
-KEEPER_EEL,"In the shale lives a thing that eats cable. If you hear it grind, stop. Or drill at it.","V bridlici žije niečo, čo žerie laná. Keď ho začuješ škrípať, zastav. Alebo naň s vrtákom."
+KEEPER_EEL,"There is a black pool in the shale, and an eel that winds up cable. Its floor is thin, I hear.","V bridlici je čierne jazierko a v ňom úhor, čo si navíja laná. Dno má vraj tenké."
 KEEPER_FLOOD,"The pump stopped last night. There is a lake over the shale. If it drips, get out from under.","V noci stála pumpa. Nad bridlicou je jazero. Keď začne kvapkať, uhni spod neho."
 KEEPER_RAILS,"We had rails at {depth} m, {side}. The last cart never came up, and it was a full one.","V {depth} m, {side}, sme mali koľaje. Posledný vozík nevyšiel, a bol plný."
 KEEPER_SKULL,"My father struck bone at {depth} m, {side}. He said it looked at him. Blue eyes.","Otec narazil v {depth} m, {side}, na kosť. Vraj sa naňho pozerala. Modrými očami."
 KEEPER_LETTER,"My brother is down there. {depth} m, {side}. Take your helmet off for a moment, will you?","Je tam dolu môj brat. {depth} m, {side}. Daj si na chvíľu dolu prilbu, dobre?"
 KEEPER_CELLAR,"The cook kept a cellar at {depth} m, {side}. Nobody got the good things out in time.","Kuchár mal v {depth} m, {side}, pivnicu. Dobré veci odtiaľ už nikto nestihol vyniesť."
 KEEPER_CHOIR,"Some nights the shale sings. {depth} m, {side}. Do not touch the glass if you like the song.","V niektoré noci bridlica spieva. {depth} m, {side}. Ak sa ti to páči, nechytaj sklo."
-KEEPER_SALAMANDER,"I talk through the tube now, so you get no peace. A salamander likes warm cable: keep it off.","Teraz hovorím cez rúru, pokoj mať nebudeš. Salamandra ľúbi teplé lano, nepúšťaj ju k nemu."
+KEEPER_SALAMANDER,"I talk through the tube now, so you get no peace. A salamander runs down warm cable. Iron stops it.","Teraz hovorím cez rúru, pokoj mať nebudeš. Salamandra behá po teplom lane. Železo ju zastaví."
 KEEPER_STOKER,"The stoker never left. {depth} m, {side}. Ask for wet felt round your cable, it keeps heat out.","Kurič nikdy neodišiel. {depth} m, {side}. Vypýtaj si na lano mokrú plsť, drží teplo vonku."
 KEEPER_ERUPTION,"The kiln grumbles today. When the walls glow, keep away. What comes out has opal in it.","Pec dnes hundre. Keď sa steny rozžeravia, drž sa bokom. Čo vytečie, nesie opál."
 KEEPER_FOUNDRY,"There is a crucible at {depth} m, {side}, still hot. Bring a full bag to it: it pours bars.","V {depth} m, {side}, je tégeľ, ešte horúci. Prines k nemu plný vak, odlieva tyče."
-KEEPER_CRAB,Something clanks in the Vault. It hangs on to the cable and the winch crawls. Drill at it.,V trezore niečo cinká. Zavesí sa na lano a navijak sa vlečie. Choď naň s vrtákom.
+KEEPER_CRAB,"Something clanks in the Vault. It sits down on bends and the winch crawls. Hang straight.","V trezore niečo cinká. Sadne si na ohyb a navijak sa vlečie. Vis rovno."
 KEEPER_STILL,My compass points nowhere today: the magnets sleep. Go as far as you can before they wake.,"Kompas dnes neukazuje nikam, magnety spia. Choď čo najďalej, kým sa nezobudia."
 KEEPER_HERMIT,"Somebody lives down there. {depth} m, {side}. I send bread down, and cable comes back.","Niekto tam dolu býva. {depth} m, {side}. Ja posielam chlieb a späť chodí lano."
-KEEPER_WARDEN,The rock has noticed you. Something pale goes about in it and closes wounds. You are one.,Skala o tebe vie. Chodí v nej čosi bledé a zatvára rany. A ty si jedna z nich.
+KEEPER_WARDEN,"The rock has noticed you. Something pale sews shafts shut from the top. Come home early.","Skala o tebe vie. Čosi bledé zašíva šachty odvrchu. Príď domov včas."
 KEEPER_GUIDE,"I had a dream: small lights went ahead of me, and they knew the way. Follow them if they come.","Snívalo sa mi, že predo mnou šli svetielka a poznali cestu. Ak prídu, choď za nimi."
 KEEPER_CYST,"There is a hollow at {depth} m, {side}, that the rock keeps for itself. Pearls. Be quick.","V {depth} m, {side}, je dutina, ktorú si skala necháva pre seba. Perly. Poponáhľaj sa."
-KEEPER_MOLE_AFTER,You met the mole. Drill straight at its nose when it shows up. It hates that.,"Krta už poznáš. Keď vystrčí nos, vŕtaj rovno doň. To neznáša."
+KEEPER_MOLE_AFTER,"You met the mole. It digs through anything to get at a cable. Think about that.","Krta už poznáš. Za lanom sa prehrabe hocičím. Porozmýšľaj o tom."
 KEEPER_CANARY_AFTER,She sings! Look where she looks: that is where the gas is.,"Spieva! Pozri, kam pozerá, tam je plyn."
 KEEPER_EEL_AFTER,There are teeth marks in that cable. So you have met.,Na tom lane sú stopy zubov. Takže sa už poznáte.
 KEEPER_FLOOD_AFTER,You are dripping on my bench. At least water puts the fires out.,Kvapkáš mi na lavicu. Voda aspoň hasí ohne.
@@ -786,7 +787,7 @@ KEEPER_SALAMANDER_AFTER,Scorch marks. It only wants to be warm. Who does not.,Op
 KEEPER_STOKER_AFTER,"Wet felt! It smells, but it works. Once, then it is dry.","Mokrá plsť! Smrdí, ale pomáha. Raz, potom vyschne."
 KEEPER_ERUPTION_AFTER,I heard that one up here. The cups danced.,To som počul až sem. Hrnčeky tancovali.
 KEEPER_FOUNDRY_AFTER,Bars! Now it looks like money.,Tyče! Teraz to vyzerá ako peniaze.
-KEEPER_CRAB_AFTER,"That was the crab. It lets go in the end, if you keep your nerve.","To bol krab. Nakoniec pustí, len nestrať nervy."
+KEEPER_CRAB_AFTER,"That was the crab. While it sits there, it carries your cable too.","To bol krab. Kým tam sedí, aj ti to lano nesie."
 KEEPER_STILL_AFTER,They are awake again. My spoons stick to the pot.,Už sú hore. Lyžičky sa mi lepia na hrniec.
 KEEPER_HERMIT_AFTER,"Bread down, cable up. A fair trade.","Chlieb dolu, lano hore. Férový obchod."
 KEEPER_WARDEN_AFTER,You are pale. It knows your size now.,Tvár máš ako krieda. Ono si už na teba zobralo mieru.
@@ -842,9 +843,23 @@ ITEM_LETTER,A letter,List
 ITEM_STOKER,Cool cable,Chladné lano
 ITEM_CRUCIBLE,Poured into bars,Odliate do tyčí
 ITEM_HERMIT,8 m of cable,8 m lana
-TIP_HUNTER,Something heard the drill. Stand still for a moment and it loses you.,Niečo začulo vrták. Chvíľu stoj ticho a stratí ťa.
-TIP_LUNGE,It is about to strike. Drill straight at it.,Chystá sa zaútočiť. Vŕtaj rovno doň.
-TIP_LUNGE_CABLE,"It is at your cable. Drill at it, or pull the cable away.",Je pri tvojom lane. Vŕtaj doň alebo lano odtiahni.
+TIP_MOLE,"The mole wants slack cable. It cannot haul past a piton, and it forgets whoever stands still.","Krt chce voľné lano. Cez skobu ho neutiahne a na toho, kto stojí ticho, zabudne."
+TIP_EEL,"The eel winds up cable that hangs in its water. Reel three tiles in a row and it slips off.","Úhor si navíja lano, ktoré visí v jeho vode. Navi tri polia po sebe a zošmykne sa."
+TIP_SALAMANDER,"A salamander is coming down your cable. It does not cross iron, and water puts it out.","Po lane k tebe zlieza salamandra. Cez železo neprejde a voda ju uhasí."
+TIP_CRAB,"The crab needs a bend to sit on. A cable that hangs straight gives it nothing to hold.","Krab potrebuje ohyb, na ktorý si sadne. Na rovnom lane sa nemá čoho chytiť."
+TIP_WARDEN,"The warden sews your way home shut from the top. Go early, or keep it open with pitons.","Strážca ti zhora zašíva cestu domov. Choď včas alebo ju drž otvorenú skobami."
+GAME_HELD_MOLE,It hauls your cable in,Ťahá ti lano k sebe
+GAME_HELD_EEL,It winds up your slack,Navíja si tvoje lano
+GAME_HELD_SALAMANDER,It runs down your cable,Beží ti dole po lane
+GAME_HELD_CRAB,It sits on your bend,Sedí na tvojom ohybe
+GAME_HELD_WARDEN,It sews your way home shut,Zašíva ti cestu domov
+GAME_LET_GO,It let go,Pustilo sa
+ROOM_POOL,A black pool,Čierne jazierko
+ROOM_POOL_TEXT,The floor is thin and hollow underneath,Dno je tenké a pod ním je duto
+ROOM_TARN,Another black pool,Ďalšie čierne jazierko
+ROOM_TARN_TEXT,Nothing under this one. The water will come down with you.,Pod týmto nie je nič. Voda pôjde dole s tebou.
+ROOM_PUDDLE,A puddle,Mláka
+ROOM_PUDDLE_TEXT,Cold water. A cable cools in it.,Studená voda. Lano sa v nej ochladí.
 TIP_ENGINE,It digs a shaft for you. Do not stand under it.,Razí ti šachtu. Nestoj pod ním.
 TIP_CANARY,The bird shows gas and fire behind the rock.,Vták ukazuje plyn a oheň za skalou.
 TIP_FLOOD,Water comes down the tunnel. Step aside.,Chodbou sa valí voda. Uhni nabok.
@@ -856,11 +871,6 @@ GAME_HEARD,It heard you,Začulo ťa
 GAME_LOST_YOU,It lost you,Stratilo ťa
 GAME_FENDED,Driven off,Zahnané
 GAME_SLAIN,Its hoard is yours,Jeho zásoby sú tvoje
-GAME_BIT_ORE,Ore gone,Ruda je preč
-GAME_BIT_CABLE,-4 m of cable,-4 m lana
-GAME_BIT_HEAT,Cable scorched,Opálené lano
-GAME_BIT_CLAMP,The winch is slow,Navijak sa vlečie
-GAME_BIT_AIR,Air gone,Vzduch je preč
 GAME_FLOOD,Water!,Voda!
 GAME_ERUPTION,The walls glow,Steny žeravejú
 GAME_STILL,The magnets sleep,Magnety spia

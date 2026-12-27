@@ -123,7 +123,7 @@ static func _hold(held: Dictionary[int, bool], cell: Vector2i, reach: int) -> vo
 
 ## One beat for every hole: it closes a little, and in the end the rock is whole again.
 static func heal(sim: MineSim) -> void:
-	if sim.scars.is_empty() or sim.tales.calm:
+	if sim.scars.is_empty() or sim.tales.calm or HunterPack.sews(sim):
 		return
 	var held: Dictionary[int, bool] = held_open(sim)
 	for key: int in sim.scars.keys():

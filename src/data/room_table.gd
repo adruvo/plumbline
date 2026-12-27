@@ -114,7 +114,15 @@ const LAST_LAMP: int = 59
 const TRAP: int = 60
 const WHEEL: int = 61
 const LAKE: int = 62
-const COUNT: int = 63
+## Where an eel lives, right across the way, over a hole that its water can run out into, and a
+## puddle for whoever has a salamander on his cable.
+const POOL: int = 63
+const PUDDLE: int = 64
+## The pool of an eel he knows: nothing under it, the water comes down his shaft with him.
+const TARN: int = 65
+const COUNT: int = 66
+## Rooms laid out late whose water is real.
+const WET: PackedInt32Array = [LAKE, POOL, PUDDLE, TARN]
 
 const IDS: PackedStringArray = [
 	"camp",
@@ -179,7 +187,10 @@ const IDS: PackedStringArray = [
 	"last_lamp",
 	"trap",
 	"wheel",
-	"lake"
+	"lake",
+	"pool",
+	"puddle",
+	"tarn"
 ]
 
 const SHAPES: Array[Array] = [
@@ -263,6 +274,9 @@ const SHAPES: Array[Array] = [
 	["#.....#", "...x...", "#######"],
 	[".....", "W...W", "WWxWW", "#WWW#"],
 	["#wwwww#", "#wwwww#", "#######"],
+	["#.....#", "#wwwww#", "#wwwww#", "###a###", "#.....#", "#b...b#"],
+	["##...##", "#.....#", "#wwwww#", "#######"],
+	["#.....#", "#wwwww#", "#wwwww#", "##bwa##"],
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -345,6 +359,9 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(Item.FORK, -1),
 	Vector2i(Item.PACK, -1),
 	Vector2i(Item.RATTLE, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),
 ]

@@ -49,7 +49,8 @@ static func lay_out(sim: MineSim, tale: int, layer: int, rng: SimRng) -> bool:
 		return true
 	if TaleTable.is_hunter(tale):
 		# From the landing the digging begins in the shale: what lives over it comes after him.
-		return tales.hunter.settle(sim, maxi(TaleTable.layer_of(tale), lowest(sim)), rng)
+		var kind: int = TaleTable.layer_of(tale)
+		return HunterPack.meet_first(sim, kind, maxi(kind, lowest(sim)), rng)
 	return true
 
 
@@ -62,18 +63,13 @@ static func update(sim: MineSim) -> void:
 	var tales: MineTales = sim.tales
 	if not tales.open:
 		return
-	tales.hunter.update(sim)
+	HunterPack.update(sim)
 	if tales.canary and sim.ticks % CANARY_STEP == 0 and sim.cell.y >= 0:
 		if LateRoom.chart_around(sim, sim.cell, CANARY_REACH, CANARY_KNOWS) > 0:
 			sim.emit(MineSim.Ev.TALE, sim.cell, Sign.SING)
 	if sim.at_base():
 		return
 	tales.hush = maxi(tales.hush - 1, 0)
-	# A hunter is met with the first sign of it.
-	if tales.hunter.mood > MineHunter.Mood.SLEEP:
-		var tale: int = TaleTable.hunter_of(tales.hunter.kind)
-		if not tales.seen.has(tale):
-			tales.meet(tale)
 
 
 ## He walked onto something of a tale.
@@ -188,7 +184,3 @@ static func _dig_up(sim: MineSim) -> void:
 ## Multiplier of the heat a cable takes, and of the time the winch needs.
 static func heat_rate(sim: MineSim) -> float:
 	return FELT_HEAT if sim.tales.felt else 1.0
-
-
-static func slow(sim: MineSim) -> float:
-	return MineHunter.CLAMP_SLOW if sim.tales.hunter.clamp_left > 0 else 1.0

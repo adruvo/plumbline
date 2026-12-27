@@ -88,6 +88,7 @@ enum Ev {
 	POCKET,
 	JOB,
 	LANDING,
+	STITCH,
 }
 
 var events: Array[Vector4i] = []

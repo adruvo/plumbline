@@ -79,6 +79,7 @@ static func note(profile: Profile, sim: MineSim) -> void:
 	TripDealer.note(profile, sim)
 	note_curios(profile, sim.tally)
 	EndlessRules.fetch_pack(profile, sim)
+	sim.tally["stake"] = StakeRules.note(profile, sim)
 	profile.stops = sim.log.stops.duplicate()
 	profile.home.trip_over()
 

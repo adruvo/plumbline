@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 func test_every_creature_has_three_pictures_of_its_own() -> void:
 	HunterArt.prepare()
-	assert_int(HunterArt.COUNT).is_equal(MineHunter.LAYERS)
+	assert_int(HunterArt.COUNT).is_equal(HunterTable.COUNT)
 	assert_int(HunterArt.GLOW.size()).is_equal(HunterArt.COUNT)
 	var seen: Array[ImageTexture] = []
 	for kind: int in range(1, HunterArt.COUNT + 1):
@@ -95,4 +95,3 @@ func test_the_views_can_be_built_without_a_mine() -> void:
 	var hunter: HunterView = auto_free(HunterView.new())
 	assert_object(tales.sim).is_null()
 	assert_object(hunter.sim).is_null()
-	assert_int(HunterView.BITE_KEYS.size()).is_equal(MineHunter.LAYERS)

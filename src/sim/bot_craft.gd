@@ -35,7 +35,11 @@ const DOOR_HEAT: float = 0.88
 ## A brittle cable is pinned before it has too many bends, a long way home gets a fresh
 ## start, and whoever found a relic about pitons does what it says.
 static func wants_a_piton(bot: MineBot, sim: MineSim) -> bool:
-	if bot.is_returning() or sim.cable_cut or sim.at_base():
+	if sim.cable_cut or sim.at_base():
+		return false
+	if bot.fear > 0.0 and sim.pitons_left > 0 and FoeCraft.calls_for_iron(sim):
+		return true
+	if bot.is_returning():
 		return false
 	if sim.pitons_left <= 0 and not _would_knot(sim):
 		return false
@@ -120,11 +124,15 @@ static func is_in_the_blast(sim: MineSim) -> bool:
 ## The way to push when something in the rock beside it is about to strike. A careless miner
 ## does not see it coming.
 static func foe(bot: MineBot, sim: MineSim) -> Vector2i:
-	var hunter: MineHunter = sim.tales.hunter
-	if hunter.mood != MineHunter.Mood.LUNGE or bot.fear <= 0.0:
+	if bot.fear <= 0.0:
 		return Vector2i.ZERO
-	var way: Vector2i = hunter.at - sim.cell
-	return way if absi(way.x) + absi(way.y) == 1 else Vector2i.ZERO
+	for beast: MineHunter in HunterPack.both(sim):
+		var way: Vector2i = beast.at - sim.cell
+		var ready: bool = beast.mood == MineHunter.Mood.HOLD
+		ready = ready or (beast.mood == MineHunter.Mood.LUNGE and FoeCraft.sees(sim, beast))
+		if ready and absi(way.x) + absi(way.y) == 1:
+			return way
+	return Vector2i.ZERO
 
 
 ## Pieces of ore it carries before it turns around.
@@ -217,10 +225,8 @@ static func wants_to_strike(bot: MineBot, sim: MineSim) -> bool:
 		return false
 	if sim.carries_heart:
 		return sim.tension > 0.45
-	var hunter: MineHunter = sim.tales.hunter
-	if bot.fear > 0.0 and [MineHunter.Mood.SEEK, MineHunter.Mood.LUNGE].has(hunter.mood):
-		if Vector2(hunter.at).distance_to(Vector2(sim.cell)) < 4.0:
-			return true
+	if bot.fear > 0.0 and FoeCraft.calls_for_a_tone(sim):
+		return true
 	return not bot.is_returning() and opens_a_skin(sim, sim.cell)
 
 

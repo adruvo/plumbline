@@ -104,12 +104,12 @@ static func _call_the_beast(sim: MineSim, slip: JobSlip) -> void:
 		return
 	var den: Vector2i = HunterRoad.den(sim, hunter.road, slip.other, JobPlaces.DEN.x)
 	if den.x >= 0:
-		hunter.sleep_at(den, slip.layer)
+		hunter.sleep_at(den, JobPlaces.trapped(slip.layer), slip.layer)
 
 
 ## The beast stands in the trap.
 static func snap(sim: MineSim) -> void:
-	sim.tales.hunter.leave()
+	sim.tales.hunter.leave(sim)
 	var slip: JobSlip = sim.board.doing(JobTable.Kind.TRAP)
 	if slip != null:
 		slip.runs = false

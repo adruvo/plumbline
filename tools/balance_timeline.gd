@@ -5,6 +5,8 @@ extends SceneTree
 
 const BUDGET: int = 60 * 60 * 90
 const EARLY: float = 10.0
+## Minutes without anything new that are worth a line.
+const LONG_GAP: float = 4.0
 
 
 func _init() -> void:
@@ -25,6 +27,7 @@ func _init() -> void:
 	_print_firsts(careers)
 	_print_length(careers)
 	_print_jobs(careers)
+	_print_beasts(careers)
 	quit(0)
 
 
@@ -78,6 +81,11 @@ func _print_length(careers: Array[TimelineCareer]) -> void:
 	print("From layer 2 to layer 3  %s" % _span(shale))
 	print("Longest gap              %s" % _span(gaps))
 	print("  in the first ten       %s" % _span(early))
+	for career: TimelineCareer in careers:
+		var gap: float = career.longest_gap()
+		if gap > LONG_GAP:
+			var number: int = careers.find(career)
+			print("  career %d: %.1f minutes before %s" % [number, gap, career.gap_end])
 
 
 func _span(values: PackedFloat32Array) -> String:
@@ -116,3 +124,20 @@ func _print_jobs(careers: Array[TimelineCareer]) -> void:
 			)
 		)
 	print("The same kind twice in a row: %d" % again)
+
+
+func _print_beasts(careers: Array[TimelineCareer]) -> void:
+	var sums: Dictionary[String, int] = {}
+	var hooked: int = 0
+	var dropped: int = 0
+	for career: TimelineCareer in careers:
+		hooked += career.hooked
+		dropped += 1 if career.heart_lost > 0 else 0
+		for key: String in career.beasts:
+			sums[key] = sums.get(key, 0) + career.beasts[key]
+	print("The heart hooked %d times, lost at least once in %d careers" % [hooked, dropped])
+	var names: Array[String] = []
+	names.assign(sums.keys())
+	names.sort()
+	for key: String in names:
+		print("  %-24s %6d" % [key, sums[key]])

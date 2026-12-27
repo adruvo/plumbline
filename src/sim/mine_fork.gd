@@ -150,7 +150,7 @@ func _ring(sim: MineSim, cell: Vector2i) -> void:
 				Tiles.NEST:
 					sim.strand.gnaw.clear()
 					calm_left = CALM_TICKS
-	_heard = _heard or sim.tales.hunter.hear(sim, cell, HUNTER_REACH)
+	_heard = HunterPack.hear(sim, cell, HUNTER_REACH) or _heard
 	sim.light_dirty = true
 
 

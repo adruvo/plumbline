@@ -12,6 +12,9 @@ const UNIT: int = 4
 const ANCHOR: int = 0
 const CORNER: int = 1
 const PITON: int = 2
+## A beast has hauled the rope to this place, or sits on this bend, see CableHold.
+const HELD: int = 3
+const GRIPPED: int = 4
 const QUADRANTS: Array[Vector2i] = [
 	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)
 ]
@@ -90,10 +93,11 @@ func length_if_moved(cell: Vector2i) -> float:
 
 
 ## Corners between the miner and the nearest piton (or the winch). These slow the reel.
+## What a beast hauled aside counts as a bend, one that sits on a bend carries what hangs under it.
 func corner_count() -> int:
 	var count: int = 0
-	for at: int in range(points.size() - 1, -1, -1):
-		if kinds[at] != CORNER:
+	for at: int in range(points.size() - 1, 0, -1):
+		if kinds[at] == PITON or kinds[at] == GRIPPED:
 			break
 		count += 1
 	return count
@@ -138,6 +142,25 @@ func tear_piton() -> bool:
 	_remove_pivot(at)
 	relax()
 	return true
+
+
+## Whatever held the rope lets go of it: it pulls tight again.
+func let_go() -> void:
+	for at: int in range(points.size() - 1, 0, -1):
+		if at >= points.size():
+			continue
+		if kinds[at] == HELD:
+			_remove_pivot(at)
+		elif kinds[at] == GRIPPED:
+			kinds[at] = CORNER
+	relax()
+
+
+## A pivot in the middle of the rope, for what holds it there, see CableHold.
+func insert(point: Vector2i, kind: int, rest: Array[Vector3i]) -> void:
+	_push(point, kind, 0)
+	for pivot: Vector3i in rest:
+		_push(Vector2i(pivot.x, pivot.y), CORNER, pivot.z)
 
 
 ## True when the rope passes through the inside of the cell.

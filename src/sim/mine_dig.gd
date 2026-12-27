@@ -6,7 +6,7 @@ extends RefCounted
 
 ## He pushes towards a cell beside him: drives off what is about to strike there, digs or walks.
 static func push(sim: MineSim, target: Vector2i) -> void:
-	if sim.tales.hunter.fend(sim, target):
+	if HunterPack.fend(sim, target):
 		return
 	if sim.world.is_solid(target.x, target.y):
 		dig(sim, target)

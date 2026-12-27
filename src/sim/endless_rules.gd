@@ -106,7 +106,7 @@ static func leave_pack(profile: Profile, sim: MineSim) -> void:
 
 
 static func fetch_pack(profile: Profile, sim: MineSim) -> void:
-	if sim.tally.has(PACK_FOUND):
+	if runs(sim) and sim.tally.has(PACK_FOUND):
 		profile.pack = Vector2i.ZERO
 
 

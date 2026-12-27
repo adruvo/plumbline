@@ -28,7 +28,7 @@ func test_every_item_has_words() -> void:
 
 func test_rooms_tales_cables_beds_and_finds_have_whole_tables() -> void:
 	var by_layer: PackedStringArray = [
-		"BY_LAYER", "PER_LAYER", "NEW_BY_LAYER", "NEW_PER_LAYER", "GOOD_ORE", "BEST_ORE"
+		"BY_LAYER", "PER_LAYER", "NEW_BY_LAYER", "NEW_PER_LAYER", "GOOD_ORE", "BEST_ORE", "WET"
 	]
 	_check_lengths(RoomTable, RoomTable.COUNT, by_layer)
 	_check_lengths(TaleTable, TaleTable.COUNT, ["FIRST", "MORE", "ROWS"])
