@@ -2,6 +2,29 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.23.0, patents instead of price lists
+
+1. **Two patents in each hall, one of them for this mine** ([patents.md](patents.md); `PatentTable`, `PatentRules`, `PatentCraft`,
+   `PatentView`). They hang beside the winch, are taken by walking up to them, and can be changed for three trips.
+2. **A shop of ten lines instead of seventeen.** Grease, jacket, boots, scanner, sheath, beacon and map are gone. What
+   they did is in the lines that stay, and an old save gets its money back (`SaveMigrations`, version 14).
+3. **Relics and patents are records with hooks in one place** (`PerkRules`). Each chart opens a relic of its own and shows it.
+4. **Every hunter has an answer of its own.** Tying off frees him from the mole only. A tone of the hammer gives five
+   seconds with crab, salamander and warden, and never drives them away. Badges stand clear of gauges, lines and beasts, the view
+   goes up slowly when something holds the cable over him.
+5. **A bot that never came home**: a lump less than four cells below the winch, where no line can be tied. It was in 0.22.0 too.
+   A lump that falls there stays there for a player as well: open.
+6. **Contracts and cables without the seven lines**: Cold hands allows 70 % heat (60), the beads get a bag more and the heart
+   a tank more. The chain is shorter and shrugs off one cut (two), the glass line is shorter and brings one piton (two), the
+   root line is longer.
+7. **The late frame at the lower winches** was a lode being laid: 4 ms went into asking every cell for its rooms. The worst frame
+   of the bench is 12.7 ms (15.9 to 19.7 before), the mean 2.9 ms.
+8. **Numbers.** Bots on the splice line, 32 careers: all won, 45 trips, 26.0 minutes to the heart in the middle (0.22.0: 38 and
+   20.0) and 48 at most, 0.53 blackouts (0.22). No set of patents in more than 28 of 100 careers. The heart was lost in 11 of 32 careers, more
+   than the 10 to 25 percent that were wanted. 18 different ends by parts and patents, 20 were wanted, 32 with relics. The longest time without
+   anything new is 3.2 minutes in the middle and 8.8 at worst (2.0 and 5.4), which is worse. Six cables with eight sets, three
+   mines each, before the last change to the cables: at least four sets lie within 15 percent of the best for five cables, three for glass.
+
 ## Done: 0.22.0, lines that stay in the mine
 
 1. **Fixed lines** ([rigging.md](rigging.md); `MineRigging`, `FixedLine`, `RigHands`). A second press of the piton button
