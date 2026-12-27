@@ -19,6 +19,8 @@ const CURIOUS: float = 1.35
 ## Ticks a cell off the straight way costs him with a plumb line.
 const TOLL: int = 160
 const SAFE: int = 4
+## Ticks he waits for the beast before he digs on.
+const PATIENCE: int = 480
 
 
 ## Takes a slip while he stands at the winch, once a trip.
@@ -135,6 +137,11 @@ static func waits(sim: MineSim) -> bool:
 		return false
 	var gap: Vector2i = (sim.cell - slip.spot).abs()
 	return maxi(gap.x, gap.y) >= SAFE
+
+
+## The same, but not for ever: then he digs on while the trap is set.
+static func stands(sim: MineSim, busy_at: int) -> bool:
+	return sim.ticks - busy_at <= PATIENCE and waits(sim)
 
 
 ## The hard stones around him once he has the bit.

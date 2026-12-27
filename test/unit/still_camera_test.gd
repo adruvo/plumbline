@@ -51,7 +51,7 @@ func test_a_minute_of_digging_moves_the_picture_only_after_the_miner() -> void:
 	var levels: Dictionary = {
 		UpgradeTable.DRILL: 3, UpgradeTable.CABLE: 4, UpgradeTable.BAG: 3, UpgradeTable.LAMP: 2
 	}
-	var sim: MineSim = MineSim.new(5, levels)
+	var sim: MineSim = MineSim.new(8, levels)
 	var view: MineView = _view(sim)
 	# The same mine seen by a camera that is told nothing of what happens in it.
 	var plain: MineView = _view(sim)

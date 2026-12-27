@@ -41,7 +41,7 @@ const VALUES: Dictionary[StringName, Array] = {
 	TANK: [50.0, 70.0, 95.0, 125.0, 160.0, 200.0],
 	BAG: [6.0, 10.0, 15.0, 22.0, 30.0, 40.0],
 	LAMP: [4.0, 5.0, 6.5, 8.0],
-	WINCH: [8.0, 11.0, 14.0, 18.0, 23.0],
+	WINCH: [10.0, 12.0, 15.0, 19.0, 24.0],
 	PITONS: [0.0, 1.0, 2.0, 3.0],
 	DYNAMITE: [0.0, 1.0, 2.0, 3.0],
 	RUNNER: [0.0, 1.0, 2.0, 3.0],
@@ -50,7 +50,7 @@ const VALUES: Dictionary[StringName, Array] = {
 
 const COSTS: Dictionary[StringName, Array] = {
 	CABLE: [50, 360, 1750, 4800, 7500],
-	DRILL: [60, 1050, 3300, 11200, 17000],
+	DRILL: [60, 1050, 3300, 6500, 17000],
 	TANK: [40, 250, 1500, 5700, 11000],
 	BAG: [45, 300, 1700, 6400, 14000],
 	LAMP: [50, 320, 1700],
@@ -65,7 +65,7 @@ const COSTS: Dictionary[StringName, Array] = {
 const FRICTION: PackedFloat32Array = [0.2, 0.17, 0.14, 0.11, 0.08]
 const HEATING: PackedFloat32Array = [1.0, 1.0, 0.9, 0.8, 0.7, 0.6]
 ## Ticks of one step on foot.
-const WALK: int = 9
+const WALK: int = 7
 ## Lines that were sold until 0.21.0, with what every level of them cost, see SaveMigrations.
 const SOLD_BACK: Dictionary[String, Array] = {
 	"grease": [60, 400, 1950],

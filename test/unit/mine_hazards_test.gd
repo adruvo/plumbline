@@ -231,6 +231,10 @@ func test_snapshot_round_trip_continues_the_same_descent() -> void:
 	for tick: int in 1500:
 		bot.decide(sim)
 		sim.step(bot.move, bot.reel, tick == 400, tick == 600)
+	for tick: int in 60:
+		if sim.move_left == 0:
+			break
+		sim.step(Vector2i.ZERO, false, false, false)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(MineSnapshot.save(sim)))
 	var copy: MineSim = MineSnapshot.restore(parsed)
 	assert_object(copy).is_not_null()

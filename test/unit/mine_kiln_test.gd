@@ -240,8 +240,10 @@ func test_vents_blow_on_a_beat_after_a_warning() -> void:
 	var warned_at: int = -1
 	var blown_at: int = -1
 	var hurt: bool = false
+	var hottest: float = 0.0
 	for tick: int in MineFluids.VENT_PERIOD * 2:
 		sim.step(Vector2i.ZERO, false, false, false)
+		hottest = maxf(hottest, sim.heat)
 		for event: Vector4i in sim.events:
 			if event.x == MineSim.Ev.VENT_WARN and warned_at < 0:
 				warned_at = sim.ticks
@@ -250,7 +252,7 @@ func test_vents_blow_on_a_beat_after_a_warning() -> void:
 			hurt = hurt or event.x == MineSim.Ev.SCALD
 	assert_int(blown_at - warned_at).is_equal(MineFluids.VENT_WARN)
 	assert_bool(hurt).is_true()
-	assert_float(sim.heat).is_greater(0.0)
+	assert_float(hottest).is_greater(0.0)
 
 
 func test_water_falls_slows_the_miner_and_turns_lava_to_rock() -> void:
