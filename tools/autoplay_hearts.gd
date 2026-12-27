@@ -11,6 +11,8 @@ const HEART_UP: int = 9
 func _halls_and_hearts(part: String) -> void:
 	if part == "patents":
 		await _patents()
+	if part == "drum":
+		await _old_drum()
 	if part.begins_with("hearts"):
 		await _hearts(part.trim_prefix("hearts").trim_prefix("_"))
 
@@ -100,6 +102,65 @@ func _heart_of(heart: int) -> void:
 		await get_tree().process_frame
 	await _shot("heart_%d_way_up" % heart)
 	await _leave_to_menu()
+
+
+## The Old Drum, its heart on the way up, what is different in a round, and the wheel with it.
+func _old_drum() -> void:
+	print("AUTOPLAY: the Old Drum")
+	var profile: Profile = _heart_owner(HeartTable.COUNT)
+	profile.levels = HEART_KIT.duplicate()
+	var sim: MineSim = DrumRules.start(profile, HUNT_SEED)
+	sim.offer.clear()
+	var home: Vector2i = sim.heart_home
+	for row: int in range(sim.anchor.y + 1, sim.anchor.y + 12):
+		sim.world.set_tile(sim.anchor.x, row, Tiles.EMPTY)
+	sim.cell = sim.anchor + Vector2i(0, 9)
+	sim.prev_cell = sim.cell
+	MineCable.restring(sim, sim.anchor)
+	var game: Game = await _continue_with(sim, profile)
+	if game == null:
+		return
+	await _wait(1.0)
+	await _shot("drum_walls")
+	for tick: int in 260:
+		_heart_step(game, Vector2i.RIGHT, false)
+		await get_tree().process_frame
+	_check(game.sim.tally.has("unwound"), "a turn of the wall is cable")
+	await _shot("drum_unwound")
+	for y: int in range(game.sim.anchor.y, home.y):
+		game.sim.world.set_tile(home.x, y, Tiles.EMPTY)
+	game.sim.cell = home
+	game.sim.prev_cell = home
+	MineCable.restring(game.sim, game.sim.anchor)
+	MineHeart.take(game.sim)
+	for tick: int in 3000:
+		if game.sim.cell.y <= home.y - DrumRules.ROWS * 2 - 1 or not game.sim.carries_heart:
+			break
+		game.sim.tension = minf(game.sim.tension, 0.5)
+		_heart_step(game, Vector2i.ZERO, true)
+		await get_tree().process_frame
+	await _shot("drum_heart")
+	await _leave_to_menu()
+	await _rounds(profile)
+
+
+func _rounds(profile: Profile) -> void:
+	profile.drums = 1
+	var round_of_it: MineSim = EndlessRules.start(HUNT_SEED, HEART_KIT, CableTable.LINE)
+	round_of_it.tally[DrumRules.UP] = 1
+	TwistRules.lay_out(round_of_it)
+	var game: Game = await _continue_with(round_of_it, profile)
+	if game == null:
+		return
+	await _wait(1.4)
+	await _shot("drum_twists")
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	_check(TwistRules.taken(game.sim) > 0, "the round is different")
+	await _shot("drum_round")
+	await _leave_to_menu()
+	await _wait(0.5)
+	await _shot("drum_menu")
 
 
 func _heart_step(game: Game, way: Vector2i, reel: bool) -> void:

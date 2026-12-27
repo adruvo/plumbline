@@ -11,6 +11,7 @@ extends "res://tools/autoplay_career.gd"
 ##   kiln    layer 3 on three cable types, through the gate
 ##   vault   layer 4 on every cable type, the lock
 ##   deep    layer 5 on every cable type
+##   drum    the Old Drum, its heart, and what is different in a round under the heart
 ##   hearts  the seven hearts and the Great Winch, "hearts_4" for one of them
 ##   finale  the heart, the ending and the endless mine under it
 ##   modes   the shift and start choice, every shift, the weekly dig
