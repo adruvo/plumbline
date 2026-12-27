@@ -88,8 +88,8 @@ static func _glass(
 static func _twist(
 	on: CanvasItem, points: PackedVector2Array, colors: PackedColorArray, flow: float
 ) -> void:
-	on.draw_polyline(points, Color(0.02, 0.02, 0.03, 0.8), 2.3, true)
-	on.draw_polyline_colors(points, colors, 1.15, true)
+	on.draw_polyline(points, Color(0.02, 0.02, 0.03, 0.9), 3.1, true)
+	on.draw_polyline_colors(points, colors, 1.35, true)
 	var shift: float = fposmod(flow, 1.0)
 	var lay: PackedVector2Array = PackedVector2Array()
 	var tones: PackedColorArray = PackedColorArray()
@@ -125,7 +125,7 @@ static func _coils(
 			shades.append(colors[at])
 	waves.append(points[points.size() - 1])
 	shades.append(colors[colors.size() - 1])
-	on.draw_polyline(waves, Color(0.02, 0.02, 0.03, 0.8), 2.0, true)
+	on.draw_polyline(waves, Color(0.02, 0.02, 0.03, 0.9), 2.6, true)
 	on.draw_polyline_colors(waves, shades, 1.0, true)
 
 

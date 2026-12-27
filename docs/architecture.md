@@ -323,7 +323,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `Game` | The scene: input to sim steps, events to `MineFeedback`, overlays, saving |
 | `MinerHands` | What the player asks of the miner, read from the input actions once a frame and handed to the sim tick by tick; the key names in tips |
 | `MineView` | Chunks, lighting shader, camera; holds `SurfaceView`, `MineActors`, `MineFx` |
-| `RockShader` | The canvas shader of the rock and back wall. A role per tile kind (`role_of`) says how loud it may be: plain rock is calm inside and detailed at its edge, ore and danger keep their full color, the back wall is cool and dark with two cave depths that move slower than the camera |
+| `RockShader` | The canvas shader of the rock and back wall. A role per tile kind (`role_of`) says how loud it may be: plain rock is calm inside and detailed at its edge, ore and danger keep their full color, the back wall is dark and of another hue with two cave depths that move slower than the camera. Under the shale it mixes in the colors of `DeepLook` |
 | `BoulderArt`, `LavaArt` | Faceted boulders, gravel and gems; four frames of liquid rock |
 | `MineDebris` | Pieces cut from the tile that broke, which bounce and lie on the floor, sparks and dust clouds, in fixed buffers |
 | `EndPicture` | The picture over the results: the fallen miner, the heart, the ride home |
@@ -344,7 +344,8 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `YardFolk`, `FolkArt`, `FolkRig` | Who lives there (`FolkRig` paints every person on the bones of the miner: a large head with a face, a silhouette of their own): the keeper, the dog, smith, porter, scholar, children, hens, cat, crow, fireflies and butterflies. They sleep, shelter and cheer |
 | `YardWeather`, `YardSound` | Rain, wind, mist and snow over the yard; birds, crickets and rain to hear, fading on the way down |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
-| `HeartRoom`, `HeartRoomArt` | The chamber of the heart behind the miner: ribs, the vessels to the walls, broken cables and helmets of those before. Dark until somebody looks in, dead when the heart is gone. Painted once on a worker thread when layer 5 begins; until then the room stays dark, nobody waits for it |
+| `DeepLook`, `ChamberLook` | The colors of the Kiln, the Vault and the Living Rock (rock, hollow, rim, unseen rock) and of the seven chambers (skin, wall, vessels, light). Pure data; `deep_look_test.gd` keeps them apart |
+| `HeartRoom`, `HeartRoomArt`, `HeartLandmarkArt` | The chamber of the heart behind the miner: the great thing of its nature (ribs, a pendulum, a fault, a shell, a magnet, falls of lava, mushrooms), the vessels to the walls, broken cables and helmets of those before. Dark until somebody looks in, dead when the heart is gone. Painted once on a worker thread when layer 5 begins; until then the room stays dark, nobody waits for it |
 | `PixelCanvas` | Draws boards, beams, discs and dithered ramps into an image on the art grid |
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
@@ -401,6 +402,14 @@ explored rock, a cool dim silhouette for rock nobody has seen, and glints from t
 channel (ore winks faintly even outside the light). Ore keeps a part of its color in the dark, more
 of it the deeper it lies, and danger that shines by itself (`RockShader.LOUD`: hot rock, lava, crystal,
 magnets, sparks) is held back under layer 2: what the player came for must catch the eye first.
+
+Color: from the Kiln down rock, hollow and rim have a color each (`DeepLook`), given to the shader as
+three matrices with a layer in every column, so a pixel costs one multiplication. The Kiln is grey ash
+round a dark red hollow and only what is hot is orange; the Vault is blue steel round dull brass; the
+Living Rock has the colors of its beds round deep blue. The hollow is always darker than the rock, so
+it is told apart without any color. A mine of another nature leans to the color of its heart, by hue and
+not by light. The lip of rock beside a hollow is bright whether the lamp is there or not. Success is
+measured: `tools\darkness.cmd` counts the pixels under 40 of 255, a normal picture stays under 55 percent.
 
 Scale: a tile is 16 world units and 28 art pixels. The game runs at zoom 7, so one art
 pixel is 4 screen pixels at 1920x1080. The miner, the heart and everything on the surface are

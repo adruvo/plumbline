@@ -200,6 +200,7 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	if _ready_for != sim.world:
 		prepare(sim.world)
 	_show_beds()
+	DeepLook.apply(_material, sim.world.nature)
 	_ready_for = null
 	_rock.bind(sim, _atlas_texture, _hosts)
 	actors.sim = sim

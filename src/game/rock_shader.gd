@@ -11,6 +11,8 @@ const BACK: float = 0.65
 ## Danger that shines by itself: it must not outshine the ore.
 const LOUD: float = 0.88
 const FEATURE: float = 1.0
+## The skin round the chamber of the heart, a feature that is dyed in the color of the mine.
+const HIDE: float = 0.97
 ## Side of the picture of caves behind the wall, in art pixels.
 const CAVE_SIDE: int = 192
 
@@ -39,6 +41,16 @@ uniform float unseen_boost = 1.0;
 uniform float beat = 0.0;
 uniform float dust = 1.0;
 uniform bool simple = false;
+// The Kiln, the Vault and the Living Rock in the columns, see DeepLook.
+uniform mat3 deep_rock;
+uniform mat3 deep_wall;
+uniform mat3 deep_rim;
+uniform mat3 deep_shade;
+uniform vec3 rock_takes = vec3(0.0);
+uniform vec3 rock_light = vec3(1.0);
+uniform vec3 wall_takes = vec3(0.0);
+uniform vec3 far_light = vec3(1.0);
+uniform vec3 skin = vec3(1.0, 0.24, 0.30);
 // A wave of light that runs through the rock, see MineMoments.
 uniform vec2 wave_at = vec2(0.0);
 uniform float wave_radius = 0.0;
@@ -81,6 +93,8 @@ void fragment() {
 	float living = smoothstep(166.0, 172.0, tile.y);
 	float vault = smoothstep(114.0, 120.0, tile.y) * (1.0 - living);
 	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault) * (1.0 - living);
+	vec3 zone = vec3(kiln, vault, living);
+	float upper = 1.0 - kiln - vault - living;
 
 	// Wavy beds run through the whole mine, a tone lighter or darker than their neighbours.
 	float bed = tile.y + sin(tile.x * 0.5) * 0.9 + sin(tile.x * 0.19 + 1.3) * 1.4;
@@ -93,7 +107,13 @@ void fragment() {
 	rock *= mix(0.80, 1.14, edge) * (0.84 + 0.32 * patch_tone);
 	// The last pixels before a tunnel are the lightest: that is where the way ends.
 	rock *= 1.0 + 0.30 * smoothstep(0.30, 0.48, open);
-	albedo.rgb = mix(albedo.rgb, rock, is_calm);
+	vec3 dyed = deep_rock * zone * dot(rock, vec3(0.3, 0.5, 0.2)) * 1.6;
+	rock = mix(rock, dyed, dot(rock_takes, zone)) * (upper + dot(rock_light, zone));
+	albedo.rgb = mix(albedo.rgb, rock, is_calm * (1.0 - is_ore));
+
+	// The skin of the chamber, and its teeth in the rock round it.
+	float is_skin = step(0.96, role.a) * step(role.a, 0.985);
+	albedo.rgb = mix(albedo.rgb, skin * dot(albedo.rgb, vec3(0.3, 0.5, 0.2)) * 2.1, 0.88 * is_skin);
 
 	// Every bed has a color of its own: its rock, its wall and its air.
 	vec3 tone = vec3(1.0);
@@ -123,6 +143,13 @@ void fragment() {
 		tone = mix(vec3(1.0), bed_wall / max(dot(bed_wall, vec3(0.34)), 0.01), 0.55);
 	}
 
+	// Under the shale the hollow has the hue the rock there does not have.
+	float grain_of_wall = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
+	grain_of_wall /= max(dot(far_wall, vec3(0.3, 0.5, 0.2)), 0.01);
+	float hollow = is_back * dot(wall_takes, zone);
+	albedo.rgb = mix(albedo.rgb, deep_wall * zone * mix(1.0, grain_of_wall, 0.6), hollow);
+	far_wall = mix(far_wall, deep_wall * zone, hollow);
+
 	// The wall behind the tunnels: broken open to a cave, and in it the shapes of another.
 	vec2 near_cave = vec2(0.0);
 	vec2 far_cave = vec2(0.0);
@@ -131,7 +158,7 @@ void fragment() {
 		far_cave = cave(px * art - look * art * 0.45 + vec2(61.0, 97.0), 1.7 / 192.0);
 	}
 	vec3 wall = albedo.rgb * (1.0 + 0.55 * near_cave.y);
-	vec3 haze = far_wall * mix(0.46, 0.68, far_cave.x);
+	vec3 haze = far_wall * mix(0.46, 0.68 * (upper + dot(far_light, zone)), far_cave.x);
 	wall = mix(wall, haze, near_cave.x);
 	albedo.rgb = mix(albedo.rgb, wall, is_back);
 
@@ -154,9 +181,7 @@ void fragment() {
 	// Rock nobody has seen yet: a cool, dim silhouette, darker the farther the lamp is.
 	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
 	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.55);
-	vec3 shade = mix(vec3(0.34, 0.37, 0.52), vec3(0.50, 0.35, 0.36), kiln);
-	shade = mix(shade, vec3(0.34, 0.39, 0.58), vault);
-	unseen *= mix(shade, vec3(0.45, 0.32, 0.42), living) * unseen_boost;
+	unseen *= (vec3(0.34, 0.37, 0.52) * upper + deep_shade * zone) * unseen_boost;
 	unseen *= mix(0.68, 1.0, smoothstep(lamp_reach * 3.6, lamp_reach * 1.1, reach));
 	unseen *= mix(0.45, 1.0, lamp_power);
 	vec3 air = mix(vec3(0.44, 0.44, 0.54), vec3(0.56, 0.42, 0.40), kiln);
@@ -171,12 +196,17 @@ void fragment() {
 	heat = mix(heat, field, vault);
 	// And in the Living Rock the light of glands and buds.
 	heat = mix(heat, vec3(0.62, 0.72, 0.24), living);
+	// Hot rock shines on the rock beside it; the hollow stays dark, so the cable shows in it.
+	heat *= 1.0 - 0.55 * is_back * kiln;
 	vec3 ambient = air * seen + mix(sky_tint, heat, deep) * sky;
 	vec3 warm = vec3(1.0, 0.80, 0.52);
 	float lit_rock = lamp * (0.75 + 1.75 * facing) + spill * (0.5 + 1.0 * facing);
 	// Behind the tunnels the lamp shows less: the way is a dark shape between lit rock.
 	vec3 lit = warm * lit_rock * mix(1.0, mix(0.74, 0.50, near_cave.x), is_back);
 	vec3 color = unseen * (1.0 - 0.6 * seen) + albedo.rgb * (ambient + lit);
+	// The lip of the rock beside a hollow is what one follows with the eye, lamp or no lamp.
+	float lip = smoothstep(0.24, 0.44, open) * step(0.2, role.a) * (1.0 - is_back);
+	color += deep_rim * zone * lip * dot(albedo.rgb, vec3(0.34)) * (0.22 + 0.5 * seen);
 	// Dust in the beam of the headlamp, only in the open air.
 	float beam = smoothstep(0.80, 0.985, ahead) * smoothstep(lamp_reach * 1.15, 6.0, reach);
 	float drift = 0.5;
@@ -286,7 +316,9 @@ static func role_of(kind: int) -> float:
 			return FEATURE
 		Tiles.VENT, Tiles.TIMBER, Tiles.GATE, Tiles.PULSE, Tiles.LOCK:
 			return FEATURE
-		Tiles.GLAND, Tiles.NEST, Tiles.CAUL, Tiles.BEDROCK, Tiles.SKIN:
+		Tiles.CAUL:
+			return HIDE
+		Tiles.GLAND, Tiles.NEST, Tiles.BEDROCK, Tiles.SKIN:
 			return FEATURE
 		Tiles.AIRSAC, Tiles.KNOT, Tiles.RESIN:
 			return FEATURE

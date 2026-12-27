@@ -28,7 +28,7 @@ const RAMPS: Dictionary[int, Array] = {
 	Tiles.PULSE: ["1a1210", "5a3420", "a8612c", "e09a4c", "ffd9a0"],
 	Tiles.BONE: ["2b2731", "4b4550", "787072", "a59c8e", "d9ceb2"],
 	Tiles.SINEW: ["2a1828", "46283d", "693b55", "8c566f", "b68294"],
-	Tiles.MARROW: ["21161a", "382428", "543a36", "78564a", "a88468"],
+	Tiles.MARROW: ["2c1e22", "4a3434", "6c4c44", "906c5c", "bc9a7c"],
 	Tiles.BUD: ["2a151b", "4c2830", "76454c", "98696a", "c4a096"],
 	Tiles.GLAND: ["26330f", "48631a", "7a9a24", "b6d93a", "f0ff9a"],
 	Tiles.CAUL: ["200812", "4a0f22", "7d1a30", "b02f42", "e8686a"],
