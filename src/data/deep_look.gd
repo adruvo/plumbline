@@ -22,17 +22,18 @@ const FAR_LIGHT: Vector3 = Vector3(1.5, 1.2, 1.1)
 const RIM: PackedColorArray = [Color("ffe0cc"), Color("cfe0ff"), Color("ffdcd0")]
 ## Rock nobody has seen yet.
 const SHADE: PackedColorArray = [Color("988a9a"), Color("7c8cb8"), Color("a08aa0")]
-## A mine of another nature leans to the color of its heart: the hollow more, the rock less.
+## A mine of another nature leans to colors of its own: the hollow to that of its Kiln, the rock less
+## and to that of its heart.
 const LEANS: Vector2 = Vector2(0.5, 0.34)
 
-
 ## The hollow of the Kiln in the mine of every nature, in the order of NatureTable: mixed with the red
-## of the common one most of them would turn grey, the one hue the ash has.
+## of the common one most of them would turn grey, the one hue the ash has. Never the blue green of
+## water, least of all in the Drowned mine: a dry way and a lake must not look alike.
 const KILN_WALLS: PackedColorArray = [
 	Color("421a1c"),
 	Color("2a2456"),
 	Color("42300f"),
-	Color("0e3a40"),
+	Color("4c1c34"),
 	Color("40194c"),
 	Color("5c1806"),
 	Color("20380f"),
@@ -53,11 +54,11 @@ static func apply(material: ShaderMaterial, nature: int) -> void:
 
 
 static func rock_of(nature: int) -> PackedColorArray:
-	return _leaning(ROCK, nature, LEANS.y)
+	return _leaning(ROCK, nature, ChamberLook.SKINS[nature], LEANS.y)
 
 
 static func wall_of(nature: int) -> PackedColorArray:
-	var walls: PackedColorArray = _leaning(WALL, nature, LEANS.x)
+	var walls: PackedColorArray = _leaning(WALL, nature, KILN_WALLS[nature], LEANS.x)
 	walls[0] = KILN_WALLS[nature]
 	return walls
 
@@ -68,11 +69,12 @@ static func light_of(color: Color) -> float:
 
 
 ## Another hue, but as light as before: the hollow stays darker than the rock in every mine.
-static func _leaning(colors: PackedColorArray, nature: int, share: float) -> PackedColorArray:
+static func _leaning(
+	colors: PackedColorArray, nature: int, toward: Color, share: float
+) -> PackedColorArray:
 	if nature == NatureTable.PLAIN:
 		return colors
 	var made: PackedColorArray = PackedColorArray()
-	var toward: Color = ChamberLook.SKINS[nature]
 	for color: Color in colors:
 		var tint: Color = toward * (light_of(color) / light_of(toward))
 		made.append(Color(color.lerp(tint, share), 1.0))
