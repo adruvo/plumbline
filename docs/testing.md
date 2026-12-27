@@ -176,6 +176,10 @@ At every picture the tour also looks for words and panels that lie over each oth
 (`tools/overlap_check.gd`) and prints `AUTOPLAY OVERLAP` with the pair and the shared room. Read these lines:
 an eye on hundreds of pictures misses four pixels.
 
+How dark the pictures are: `tools\darkness.cmd out\autoplay_1280 mine_` prints for every picture with
+that part in its name the percent of the pixels under 40 of 255. The pictures of `look_mines` are the same
+mines on every run, `look_natures` shows the Kiln and the Vault of all seven natures.
+
 To cover a new screen add a step function to `_tour()`.
 
 ## Performance bench

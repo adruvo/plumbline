@@ -6,6 +6,7 @@ extends "res://tools/autoplay_mouse.gd"
 const LOOK_LEVELS: Dictionary = {
 	"cable": 6, "drill": 5, "tank": 5, "bag": 4, "winch": 4, "lamp": 4, "pitons": 2, "dynamite": 1
 }
+const NATURE_SEED: int = 77
 const FILM_FRAMES: int = 12
 ## Seconds of play between two frames.
 const FILM_STEP: float = 0.045
@@ -15,7 +16,9 @@ func _look(part: String) -> void:
 	await _expect_scene("MainMenu")
 	await _wait(1.0)
 	await _shot("menu")
-	if part != "menus":
+	if part == "natures":
+		await _look_natures()
+	elif part != "menus":
 		await _look_mines("" if part == "mines" or part == "look" else part)
 	if part == "menus" or part == "look":
 		await _look_menus()
@@ -53,6 +56,20 @@ func _look_mines(only: String) -> void:
 		await _leave_to_menu()
 
 
+## The Kiln and the Vault of every nature: seven mines must not look like one.
+func _look_natures() -> void:
+	for nature: int in NatureTable.COUNT:
+		var world: MineWorld = MineWorld.generate_career(NATURE_SEED + nature, nature)
+		for station: int in [1, 2]:
+			var depth: int = [0, MineWorld.KILN_ROW + 14, MineWorld.VAULT_ROW + 12][station]
+			var sim: MineSim = _played(world.seed_value, station, depth, world)
+			var game: Game = await _continue_with(sim, _look_profile(CableTable.LINE))
+			if game == null:
+				return
+			await _shot("%s_%d" % [NatureTable.IDS[nature], station])
+			await _leave_to_menu()
+
+
 func _look_profile(cable: int) -> Profile:
 	var profile: Profile = _veteran(cable)
 	profile.deepest_layer = 5
@@ -62,13 +79,13 @@ func _look_profile(cable: int) -> Profile:
 
 
 ## A mine played ahead by the bot until the miner stands still at this depth.
-func _played(seed_value: int, station: int, depth: int) -> MineSim:
+func _played(seed_value: int, station: int, depth: int, world: MineWorld = null) -> MineSim:
 	var began: int = Time.get_ticks_usec()
 	var levels: Dictionary = {}
 	for id: String in LOOK_LEVELS:
 		var wanted: int = LOOK_LEVELS[id]
 		levels[id] = mini(wanted, UpgradeTable.max_level(StringName(id)))
-	var sim: MineSim = MineSim.new(seed_value, levels, null, CableTable.LINE)
+	var sim: MineSim = MineSim.new(seed_value, levels, world, CableTable.LINE)
 	sim.goal_layer = 9
 	if station > 0:
 		sim.begin_at_station(station)
