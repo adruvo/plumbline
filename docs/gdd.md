@@ -96,7 +96,7 @@ the way to the first heart.
 | 5 Living Rock | the gardener (asks the rock to hold still) | the warden: air | small lights lead to pearls; the rock breathes out and fills the bottle | the cyst that closes, the painted wall |
 
 **The board.** From the same trip on two slips hang beside the winch: jobs that ask him to go down in
-another way, one rule each, paid at the winch. He takes one, or none. The eleven kinds, their pay and
+another way, one rule each, paid at the winch. He takes one, or none. The twelve kinds, their pay and
 how they are dealt are in [board.md](board.md) (`JobTable`, `JobRules`).
 
 **Hunters** ([hunters.md](hunters.md); `MineHunter`, `HunterHabit`, `HunterPack`) sleep in a den, hear the drill and the
@@ -350,6 +350,17 @@ them in layer 5.
 
 The shop sells the first step too from layer 3 and 4 on (`UpgradeTable.FOUND`). Contracts and the daily dig are made without them; the weekly dig lends one runner. Rules:
 `MineRunner`, `MineFork`; places: `VerbGenerator`.
+
+## Rigging
+
+The cable can stay in the mine: two presses on a piton tie it off as a **fixed line**. Along it he
+slides down at double speed and is pulled up past every bend; the length stays off his drum until he
+unties it. The **hoist** sends one bag at a time up a line without a hook, a **weight** of eight
+pieces makes riders and bags faster and saws the line straight. Every rule of every layer meets a
+line, every cable makes another line of it. The reason to build one are the **lodes** that glow beside
+the shaft from layer 2 on: lumps no cable carries, which only a line brings up, and side galleries worth
+several trips. Hunters go for a line while something climbs it. The irons come from the old line of an
+earlier miner, the hoist and the weight from the first two lumps. All of it is in `docs/rigging.md`.
 
 ## Hazards
 

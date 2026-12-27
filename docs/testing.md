@@ -151,6 +151,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `ground_beds`, `ground_living` | the beds alone, from three mines at the same rows, above the Kiln and in the Living Rock. Prints how much lighter the rock is than the wall behind the tunnels. Not part of `smoke` |
 | `career_pad`, `career_touch` | a whole career from the first launch to the heart with nothing but pad buttons, or nothing but fingers on the glass (with `--phone` at 1600x720). Not part of `smoke` |
 | `tools` | the runner and the fork: how each is taught, sent and struck by key, bought in the shop. Not part of `smoke` |
+| `rigging` | the fixed lines: the old line, tie, hoist, weight and untie on every cable, a line that saws and one that parts, twelve lines at once with the time of a frame, a lump of every layer and a seam, a hunter at a line. One part each: `rigging_old`, `_tie`, `_weight`, `_many`, `_lodes`, `_hunter`. `rigging_film` plays one dive without pictures, for `--write-movie`. Not part of `smoke` |
 | `moments` | the staged moments, one full screenshot per frame of the film: first arrival and descent, plain digging with an ore streak (the picture may only follow him), a sale, a relic, a flooded room, new layers, a cut cable, the last seconds of air, a blackout, the heart and the ending. `moments_cut` and so on play one of them. Not part of `smoke` |
 | `miner` | film strips of the miner, one for every state (walk, dig three ways, hang, reel, climb, fall, land, danger, low air, faint, joy), always at the same place. `miner_walk` plays one. Not part of `smoke` |
 | `pages` | opens every page of the menu and of a descent twice and prints what the frames cost. Not part of `smoke` |
@@ -199,6 +200,9 @@ what was met) and of the way to the shale and the first heart.
 `tools\balance.cmd timeline [careers] [taste]` prints the minute at which every new rule, tool, enemy and place
 is met first, the longest time without anything new, and how often every slip of the board was taken and done.
 Taste is how the bot chooses: 0 with judgement, 1 blindly, 2 always the richer, 3 never any.
+`tools\balance.cmd yield [mines] [layer 2-5, 0 all] [use]` plays eight minutes in every layer with the fixed lines
+never used, used well and badly, and prints the money of a minute. See `docs/rigging.md`.
+
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.

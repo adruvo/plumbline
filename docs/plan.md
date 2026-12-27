@@ -2,6 +2,26 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.22.0, lines that stay in the mine
+
+1. **Fixed lines** ([rigging.md](rigging.md); `MineRigging`, `FixedLine`, `RigHands`). A second press of the piton button
+   ties the cable off. The miner rides and slides along the line, hangs a bag on its hoist or a weight that saws the
+   line straight. Each layer, hunter and falling rock does something of its own to a line.
+2. **Lodes** (`LodeTable`, `RigLodes`): lumps too heavy for any miner, which only a line brings up, and seams worth several trips. They
+   come on top of the ore of a mine. The irons lie at the end of an old line in layer 2, hoist and weight come after them.
+3. **The big one** (`RigJobs`), a twelfth kind of slip that asks for a line, dealt to whoever ties lines. A second one, the rope way,
+   is built and not dealt: bots did it in 20 of 100 tries.
+4. **The late frame at the first tie** was the shader of the line being compiled: 84 ms in the exported game with an empty
+   shader cache, none since `RigView` draws one line out of sight while the mine opens.
+5. **Lines and the five hunters**: tying off shakes off what holds the cable, and three of the five go for a line that carries
+   something, see [rigging.md](rigging.md).
+6. **Bots that never came home** (3 careers of 128): they hammered where no ring fits, and wanted to tear a skin so near the winch that the
+   hammer does not sound. The second was in 0.20.0 too.
+7. **Numbers.** Bots, 32 careers: all won, 38 trips and 20.0 minutes to the heart in the middle, 25.5 at most (0.21.0: 39 and 21.2),
+   0.22 blackouts (0.56). From layer 2 to layer 3 2.7 minutes in the middle and 5.0 at worst (2.9 and 6.2), the longest time
+   without anything new 2.0 and 5.4 (2.1 and 5.0). The plumb line and the stone are 37 of 100 slips (39). The big one was taken in 48 of 100 cases and
+   done in 27 of those, the least of all kinds. Over 64 careers before the hunters the rigging made a career 8 percent shorter (20.4 to
+   22.1 minutes), which was not the aim. 955 tests.
 ## Done: 0.21.0, five hunters that read the cable, and something to lose
 
 1. **Five beasts that take hold of the cable** ([hunters.md](hunters.md); `HunterHabit` and one file each, `CableHold`): the mole
@@ -991,10 +1011,9 @@ No new content. The first ten minutes were looked at like a new player would, th
 
 ## Next
 
-Content first, in this order: (1) rigging: lines that stay in the mine, under way on its own branch; (2) done, 0.21.0; (3) patents instead of price lists; (4) seven hearts and the Great Winch in the yard.
+Content first, in this order: (1) patents instead of price lists; (2) seven hearts and the Great Winch in the yard.
 
-From 0.20.0: a kind of slip that asks for a fixed line once there is rigging; rooms of the slips that fit more often in
-the shale, where only every fourth trip has a place for one.
+From 0.20.0: rooms of the slips that fit more often in the shale, where only every fourth trip has a place for one.
 
 ## What else blocks 1.0
 

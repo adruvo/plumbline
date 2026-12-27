@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.21.0, release candidate).
+to 1.0 (version 0.22.0, release candidate).
 
 ## What is playable
 
@@ -32,13 +32,15 @@ to 1.0 (version 0.21.0, release candidate).
   own color, sound, plants and small things to find.
 - Two tools for the cable: a runner that takes the bag home along the line while you stay down, and a
   tuning hammer that rings the rock loose along it.
-- A board at every winch with two slips to choose from: eleven kinds of jobs, each of which asks for another
+- A board at every winch with two slips to choose from: twelve kinds of jobs, each of which asks for another
   way down (a straight cable, a cable over a marked stone, a bell that drags, a trip without a lamp).
 - 25 tales after the first five trips: people down there, floods, and a keeper who has something
   to say before and after every trip.
 - Five hunters that come for the cable and not for the miner: one hauls it in, one winds it up, one runs down it,
   one sits on its bends, one sews the way home shut. Each has answers of its own, and they do not love each other.
-- 66 handmade rooms, 30 relics, 17 upgrade lines, 30 contracts on fixed mines.
+- Lines that stay in the mine: tie the cable off, ride and slide along it, hang a bag on its hoist or a weight that
+  saws, and bring up lumps no miner can carry.
+- 72 handmade rooms, 30 relics, 17 upgrade lines, 30 contracts on fixed mines.
 - Four more winches with a shop: at the top of the shale and in the halls between the layers.
 - Daily dig: the same mine and gear for everyone on a UTC day, score board through the
   platform layer (local board without Steam).

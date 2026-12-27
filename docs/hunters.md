@@ -33,6 +33,9 @@ No two do the same: one lengthens, one winds in, one burns, one locks, one shuts
 The mole and the crab take hold within sight of him when they can. What works farther up the cable has a small plate
 with its head at the edge of the screen (`HunterBadge`), yellow while it holds.
 
+**Fixed lines.** What is tied off gives none of them anything to hold, and tying off shakes off what holds. The mole, the
+salamander and the crab go for a line while a load climbs it, see "The hunters at the line" in [rigging.md](rigging.md).
+
 ## First meeting
 
 The first one of a kind lives beside its answer, and one short tip says what it is after, not what to press.

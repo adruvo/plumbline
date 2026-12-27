@@ -24,6 +24,8 @@ was asked that. A new kind is a row of `JobTable` and at most one rule.
 | Old digger | smith | start it, it digs its 14 rows only while he is within 5 tiles | follows a machine instead of leading | 2 to 5 |
 | Smith's bit | smith | fetch the bit at the forge (drill +2 for this trip) and break 6 of the hard stones of the layer; the doors between the layers want a drill of his own | goes for the rock he always avoids | 1 to 5 |
 | Two lamps | scholar | go to his study and hang a lamp on the other side of the shaft, both in one trip; then he shows a chest | digs sideways, two bends or more, pitons | 1 to 5 |
+| The big one | smith | bring the marked lump up on a fixed line, it hangs still at every bend, see `docs/rigging.md` | plans a straight way, saws, hangs a weight | 2 to 5, with the irons |
+| Rope way | scholar | a bag up the hoist from the marked place, on this trip | builds first, digs after | not dealt yet, see "For later" in `docs/rigging.md` |
 
 **Dropped.** *Double or nothing* and the bet on a full bag: they change the pay, the dig stays the same.
 The bet on speed: the star has the clock and gives it a thing to run for. The still hour (magnets
@@ -71,11 +73,10 @@ Every common mine takes two pieces from the natures into its shale: a hot seam w
 magnet rib with a lane beside it, and a lake or a hard plate with one gap. So the first mine already
 asks for a way around something, and two common mines differ in what he does there.
 
-## Fixed lines (pass 2)
+## Fixed lines
 
-Nothing here asks how a cable got where it is. Bends, sawing and hauling are asked for through
-`JobRules.bends` and the hooks of `MineCable.saw_at` and `MineHaul`, one place each: there a fixed line
-can count, saw or carry.
+`JobRules.bends` counts the bends of the lines he hangs from too, so tying off does not make a way straight. The big one asks
+for a line of its own, see `docs/rigging.md` and `RigJobs`.
 
 ## Measured
 
@@ -83,17 +84,18 @@ can count, saw or carry.
 
 | Slip | Offered | Taken | Done | Pay in the mean |
 |---|---|---|---|---|
-| Plumb line | 437 | 39% | 69% | 508 |
-| Marked stone | 530 | 44% | 29% | 1072 |
-| Bell | 186 | 52% | 84% | 1625 |
-| Knocking | 87 | 75% | 95% | 1382 |
-| Trap | 89 | 64% | 73% | 1454 |
-| Mill wheel | 46 | 80% | 83% | 1995 |
-| Lamp out | 321 | 77% | 58% | 1818 |
-| Fallen star | 110 | 83% | 83% | 855 |
-| Old digger | 140 | 33% | 80% | 1851 |
-| Smith's bit | 66 | 46% | 58% | 2038 |
-| Two lamps | 95 | 50% | 52% | 1043 |
+| Plumb line | 326 | 66% | 50% | 181 |
+| Marked stone | 419 | 14% | 38% | 87 |
+| Bell | 206 | 35% | 68% | 706 |
+| Knocking | 113 | 54% | 80% | 915 |
+| Trap | 101 | 52% | 67% | 1210 |
+| Mill wheel | 38 | 89% | 61% | 1101 |
+| Lamp out | 262 | 91% | 57% | 1858 |
+| Fallen star | 96 | 84% | 69% | 627 |
+| Old digger | 93 | 50% | 63% | 1458 |
+| Smith's bit | 71 | 47% | 35% | 809 |
+| Two lamps | 89 | 60% | 35% | 740 |
+| The big one | 212 | 48% | 27% | 1452 |
 
-Two weak places. Jobs with a room find less ground the longer a mine is dug, so almost half of all slips are the
-plumb line and the stone. And bots do the stone in one of three tries: people have not been watched at it yet.
+Measured with 0.22.0. Weak places: bots do the stone in 38 of 100 tries and the big one in 27, and with lodes to go for they
+finish most of the older kinds less often than in 0.20.0. People have not been watched at them yet.
