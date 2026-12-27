@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.24.0, release candidate).
+to 1.0 (version 0.25.0, release candidate).
 
 ## What is playable
 
@@ -15,7 +15,8 @@ to 1.0 (version 0.24.0, release candidate).
   bends in the Topsoil, saws through the Shale Deeps, burns in the Kiln, is held by the rock
   of the Magnet Vault and is the only thing that keeps the way open in the Living Rock. The
   demo ends at the Ember Hall above the Kiln.
-- An ending the cable decides: the heart of the mine has to come up on it. Then endless depth
+- An ending the cable decides: the heart of the mine has to come up on it. Seven kinds of
+  mine have seven hearts, and under the last one lies the Old Drum. Then endless depth
   with a best list, with tales of its own and with your lost pack waiting where you fell.
 - The cable: wraps and unwraps around tile corners, length limit, bend friction on the
   winch, pitons, reel-in along the laid line, cuts by falling rock, lava and heat.

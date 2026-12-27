@@ -272,7 +272,9 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `HeartRule` and `HeartSwinging`, `HeartBroken`, `HeartFloating`, `HeartClinging`, `HeartWaking`, `HeartListening` | How the heart of each kind of mine comes up; numbers and names in `HeartTable` |
 | `HeartCraft` | How the bot brings each of them up |
 | `GreatWinch` | Which hearts hang in the yard and what they open; a mine knows it as `MineSim.gifts` |
-| `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, shorter cable, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
+| `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
+| `TwistRules`, `TwistTable` | What is different in a round under the heart: laid out where it begins, carried like a relic, gone with the round |
+| `DrumRules`, `DrumGenerator` | The Old Drum: walls of cable that unwind, a band of every layer, a heart that turns into the next one on its way up |
 | `PatentRules`, `PatentTable`, `PerkRules` | Which patents hang in a hall, who may take or change one; their records; what every relic and patent does in the mine, asked for in one place |
 | `RelicShelf` | Which closed relics a miner has opened, and what an order opens |
 | `PatentCraft` | How the bot chooses a patent and works with it |

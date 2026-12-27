@@ -138,6 +138,7 @@ The parts of the tour (`smoke` plays all of them, 15 to 30 minutes):
 | `kiln` | layer 3 on three cables from a saved descent at the lower winch, to the gate |
 | `vault` | layer 4 on each of the four cables, from the Iron Hall to the lock |
 | `deep` | layer 5 on each of the four cables, from the Living Hall to the heart |
+| `drum` | the Old Drum: its walls, a turn that unwinds, its heart on the way up, the choice of what is different in a round, the wheel with the drum on it |
 | `finale` | the heart on the cable, the ending, the win screen, three endless rounds with their shop, a relic for money and the list |
 | `charts` | the choice of chart in both languages, other charts for money, one dive in every nature |
 | `rooms` | the newer rooms, roots, glass and grubs, the choice between two relics |
@@ -208,6 +209,8 @@ minutes to the heart and blackouts.
 `tools\balance.cmd hearts [mines] [heart]` brings up every heart from the last winch, with a bot that knows its plan and
 with one that plays the heavy heart everywhere. `tools\balance.cmd seven [careers]` plays careers up to the seventh heart
 and prints when each came up and the longest time without anything new in the first three hours.
+`tools\balance.cmd rounds [mines]` plays the Old Drum with and without the plans of the hearts, and one round of the endless mine
+with each twist and with none.
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and
 without one, with the kit of somebody who sees the Ember Hall for the first time. Worth is half the sum
 of wins won, time saved and money gained, in percent. Under 40 mines it is mostly noise.

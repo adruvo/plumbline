@@ -2,6 +2,18 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.25.0, the Old Drum and rounds that differ
+
+1. **The Old Drum** ([drum.md](drum.md); `DrumRules`, `DrumGenerator`): the last place, free to start at once all seven hearts hang. Its walls are cable
+   that unwinds and makes his own longer, a band of every layer lies in it, and its heart is another one every six metres. It hangs on the axle
+   of the Great Winch in the yard and in the menu.
+2. **An endless round is different, not shorter** (`TwistRules`, `TwistTable`): one change of two until its bottom, of three with the drum up. Seven
+   changes; upside-down gravity, two cables and a round without any winch were dropped.
+3. **Numbers**, eight mines each, full kit. The drum: 6 of 8 for a bot that knows the hearts, 4 of 8 and three times as long for one that plays them all like
+   the heavy one. Rounds without a change 6 of 8 to the bottom; pairs 8, thin cable 7, air, night and sticks 6, roof 5, counterweight 3, which the bot does not
+   know to fill its bag for.
+4. **Open:** a drum takes a bot five minutes, so the way to everything is still far from 3.5 hours. No person has played it.
+
 ## Done: 0.24.0, seven hearts
 
 1. **A heart of its own for every kind of mine** ([hearts.md](hearts.md); `HeartRule` and one file each, `HeartTable`, `HeartCraft`,
