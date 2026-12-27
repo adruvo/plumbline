@@ -70,6 +70,8 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 			to.tip.call("TIP_STATION", &"open_shop")
 		MineSim.Ev.PATENT:
 			PatentView.on_taken(to, center, value)
+		MineSim.Ev.TWIST, MineSim.Ev.LIGHT, MineSim.Ev.UNWOUND, MineSim.Ev.HEART_TURN:
+			DrumFeedback.handle(kind, center, value, to)
 		MineSim.Ev.RESCUE:
 			Audio.play_sfx(&"relic")
 			to.light_up(Palette.ACCENT_BRIGHT, 0.7)

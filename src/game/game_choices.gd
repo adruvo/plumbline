@@ -240,7 +240,7 @@ func _show_relics(relics: PackedInt32Array) -> void:
 func _on_relic_closed(popup: RelicPopup) -> void:
 	if popup.relics.size() > 1:
 		game.sim.offer_pick = popup.picked
-		_picked = 0 if PatentTable.is_valid(popup.relics[0]) else 1
+		_picked = 1 if RelicTable.is_found(popup.relics[0]) else 0
 		if popup.picked == PaidHelp.BOTH:
 			game.sim.offer_pick = 0
 			if PaidHelp.take_both(game.sim, game.profile):

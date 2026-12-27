@@ -228,6 +228,8 @@ func _show_options() -> void:
 	var price: String = tr("START_FREE")
 	if start == ShiftTable.START_ENDLESS:
 		price = tr("START_ENDLESS_TEXT")
+	elif start == ShiftTable.START_DRUM:
+		price = tr("START_DRUM_TEXT")
 	elif start > 0:
 		var counts: bool = start <= ShiftTable.DEEPEST_COUNTED_START
 		counts = counts or profile.shifts_open >= ShiftTable.LAST

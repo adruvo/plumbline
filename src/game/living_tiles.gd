@@ -40,6 +40,8 @@ static func level(kind: int, x: int, y: int, variant: int, big: float, small: fl
 			return 0.6 if absf(big - 0.5) < 0.09 else 0.24 + small * 0.24
 		Tiles.COMB:
 			return _wax(x, y, variant, small)
+		Tiles.WOUND:
+			return _strand(x, y, variant, small)
 	return 0.25 + big * 0.35 + small * 0.25
 
 
@@ -78,6 +80,21 @@ static func _wax(x: int, y: int, variant: int, small: float) -> float:
 	return 0.2 + deep * 0.24 + (0.0 if rim < 4.0 else 0.12) + small * 0.1
 
 
+## Turns of old cable lying one over the other, each twisted out of its strands.
+static func _strand(x: int, y: int, variant: int, small: float) -> float:
+	var turn: int = y / 8
+	var across: int = y % 8
+	if across == 0:
+		return 0.03
+	var round_off: float = 1.0 - absf(float(across) - 3.0) / 5.6
+	# The strands run slanted over each turn, the other way in every second one.
+	var along: int = x + across if turn % 2 == 0 else x - across
+	var twist: int = posmod(along + turn * 3, 8)
+	var strand: float = [0.0, 0.42, 0.8, 1.0, 0.94, 0.78, 0.56, 0.3][twist]
+	var worn: float = 0.12 if (turn * 5 + variant * 3) % 4 == 0 else 0.0
+	return clampf(0.08 + round_off * (0.24 + strand * 0.66) - worn + small * 0.06, 0.0, 0.97)
+
+
 ## Long fibres that run downwards and wave once per tile. The grooves and the shine are kept
 ## soft: hard stripes on every tile made the deep rock louder than the miner and the tunnels.
 static func _fibre(x: int, y: int, variant: int, small: float) -> float:
@@ -93,7 +110,7 @@ static func _fibre(x: int, y: int, variant: int, small: float) -> float:
 
 static func paint(atlas: TileAtlas, cell: int, kind: int, variant: int) -> void:
 	match kind:
-		Tiles.BONE, Tiles.SINEW, Tiles.FLESH, Tiles.GILL, Tiles.NERVE, Tiles.COMB:
+		Tiles.BONE, Tiles.SINEW, Tiles.FLESH, Tiles.GILL, Tiles.NERVE, Tiles.COMB, Tiles.WOUND:
 			atlas.paint_rock(cell, kind, variant)
 		Tiles.AIRSAC:
 			atlas.paint_rock(cell, Tiles.GILL, variant)

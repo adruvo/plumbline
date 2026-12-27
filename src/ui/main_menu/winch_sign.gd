@@ -17,7 +17,7 @@ var _count: Label
 static func create(profile: Profile) -> WinchSign:
 	var sign_board: WinchSign = WinchSign.new()
 	sign_board.name = "GreatWinch"
-	sign_board.gifts = GreatWinch.gifts(profile)
+	sign_board.gifts = GreatWinch.hooks(profile)
 	var side: float = SIDE * sign_board._unit()
 	sign_board.custom_minimum_size = Vector2(side, side + 4.0)
 	sign_board.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -31,7 +31,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_count = Parts.label(self, &"DialWord", "")
 	_count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_count.text = "%d / %d" % [gifts.size(), HeartTable.COUNT]
+	_count.text = "%d / %d" % [mini(gifts.size(), HeartTable.COUNT), HeartTable.COUNT]
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.add_theme_font_size_override("font_size", 34)
 	_count.add_theme_color_override("font_color", Palette.lamp())

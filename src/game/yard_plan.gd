@@ -76,7 +76,7 @@ static func of(profile: Profile) -> YardPlan:
 	plan.relics = profile.relics_seen.duplicate()
 	plan.relics.sort()
 	plan.hearts = profile.hearts
-	plan.hooks = GreatWinch.gifts(profile)
+	plan.hooks = GreatWinch.hooks(profile)
 	for cable: int in CableTable.COUNT:
 		if profile.cable_shift[cable] >= 0:
 			plan.banners.append(cable)

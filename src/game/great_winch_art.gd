@@ -40,6 +40,8 @@ const HOOK: PackedStringArray = [
 static var _wheel: ImageTexture
 static var _stand: ImageTexture
 static var _hook: ImageTexture
+## The Old Drum on the axle, once it is up.
+static var _drum: ImageTexture
 static var _hearts: Array[ImageTexture] = []
 ## The hearts as they lie in their chambers, for the page.
 static var _large: Array[Image] = []
@@ -56,6 +58,7 @@ static func paint_all() -> void:
 	_hook = YardArt.done(hook)
 	_stand = _paint_stand()
 	_wheel = _paint_wheel()
+	_drum = _paint_drum()
 
 
 ## Where a hook is, counted from the middle of the wheel. The first is on top.
@@ -87,6 +90,9 @@ static func draw(
 ) -> void:
 	paint_all()
 	_put(on, _wheel, middle, unit, tone)
+	if gifts.has(HeartTable.COUNT):
+		LampGlow.draw(on, middle, 24.0 * unit, Color(1.0, 0.78, 0.36, 0.5))
+		_put(on, _drum, middle, unit, Color.WHITE)
 	for heart: int in HeartTable.COUNT:
 		var at: Vector2 = middle + place(heart).round() * unit
 		if not gifts.has(heart):
@@ -144,6 +150,23 @@ static func _paint_wheel() -> ImageTexture:
 				# The cable wound around the hub.
 				canvas.dot(x, y, Color("c9a57a") if int(far) % 2 == 0 else Color("7d5a3c"))
 			if far <= 3.2:
+				canvas.dot(x, y, BRASS[2] if sunny else BRASS[1])
+	canvas.outline(DARK)
+	return canvas.texture()
+
+
+static func _paint_drum() -> ImageTexture:
+	var canvas: PixelCanvas = PixelCanvas.new(27, 27)
+	for y: int in 27:
+		for x: int in 27:
+			var off: Vector2 = Vector2(x - 13, y - 13)
+			var far: float = off.length()
+			var sunny: bool = off.x + off.y < 0.0
+			if far <= 12.0:
+				canvas.dot(x, y, Color("ffe3a0") if int(far) % 3 == 0 else Color("c9862e"))
+			if far > 10.2 and far <= 12.0:
+				canvas.dot(x, y, BRASS[2] if sunny else BRASS[0])
+			if far <= 3.4:
 				canvas.dot(x, y, BRASS[2] if sunny else BRASS[1])
 	canvas.outline(DARK)
 	return canvas.texture()

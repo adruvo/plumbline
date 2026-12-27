@@ -39,6 +39,9 @@ func _ready() -> void:
 	var sub: Label = Parts.label(titles, &"DimLabel", "")
 	sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sub.text = tr("WINCH_SUB").format({"count": GreatWinch.count(profile)})
+	if DrumRules.is_open(profile):
+		sub.text = tr("WINCH_DRUM" if profile.drums == 0 else "WINCH_DRUM_UP")
+		sub.add_theme_color_override("font_color", Palette.gold())
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	column.add_child(row)

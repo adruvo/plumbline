@@ -6,6 +6,8 @@ extends Control
 signal closed
 
 const CARD: Vector2 = Vector2(600.0, 456.0)
+## Three of them have to fit beside one another, and what is different in a round is said shortly.
+const SLIM_CARD: Vector2 = Vector2(510.0, 390.0)
 const CARD_MARGIN: int = 26
 const CARD_TITLE: int = 50
 const ICON: float = 130.0
@@ -110,11 +112,7 @@ func _build_choice(center: Container) -> void:
 	column.add_theme_constant_override("separation", 20)
 	center.add_child(column)
 	_panel = column
-	var title: Label = Parts.label(
-		column,
-		&"HeaderLabel",
-		"PATENT_CHOOSE" if PatentTable.is_valid(relics[0]) else "RELIC_CHOOSE"
-	)
+	var title: Label = Parts.label(column, &"HeaderLabel", _choose_key())
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
@@ -123,7 +121,7 @@ func _build_choice(center: Container) -> void:
 		var button: Button = Button.new()
 		button.name = "Relic%d" % at
 		button.theme_type_variation = &"CardButton"
-		button.custom_minimum_size = CARD
+		button.custom_minimum_size = SLIM_CARD if _is_twist() else CARD
 		button.pressed.connect(pick.bind(at))
 		row.add_child(button)
 		_buttons.append(button)
@@ -147,9 +145,10 @@ func _build_choice(center: Container) -> void:
 		_build_both(column)
 	for at: int in relics.size():
 		# Left and right move between the cards, never down to the button below them.
-		var other: Button = _buttons[1 - at]
-		_buttons[at].focus_neighbor_left = _buttons[at].get_path_to(other)
-		_buttons[at].focus_neighbor_right = _buttons[at].get_path_to(other)
+		var before: Button = _buttons[posmod(at - 1, relics.size())]
+		var after: Button = _buttons[(at + 1) % relics.size()]
+		_buttons[at].focus_neighbor_left = _buttons[at].get_path_to(before)
+		_buttons[at].focus_neighbor_right = _buttons[at].get_path_to(after)
 	# On a plate of its own: on a phone the tip of the HUD lies behind this line.
 	var plate: PanelContainer = PanelContainer.new()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -161,7 +160,17 @@ func _build_choice(center: Container) -> void:
 	ground.set_expand_margin_all(8.0)
 	plate.add_theme_stylebox_override("panel", ground)
 	column.add_child(plate)
-	Parts.label(plate, &"DimLabel", "RELIC_HINT")
+	Parts.label(plate, &"DimLabel", "TWIST_HINT" if _is_twist() else "RELIC_HINT")
+
+
+func _is_twist() -> bool:
+	return TwistTable.is_valid(relics[0])
+
+
+func _choose_key() -> String:
+	if _is_twist():
+		return "TWIST_CHOOSE"
+	return "PATENT_CHOOSE" if PatentTable.is_valid(relics[0]) else "RELIC_CHOOSE"
 
 
 ## Both relics for money, next to what is in the purse.
