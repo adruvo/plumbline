@@ -19,7 +19,8 @@ route: it bends around every corner the miner turned, and it is the lifeline.
 - **It can be cut.** A boulder that comes down on the cable cuts it. The cargo drops where
   the miner stands and the miner has to climb out on foot, slower, for a new cable.
 - **Air runs down** the whole time below ground. Out of air means blackout: the descent is
-  lost with everything carried.
+  lost with everything carried, and a third of what was sold in this mine lies with his pack in
+  the next one, to be fetched (`StakeRules`, [hunters.md](hunters.md)). Upgrades are never lost.
 
 **There is always a way on.** A new mine is free and pays without any gear, the shop opens it
 from every winch, and the pause menu ends a dive that cannot go on ("Give up this dive", the
@@ -98,10 +99,11 @@ the way to the first heart.
 another way, one rule each, paid at the winch. He takes one, or none. The eleven kinds, their pay and
 how they are dealt are in [board.md](board.md) (`JobTable`, `JobRules`).
 
-**Hunters** (`MineHunter`) sleep in a den, hear the drill and the winch within nine tiles, and come through the
-rock. Three answers: stand still until it has lost you, drill straight at it while it gets
-ready, or drop a blast or a rock on it. Timber stops it. It strikes at most once a trip and gives up after two
-tries. There is none on the way out with the heart.
+**Hunters** ([hunters.md](hunters.md); `MineHunter`, `HunterHabit`, `HunterPack`) sleep in a den, hear the drill and the
+winch within nine tiles, and come through the rock for the cable: the mole hauls it into its tunnel, the eel winds it up,
+the salamander runs down it, the crab sits on a bend, the warden sews the way home shut. Each has two answers or more of its
+own; all lose who stands still and fear the drill, a tone, a blast and a falling rock. Timber stops them. They give up after
+two tries. Two of them may be about, and they mind each other. While the heart hangs on the cable one comes after the other.
 
 Whoever comes home with less than a tenth of the air is told how many seconds were left, and the keeper
 heard the gasp (`TripLog.NARROW`). It pays nothing: a reward would teach to wait for the last second.

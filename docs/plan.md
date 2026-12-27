@@ -2,6 +2,24 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.21.0, five hunters that read the cable, and something to lose
+
+1. **Five beasts that take hold of the cable** ([hunters.md](hunters.md); `HunterHabit` and one file each, `CableHold`): the mole
+   hauls it into its tunnel, the eel winds it up, the salamander runs down it, the crab sits on a bend, the warden sews
+   the way home shut. The bite out of the bag and the bite of air are gone: they were only damage.
+2. **Two at once** (`HunterPack`): they mind each other, so the second one may be the answer to the first.
+3. **The heart can be lost and won back.** Something comes for it on the way up, and what holds the cable strains it.
+4. **A blackout costs a third of what this mine paid** (`StakeRules`). It lies with his pack in the next mine. Never an upgrade.
+5. **They are seen**: five frames each, a sign of its own before each one comes, a plate at the edge of the screen for the one
+   that works farther up the cable (`HunterBadge`).
+6. **From the rest of 0.20.0**: the two jobs that fit anywhere hang less often (39 of 100 slips, was 46), jobs that are nearly
+   always done pay a little less. Not changed: the wheel is as rare as before, the bots finish the stone in one of three.
+7. **Numbers.** Bots, 32 careers: all won, 39 trips and 21.2 minutes to the heart (0.20.0: 40 and 22.6, so a little shorter,
+   which was not the aim), 0.56 blackouts (0.44). The heart was lost at least once in 6 of 32 careers (0). From layer 2 to layer 3
+   2.9 minutes in the middle and 6.2 at worst (3.4 and 8.6), the longest time without anything new 2.1 and 5.0 (2.5 and 7.7).
+   Every beast was beaten in three ways or more, the crab, the warden and the salamander mostly with the hammer.
+   The eel was met in 20 of 32 careers, the others in 30 or more. 865 tests.
+
 ## Done: 0.20.0, the board at the winch
 
 1. **Two slips before every trip** ([board.md](board.md); `JobTable`, `JobRules`, `JobPlaces`, `BoardCards`). Eleven kinds of
@@ -973,8 +991,7 @@ No new content. The first ten minutes were looked at like a new player would, th
 
 ## Next
 
-Content first, in this order: (1) rigging: lines that stay in the mine; (2) five hunters that read the cable, and something
-to lose; (3) patents instead of price lists; (4) seven hearts and the Great Winch in the yard.
+Content first, in this order: (1) rigging: lines that stay in the mine, under way on its own branch; (2) done, 0.21.0; (3) patents instead of price lists; (4) seven hearts and the Great Winch in the yard.
 
 From 0.20.0: a kind of slip that asks for a fixed line once there is rigging; rooms of the slips that fit more often in
 the shale, where only every fourth trip has a place for one.

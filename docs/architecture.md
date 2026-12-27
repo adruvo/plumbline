@@ -272,7 +272,12 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `JobBoard`, `JobSlip`, `JobPlaces`, `JobRules` | The two slips at the winch and the one he has with him (`MineSim.board`, saved); where this mine has room for a job; the one rule of every kind, see [board.md](board.md) |
 | `MineHaul` | What hangs on the cable besides the heart: chest, man, bell, and what a cut does with it. State in `MineSim.haul` |
 | `CareerGenerator` | The last hand on a mine of a career: Slate Landing, and what a common mine borrows from the natures |
-| `MineHunter` | The one creature of a trip: sleeps, hears, seeks through rock, gets ready, strikes, flees |
+| `MineHunter` | The body and the senses of a beast: sleeps, hears, seeks through rock, gets ready, holds on, flees |
+| `HunterHabit`, `HuntMole`, `HuntEel`, `HuntSalamander`, `HuntCrab`, `HuntWarden`, `HunterTable` | What each of the five is after and what it does at the cable, one file each, and their numbers |
+| `HunterPack` | The two beasts of a trip together: who lives there, what they do to each other, what the winch, the heart and the hammer ask about them |
+| `CableHold` | A place in the middle of the cable that is held: hooked, hauled aside, sat on, let go |
+| `FoeCraft` | What the bots do about the beasts |
+| `StakeRules` | What a blackout costs, and the pack in the next mine that gives it back |
 | `HunterRoad` | The way of a creature to a rattle: steps from every cell around it, round lava, wood and boulders |
 | `TripLog`, `ShopAdvice` | What held the miner back on a trip; the one part of the shop that is worth its money now, and why |
 | `MineHazards` | Falling rock, gas, dynamite, crystals |
@@ -330,7 +335,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `VaultView` | Field lines, pulse rings and arcs of layer 4, over the rock; rings that would lie under a HUD panel (`MineView.covered`) are not drawn, they showed through its glass |
 | `LivingView` | Scars, glands, valves and the heart of layer 5, over the rock |
 | `FirstView`, `KeeperSays` | The things of the first five trips (lamp and map, chest, knocking, the man, the vein), each with a sign that comes through the rock, and what the keeper says: before each trip what is new, after it how that went, else a line that fits what happened |
-| `TaleView`, `TaleArt`, `HunterView`, `HunterArt` | The tales in the mine (people, machine, star, bird, cracks, speaking tube) and the five hunters, three frames each, with the light that comes through the rock before them. Painted ahead while the clouds are |
+| `TaleView`, `TaleArt`, `HunterView`, `HunterArt` | The tales in the mine (people, machine, star, bird, cracks, speaking tube) and the five hunters, five frames each, with the light that comes through the rock before them; `HunterMarks` draws their signs (rings, embers, sparks, stitches, dust), `HunterBadge` the plate at the edge of the screen for one that is out of sight. Painted ahead while the clouds are |
 | `MinerPainter`, `MinerFrames`, `MinerRig`, `MinerSenses` | The miner. `MinerFrames` holds the poses as numbers (where every joint is in every frame), `MinerRig` paints one of them into a 64x64 picture with outline, light from the lamp side and a bag that fills, once, and keeps it; `MinerRig.prepare` paints the common ones ahead. `MinerPainter` chooses the frame for the time and turns the hanging body with its swing. `MinerSenses` tells from the sim what he should fear (a loose boulder, gas, a burning stick); it only looks |
 | `LooseCable` | A cable nobody holds: a chain of points that falls, whips, lies on the rock and comes to rest. The stump on the winch and the end on the harness after a cut are two of them; at rest they cost nothing until the rock changes |
 | `LooseLine` | One such cable as a retained line: drawn again only while it moves |
