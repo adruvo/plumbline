@@ -2,6 +2,22 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.29.0, hearts two and three are journeys
+
+1. **The design of all six** ([journeys.md](journeys.md)): what is different on the way down, what he does nowhere else, the last hall, the surprise.
+2. **The Hollow mine is swung** (`JourneySwing`, `JourneyBells`, `JourneyBob`): three gulfs in which left and right in time make the miner swing.
+   He breaks walls, rings plates off walls, and drives an iron ball. The Clock is the last hall, and its pendulum comes loose with the last stroke.
+3. **The Faulted mine is weighed** (`JourneyScales`, `JourneyStones`, `HeartWeighed`): ore, a pan with a hole, stones with their weight on them.
+   Both halves of the heart lie in the pans of a great beam, and he rides up on it as the weight that keeps it level.
+4. **An outfit for one mine** (`OutfitTable`, `OutfitRules`, `OutfitScreen`): second line, lamp crew, digger, guide, gone with the mine.
+5. **Topsoil and shale are lighter**: 27 and 25 percent of a picture under 40 of 255 (64 to 68 before).
+6. **Who stays long in one mine** gets the star after 20 trips and the lamps after 28. Bots, 32 careers: 21.6 minutes to the heart, longest time
+   without news in the first ten minutes 4.9 at worst (8.3).
+7. **Numbers**, eight careers of seven hearts: 66 minutes in the middle, as before; heart on the cable 5.4 percent of it (4.4), purse at the end
+   17900 to 56300, 32000 in the middle (55600 to 91400), a heart lost in 7 of 8. New action is 2.4 minutes in a Hollow mine and 1.0 in a Faulted one.
+8. **Open:** the way to 120 minutes and to a purse under 15000 is the work of the other four mines. A bot in a Drowned mine now and then loses the
+   heart many times, that is up to 34 minutes without anything new. No person has played it.
+
 ## Done: 0.28.0, the shop window
 
 1. **Shop pictures** ([shop-page.md](shop-page.md); `tools\build_store_art.cmd`): three ideas side by side, the chosen one (cable, corner, heart) in every size Steam asks for.

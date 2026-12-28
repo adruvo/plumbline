@@ -52,8 +52,8 @@ Plumbline
 >
 > **Seven mines, seven hearts**
 >
-> At the bottom of every kind of mine lies a heart, and it has to come up on your line. One swings,
-> one breaks in two, one wants to float away. What you bring home turns the Great Winch and opens
+> At the bottom of every kind of mine lies a heart, and each asks for another way up. One swings, one
+> breaks in two and rides up on a great beam, one wants to float away. What you bring home turns the Great Winch and opens
 > something new.
 >
 > **What is in the game**
@@ -92,8 +92,8 @@ Plumbline
 >
 > **Sedem baní, sedem sŕdc**
 >
-> Na dne každého druhu bane leží srdce a hore musí ísť na tvojom lane. Jedno sa kýve, jedno sa
-> rozlomí, jedno chce uletieť. Čo prinesieš, roztočí Veľký navijak a otvorí niečo nové.
+> Na dne každého druhu bane leží srdce a každé chce ísť hore inak. Jedno sa kýve, jedno sa rozlomí a
+> vyvezie ho veľké rameno váh, jedno chce uletieť. Čo prinesieš, roztočí Veľký navijak a otvorí niečo nové.
 >
 > **Čo v hre je**
 >
