@@ -1,6 +1,7 @@
 extends SceneTree
 ## Careers up to the seventh heart: when each one hangs in the Great Winch, and the longest time
-## without anything new in the first three hours. Run: tools\balance.cmd seven [careers]
+## without anything new in the first three hours, and how many of the tries to bring a heart up
+## fail. Run: tools\balance.cmd seven [careers] [style of MineBot, 3 for each in turn] [first seed]
 
 const BUDGET: int = 60 * 60 * 60 * 5
 const EARLY: float = 180.0
@@ -9,13 +10,16 @@ const EARLY: float = 180.0
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var count: int = maxi(args[1].to_int(), 1) if args.size() > 1 else 8
+	var first: int = args[3].to_int() if args.size() > 3 else 1
+	var style: int = args[2].to_int() if args.size() > 2 else 0
 	var careers: Array[TimelineCareer] = []
 	for number: int in count:
 		var career: TimelineCareer = TimelineCareer.new()
 		career.lifts = true
 		career.hearts = HeartTable.COUNT
+		career.style = (style if style < 3 else number % 3) as MineBot.Style
 		careers.append(career)
-	BalancePool.run(func(at: int) -> void: careers[at].run(at + 1, BUDGET), count)
+	BalancePool.run(func(at: int) -> void: careers[at].run(at + first, BUDGET), count)
 	var total: PackedFloat32Array = PackedFloat32Array()
 	var hung: PackedFloat32Array = PackedFloat32Array()
 	var parted: int = 0
@@ -53,6 +57,8 @@ func _init() -> void:
 			)
 		)
 		print("   mine all/heart/own minutes, purse: %s" % ", ".join(line))
+		for end: String in career.ends:
+			print("   blackout: %s" % end)
 		var gap: float = career.longest_gap(EARLY)
 		print("   longest gap %.1f, before %s" % [gap, career.gap_end])
 	print(
@@ -62,6 +68,7 @@ func _init() -> void:
 		)
 	)
 	_print_own(careers)
+	_print_tries(careers)
 	quit(0)
 
 
@@ -80,5 +87,32 @@ func _print_own(careers: Array[TimelineCareer]) -> void:
 			(
 				"%-9s %3.0f mines, %5.1f minutes each, heart %.1f, own %.1f"
 				% [NatureTable.IDS[nature], sums[0], sums[1] / many, sums[2] / many, sums[3] / many]
+			)
+		)
+
+
+## Of every heart, first to seventh: how often it was hooked, how often it was lost, and why.
+func _print_tries(careers: Array[TimelineCareer]) -> void:
+	for hung: int in HeartTable.COUNT:
+		var many: int = 0
+		var why: PackedStringArray = PackedStringArray()
+		for career: TimelineCareer in careers:
+			for one: Dictionary in career.tries:
+				if one["hung"] != hung:
+					continue
+				many += 1
+				if one["why"] != "":
+					var nature: int = one["nature"]
+					why.append("%s %s" % [NatureTable.IDS[nature].left(4), one["why"]])
+		print(
+			(
+				"heart %d: %d tries, %d lost (%.0f %%): %s"
+				% [
+					hung + 1,
+					many,
+					why.size(),
+					100.0 * float(why.size()) / float(maxi(many, 1)),
+					", ".join(why)
+				]
 			)
 		)

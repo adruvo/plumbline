@@ -67,6 +67,14 @@ var beasts: Dictionary[String, int] = {}
 var hanging: int = 0
 var mines: Array[PackedInt32Array] = []
 
+## Every time he hooks a heart: how many hang already, nature of the mine, and what cost him the
+## heart, "" for nothing.
+var tries: Array[Dictionary] = []
+
+## Where and how every mine ended that ended in the dark.
+var ends: PackedStringArray = PackedStringArray()
+
+var _cut: String = ""
 var _trip: Vector2i = Vector2i(-1, -1)
 var _last: int = JobTable.NONE
 var _slip: JobSlip
@@ -85,6 +93,24 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		for start: String in WATCHED:
 			if key.begins_with(start):
 				beasts[key] = beasts.get(key, 0) + sim.tally[key]
+
+
+func _on_lost(sim: MineSim) -> void:
+	if tries.is_empty():
+		return
+	var last: Dictionary = tries[-1]
+	var why: String = ""
+	var held: int = sim.tally.get("heart_held", 0)
+	var strained: int = sim.tally.get("heart_strained", 0)
+	if held > last["held"]:
+		why = "held by a beast"
+	elif strained > last["strained"]:
+		why = "strain"
+	else:
+		for event: Vector4i in sim.events:
+			if event.x != MineSim.Ev.HEART_LOST and event.x != MineSim.Ev.HEART_TAKEN:
+				why += " " + str(MineSim.Ev.keys()[event.x]).to_lower()
+	last["why"] = "%s at row %d" % [why.strip_edges(), sim.cell.y]
 
 
 static func _zeros() -> PackedInt32Array:
@@ -135,8 +161,35 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 					_meet("part %s" % id, sim)
 		MineSim.Ev.JOURNEY:
 			_meet("journey %s" % Journey.Sign.keys()[event.w % Journey.STEP], sim)
+			if event.w == Journey.Sign.SECOND and sim.journey.second != null:
+				_meet("place %s" % JourneySecond.IDS[sim.journey.second.kind()], sim)
 		MineSim.Ev.JOB:
 			_on_job(sim, event.w)
+		MineSim.Ev.HEART_TAKEN:
+			var held: int = sim.tally.get("heart_held", 0)
+			var strained: int = sim.tally.get("heart_strained", 0)
+			tries.append(
+				{
+					"hung": sim.gifts.size(),
+					"nature": sim.world.nature,
+					"held": held,
+					"strained": strained,
+					"why": ""
+				}
+			)
+		MineSim.Ev.HEART_LOST:
+			_on_lost(sim)
+		MineSim.Ev.CUT:
+			var with: PackedStringArray = PackedStringArray()
+			for other: Vector4i in sim.events:
+				if other.x != MineSim.Ev.CUT:
+					with.append(str(MineSim.Ev.keys()[other.x]).to_lower())
+			_cut = "%s at row %d" % [" ".join(with), sim.cell.y]
+		MineSim.Ev.BLACKOUT:
+			var why: String = "after %s" % _cut if sim.cable_cut else "on the cable"
+			ends.append(
+				"%s row %d %s" % [NatureTable.IDS[sim.world.nature].left(4), sim.cell.y, why]
+			)
 
 
 func _on_job(sim: MineSim, sign: int) -> void:
