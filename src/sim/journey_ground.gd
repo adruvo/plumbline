@@ -125,3 +125,16 @@ static func settle(sim: MineSim, cells: Array[Vector2i]) -> void:
 	sim.rigging.settle(sim)
 	for cell: Vector2i in cells:
 		MineDig.loosen_above(sim, cell)
+
+
+## A room of the mine may have its walls right over a place: nobody would ever get in. Under every
+## winch there is a way straight down that a drill can take.
+static func open_ways(sim: MineSim, way: Journey) -> void:
+	for number: int in way.count():
+		if way.is_done(number):
+			continue
+		var top: int = MineWorld.LANDING.y if number == 0 else MineWorld.STATIONS[number - 1].y
+		for y: int in range(top + 1, way.area(number).position.y):
+			for x: int in range(SHAFT - 1, SHAFT + 2):
+				if sim.world.tile(x, y) == Tiles.BEDROCK:
+					sim.world.set_tile(x, y, MineGenerator.plain(MineWorld.layer_of(y) - 1))

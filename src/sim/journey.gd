@@ -64,6 +64,7 @@ static func begin(sim: MineSim) -> void:
 	if sim.journey.kind() != NatureTable.PLAIN:
 		JourneyGround.seal(sim)
 		sim.journey.lay(sim)
+		JourneyGround.open_ways(sim, sim.journey)
 		_set_down(sim)
 
 

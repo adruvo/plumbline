@@ -262,6 +262,7 @@ static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
 	sim.tension = clampf(Loose.number(data.get("tension", 0.0)), 0.0, 0.99)
 	sim.gifts = Loose.numbers(data.get("gifts", []), HeartTable.COUNT)
 	sim.journey = Journey.restored(Loose.dict(data.get("journey", {})))
+	JourneyGround.open_ways(sim, sim.journey)
 	sim.heart = HeartRule.of(sim)
 	var rule: Variant = data.get("heart_rule", [])
 	if rule is Array:
