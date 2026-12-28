@@ -42,7 +42,7 @@ static func choice(bot: MineBot, sim: MineSim) -> int:
 	if TwistTable.is_valid(sim.offer[0]):
 		return 0
 	if not PatentTable.is_valid(sim.offer[0]):
-		return MineBot.pick(sim)
+		return RelicTaste.pick(sim)
 	return side_of(bot, sim, PatentTable.hall_of(sim.offer[0]))
 
 

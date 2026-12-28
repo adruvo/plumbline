@@ -159,7 +159,7 @@ func _tell(heart: int) -> void:
 		_from.text = tr("WINCH_FIRST")
 	elif not GreatWinch.has(profile, NatureTable.PLAIN):
 		_from.text = tr("WINCH_WAITS")
-	_how.text = HeartTable.rule_key(heart)
+	_how.text = HeartTable.journey_key(heart)
 	_opens.text = HeartTable.gift_key(heart)
 	_dig.visible = GreatWinch.has(profile, HeartTable.Gift.MAP) and heart != NatureTable.PLAIN
 	_dig.text = "WINCH_SET" if profile.wish == heart else "WINCH_HERE"

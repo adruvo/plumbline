@@ -108,3 +108,25 @@ func _name(part: StringName, reason: int, cost: int, now: bool) -> ShopAdvice:
 ## -1 for what is not for sale.
 static func _price(profile: Profile, part: StringName) -> int:
 	return profile.next_cost(part) if profile.sells(part) else -1
+
+
+## Buys upgrades the way a sensible player would: cheap useful things first.
+## Returns the ids bought, in order.
+static func shop(profile: Profile) -> Array[StringName]:
+	var bought: Array[StringName] = []
+	for round: int in 64:
+		var pick: StringName = &""
+		var pick_price: float = 0.0
+		for id: StringName in UpgradeTable.IDS:
+			if profile.is_maxed(id) or not profile.sells(id):
+				continue
+			var price: float = float(profile.next_cost(id)) * WEIGHTS[id]
+			if pick == &"" or price < pick_price:
+				pick = id
+				pick_price = price
+		# Saves for the best next step instead of spending on whatever is affordable.
+		if pick == &"" or not profile.can_buy(pick):
+			break
+		profile.buy(pick)
+		bought.append(pick)
+	return bought

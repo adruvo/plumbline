@@ -67,6 +67,7 @@ static func open(profile: Profile, sim: MineSim) -> void:
 	sim.gifts = gifts(profile)
 	if profile.drums > 0:
 		sim.tally[DrumRules.UP] = 1
+	Journey.begin(sim)
 	if not sim.gifts.has(HeartTable.Gift.HEIRLOOM) or not sim.offer.is_empty():
 		return
 	var kept: PackedInt32Array = PackedInt32Array()

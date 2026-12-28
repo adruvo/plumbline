@@ -150,7 +150,7 @@ func see_the_heart() -> void:
 		name_of_it, tree.root.tr("GAME_CHAMBER"), HeartTable.COLORS[heart], MineVoice.Rank.RULE
 	)
 	# Said every time: with seven hearts nobody has to keep it in mind.
-	voice.rule(tree.root.tr(HeartTable.rule_key(heart)))
+	voice.rule(tree.root.tr(sim.journey.rule_key(sim)))
 	view.moments.wave(view.heart_room.heart_spot(), LivingView.HEART, 1.6, 2.0)
 
 

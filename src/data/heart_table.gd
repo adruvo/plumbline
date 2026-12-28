@@ -22,6 +22,8 @@ const COLORS: PackedColorArray = [
 ## strains in a second of pulling.
 const CALM_LENGTH: float = 5.0
 const SWING: float = 0.09
+## A cable longer than this swings no harder.
+const SWING_MOST: float = 10.0
 const SWING_REST: float = 0.02
 ## Half of the Broken heart: this prize tells its lump from every other one.
 const HALF: int = 9999999
@@ -54,6 +56,11 @@ static func name_key(heart: int) -> String:
 ## How it comes up, in one sentence.
 static func rule_key(heart: int) -> String:
 	return name_key(heart) + "_RULE"
+
+
+## The same in a mine that is a journey, see Journey: the broken heart goes up on the beam there.
+static func journey_key(heart: int) -> String:
+	return "HEART_WEIGHED_RULE" if heart == NatureTable.FAULTED else rule_key(heart)
 
 
 static func gift_key(heart: int) -> String:

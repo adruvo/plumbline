@@ -143,7 +143,7 @@ func _visit_the_shop(game: Game) -> void:
 	if shop == null:
 		return
 	var copy: Profile = Profile.from_dict(game.profile.to_dict())
-	for id: StringName in MineBot.shop(copy):
+	for id: StringName in ShopAdvice.shop(copy):
 		await _choose(shop.card(id))
 	_check(game.profile.money == copy.money, "everything is bought by hand")
 	if game.sim.empty_dives >= Career.GIVE_UP_DIVES and shop.new_mine_button().visible:

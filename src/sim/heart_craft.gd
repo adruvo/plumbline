@@ -33,6 +33,8 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 		bot.reel = not rests(bot, sim)
 		if not bot.reel and HeartClinging.walls(sim) > 0:
 			bot.move = _wall(sim)
+			# Rock no drill bites holds it: a rest helps nothing here.
+			bot.reel = bot.move == Vector2i.ZERO
 	elif rule is HeartFloating:
 		bot.piton = sim.tension > NAIL_AT and sim.pitons_left > 0 and sim.move_left == 0
 		bot.reel = true
@@ -48,10 +50,10 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 	return true
 
 
-## Rock beside him that he digs away.
+## Rock beside him that he can dig away.
 static func _wall(sim: MineSim) -> Vector2i:
 	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
-		if sim.world.is_solid(sim.cell.x + side.x, sim.cell.y):
+		if Tiles.hp(sim.world.tile(sim.cell.x + side.x, sim.cell.y)) > 0:
 			return side
 	return Vector2i.ZERO
 
@@ -60,6 +62,8 @@ static func _wall(sim: MineSim) -> Vector2i:
 static func is_ready(bot: MineBot, sim: MineSim) -> bool:
 	if bot.knows_hearts and MineHeart.kind(sim) == NatureTable.DROWNED:
 		return HeartFloating.ballast(sim) >= BALLAST or sim.empty_dives > 0
+	if bot.knows_hearts and MineHeart.kind(sim) == NatureTable.HOLLOW:
+		return sim.pitons_left > 0 or sim.gear.pitons == 0
 	return true
 
 

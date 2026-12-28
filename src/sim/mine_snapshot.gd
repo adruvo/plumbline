@@ -70,6 +70,7 @@ static func save(sim: MineSim) -> Dictionary:
 		"carries_heart": sim.carries_heart,
 		"tension": sim.tension,
 		"heart_rule": sim.heart.save(),
+		"journey": sim.journey.save(),
 		"gifts": Array(sim.gifts),
 		"heart": [sim.heart_home.x, sim.heart_home.y],
 		"scars": _pairs(sim.scars),
@@ -260,6 +261,7 @@ static func _restore_cable(sim: MineSim, data: Dictionary) -> void:
 	sim.carries_heart = data.get("carries_heart", false) == true and not sim.cable_cut
 	sim.tension = clampf(Loose.number(data.get("tension", 0.0)), 0.0, 0.99)
 	sim.gifts = Loose.numbers(data.get("gifts", []), HeartTable.COUNT)
+	sim.journey = Journey.restored(Loose.dict(data.get("journey", {})))
 	sim.heart = HeartRule.of(sim)
 	var rule: Variant = data.get("heart_rule", [])
 	if rule is Array:

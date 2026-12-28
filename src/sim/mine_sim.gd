@@ -121,6 +121,7 @@ var carries_heart: bool = false
 ## What the hearts in the yard have opened, see HeartTable.Gift.
 var gifts: PackedInt32Array = PackedInt32Array()
 var heart: HeartRule = HeartRule.new()
+var journey: Journey = Journey.new()
 ## Set by the player who ends a dive, from any place: the air runs out in the next tick.
 var gives_up: bool = false
 var tension: float = 0.0
@@ -234,6 +235,8 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 	if TripDealer.is_busy(self) and at_base():
 		TripDealer.go_on(self)
 	MineCable.handle(self)
+	journey.wish = move
+	journey.update(self)
 	if move_left > 0:
 		move_left -= 1
 		if move_left == 0:
@@ -373,6 +376,8 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		MineDig.place_piton(self)
 	if use_dynamite:
 		MineDig.place_bomb(self)
+	if journey.leads(self, reel):
+		return
 	if reel and not cable_cut and cell != anchor and MineCable.reel_step(self):
 		return
 	if move == Vector2i.ZERO:
@@ -467,6 +472,13 @@ func win(bonus: int) -> void:
 
 func break_tile(target: Vector2i, by_miner: bool) -> void:
 	MineDig.break_tile(self, target, by_miner)
+
+
+## Something else than his feet takes him one cell on.
+func glide_to(target: Vector2i, ticks_needed: int) -> void:
+	facing = target - cell
+	_start_move(target, ticks_needed)
+	emit(Ev.STEP, target)
 
 
 ## The winch takes him one cell on.

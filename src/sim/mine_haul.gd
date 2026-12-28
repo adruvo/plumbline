@@ -27,7 +27,9 @@ func restore(saved: Variant) -> void:
 
 
 static func is_heavy(thing: int) -> bool:
-	return [RoomTable.Item.CHEST, RoomTable.Item.MAN, RoomTable.Item.BELL].has(thing)
+	return [RoomTable.Item.CHEST, RoomTable.Item.MAN, RoomTable.Item.BELL, RoomTable.Item.HALF].has(
+		thing
+	)
 
 
 ## Hangs a heavy find on the cable. False when there is no cable, or something on it.
@@ -66,6 +68,11 @@ func deliver(sim: MineSim) -> int:
 		return 0
 	var thing: int = item
 	item = 0
+	if thing == RoomTable.Item.HALF:
+		# It belongs into its pan: up here it is of no use, and it goes back to where it lay.
+		var lay: Vector2i = sim.heart_home
+		sim.items[MineWorld.index(lay.x, lay.y)] = thing
+		return 0
 	sim.emit(MineSim.Ev.HAUL_HOME, sim.cell, thing)
 	match thing:
 		RoomTable.Item.MAN:
@@ -81,7 +88,7 @@ func deliver(sim: MineSim) -> int:
 ## Multiplier of the ticks the winch and the way on foot take.
 func slow() -> float:
 	match item:
-		RoomTable.Item.CHEST, RoomTable.Item.BELL:
+		RoomTable.Item.CHEST, RoomTable.Item.BELL, RoomTable.Item.HALF:
 			return CHEST_SLOW
 		RoomTable.Item.MAN:
 			return MAN_SLOW

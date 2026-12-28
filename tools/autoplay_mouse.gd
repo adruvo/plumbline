@@ -35,7 +35,7 @@ func _mouse_tour() -> void:
 		return
 	var shop: ShopScreen = game.overlay()
 	var copy: Profile = Profile.from_dict(game.profile.to_dict())
-	for id: StringName in MineBot.shop(copy):
+	for id: StringName in ShopAdvice.shop(copy):
 		await _click(shop.card(id).get_global_rect().get_center())
 	_check(game.profile.money == copy.money, "a click buys in the shop")
 	await _shot("shop")

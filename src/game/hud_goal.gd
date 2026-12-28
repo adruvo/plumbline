@@ -72,7 +72,13 @@ func refresh(mine: MineSim, whose: Profile, everybodys: bool) -> void:
 	if contract >= 0:
 		_refresh_contract()
 		return
-	if _refresh_heart() or _refresh_job() or _refresh_haul() or _refresh_order():
+	if (
+		_refresh_heart()
+		or _refresh_journey()
+		or _refresh_job()
+		or _refresh_haul()
+		or _refresh_order()
+	):
 		return
 	# The first ore brings the first goal.
 	visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)
@@ -132,6 +138,22 @@ func _refresh_heart() -> bool:
 	if not sim.carries_heart:
 		return false
 	_show_load(HeartTable.name_key(MineHeart.kind(sim)), Palette.negative())
+	return true
+
+
+## The place he is in: what it wants, and how far that is.
+func _refresh_journey() -> bool:
+	var done: Vector2i = sim.journey.progress(sim)
+	if done.y == 0:
+		return false
+	visible = true
+	_show(_name, tr(sim.journey.task_key(sim)))
+	_show(_cost, "%d / %d" % [done.x, done.y])
+	_coin.visible = false
+	_limit.visible = false
+	_bar.visible = true
+	_bar.value = float(done.x) / float(done.y)
+	_bar.color = Palette.lamp()
 	return true
 
 

@@ -292,3 +292,23 @@ static func leaves(sim: MineSim) -> Vector2i:
 		if below == Tiles.EMPTY or Tiles.hit_damage(below, sim.gear.drill_power) > 0:
 			return Vector2i.DOWN if x == sim.cell.x else Vector2i(signi(x - sim.cell.x), 0)
 	return Vector2i.DOWN
+
+
+## The cell furthest down that is not too far off the middle, -1 when there is none.
+static func deepest(sim: MineSim, cost: PackedInt32Array, low: Vector2i, high: Vector2i) -> int:
+	var deepest: int = -1
+	var deepest_score: float = -1000000.0
+	for y: int in range(maxi(low.y, sim.cell.y + 1), high.y + 1):
+		for x: int in range(low.x, high.x + 1):
+			var at: int = y * MineWorld.WIDTH + x
+			if cost[at] >= MineBot.UNREACHED or cost[at] == 0:
+				continue
+			var down: float = (
+				float(y - sim.cell.y) * 30.0
+				- float(cost[at]) * 0.25
+				- float(absi(x - MineWorld.SHAFT_X)) * 6.0
+			)
+			if down > deepest_score:
+				deepest_score = down
+				deepest = at
+	return deepest

@@ -124,3 +124,9 @@ static func _rock(relic: int, nature: int) -> float:
 		NatureTable.LIVING:
 			return 1.0 if relic == RelicTable.GREENLUNG else 0.0
 	return 0.0
+
+
+## Which of the two relics on offer it takes: 0 or 1, see RelicTaste.
+static func pick(sim: MineSim) -> int:
+	var first: float = of(sim.offer[0], sim)
+	return 1 if sim.offer.size() > 1 and of(sim.offer[1], sim) > first else 0

@@ -25,6 +25,8 @@ var profile: Profile
 var full_game: bool = true
 ## Where the mine starts, see ShiftTable.START_PRICE.
 var start: int = 0
+## The mine has a heart of its own: it begins at Slate Landing, and no lift goes past its places.
+var is_journey: bool = false
 
 var _panel: VBoxContainer
 var _cards: Array[Button] = []
@@ -211,10 +213,15 @@ func next_shift() -> void:
 func next_start() -> void:
 	for step: int in ShiftTable.START_PRICE.size():
 		start = (start + 1) % ShiftTable.START_PRICE.size()
-		if profile.can_start_at(start):
+		if can_start_at(start):
 			break
 	Audio.play_ui(&"ui_confirm")
 	_show_options()
+
+
+func can_start_at(index: int) -> bool:
+	var skips: bool = index > 0 and index < ShiftTable.START_ENDLESS
+	return profile.can_start_at(index) and not (is_journey and skips)
 
 
 func _show_options() -> void:
@@ -224,7 +231,9 @@ func _show_options() -> void:
 	if pay > 0:
 		rule = "%s  %s" % [rule, tr("SHIFT_PAY").format({"percent": pay})]
 	_set_text(_shift_button, "%s\n%s" % [tr(ShiftTable.name_key(shift)), rule])
-	var place: String = tr("START_AT").format({"place": tr(ShiftTable.start_key(start))})
+	var from: String = ShiftTable.start_key(start)
+	from = "GAME_LANDING" if is_journey and start == 0 else from
+	var place: String = tr("START_AT").format({"place": tr(from)})
 	var price: String = tr("START_FREE")
 	if start == ShiftTable.START_ENDLESS:
 		price = tr("START_ENDLESS_TEXT")
@@ -240,7 +249,7 @@ func _show_options() -> void:
 	var starts: int = 0
 	var at: int = 1
 	for index: int in ShiftTable.START_PRICE.size():
-		if index == 0 or profile.can_start_at(index):
+		if index == 0 or can_start_at(index):
 			starts += 1
 			if index == start:
 				at = starts

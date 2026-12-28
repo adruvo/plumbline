@@ -326,7 +326,10 @@ func _select(at: int) -> void:
 
 ## Its heart, and how that comes up: he can take what it needs with him.
 func heart_text(nature: int) -> String:
-	return "%s. %s" % [tr(HeartTable.name_key(nature)), tr(HeartTable.rule_key(nature))]
+	var rule: String = HeartTable.rule_key(nature)
+	if profile.hearts > 0:
+		rule = HeartTable.journey_key(nature)
+	return "%s. %s" % [tr(HeartTable.name_key(nature)), tr(rule)]
 
 
 func _build_order(box: VBoxContainer, chart: Chart) -> void:

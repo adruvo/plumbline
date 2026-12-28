@@ -1,4 +1,4 @@
-extends "res://tools/autoplay_hearts.gd"
+extends "res://tools/autoplay_journeys.gd"
 ## The two tools for the cable at work: a bag on its way up, a bag that falls with the cut, a
 ## bunker, the tone on the cable, a drum that opens and closes, and the shelf in the shop.
 

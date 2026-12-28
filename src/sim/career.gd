@@ -91,7 +91,8 @@ func run(career_seed: int, max_ticks: int, caution: float = 1.0) -> bool:
 	var seeds: SimRng = SimRng.new(career_seed)
 	while not _is_done() and not has_enough() and total_ticks < max_ticks:
 		var sim: MineSim = open_mine(seeds)
-		var start: int = _best_start() if lifts else 0
+		var deep: bool = lifts and sim.journey.kind() == NatureTable.PLAIN
+		var start: int = _best_start() if deep else 0
 		if start > 0 and profile.pay_start(start):
 			sim.begin_at_station(start)
 			PatentRules.lay_out_skipped(sim)
@@ -116,7 +117,7 @@ func _player() -> MineBot:
 
 
 func _shop() -> Array[StringName]:
-	return MineBot.shop(profile)
+	return ShopAdvice.shop(profile)
 
 
 func has_enough() -> bool:
@@ -160,6 +161,9 @@ func open_mine(seeds: SimRng) -> MineSim:
 	sim.blind = true
 	GreatWinch.open(profile, sim)
 	sim.rigging.closed = bare
+	for piece: int in OutfitTable.COUNT:
+		if _spares(OutfitRules.price(sim, piece)):
+			OutfitRules.buy(sim, profile, piece)
 	TripDealer.begin(sim, profile)
 	return sim
 

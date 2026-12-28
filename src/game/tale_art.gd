@@ -26,7 +26,7 @@ static var _tube: ImageTexture
 
 ## Painted before the first one is met.
 static func prepare() -> void:
-	for kind: int in range(RoomTable.SMITHY, RoomTable.COUNT):
+	for kind: int in range(RoomTable.SMITHY, RoomTable.GULF):
 		room(kind)
 	star(0)
 	machine()

@@ -109,28 +109,6 @@ func is_returning() -> bool:
 	return _returning
 
 
-## Buys upgrades the way a sensible player would: cheap useful things first.
-## Returns the ids bought, in order.
-static func shop(profile: Profile) -> Array[StringName]:
-	var bought: Array[StringName] = []
-	for round: int in 64:
-		var pick: StringName = &""
-		var pick_price: float = 0.0
-		for id: StringName in UpgradeTable.IDS:
-			if profile.is_maxed(id) or not profile.sells(id):
-				continue
-			var price: float = float(profile.next_cost(id)) * ShopAdvice.WEIGHTS[id]
-			if pick == &"" or price < pick_price:
-				pick = id
-				pick_price = price
-		# Saves for the best next step instead of spending on whatever is affordable.
-		if pick == &"" or not profile.can_buy(pick):
-			break
-		profile.buy(pick)
-		bought.append(pick)
-	return bought
-
-
 ## Sets move / reel / piton / dynamite for the next tick of the sim.
 func decide(sim: MineSim) -> void:
 	move = Vector2i.ZERO
@@ -146,7 +124,8 @@ func decide(sim: MineSim) -> void:
 		elif event.x == MineSim.Ev.TAUT and not sim.pinched:
 			# A shut valve opens again, a cable that is too short does not get longer.
 			_refused += 1
-	if sim.move_left > 1 or sim.state != MineSim.State.PLAYING or PatentCraft.goes(self, sim):
+	var held: bool = sim.move_left > 1 or sim.state != MineSim.State.PLAYING
+	if JourneyCraft.steers(self, sim) or held or PatentCraft.goes(self, sim):
 		return
 	if sim.at_base():
 		_busy_at = sim.ticks
@@ -169,10 +148,7 @@ func decide(sim: MineSim) -> void:
 		reel = BotCraft.is_in_the_blast(sim)
 		_path.clear()
 		return
-	var foe: Vector2i = BotCraft.foe(self, sim)
-	if foe != Vector2i.ZERO:
-		move = foe
-		reel = false
+	if _pushes_back(sim) or JourneyCraft.act(self, sim):
 		return
 	var lifts: bool = uses_tools and RigCraft.hoists(self, sim)
 	sim.send_now = lifts or (uses_tools and BotCraft.wants_to_send(self, sim))
@@ -214,6 +190,12 @@ func decide(sim: MineSim) -> void:
 		if move == Vector2i.ZERO and not _path_is_fresh(sim):
 			_returning = true
 			reel = true
+
+
+func _pushes_back(sim: MineSim) -> bool:
+	move = BotCraft.foe(self, sim)
+	reel = reel and move == Vector2i.ZERO
+	return move != Vector2i.ZERO
 
 
 func _should_return(sim: MineSim) -> bool:
@@ -320,7 +302,7 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 			goal = -1
 	elif rush:
 		goal = HeartCraft.goal(self, sim, _cost)
-		goal = _deepest(sim, low, high) if goal < 0 else goal
+		goal = BotCraft.deepest(sim, _cost, low, high) if goal < 0 else goal
 	elif _is_full(sim):
 		# There is no room for more ore: only the lump is worth going on for.
 		goal = _lump_goal(sim)
@@ -336,6 +318,12 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 			goal = _best_goal(sim, low, high, false)
 	if goal < 0:
 		return
+	_trace(sim, goal)
+	if to_surface and sim.anchor == MineSim.ANCHOR:
+		_path.append(Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW))
+
+
+func _trace(sim: MineSim, goal: int) -> void:
 	var at: int = goal
 	var start: int = MineWorld.index(sim.cell.x, sim.cell.y)
 	var guard: int = 0
@@ -343,8 +331,31 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 		guard += 1
 		_path.push_front(Vector2i(at % MineWorld.WIDTH, at / MineWorld.WIDTH))
 		at = _from[at]
-	if to_surface and sim.anchor == MineSim.ANCHOR:
-		_path.append(Vector2i(MineWorld.SHAFT_X, MineWorld.SURFACE_ROW))
+
+
+## Not bored: he has something in hand.
+func keep_busy(sim: MineSim) -> void:
+	_busy_at = sim.ticks
+
+
+## The way to one cell. False when there is none.
+func walk_to(sim: MineSim, goal: Vector2i) -> bool:
+	if _path.is_empty() or _path[-1] != goal or not _next_is_valid(sim):
+		if _path_is_fresh(sim):
+			return true
+		_path.clear()
+		var rows: Vector2i = MineWorld.range_below(sim.anchor)
+		_flood(sim, Vector2i(1, rows.x), Vector2i(MineWorld.WIDTH - 2, rows.y), false)
+		var at: int = MineWorld.index(goal.x, goal.y)
+		if _cost[at] >= UNREACHED:
+			return false
+		_trace(sim, at)
+		_planned_at = sim.cell
+		_planned_tick = sim.ticks
+	move = _path[0] - sim.cell
+	if not sim.world.is_solid(_path[0].x, _path[0].y):
+		_path.remove_at(0)
+	return true
 
 
 ## The lump he set out for, when his cable gets him there. -1 for none.
@@ -433,12 +444,6 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 	return price
 
 
-## Which of the two relics on offer it takes: 0 or 1, see RelicTaste.
-static func pick(sim: MineSim) -> int:
-	var first: float = RelicTaste.of(sim.offer[0], sim)
-	return 1 if sim.offer.size() > 1 and RelicTaste.of(sim.offer[1], sim) > first else 0
-
-
 ## The reachable cell worth the most per tick of work, or the deepest one when there is
 ## nothing to collect. -1 when the bot should go home.
 func _best_goal(sim: MineSim, low: Vector2i, high: Vector2i, ore_only: bool) -> int:
@@ -457,27 +462,7 @@ func _best_goal(sim: MineSim, low: Vector2i, high: Vector2i, ore_only: bool) -> 
 					best = at
 	if best >= 0 or ore_only:
 		return best
-	return _deepest(sim, low, high)
-
-
-## The cell furthest down that is not too far off the middle, -1 when there is none.
-func _deepest(sim: MineSim, low: Vector2i, high: Vector2i) -> int:
-	var deepest: int = -1
-	var deepest_score: float = -1000000.0
-	for y: int in range(maxi(low.y, sim.cell.y + 1), high.y + 1):
-		for x: int in range(low.x, high.x + 1):
-			var at: int = y * MineWorld.WIDTH + x
-			if _cost[at] >= UNREACHED or _cost[at] == 0:
-				continue
-			var down: float = (
-				float(y - sim.cell.y) * 30.0
-				- float(_cost[at]) * 0.25
-				- float(absi(x - MineWorld.SHAFT_X)) * 6.0
-			)
-			if down > deepest_score:
-				deepest_score = down
-				deepest = at
-	return deepest
+	return BotCraft.deepest(sim, _cost, low, high)
 
 
 func _worth(sim: MineSim, x: int, y: int) -> float:

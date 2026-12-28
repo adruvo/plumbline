@@ -19,8 +19,8 @@ func test_every_creature_has_three_pictures_of_its_own() -> void:
 
 func test_every_late_room_is_painted_and_lit() -> void:
 	TaleArt.prepare()
-	assert_int(TaleView.LIGHTS.size()).is_equal(RoomTable.COUNT - RoomTable.SMITHY)
-	for room: int in range(RoomTable.SMITHY, RoomTable.COUNT):
+	assert_int(TaleView.LIGHTS.size()).is_equal(RoomTable.GULF - RoomTable.SMITHY)
+	for room: int in range(RoomTable.SMITHY, RoomTable.GULF):
 		var size: Vector2i = RoomTable.size(room) * TaleArt.TILE
 		assert_object(Vector2i(TaleArt.room(room).get_size())).is_equal(size)
 	assert_object(TaleArt.star(0)).is_not_same(TaleArt.star(3))

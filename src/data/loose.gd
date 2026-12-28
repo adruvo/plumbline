@@ -55,3 +55,13 @@ static func numbers(value: Variant, most: int) -> PackedInt32Array:
 		if number_at >= 0 and number_at < most and not found.has(number_at):
 			found.append(number_at)
 	return found
+
+
+## So many amounts, none of them below 0: 0 for every one that is missing.
+static func amounts(value: Variant, many: int) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	for each: Variant in list(value):
+		if found.size() < many:
+			found.append(maxi(whole(each), 0))
+	found.resize(many)
+	return found

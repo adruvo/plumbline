@@ -62,13 +62,25 @@ var gap_end: String = ""
 ## MineSim.tally.
 var beasts: Dictionary[String, int] = {}
 
+## Ticks with a heart on the cable, and of every mine its nature, its ticks, those with the heart on
+## the cable, those of what is done in this mine only, and the purse at its end.
+var hanging: int = 0
+var mines: Array[PackedInt32Array] = []
+
 var _trip: Vector2i = Vector2i(-1, -1)
 var _last: int = JobTable.NONE
 var _slip: JobSlip
 
 
 func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
+	var before: Vector2i = Vector2i(total_ticks, hanging)
 	super(sim, bot, budget)
+	var own: int = sim.tally.get("journey_ticks", 0)
+	mines.append(
+		PackedInt32Array(
+			[sim.world.nature, total_ticks - before.x, hanging - before.y, own, profile.money]
+		)
+	)
 	for key: String in sim.tally:
 		for start: String in WATCHED:
 			if key.begins_with(start):
@@ -121,6 +133,8 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			for id: StringName in UpgradeTable.IDS:
 				if profile.level(id) > 0:
 					_meet("part %s" % id, sim)
+		MineSim.Ev.JOURNEY:
+			_meet("journey %s" % Journey.Sign.keys()[event.w % Journey.STEP], sim)
 		MineSim.Ev.JOB:
 			_on_job(sim, event.w)
 
@@ -132,6 +146,7 @@ func _on_job(sim: MineSim, sign: int) -> void:
 
 
 func _watch(sim: MineSim) -> void:
+	hanging += 1 if sim.carries_heart else 0
 	if sim.ticks == 1:
 		_meet("mine %s" % NatureTable.IDS[natures[natures.size() - 1]], sim)
 	if sim.at_base():

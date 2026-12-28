@@ -289,6 +289,7 @@ func _open_cables() -> void:
 	var screen: CableScreen = CableScreen.new()
 	screen.profile = game.profile
 	screen.full_game = Platform.entitlements.is_full_game()
+	screen.is_journey = game.sim.journey.kind() != NatureTable.PLAIN
 	screen.chosen.connect(_on_cable.bind(screen), CONNECT_ONE_SHOT)
 	game.open_overlay(screen)
 	FrameWatch.span("cable screen", began)
@@ -301,6 +302,33 @@ func _on_cable(_cable: int, screen: CableScreen) -> void:
 		game.do_later(_dig.bind(sim.world.seed_value, screen.start))
 		game.do_later(_paint)
 		game.do_later(_show_mine)
+	game.close_overlay()
+	game.do_later(_open_outfit)
+
+
+## A mine with a heart of its own: what he takes along for it.
+func _open_outfit() -> void:
+	if not OutfitRules.is_offered(game.sim):
+		_set_out()
+		return
+	var screen: OutfitScreen = OutfitScreen.new()
+	screen.profile = game.profile
+	screen.sim = game.sim
+	screen.wanted.connect(_on_outfit.bind(screen))
+	screen.closed.connect(_on_packed)
+	game.open_overlay(screen)
+
+
+func _on_outfit(piece: int, screen: OutfitScreen) -> void:
+	if not OutfitRules.buy(game.sim, game.profile, piece):
+		screen.refuse(piece)
+		return
+	Audio.play_sfx(&"buy")
+	screen.refresh()
+	screen.celebrate(piece)
+
+
+func _on_packed() -> void:
 	game.close_overlay()
 	game.do_later(_set_out)
 

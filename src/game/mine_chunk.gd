@@ -63,7 +63,8 @@ func _draw_open(x: int, y: int, rect: Rect2) -> void:
 	for side: int in 4:
 		var next: Vector2i = Vector2i(x, y) + SIDES[side]
 		open.append(_is_open(next.x, next.y))
-	if y > 0:
+	# The wall of a journey's place is painted, see JourneyView.
+	if y > 0 and sim.journey.place_at(Vector2i(x, y)) < 0:
 		var decor: int = BackDecor.pick(_decor_set(x, y), x, y, not open[0], not open[2])
 		if decor >= 0:
 			_tile(rect, decor, DECOR_TINT)

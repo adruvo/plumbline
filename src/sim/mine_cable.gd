@@ -247,7 +247,7 @@ static func cut(sim: MineSim, at: Vector2i) -> bool:
 		sim.sheath_left -= 1
 		sim.emit(MineSim.Ev.SHEATH, at)
 		return false
-	if GreatWinch.holds(sim):
+	if OutfitRules.holds(sim) or GreatWinch.holds(sim):
 		sim.emit(MineSim.Ev.SHEATH, at)
 		return false
 	if PerkRules.takes_the_cut(sim):

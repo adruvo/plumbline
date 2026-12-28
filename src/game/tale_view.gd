@@ -218,13 +218,16 @@ func advance(now: float) -> void:
 	var draws: bool = tales.canary or _lights_age < LIGHTS_SECONDS
 	draws = draws or not tales.cracks.is_empty()
 	for room: Vector4i in sim.rooms:
-		draws = draws or (room.x >= RoomTable.SMITHY and _is_near(room))
+		draws = draws or _is_near(room)
 	if draws or _was_drawn:
 		queue_redraw()
 	_was_drawn = draws
 
 
+## The places of a journey are drawn by JourneyView.
 func _is_near(room: Vector4i) -> bool:
+	if room.x < RoomTable.SMITHY or room.x >= RoomTable.GULF:
+		return false
 	return Vector2(room.y, room.z).distance_to(view.camera / CELL) < REACH
 
 
@@ -243,7 +246,7 @@ func _draw() -> void:
 	if sim == null or view == null or not _was_drawn:
 		return
 	for room: Vector4i in sim.rooms:
-		if room.x >= RoomTable.SMITHY and _is_near(room):
+		if _is_near(room):
 			_draw_room(room)
 	var tales: MineTales = sim.tales
 	for crack: Vector2i in tales.cracks:

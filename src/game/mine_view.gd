@@ -54,6 +54,7 @@ var ride: Vector2 = NO_RIDE
 var vault: VaultView
 var living: LivingView
 var heart_room: HeartRoom
+var journey: JourneyView = JourneyView.new()
 var first: FirstView
 var tales: TaleView
 var hunter: HunterView
@@ -114,6 +115,7 @@ func _ready() -> void:
 	back.atlas = _atlas_texture
 	back.material = _material
 	add_child(back)
+	add_child(journey)
 	_rock = RockSheet.new()
 	_rock.material = _material
 	add_child(_rock)
@@ -130,6 +132,7 @@ func _ready() -> void:
 	add_child(motes)
 	heart_room = HeartRoom.new()
 	add_child(heart_room)
+	add_child(journey.things)
 	debris = MineDebris.new()
 	add_child(debris)
 	rigging = RigView.new()
@@ -217,6 +220,7 @@ func bind(mine: MineSim, whose: Profile = null) -> void:
 	heart_room.sim = sim
 	heart_room.view = self
 	heart_room.reset()
+	journey.bind(sim, self)
 	ore_glow.sim = sim
 	ore_glow.refresh()
 	first.sim = sim
@@ -271,7 +275,11 @@ func miner_position() -> Vector2:
 	var progress: float = sim.move_progress()
 	if sim.move_left > 0:
 		progress = minf(progress + alpha / float(maxi(sim.move_total, 1)), 1.0)
-	return Vector2(sim.prev_cell).lerp(Vector2(sim.cell), progress) + Vector2(0.5, 0.5)
+	return (
+		Vector2(sim.prev_cell).lerp(Vector2(sim.cell), progress)
+		+ Vector2(0.5, 0.5)
+		+ journey.offset()
+	)
 
 
 ## Opens the lift shaft from the winch the cable hangs on up to the sky, or closes it.
@@ -333,6 +341,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	living.clock = _clock
 	living.queue_redraw()
 	heart_room.advance(_clock, living.beat)
+	journey.advance(_clock)
 	first.advance(_clock)
 	tales.advance(_clock)
 	hunter.advance(_clock)

@@ -162,6 +162,22 @@ const PATENTS: PackedStringArray = [
 ]
 
 ## What is different in a round of the endless mine, in the order of TwistTable.
+## What is bought for one mine, see OutfitTable: a second coil, three lamps, a digger, a guide.
+const OUTFITS: PackedStringArray = [
+	"o9,11,8e o9,11,5w o9,11,2x o15,14,8t o15,14,5n o15,14,2x l2,3,8,5,2e l16,21,22,22,2t",
+	(
+		"r1,9,6,11i r9,4,6,16i r17,9,6,11i r2,11,4,7y r10,6,4,12y r18,11,4,7y "
+		+ "l3,8,5,8,1s l11,2,13,2,1s l19,8,21,8,1s p3,13h p11,9h p19,13h r1,20,22,2w"
+	),
+	(
+		"r3,3,18,9b r3,3,18,2g r5,6,5,4k r6,7,3,2a r13,6,6,1k r13,8,6,1k r8,12,8,3i "
+		+ "t6,15,12,9s l8,17,15,16,1k l9,20,14,19,1k r1,10,3,5i r20,10,3,5i"
+	),
+	(
+		"o12,8,5m r6,3,12,4b r5,6,14,2b o12,3,2y p10,8k p14,8k r9,10,6,2d "
+		+ "r6,13,12,10u r11,13,2,10c l17,15,21,20,2u r19,18,4,4i r20,19,2,2y"
+	),
+]
 const TWISTS: PackedStringArray = [
 	(
 		"l12,2,12,12,3a t6,11,13,8a r3,20,18,3w l6,5,6,12,1a l18,5,18,12,1a "
@@ -212,6 +228,10 @@ static func relic(id: int) -> ImageTexture:
 
 static func cable(id: int) -> ImageTexture:
 	return _picture(CABLES[id])
+
+
+static func outfit(id: int) -> ImageTexture:
+	return _picture(OUTFITS[id])
 
 
 static func part(id: StringName) -> ImageTexture:

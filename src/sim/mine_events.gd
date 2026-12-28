@@ -97,7 +97,8 @@ enum Ev {
 	TWIST,
 	LIGHT,
 	UNWOUND,
-	HEART_TURN
+	HEART_TURN,
+	JOURNEY
 }
 
 var events: Array[Vector4i] = []

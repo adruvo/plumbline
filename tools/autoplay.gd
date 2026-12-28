@@ -12,7 +12,7 @@ extends "res://tools/autoplay_career.gd"
 ##   vault   layer 4 on every cable type, the lock
 ##   deep    layer 5 on every cable type
 ##   drum    the Old Drum, its heart, and what is different in a round under the heart
-##   hearts  the seven hearts and the Great Winch, "hearts_4" for one of them
+##   hearts, journeys  the seven hearts, the places of their mines; "hearts_4" is one of them
 ##   finale  the heart, the ending and the endless mine under it
 ##   modes   the shift and start choice, every shift, the weekly dig
 ##   charts  the three charts, a played mine of every nature, two relics to choose from
@@ -407,7 +407,7 @@ func _career_stop(game: Game) -> bool:
 	if sim.empty_dives >= Career.GIVE_UP_DIVES:
 		return true
 	var copy: Profile = Profile.from_dict(game.profile.to_dict())
-	return not MineBot.shop(copy).is_empty()
+	return not ShopAdvice.shop(copy).is_empty()
 
 
 ## Pictures taken on the way down, each once.

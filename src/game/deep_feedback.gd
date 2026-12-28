@@ -74,6 +74,8 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 			PatentView.on_taken(to, center, value)
 		MineSim.Ev.TWIST, MineSim.Ev.LIGHT, MineSim.Ev.UNWOUND, MineSim.Ev.HEART_TURN:
 			DrumFeedback.handle(kind, center, value, to)
+		MineSim.Ev.JOURNEY:
+			JourneyFeedback.handle(Vector2i(center / MineFeedback.CELL), value, to)
 		MineSim.Ev.RESCUE:
 			Audio.play_sfx(&"relic")
 			to.light_up(Palette.ACCENT_BRIGHT, 0.7)
@@ -174,12 +176,13 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 			if heart == NatureTable.PLAIN:
 				to.voice.tip("TIP_HEART", &"action_primary")
 			else:
-				to.voice.rule(to.tree.root.tr(HeartTable.rule_key(heart)))
+				to.voice.rule(to.tree.root.tr(to.sim.journey.rule_key(to.sim)))
 		MineSim.Ev.HEART_BROKEN:
 			Audio.play_sfx(&"cracked")
 			to.light_up(HeartTable.COLORS[NatureTable.FAULTED], 0.5)
 			to.view.fx.burst(center, HeartTable.COLORS[NatureTable.FAULTED], 50, 120.0, 0.2, 1.0)
-			_say_heart(to, "GAME_HEART_BROKEN")
+			var weighs: bool = to.sim.journey.kind() == NatureTable.FAULTED
+			_say_heart(to, "GAME_HEART_WEIGHED" if weighs else "GAME_HEART_BROKEN")
 		MineSim.Ev.HEART_HALF:
 			Audio.play_sfx(&"station")
 			if value < HeartTable.HALVES:

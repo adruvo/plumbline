@@ -42,6 +42,7 @@ enum Item {
 	RATTLE,
 	LANTERN,
 	IRONS,
+	HALF,
 }
 
 const CAMP: int = 0
@@ -130,7 +131,15 @@ const FURNACE_NEST: int = 68
 const COIL_PIT: int = 69
 const GULLET: int = 70
 const SEAM: int = 71
-const COUNT: int = 72
+## The places of the journeys, see Journey.
+const GULF: int = 72
+const CLOCK: int = 73
+const SCALES: int = 74
+const BALANCE: int = 75
+const BELLS: int = 76
+const PIT: int = 77
+const STONES: int = 78
+const COUNT: int = 79
 ## Rooms laid out late whose water is real.
 const WET: PackedInt32Array = [LAKE, POOL, PUDDLE, TARN]
 
@@ -206,7 +215,14 @@ const IDS: PackedStringArray = [
 	"furnace_nest",
 	"coil_pit",
 	"gullet",
-	"seam"
+	"seam",
+	"gulf",
+	"clock",
+	"scales",
+	"balance",
+	"bells",
+	"pit",
+	"stones"
 ]
 
 const SHAPES: Array[Array] = [
@@ -299,6 +315,13 @@ const SHAPES: Array[Array] = [
 	["BBBBB.B", "B.....B", "B.BMBBB", "B....MB", "BBBB.BB", "BM...BB", "BBBBBBB"],
 	["BBvBBBB", "B....GB", "BBBB.BB", "BG...BB", "BB.BBBB", "BB..BBB", "BBBBBBB"],
 	["B.BBBBBBB", "B..aaabbB", "BB.aaaabB", "BB....abB", "Baaa.aabB", "Bbaa.aaaB", "BBBBBBBBB"],
+	JourneyShapes.GULF,
+	JourneyShapes.CLOCK,
+	JourneyShapes.SCALES,
+	JourneyShapes.BALANCE,
+	JourneyShapes.BELLS,
+	JourneyShapes.PIT,
+	JourneyShapes.SCALES,
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -391,6 +414,13 @@ const ITEMS: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),
 	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.PITONS, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(-1, -1),
+	Vector2i(Item.PITONS, -1),
+	Vector2i(Item.PITONS, -1),
 	Vector2i(-1, -1),
 ]
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a

@@ -13,7 +13,7 @@ the chamber. The strain dial is the same for all of them: at 100 percent the cab
 |---|---|---|---|---|
 | Common | the Heavy heart | every pull, every bend, every beat | a straight way, rests | winch |
 | Hollow | the Swinging heart | the length that hangs free under the last bend or piton; it does not calm down while it hangs long | a piton every few tiles, or a winding way | pitons |
-| Faulted | the Broken heart | nothing: its two halves are too heavy for any miner | a tied line to each half, they climb by themselves | lines |
+| Faulted | the Broken heart | its two halves, one at a time, each as heavy as a lump | carrying them to the two pans of the great beam (0.29.0, [journeys.md](journeys.md)); in contracts, digs of the day and older mines a tied line to each half | the scales |
 | Drowned | the Floating heart | every tile up, resting does not help | ore in the bag holds it down, the fuller the better; without ore a piton every five rows | the bag |
 | Iron | the Clinging heart | rock beside it, left and right | digging the walls away beside it | drill |
 | Burning | the Waking heart | bends, and lava that climbs after it | hurry; a stick that goes off under him holds the lava for a while | dynamite |

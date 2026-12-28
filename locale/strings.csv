@@ -1164,6 +1164,7 @@ HEART_SWINGING_RULE,"It swings on a long cable. Set a piton every five metres an
 HEART_SWINGING_GIFT,"The Ember Hall gives you both of its patents, not one","Žeravá sieň ti dá oba patenty, nie jeden"
 HEART_BROKEN,The Broken Heart,Zlomené srdce
 HEART_BROKEN_RULE,"It breaks when you touch it. No miner carries a half: tie a line to each.","Pri dotyku sa zlomí. Polovicu nikto neunesie: ku každej priviaž lano."
+HEART_WEIGHED_RULE,"The beam carries it up. Keep it level: step away from the side that sinks.","Hore ho vyvezie rameno váh. Drž ho rovno: ustúp od strany, ktorá klesá."
 HEART_BROKEN_GIFT,The whole map: choose the kind of your next mine here,Celá mapa: tu si vyber druh ďalšej bane
 HEART_FLOATING,The Floating Heart,Plávajúce srdce
 HEART_FLOATING_RULE,"It wants up and tears at the cable. A full bag of ore holds it down, a piton does for a while.","Ťahá nahor a trhá lanom. Udrží ho plný vak rudy, na chvíľu aj skoba."
@@ -1226,3 +1227,47 @@ GAME_TO_WINCH,{metres} m to the winch,{metres} m k navijaku
 TIP_RIG_HERE,"Press {key} once more: the cable stays tied here and you go on with a full one.","Stlač {key} ešte raz: lano tu ostane uviazané a ďalej ideš s plným."
 TIP_HEART_HELD,"It holds the cable, a rest helps little. Strike with {key}, then pull.","Drží ti lano a oddych pomáha málo. Udri cez {key}, potom ťahaj."
 TIP_HEART_HELD_PULL,"It holds the cable, a rest helps little. Pull with {key} in short goes.","Drží ti lano a oddych pomáha málo. Ťahaj cez {key} krátko a často."
+ROOM_GULF,The gulf,Hlbočina
+ROOM_GULF_TEXT,No drill bites these walls. Swing against them,Tieto steny vrták nevezme. Rozkývaj sa do nich
+ROOM_CLOCK,The Clock,Hodiny
+ROOM_CLOCK_TEXT,"Strike the gongs, left and right in turn","Udieraj na gongy, raz vľavo a raz vpravo"
+ROOM_SCALES,The scales,Váhy
+ROOM_SCALES_TEXT,Stand on the lighter pan: your ore makes it heavier,Postav sa na ľahšiu misku: tvoja ruda ju zaťaží
+ROOM_BALANCE,The Balance,Veľké váhy
+ROOM_BALANCE_TEXT,Two pans for the two halves of a heart,Dve misky pre dve polovice srdca
+ITEM_HALF,Half of the heart. It is heavy!,Polovica srdca. Je ťažká!
+JOURNEY_TASK_HOLLOW_PLACE,Break the walls,Rozbi steny
+JOURNEY_TASK_HOLLOW_HALL,Strike the gongs,Rozozvuč gongy
+JOURNEY_TASK_FAULTED_PLACE,Level the scales,Vyrovnaj váhy
+JOURNEY_TASK_FAULTED_HALL,Halves in the pans,Polovice na miskách
+JOURNEY_NEXT_PAIR,Now the lower ones,Teraz tie nižšie
+JOURNEY_CLOCK_OPEN,The Clock has struck,Hodiny odbili
+JOURNEY_CLOCK_OPEN_SUB,"The floor is open, and the pendulum is loose",Podlaha je otvorená a kyvadlo sa pustilo
+JOURNEY_KNOCKED,The pendulum!,Kyvadlo!
+JOURNEY_LEVEL,Level. Step off,Rovno. Zostúp
+JOURNEY_HALF,The other half waits,Druhá polovica čaká
+JOURNEY_BOTH,Stand in the middle,Postav sa do stredu
+JOURNEY_OPEN_HOLLOW,A weight for the Clock,Závažie pre Hodiny
+JOURNEY_OPEN_FAULTED,The rock splits,Skala sa rozostúpila
+TIP_JOURNEY_HOLLOW,Every gulf you open takes a stroke off each pair of gongs in the Clock.,Každá otvorená hlbočina uberie v Hodinách jeden úder z každej dvojice gongov.
+TIP_JOURNEY_FAULTED,Your ore lies at the bottom of the split. Every level pair of scales makes the rubble of the last hall lighter.,Tvoja ruda leží na dne pukliny. Každé vyrovnané váhy odľahčia sutinu v poslednej sieni.
+GAME_HEART_WEIGHED,It broke in two. Carry each half into a pan.,Rozlomilo sa. Každú polovicu odnes na misku.
+OUTFIT_TITLE,For this mine,Do tejto bane
+OUTFIT_SUB,It goes down with you and stays down there.,Ide dolu s tebou a tam aj ostane.
+OUTFIT_GO,Set out,Vyraziť
+OUTFIT_PACKED,Packed,Zbalené
+OUTFIT_LINE,Second line,Druhé lano
+OUTFIT_LINE_TEXT,"The first time the cable would part, it holds.","Keď sa má lano prvý raz pretrhnúť, vydrží."
+OUTFIT_LAMPS,Lamp crew,Lampári
+OUTFIT_LAMPS_TEXT,"Rooms, chests and the best ore by the shaft are on your map.","Izby, truhlice a najlepšia ruda pri šachte sú na tvojej mape."
+OUTFIT_DIGGER,Digger,Rypadlo
+OUTFIT_DIGGER_TEXT,An open shaft under every winch.,Pod každým navijakom je otvorená šachta.
+OUTFIT_GUIDE,Guide,Sprievodca
+OUTFIT_GUIDE_TEXT,Marks the places of this mine. Each asks a third less of you.,Vyznačí miesta tejto bane. Každé od teba žiada o tretinu menej.
+ROOM_BELLS,The bell gulf,Zvonivá hlbočina
+ROOM_BELLS_TEXT,"A gong lifts the plates below it. Strike it, climb down, swing on","Gong zdvihne pláty pod sebou. Udri doň, zlez a kývaj sa ďalej"
+ROOM_PIT,The pit,Priepasť
+ROOM_PIT_TEXT,Too thick for you. Swing against the iron ball,Na teba sú hrubé. Rozkývaj sa do železnej gule
+ROOM_STONES,The counted stones,Odvážené kamene
+ROOM_STONES_TEXT,"No ore here. Stand still at a stone to lift it, and in the pan to lay it down","Tu ruda neplatí. Pri kameni postoj a zdvihneš ho, na miske ho položíš"
+JOURNEY_PLATE,Strike the gong first,Najprv udri do gongu

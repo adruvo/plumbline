@@ -18,18 +18,18 @@ const LAYER_SHORT: int = 1
 
 func test_bot_shop_saves_for_the_cable_first() -> void:
 	var profile: Profile = Profile.new()
-	assert_array(MineBot.shop(profile)).is_empty()
+	assert_array(ShopAdvice.shop(profile)).is_empty()
 	profile.money = 60
-	var bought: Array[StringName] = MineBot.shop(profile)
+	var bought: Array[StringName] = ShopAdvice.shop(profile)
 	assert_array(bought).contains([UpgradeTable.CABLE])
 	profile.money = 1000000
-	MineBot.shop(profile)
+	ShopAdvice.shop(profile)
 	# The tools for the cable are found in the mine or sold to who went past them, not for money
 	# alone.
 	for id: StringName in UpgradeTable.IDS:
 		assert_bool(profile.is_maxed(id)).is_equal(id not in UpgradeTable.TOOLS)
 	profile.hearts = 1
-	MineBot.shop(profile)
+	ShopAdvice.shop(profile)
 	for id: StringName in UpgradeTable.TOOLS:
 		assert_bool(profile.is_maxed(id)).is_true()
 

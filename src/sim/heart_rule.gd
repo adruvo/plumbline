@@ -16,7 +16,9 @@ static func of(sim: MineSim) -> HeartRule:
 		NatureTable.HOLLOW:
 			return HeartSwinging.new()
 		NatureTable.FAULTED:
-			return HeartBroken.new()
+			# A mine from before the journeys keeps the rule it was begun with.
+			var weighs: bool = sim.journey.kind() == NatureTable.FAULTED
+			return HeartWeighed.new() if weighs else HeartBroken.new()
 		NatureTable.DROWNED:
 			return HeartFloating.new()
 		NatureTable.IRON:

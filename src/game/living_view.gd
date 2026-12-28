@@ -81,7 +81,7 @@ func _draw() -> void:
 			_draw_valve(valve)
 	if view.ride != MineView.NO_RIDE:
 		_draw_ride(view.ride * CELL)
-	elif sim.carries_heart:
+	elif sim.carries_heart and not sim.journey.bears_the_heart():
 		_draw_carried(view.miner_position() * CELL)
 	else:
 		_was_carried = false

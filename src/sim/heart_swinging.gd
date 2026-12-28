@@ -9,7 +9,8 @@ static func hangs_free(sim: MineSim) -> float:
 
 
 func pull(sim: MineSim) -> float:
-	return 0.03 + HeartTable.SWING * maxf(hangs_free(sim) - HeartTable.CALM_LENGTH, 0.0)
+	var free: float = minf(hangs_free(sim), HeartTable.SWING_MOST)
+	return 0.03 + HeartTable.SWING * maxf(free - HeartTable.CALM_LENGTH, 0.0)
 
 
 func rest(sim: MineSim) -> float:

@@ -57,6 +57,20 @@ func test_a_second_heart_of_the_demo_is_paid_but_not_kept() -> void:
 	assert_int(game.profile.money).is_equal(MineHeart.BONUS)
 
 
+## Who keeps playing the demo digs the first kind of mine again: no journey, no outfit, no charts.
+func test_the_journeys_stay_in_the_full_game() -> void:
+	var known: Profile = Profile.new()
+	known.hearts = 1
+	known.deepest_layer = 5
+	known.first_dives = TaleTable.OPENINGS
+	Save.data["mine"] = known.to_dict()
+	var game: Game = _game(await _start())
+	assert_int(game.profile.hearts).is_equal(1)
+	assert_int(game.sim.journey.kind()).is_equal(NatureTable.PLAIN)
+	assert_bool(OutfitRules.is_offered(game.sim)).is_false()
+	assert_object(game.find_child("OutfitScreen", true, false)).is_null()
+
+
 func test_the_last_page_fits_the_screen_in_both_languages() -> void:
 	for language: String in ["en", "sk"]:
 		TranslationServer.set_locale(language)

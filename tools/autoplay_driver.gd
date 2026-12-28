@@ -269,14 +269,14 @@ func _release_all() -> void:
 	_set_action(MinerHands.STRIKE, false)
 
 
-## Buys through the shop screen, card by card, what MineBot.shop would buy.
+## Buys through the shop screen, card by card, what ShopAdvice.shop would buy.
 func _buy_what_the_bot_would(game: Game) -> void:
 	var shop: ShopScreen = game.overlay()
 	if shop == null:
 		_fail("shop is not open")
 		return
 	var copy: Profile = Profile.from_dict(game.profile.to_dict())
-	for id: StringName in MineBot.shop(copy):
+	for id: StringName in ShopAdvice.shop(copy):
 		shop.card(id).grab_focus()
 		await _key(KEY_ENTER)
 	_check(game.profile.money == copy.money, "shop purchases went through the screen")

@@ -58,7 +58,7 @@ func _pad_dive(game: Game, dive: int) -> void:
 	await _shot("shop_%d" % dive)
 	var money: int = game.profile.money
 	var copy: Profile = Profile.from_dict(game.profile.to_dict())
-	for id: StringName in MineBot.shop(copy):
+	for id: StringName in ShopAdvice.shop(copy):
 		shop.card(id).grab_focus()
 		await _pad(JOY_BUTTON_A)
 	_check(game.profile.money == copy.money, "the pad buys in the shop")
