@@ -3,7 +3,7 @@ class_name FakeSteam
 extends RefCounted
 ## Stand-in for the GodotSteam 4.24 singleton: the same method names, argument order, return
 ## shapes and signal signatures as the real extension (checked against its ClassDB and
-## source, and through tools\steam_check.cmd). Lets SteamBackend and SteamLobby be tested
+## source, and through tools\steam_check.cmd). Lets SteamBackend be tested
 ## without Steam. Like the real thing, answers to requests arrive in run_callbacks().
 
 signal leaderboard_find_result(leaderboard_handle: int, found: int)
@@ -15,15 +15,9 @@ signal inventory_result_ready(result: int, inventory_handle: int)
 signal inventory_full_update(inventory_handle: int)
 signal inventory_start_purchase_result(result: String, order_id: int, transaction_id: int)
 signal inventory_request_prices_result(result: int, currency: String)
-signal lobby_created(connect: int, lobby_id: int)
-signal lobby_joined(lobby: int, permissions: int, locked: bool, response: int)
-signal lobby_chat_update(lobby_id: int, changed_id: int, making_change_id: int, chat_state: int)
-signal lobby_kicked(lobby_id: int, admin_id: int, due_to_disconnect: int)
-signal join_requested(lobby_id: int, steam_id: int)
 
 const STEAM_ID: int = 76561190000000001
 const FRIEND_ID: int = 76561190000000002
-const NEW_LOBBY_ID: int = 109775240000000001
 
 ## Property of the real singleton: how many detail ints a downloaded entry carries.
 var leaderboard_details_max: int = 0
@@ -45,11 +39,6 @@ var purchase_completes: bool = true
 var destroyed: Array[int] = []
 var overlay_enabled: bool = false
 var rich_presence: Dictionary[String, String] = {}
-var lobby_create_result: int = 1
-var lobby_enter_response: int = 1
-var lobby_owner: int = STEAM_ID
-var lobby_members: Array[int] = []
-var lobby_data: Dictionary[String, String] = {}
 var left_lobbies: Array[int] = []
 var shut_down: bool = false
 
@@ -233,10 +222,6 @@ func activateGameOverlayToStore(app_id: int = 0, store_flag: int = 0) -> void:
 	calls.append("overlayStore:%d:%d" % [app_id, store_flag])
 
 
-func activateGameOverlayInviteDialog(lobby_id: int) -> void:
-	calls.append("overlayInvite:%d" % lobby_id)
-
-
 func setRichPresence(key: String, value: String) -> bool:
 	rich_presence[key] = value
 	return true
@@ -244,52 +229,6 @@ func setRichPresence(key: String, value: String) -> bool:
 
 func clearRichPresence() -> void:
 	rich_presence.clear()
-
-
-func createLobby(lobby_type: int, max_members: int = 2) -> void:
-	calls.append("createLobby:%d:%d" % [lobby_type, max_members])
-	if lobby_create_result != 1:
-		_queue.append(lobby_created.emit.bind(lobby_create_result, 0))
-		return
-	lobby_owner = STEAM_ID
-	lobby_members = [STEAM_ID]
-	_queue.append(lobby_created.emit.bind(1, NEW_LOBBY_ID))
-	# Steam also tells the creator that it entered its own lobby.
-	_queue.append(lobby_joined.emit.bind(NEW_LOBBY_ID, 0, false, 1))
-
-
-func joinLobby(steam_lobby_id: int) -> void:
-	calls.append("joinLobby:%d" % steam_lobby_id)
-	if lobby_enter_response == 1:
-		lobby_owner = FRIEND_ID
-		lobby_members = [FRIEND_ID, STEAM_ID]
-	_queue.append(lobby_joined.emit.bind(steam_lobby_id, 0, false, lobby_enter_response))
-
-
-func leaveLobby(steam_lobby_id: int) -> void:
-	left_lobbies.append(steam_lobby_id)
-	lobby_members = []
-
-
-func getLobbyOwner(_steam_lobby_id: int) -> int:
-	return lobby_owner
-
-
-func getNumLobbyMembers(_steam_lobby_id: int) -> int:
-	return lobby_members.size()
-
-
-func getLobbyMemberByIndex(_steam_lobby_id: int, member: int) -> int:
-	return lobby_members[member]
-
-
-func setLobbyData(_steam_lobby_id: int, key: String, value: String) -> bool:
-	lobby_data[key] = value
-	return true
-
-
-func getLobbyData(_steam_lobby_id: int, key: String) -> String:
-	return lobby_data.get(key, "")
 
 
 func _all_items() -> Array:

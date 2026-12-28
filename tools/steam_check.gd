@@ -6,7 +6,7 @@ extends SceneTree
 ## test app 480 (Spacewar) names. It changes nothing for good: stats get their current
 ## value written back (unless "-- --write-stats" is given), a test achievement is cleared
 ## again without being stored, a score is only re-sent when the player already has the same
-## score on the board, the lobby is private and left at the end.
+## score on the board.
 ## It never prints the Steam id or the player's name.
 
 const TIMEOUT_SECONDS: float = 15.0
@@ -55,8 +55,7 @@ func _run() -> void:
 	_check_presence(steam)
 	await _check_leaderboards(steam)
 	await _check_inventory(steam)
-	await _check_lobby(steam)
-	_skip("overlay", "store page, invite dialog and checkout need the overlay of a Steam launch")
+	_skip("overlay", "store page and checkout need the overlay of a Steam launch")
 	_skip("purchase", "startPurchase needs an own app with Inventory Service item definitions")
 	_finish()
 
@@ -188,41 +187,6 @@ func _check_inventory(steam: SteamBackend) -> void:
 		_pass("inventory prices", "requestPrices answered, %d priced items" % items.size())
 	else:
 		_fail("inventory prices", "requestPrices gave no inventory_request_prices_result")
-
-
-func _check_lobby(steam: SteamBackend) -> void:
-	var lobby: PlatformLobby = steam.lobby()
-	_watch(lobby.created, "created")
-	lobby.create(2, PlatformLobby.Visibility.PRIVATE)
-	if not await _wait("created"):
-		_fail("lobby create", "no lobby_created")
-		return
-	var created: bool = _signals["created"][0][0]
-	_check("lobby create", created and lobby.is_in_lobby(), "createLobby private, 2 members")
-	if not created:
-		return
-	var data_ok: bool = lobby.set_data("check", "ok") and lobby.get_data("check") == "ok"
-	var members_ok: bool = lobby.member_ids().size() == 1 and lobby.is_owner()
-	var names_ok: bool = lobby.member_ids()[0] == steam.player_id()
-	_check(
-		"lobby read back",
-		data_ok and members_ok and names_ok,
-		"owner, member list and lobby data read back"
-	)
-	var peer: MultiplayerPeer = lobby.create_host_peer()
-	var hosting: bool = (
-		peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
-	)
-	_check("multiplayer peer", hosting, "SteamMultiplayerPeer.host_with_lobby, peer id 1 hosting")
-	if peer != null:
-		root.multiplayer.multiplayer_peer = peer
-		await process_frame
-		var is_server: bool = root.multiplayer.is_server()
-		_check("multiplayer api", is_server, "peer accepted by Godot's MultiplayerAPI as server")
-		root.multiplayer.multiplayer_peer = null
-		peer.close()
-	lobby.leave()
-	_check("lobby leave", not lobby.is_in_lobby(), "leaveLobby")
 
 
 func _watch(source: Signal, key: String) -> void:

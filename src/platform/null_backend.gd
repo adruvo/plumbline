@@ -21,7 +21,6 @@ var _inventory: Dictionary[int, int] = {}
 var _owned_dlc: Dictionary[int, bool] = {}
 var _catalog: Array[StoreItem] = []
 var _rich_presence: Dictionary[String, String] = {}
-var _lobby: LocalLobby = LocalLobby.new()
 ## The write that runs in the background, -1 when there is none.
 var _writing: int = -1
 ## The best lists as they go into the file, empty when a list changed since.
@@ -213,10 +212,6 @@ func clear_rich_presence() -> void:
 ## What set_rich_presence stored, for tests and debug views.
 func rich_presence() -> Dictionary[String, String]:
 	return _rich_presence.duplicate()
-
-
-func lobby() -> PlatformLobby:
-	return _lobby
 
 
 func refresh_inventory() -> void:

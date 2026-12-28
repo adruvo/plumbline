@@ -38,7 +38,6 @@ var _inventory: Dictionary[int, int] = {}
 var _inventory_requests: Array[int] = []
 var _pending_purchases: Array[int] = []
 var _inventory_loaded: bool = false
-var _lobby: SteamLobby
 
 
 func _init(steam_singleton: Object, app_id: int) -> void:
@@ -72,7 +71,6 @@ func initialize() -> bool:
 	_connect("inventory_start_purchase_result", _on_start_purchase_result)
 	_connect("inventory_request_prices_result", _on_prices_result)
 	_steam.set("leaderboard_details_max", DETAILS_MAX)
-	_lobby = SteamLobby.new(_steam)
 	_ready = true
 	_steam.call("loadItemDefinitions")
 	refresh_inventory()
@@ -91,8 +89,6 @@ func shutdown() -> void:
 	if not _ready:
 		return
 	_ready = false
-	if _lobby != null:
-		_lobby.leave()
 	_steam.call("storeStats")
 	_steam.call("steamShutdown")
 
@@ -261,12 +257,6 @@ func set_rich_presence(key: String, value: String) -> bool:
 func clear_rich_presence() -> void:
 	if _ready:
 		_steam.call("clearRichPresence")
-
-
-func lobby() -> PlatformLobby:
-	if _lobby != null:
-		return _lobby
-	return super.lobby()
 
 
 func _connect(signal_name: String, target: Callable) -> void:

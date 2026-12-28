@@ -114,7 +114,6 @@ func test_calls_before_init_are_safe() -> void:
 	assert_bool(backend.open_store_page()).is_false()
 	assert_bool(backend.set_rich_presence("status", "x")).is_false()
 	backend.clear_rich_presence()
-	assert_bool(backend.lobby().is_available()).is_false()
 	assert_array(_submitted).is_equal([[BOARD, false, 0]])
 	assert_array(_received_success).is_equal([false])
 	assert_array(_purchases).is_equal([[100, false]])
@@ -315,14 +314,3 @@ func test_rich_presence() -> void:
 	assert_str(_steam.rich_presence["status"]).is_equal("In a run")
 	backend.clear_rich_presence()
 	assert_dict(_steam.rich_presence).is_empty()
-
-
-func test_lobby_is_a_steam_lobby_and_is_left_on_shutdown() -> void:
-	var backend: SteamBackend = _ready_backend()
-	var lobby: PlatformLobby = backend.lobby()
-	assert_object(lobby).is_instanceof(SteamLobby)
-	lobby.create(2)
-	_pump(backend)
-	assert_bool(lobby.is_in_lobby()).is_true()
-	backend.shutdown()
-	assert_array(_steam.left_lobbies).is_equal([FakeSteam.NEW_LOBBY_ID])
