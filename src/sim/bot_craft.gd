@@ -282,3 +282,13 @@ static func worth_of_pile(pile: PackedInt32Array) -> float:
 
 static func is_magnetic(sim: MineSim, x: int, y: int) -> bool:
 	return sim.world.beside(x, y, Tiles.MAGNET) or sim.world.beside(x, y, Tiles.SPARK)
+
+
+## Down under the winch, or in the next column when the wall of a room lies right under it.
+static func leaves(sim: MineSim) -> Vector2i:
+	for aside: int in [0, 1, -1, 2, -2]:
+		var x: int = MineWorld.SHAFT_X + aside
+		var below: int = sim.world.tile(x, sim.cell.y + 1)
+		if below == Tiles.EMPTY or Tiles.hit_damage(below, sim.gear.drill_power) > 0:
+			return Vector2i.DOWN if x == sim.cell.x else Vector2i(signi(x - sim.cell.x), 0)
+	return Vector2i.DOWN

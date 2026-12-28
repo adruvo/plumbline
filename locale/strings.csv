@@ -44,7 +44,6 @@ SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk
 SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
 SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
-SETTINGS_SCREEN_SHAKE,Screen shake,Otrasy obrazovky
 SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
 SETTINGS_HAPTICS,Vibration,Vibrácie
 SETTINGS_CONTROLS,Controls,Ovládanie
@@ -141,7 +140,6 @@ SHOP_WHY_BENDS,Every bend slowed your winch down.,Každý ohyb ti brzdil navijak
 SHOP_WHY_VALUE,No other part gives you as much for its price.,Žiadny iný diel ti za svoju cenu nedá toľko.
 SHOP_WHY_NEXT,"Worth more to you than anything you can pay for today.","Dá ti viac než čokoľvek, na čo dnes máš."
 TOAST_MENDED,The cable is whole again,Lano je opäť celé
-SHOP_BOUGHT,Bought: {name},Kúpené: {name}
 UPGRADE_CABLE,Longer cable,Dlhšie lano
 UPGRADE_CABLE_TEXT,"How far from the winch you can go. Each step also stands more heat.","Ako ďaleko od navijaka sa dostaneš. Každý stupeň znesie aj viac tepla."
 UPGRADE_DRILL,Drill bit,Vrták
@@ -180,7 +178,7 @@ END_WIN_TITLE,The heart is up,Srdce je hore
 END_WIN_TEXT,The client pays {bonus} for the heart.,Zákazník platí za srdce {bonus}.
 END_WIN_MORE,"Your gear stays with you, and under the heart the mine has no bottom.",Výbava ti ostáva. A pod srdcom je baňa bezodná.
 END_LOSS_TITLE,Blackout,Bezvedomie
-END_LOSS_STAKE,"Your pack stayed down there, and {count} coins with it. In the next mine your lamp burns beside it: fetch it and all of it is yours again. Upgrades are safe.","Batoh ostal dole a s ním {count} mincí. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú."
+END_LOSS_STAKE,"Your pack stayed down there, and {count} coins with it. In the next mine your lamp burns beside it: fetch it and all of it is yours again. Upgrades are safe.","Vak ostal dole a s ním {count} mincí. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú."
 END_LOSS_TEXT,What you carried is lost. Sold ore and upgrades are safe.,Ruda z vaku prepadla. Predaná ruda aj vylepšenia ti ostávajú.
 END_DAILY_TITLE,Daily dig finished,Denná šachta dokončená
 END_DEPTH,Depth,Hĺbka
@@ -906,7 +904,7 @@ ROOM_GLOWWORMS_TEXT,Every star is a worm,Každá hviezda je červík
 ROOM_WHALE,The old sea,Staré more
 ROOM_WHALE_TEXT,It swam here before the hills,"Plávala tu skôr, než boli kopce"
 ROOM_BUNKER,Ore bunker,Zásobník rudy
-ROOM_BUNKER_TEXT,More than one bag can hold,"Viac, než unesie jeden batoh"
+ROOM_BUNKER_TEXT,More than one bag can hold,"Viac, než unesie jeden vak"
 ROOM_DRUM,Behind the skin,Za kožou
 ROOM_DRUM_TEXT,Only a struck cable opens it,Otvorí to len úder na lano
 ROOM_HOIST,The runner's nail,Klinec s bežcom
@@ -948,49 +946,49 @@ CURIO_TEAR_TEXT,Warm in the hand,V ruke hreje
 ITEM_CURIO,A small find,Malý nález
 ITEM_RUNNER,The runner is yours,Bežec je tvoj
 ITEM_IRONS,Irons and twine,Skoby a motúz
-ITEM_PACK,Your own pack,Tvoj vlastný batoh
+ITEM_PACK,Your own pack,Tvoj vlastný vak
 ITEM_FORK,The tuning hammer is yours,Ladiace kladivko je tvoje
 GAME_CURIO_NEW,New on the shelf,Nové na poličke
 LEDGER_SHELF,The shelf,Polička
 LEDGER_SHELF_NONE,Small finds stick in the ground near the surface.,Malé nálezy trčia v zemi blízko povrchu.
 TIP_CURIO,Small things stick in the ground. The keeper pays a little for each and puts one on the shelf.,V zemi trčia malé veci. Starý baník za každú niečo zaplatí a jednu dá na poličku.
-HINT_SEND,Send bag,Pošli batoh
+HINT_SEND,Send bag,Pošli vak
 HINT_STRIKE,Strike cable,Udri na lano
-ACTION_SEND_RUNNER,Send the bag up,Poslať batoh hore
+ACTION_SEND_RUNNER,Send the bag up,Poslať vak hore
 ACTION_STRIKE_CABLE,Strike the cable,Udrieť na lano
 UPGRADE_RUNNER,Runner,Bežec
-UPGRADE_RUNNER_TEXT,"Sends the bag up the cable while you dig on. Bends slow it, a cut drops it.","Pošle batoh hore po lane, kým ty kopeš ďalej. Ohyby ho brzdia, pri prerezaní spadne."
+UPGRADE_RUNNER_TEXT,"Sends the bag up the cable while you dig on. Bends slow it, a cut drops it.","Pošle vak hore po lane, kým ty kopeš ďalej. Ohyby ho brzdia, pri prerezaní spadne."
 UPGRADE_FORK,Tuning hammer,Ladiace kladivko
 UPGRADE_FORK_TEXT,"A tone runs up the cable: ore answers, skins tear open, hunters let go. Every bend swallows some of it.","Po lane prebehne tón: ruda odpovie, kože sa roztrhnú, lovci sa pustia. Každý ohyb z neho kus zhltne."
 GAME_RUNNER_NONE,No runner yet,Bežca ešte nemáš
 GAME_RUNNER_CUT,No cable to climb,"Niet lana, po ktorom by liezol"
 GAME_RUNNER_OUT,No hook left on this trip,Na tejto ceste už niet háka
 GAME_RUNNER_NEAR,Not from here,Odtiaľto nie
-GAME_RUNNER_EMPTY,The bag is empty,Batoh je prázdny
-GAME_RUNNER_LOST,The bag fell off,Batoh spadol
+GAME_RUNNER_EMPTY,The bag is empty,Vak je prázdny
+GAME_RUNNER_LOST,The bag fell off,Vak spadol
 GAME_FORK_NONE,No hammer yet,Kladivko ešte nemáš
 GAME_FORK_CUT,No cable to strike,"Niet lana, na ktoré by si udrel"
 GAME_FORK_REST,Still ringing,Ešte znie
 GAME_FORK_NEAR,Too little cable,Primálo lana
 GAME_SKIN_OPEN,It opens,Otvára sa
-TIP_RUNNER,"Bag full? {key} sends it up the cable, and you stay down.",Plný batoh? {key} ho pošle hore po lane a ty ostaneš dolu.
+TIP_RUNNER,"Bag full? {key} sends it up the cable, and you stay down.",Plný vak? {key} ho pošle hore po lane a ty ostaneš dolu.
 TIP_RUNNER_SENT,"It climbs as well as the cable lies: every bend slows it, and if the cable is cut it falls where it is.","Lezie tak dobre, ako leží lano: každý ohyb ho brzdí, a keď sa lano prereže, spadne tam, kde práve je."
-TIP_BUNKER,More ore than your bag holds. Take it in two loads and send one up.,"Viac rudy, než unesie batoh. Zober ju nadvakrát a jednu dávku pošli hore."
+TIP_BUNKER,More ore than your bag holds. Take it in two loads and send one up.,"Viac rudy, než unesie vak. Zober ju nadvakrát a jednu dávku pošli hore."
 TIP_FORK,"{key} strikes the cable. Hang it past what you want to open, with few bends.","{key} udrie na lano. Veď ho popri tom, čo chceš otvoriť, a s čo najmenej ohybmi."
 TIP_FORK_ORE,Ore beside the cable rings back. A straight cable carries the tone further.,Ruda pri lane zaznie späť. Rovné lano nesie tón ďalej.
 TIP_SKIN,No drill gets through this skin. Lead the cable past it and strike: {key},Cez túto kožu vrták neprejde. Veď lano popri nej a udri: {key}
 TIP_SKIN_CLOSED,No drill gets through this skin. Something would have to make it shake.,Cez túto kožu vrták neprejde. Niečo by ju muselo rozochvieť.
 TIP_SKIN_OPEN,"It grows shut again, but never through your cable.","Zase zarastie, ale cez tvoje lano nikdy."
-KEEPER_RUNNER,"The old crew had a hook that carried the bag up by itself. Last seen at {depth} m, {side}. Bring it.","Stará partia mala hák, čo vyniesol batoh sám. Naposledy ho videli v {depth} m, {side}. Prines ho."
-KEEPER_RUNNER_AFTER,"That's it! Hang the bag on it and let it run. I will be up here, counting.",To je on! Zaves naň batoh a pusti ho. Ja budem hore počítať.
+KEEPER_RUNNER,"The old crew had a hook that carried the bag up by itself. Last seen at {depth} m, {side}. Bring it.","Stará partia mala hák, čo vyniesol vak sám. Naposledy ho videli v {depth} m, {side}. Prines ho."
+KEEPER_RUNNER_AFTER,"That's it! Hang the bag on it and let it run. I will be up here, counting.",To je on! Zaves naň vak a pusti ho. Ja budem hore počítať.
 KEEPER_FORK,"Somebody rings bells down there, {depth} m, {side}. Nobody hung any. Find what they strike them with.","Dolu niekto zvoní, {depth} m, {side}. Nikto tam zvony nevešal. Zisti, čím na ne udierajú."
 KEEPER_FORK_AFTER,"A hammer for the cable. When you struck it, my tea shook up here.","Kladivko na lano. Keď si udrel, mne sa tu hore triasol čaj."
 KEEPER_DEEPER_PERSON,"Somebody lives down there, {depth} m deep, {side}. Nobody I ever sent.","V hĺbke {depth} m, {side}, niekto žije. Ja som ho tam neposlal."
 KEEPER_DEEPER_ROOM,"There is a hollow at {depth} m, {side}. It is on no map of mine.","V hĺbke {depth} m, {side}, je dutina. Na žiadnej mojej mape nie je."
-KEEPER_PACK,"Your own lamp still burns down there, where you fell last time. Your pack lies beside it.","Dole ešte stále svieti tvoja lampa, tam, kde si naposledy padol. Pri nej leží tvoj batoh."
+KEEPER_PACK,"Your own lamp still burns down there, where you fell last time. Your pack lies beside it.","Dole ešte stále svieti tvoja lampa, tam, kde si naposledy padol. Pri nej leží tvoj vak."
 ROOM_LAST_LAMP,Your last lamp,Tvoja posledná lampa
 ROOM_LAST_LAMP_TEXT,You have been here before,Tu si už raz bol
-GAME_PACK,Your own pack,Tvoj vlastný batoh
+GAME_PACK,Your own pack,Tvoj vlastný vak
 GAME_PACK_TEXT,+{count} at the winch,+{count} pri navijaku
 SHOP_RELIC,A relic from the keeper: {price},Relikvia od starého baníka: {price}
 KEEPER_EMPTY_2,An empty bag. Maybe this mine has given what it had.,"Prázdny vak. Možno táto baňa už dala, čo mala."
@@ -1039,9 +1037,6 @@ SETTINGS_PLAYTEST_FOLDER,Show the folder,Ukázať priečinok
 JOB_PLUMB,Plumb line,Olovnica
 JOB_PLUMB_GOAL,"Hang there, two bends at most","Vis tam, najviac dva ohyby"
 TIP_JOB_PLUMB,Straight down to the chalk line. Every way around something bends the cable. Go back up and a bend is gone.,Rovno dolu ku kriedovej čiare. Každá obchádzka ohne lano. Vráť sa hore a ohyb zmizne.
-JOB_STONE,Marked stone,Označený kameň
-JOB_STONE_GOAL,Reel in around the marked stone,Navíjaj lano okolo kameňa
-TIP_JOB_STONE,"Dig past the marked stone and on behind it. Then reel in, so that the cable runs over it.","Prekop sa popri označenom kameni a ďalej zaň. Potom navíjaj, nech lano beží cez neho."
 JOB_BELL,The bell,Zvon
 JOB_BELL_GOAL,"Bring the bell home, never stop",Dones zvon a nikdy nezastav
 TIP_JOB_BELL,The bell pulls you down whenever you stand still. Dig a straight way home first. A piton holds it.,"Zvon ťa ťahá dolu vždy, keď stojíš. Najprv si vykop rovnú cestu. Skoba ho udrží."
@@ -1073,9 +1068,6 @@ TIP_JOB_LAMPS,"One lamp on each side of the shaft, both on this trip. Pitons kee
 JOB_LUMP,The big one,Veľká hruda
 JOB_LUMP_GOAL,Bring the marked lump up whole,Dostaň označenú hrudu hore vcelku
 TIP_JOB_LUMP,"Too heavy for you: tie your line to it. It stops at every bend and saws there. Fewer bends or a sandbag, and it climbs sooner.","Na teba je priťažká: uviaž k nej lano. Pri každom ohybe zastane a píli. S menej ohybmi alebo so závažím je hore skôr."
-JOB_ROPE,Rope way,Lanovka
-JOB_ROPE_GOAL,A bag up from the mark,Pošli od značky batoh
-TIP_JOB_ROPE,"Tie your line off at the chalk mark. Then hang a bag on the hoist there, all on this trip.","Uviaž lano pri kriedovej značke. Potom odtiaľ pošli po kladke batoh, všetko na jednu cestu."
 JOB_CLIMBS,On its way up,Ide hore
 JOB_STUCK,A bend holds it,Drží ju ohyb
 JOB_IS_DONE,Done,Hotovo
@@ -1124,13 +1116,13 @@ GAME_LUMP_HEAVY,Too heavy. Tie a line here.,Priťažké. Uviaž tu lano.
 GAME_LUMP_UP,Up it goes,A už ide hore
 GAME_LUMP_MORE,Up it goes. There is more behind it.,A už ide hore. Za ňou je ďalšia.
 GAME_LUMP_FELL,The lump fell,Hruda spadla
-GAME_RIG_BILL,New irons are paid off the bag,Nové skoby sa platia z batoha
+GAME_RIG_BILL,New irons are paid off the bag,Nové skoby sa platia z vaku
 GAME_RIG_HUNTED,Something is after your line,Niečo ti ide po lane
 GAME_LUMP_HOME,The lump is up,Hruda je hore
 RIG_HITCH,Irons for a line,Skoby na uväz
 RIG_HITCH_TEXT,Tie your cable off and leave it here,Uviaž lano a nechaj ho tu
 RIG_HOIST,The hoist,Kladka
-RIG_HOIST_TEXT,A bag goes up a tied line by itself,Batoh vylezie po uviazanom lane sám
+RIG_HOIST_TEXT,A bag goes up a tied line by itself,Vak vylezie po uviazanom lane sám
 RIG_WEIGHT,The sandbag,Závažie
 RIG_WEIGHT_TEXT,Hang ore on a line and it saws for you,Zaves rudu na lano a bude píliť za teba
 TIP_RIG_HITCH,"Hammer a piton in with {key}, press again and the cable stays here.","Zatlč skobu cez {key}, stlač ešte raz a lano tu ostane."
@@ -1169,19 +1161,19 @@ HEART_HEAVY_RULE,"Every pull and every bend strains the cable. Go straight, and 
 HEART_HEAVY_GIFT,Opens the mine under the heart,Otvára baňu pod srdcom
 HEART_SWINGING,The Swinging Heart,Kývavé srdce
 HEART_SWINGING_RULE,"It swings on a long cable. Set a piton every five metres and it hangs still.","Na dlhom lane sa kýve. Zatĺkaj skobu každých päť metrov a bude visieť pokojne."
-HEART_SWINGING_GIFT,"The Ember Hall gives you both of its patents, not one","Žeravá hala ti dá oba patenty, nie jeden"
+HEART_SWINGING_GIFT,"The Ember Hall gives you both of its patents, not one","Žeravá sieň ti dá oba patenty, nie jeden"
 HEART_BROKEN,The Broken Heart,Zlomené srdce
 HEART_BROKEN_RULE,"It breaks when you touch it. No miner carries a half: tie a line to each.","Pri dotyku sa zlomí. Polovicu nikto neunesie: ku každej priviaž lano."
 HEART_BROKEN_GIFT,The whole map: choose the kind of your next mine here,Celá mapa: tu si vyber druh ďalšej bane
 HEART_FLOATING,The Floating Heart,Plávajúce srdce
-HEART_FLOATING_RULE,"It wants up and tears at the cable. A full bag of ore holds it down, a piton does for a while.","Ťahá nahor a trhá lanom. Udrží ho plný batoh rudy, na chvíľu aj skoba."
+HEART_FLOATING_RULE,"It wants up and tears at the cable. A full bag of ore holds it down, a piton does for a while.","Ťahá nahor a trhá lanom. Udrží ho plný vak rudy, na chvíľu aj skoba."
 HEART_FLOATING_GIFT,Change your cable at every winch below,Pri každom navijaku dole si vymeníš lano
 HEART_CLINGING,The Clinging Heart,Lipnúce srdce
 HEART_CLINGING_RULE,"It sticks to rock beside it. Dig the walls away left and right on your way up.","Lepí sa na skalu vedľa seba. Cestou hore odkopávaj steny vľavo aj vpravo."
-HEART_CLINGING_GIFT,A new job on the board: the rope way,Nová práca na tabuli: lanovka
+HEART_CLINGING_GIFT,"Once in every mine your cable holds where it would have parted","Raz v každej bani lano vydrží tam, kde by prasklo"
 HEART_WAKING,The Waking Heart,Prebudené srdce
 HEART_WAKING_RULE,"Lava climbs after it. Hurry, and hold it back with dynamite below you.","Stúpa za ním láva. Ponáhľaj sa a zdrž ju dynamitom pod sebou."
-HEART_WAKING_GIFT,The keeper gives you one relic for nothing in every mine,Správca ti v každej bani dá jednu relikviu zadarmo
+HEART_WAKING_GIFT,The keeper gives you one relic for nothing in every mine,Starý baník ti v každej bani dá jednu relikviu zadarmo
 HEART_LISTENING,The Listening Heart,Načúvajúce srdce
 HEART_LISTENING_RULE,"It listens. Stand still when the ring closes, move between the beats.","Načúva. Keď sa kruh zavrie, stoj. Hýb sa medzi údermi."
 HEART_LISTENING_GIFT,"An heirloom: keep one of your last two relics for the next mine","Dedičstvo: jednu z posledných dvoch relikvií si necháš do ďalšej bane"
@@ -1195,7 +1187,7 @@ WINCH_HERE,Dig there next,Kopať tam nabudúce
 WINCH_SET,The next charts lead there,Vedú tam ďalšie mapy
 WINCH_WAITS,Bring up the Heavy Heart first,Najprv vytiahni Ťažké srdce
 SHOP_CABLE,Cable: {name},Lano: {name}
-SHOP_RELIC_FREE,A relic from the keeper: free,Relikvia od správcu: zadarmo
+SHOP_RELIC_FREE,A relic from the keeper: free,Relikvia od starého baníka: zadarmo
 TOAST_CABLE,Another cable is on the winch,Na navijaku je iné lano
 NEXT_HOOK,Next heart: {name},Ďalšie srdce: {name}
 GAME_LUMP_HAND,Near enough: you roll it to the winch,"Je dosť blízko: k navijaku ju dokotúľaš"
@@ -1230,3 +1222,7 @@ WINCH_DRUM_UP,The Old Drum is on the axle. Endless rounds offer three changes in
 END_DRUM_TITLE,The Old Drum is up,Starý bubon je hore
 END_DRUM_TEXT,"Every cable in this town was wound off it once. It hangs in the Great Winch now, and under the heart you choose from three changes instead of two.","Každé lano v tomto meste bolo raz navinuté na ňom. Teraz visí vo Veľkom navijaku a pod srdcom si vyberáš z troch zmien namiesto dvoch."
 TWIST_TAKEN,This round,Toto kolo
+GAME_TO_WINCH,{metres} m to the winch,{metres} m k navijaku
+TIP_RIG_HERE,"Press {key} once more: the cable stays tied here and you go on with a full one.","Stlač {key} ešte raz: lano tu ostane uviazané a ďalej ideš s plným."
+TIP_HEART_HELD,"It holds the cable, a rest helps little. Strike with {key}, then pull.","Drží ti lano a oddych pomáha málo. Udri cez {key}, potom ťahaj."
+TIP_HEART_HELD_PULL,"It holds the cable, a rest helps little. Pull with {key} in short goes.","Drží ti lano a oddych pomáha málo. Ťahaj cez {key} krátko a často."

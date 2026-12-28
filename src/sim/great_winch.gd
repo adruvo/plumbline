@@ -4,6 +4,8 @@ extends RefCounted
 ## it opens something for good. Static functions on a Profile; MineSim.gifts is what a mine knows.
 
 const HEIRLOOMS: int = 2
+## Counter of a mine: the Clinging heart has held the cable once.
+const HELD: String = "wheel_held"
 
 
 static func has(profile: Profile, heart: int) -> bool:
@@ -87,6 +89,14 @@ static func close(profile: Profile, sim: MineSim) -> void:
 	profile.heirlooms = kept
 	if sim.world.nature == profile.wish and sim.state == MineSim.State.WON:
 		profile.wish = -1
+
+
+## The Clinging heart holds on: once in every mine the cable does not part. True when it held now.
+static func holds(sim: MineSim) -> bool:
+	if not sim.gifts.has(HeartTable.Gift.GRIP) or sim.tally.has(HELD):
+		return false
+	sim.count(HELD)
+	return true
 
 
 ## The cable after this one of those he owns, -1 where he cannot change it.

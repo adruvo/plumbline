@@ -27,7 +27,7 @@ func test_the_old_line_is_laid_for_who_has_sent_a_bag_up() -> void:
 	var sim: MineSim = _career_mine({"cable": 3, "drill": 3})
 	RigFinds.next(sim)
 	assert_object(sim.rigging.old).is_null()
-	sim = _with_the_old_line({"cable": 3, "drill": 3, "runner": 1})
+	sim = _with_the_old_line({"cable": 3, "drill": 3, "runner": 1, "fork": 1})
 	assert_object(sim.rigging.old).is_not_null()
 	var line: FixedLine = sim.rigging.old
 	assert_int(line.bends.size()).is_greater_equal(2)
@@ -51,7 +51,9 @@ func test_there_is_room_for_it_in_nearly_every_mine() -> void:
 
 
 func test_touching_it_ties_his_cable_and_the_irons_are_at_its_end() -> void:
-	var sim: MineSim = _with_the_old_line({"cable": 3, "drill": 5, "tank": 5, "runner": 1})
+	var sim: MineSim = _with_the_old_line(
+		{"cable": 3, "drill": 5, "tank": 5, "runner": 1, "fork": 1}
+	)
 	var line: FixedLine = sim.rigging.old
 	var top: Vector2i = line.way[0]
 	var side: int = signi(top.x - sim.cell.x)
@@ -82,7 +84,7 @@ func test_touching_it_ties_his_cable_and_the_irons_are_at_its_end() -> void:
 
 
 func test_the_irons_lie_at_the_winch_after_trips_in_vain() -> void:
-	var sim: MineSim = _career_mine({"cable": 3, "drill": 3, "runner": 1})
+	var sim: MineSim = _career_mine({"cable": 3, "drill": 3, "runner": 1, "fork": 1})
 	for trip: int in RigFinds.PATIENCE + 1:
 		RigFinds.next(sim)
 	assert_int(sim.gear.rig).is_equal(RigTable.HITCH)
@@ -100,7 +102,7 @@ func test_the_halls_have_the_hoist_and_the_weight() -> void:
 
 
 func test_a_mine_outside_a_career_has_none_of_it() -> void:
-	var sim: MineSim = MineSim.new(7, {"cable": 5, "drill": 5, "runner": 1})
+	var sim: MineSim = MineSim.new(7, {"cable": 5, "drill": 5, "runner": 1, "fork": 1})
 	sim.stations = 1
 	sim.begin_at_station(1)
 	MineHalls.arrive(sim)

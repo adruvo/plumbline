@@ -3,7 +3,7 @@ extends RefCounted
 ## The seven hearts, one for each nature of a mine in the order of NatureTable, and what each opens
 ## in the Great Winch, see docs/hearts.md. Pure data; the rules are in HeartRule and its files.
 
-enum Gift { UNDER, PATENTS, MAP, CABLES, ROPEWAY, KEEPER, HEIRLOOM }
+enum Gift { UNDER, PATENTS, MAP, CABLES, GRIP, KEEPER, HEIRLOOM }
 
 const COUNT: int = NatureTable.COUNT
 const IDS: PackedStringArray = [

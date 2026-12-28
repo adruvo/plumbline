@@ -80,7 +80,6 @@ func hoist(sim: MineSim) -> bool:
 	if not refusal(sim).is_empty() or not take(sim, sim.cargo.duplicate(), true):
 		return false
 	sim.cargo.fill(0)
-	RigJobs.hoisted(sim)
 	sim.count("rig_hoists")
 	RigRules.note(sim, "hoist", "layer%d" % MineWorld.layer_of(maxi(sim.cell.y, 0)))
 	sim.emit(MineSim.Ev.RIG, sim.cell, MineRigging.Sign.HOISTED)

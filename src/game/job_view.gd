@@ -148,11 +148,9 @@ func _draw() -> void:
 	match slip.kind:
 		JobTable.Kind.PLUMB:
 			_draw_plumb(slip)
-		JobTable.Kind.STONE:
-			_draw_stone(slip)
-		JobTable.Kind.LUMP, JobTable.Kind.ROPE:
+		JobTable.Kind.LUMP:
 			if RigJobs.mark(sim, slip) != RigJobs.NOWHERE:
-				_draw_stone(slip)
+				_draw_mark(slip)
 		JobTable.Kind.BIT:
 			_draw_hard(slip)
 
@@ -273,8 +271,8 @@ func _draw_plumb(slip: JobSlip) -> void:
 			_block(Vector2(x, (float(row) + 0.5) * CELL), Vector2(1.0, 4.0), Color(CHALK, 0.34))
 
 
-## The stone the cable has to run over: a ring and a cross of chalk that shine through the rock.
-func _draw_stone(slip: JobSlip) -> void:
+## The lump he is to tie up: a ring and a cross of chalk that shine through the rock.
+func _draw_mark(slip: JobSlip) -> void:
 	var middle: Vector2 = _middle(slip.spot)
 	var tone: Color = Palette.gold() if slip.is_done() else CHALK
 	LampGlow.draw(self, middle, 44.0, Color(tone, 0.32))

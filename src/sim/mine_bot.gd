@@ -156,8 +156,7 @@ func decide(sim: MineSim) -> void:
 		_path.clear()
 		piton = RigCraft.pulls_in(self, sim)
 		if not piton:
-			var aside: int = signi(MineWorld.SHAFT_X - sim.cell.x)
-			move = Vector2i.DOWN if aside == 0 else Vector2i(aside, 0)
+			move = BotCraft.leaves(sim)
 		if (sim.away > 0 and sim.move_left > 0) or TripDealer.is_busy(sim):
 			# The last step home: he looks at the board before he goes again.
 			move = Vector2i.ZERO
@@ -218,7 +217,7 @@ func decide(sim: MineSim) -> void:
 
 
 func _should_return(sim: MineSim) -> bool:
-	if sim.carries_heart or sim.haul.item > 0 or JobCraft.is_far_enough(sim):
+	if sim.carries_heart or sim.haul.item > 0:
 		return true
 	return (_is_full(sim) and RigCraft.lump(self, sim).x < 0) or must_go(sim)
 

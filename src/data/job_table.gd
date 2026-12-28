@@ -3,19 +3,18 @@ extends RefCounted
 ## The jobs on the slips at the winch, see docs/board.md: each of them asks the miner to go down in
 ## another way. One row of DATA is a kind of job, JobRules has the one rule it brings.
 
-enum Kind { PLUMB, STONE, BELL, KNOCK, TRAP, WHEEL, DARK, STAR, DIGGER, BIT, LAMPS, LUMP, ROPE }
+enum Kind { PLUMB, BELL, KNOCK, TRAP, WHEEL, DARK, STAR, DIGGER, BIT, LAMPS, LUMP }
 enum Field { ID, WHO, FROM, TO, ROOM, NEED, PAY }
 ## Who asks, see FolkArt.
 enum Who { KEEPER, SMITH, SCHOLAR, STOKER, HERMIT, CLOCKMAKER }
 
-const COUNT: int = 13
+const COUNT: int = 11
 const NONE: int = -1
 const SLIPS: int = 2
 ## Name in saves and texts, who asks, first and last layer it is dealt in, the room it needs (-1 for
 ## none), how much of it he has to do, and its pay as a share of PAY.
 const DATA: Array[Array] = [
 	["plumb", Who.KEEPER, 1, 5, -1, 1, 1.1],
-	["stone", Who.KEEPER, 1, 5, -1, 8, 1.2],
 	["bell", Who.KEEPER, 1, 5, RoomTable.HEAVY, 1, 1.05],
 	["knock", Who.KEEPER, 1, 5, RoomTable.TRAPPED, 1, 1.0],
 	["trap", Who.HERMIT, 1, 5, RoomTable.TRAP, 1, 1.6],
@@ -26,10 +25,12 @@ const DATA: Array[Array] = [
 	["bit", Who.SMITH, 1, 5, RoomTable.SMITHY, 6, 1.5],
 	["lamps", Who.SCHOLAR, 1, 5, RoomTable.STUDY, 2, 1.4],
 	["lump", Who.SMITH, 2, 5, -1, 1, 1.6],
-	["rope", Who.SCHOLAR, 3, 5, -1, 1, 1.4],
 ]
-## Kinds that work and are not dealt, see "For later" in docs/rigging.md.
-const RESTS: PackedInt32Array = [Kind.ROPE]
+## Kinds that are kept for later: how many hearts hang in the Great Winch before they are dealt. The
+## first hour has enough that is new without them.
+const HEARTS: Dictionary[int, int] = {Kind.STAR: 1, Kind.LAMPS: 2, Kind.WHEEL: 3}
+## And kinds that wait for a layer: the first minutes bring the tools, these come after them.
+const LAYERS: Dictionary[int, int] = {Kind.BIT: 4, Kind.TRAP: 4, Kind.DARK: 5}
 ## Coins by layer, and what every metre under the winch adds, as a share of them.
 const PAY: PackedInt32Array = [40, 160, 620, 1350, 2100]
 const PAY_METRE: float = 0.01

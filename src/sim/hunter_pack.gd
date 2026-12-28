@@ -217,6 +217,20 @@ static func keeps(sim: MineSim) -> float:
 	return tiles
 
 
+## The heart goes onto the cable: what sat there before holds on no longer than what comes now.
+static func hook(sim: MineSim) -> void:
+	for beast: MineHunter in both(sim):
+		beast.steps = mini(beast.steps, HunterTable.RIDE_HOLD)
+
+
+## Something holds the cable he hangs on.
+static func holds(sim: MineSim) -> bool:
+	for beast: MineHunter in both(sim):
+		if beast.mood == MineHunter.Mood.HOLD:
+			return true
+	return false
+
+
 ## What they add to the strain of the heart in a second.
 static func strain(sim: MineSim) -> float:
 	var more: float = 0.0

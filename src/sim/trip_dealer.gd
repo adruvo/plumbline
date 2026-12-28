@@ -23,7 +23,7 @@ const SHALE_REACH: int = 40
 const JOB_REACH: int = 56
 ## Chance of a tale once all of a layer are told.
 const AGAIN_CHANCE: float = 0.75
-## Chance that the two jobs which fit anywhere wait behind all others he knows.
+## Chance that the job which fits anywhere waits behind all others he knows.
 const COMMON_LAST: float = 0.6
 
 
@@ -318,19 +318,18 @@ static func _shuffle_slips(sim: MineSim) -> void:
 	var fresh: Array[int] = []
 	var known: Array[int] = []
 	var again: Array[int] = []
+	# Kinds that wait for a deeper layer: only when there is no second slip without them.
+	var early: Array[int] = []
 	var just_had: int = board.last
 	if sim.dives == 0 and not board.known.is_empty():
 		# Another mine: the job he went down with before is the last of those he knows.
 		just_had = board.known[-1]
-	var ropeway: bool = sim.gifts.has(HeartTable.Gift.ROPEWAY)
 	for kind: int in JobTable.COUNT:
-		if (
-			kind == just_had
-			or (JobTable.RESTS.has(kind) and not ropeway)
-			or not JobTable.fits(kind, layer)
-		):
+		if kind == just_had or not JobTable.fits(kind, layer) or not JobRules.is_due(sim, kind):
 			continue
-		if not JobRules.is_due(sim, kind):
+		if not JobRules.is_open(sim, kind, layer):
+			if JobTable.LAYERS.has(kind):
+				early.append(kind)
 			continue
 		if before.has(kind):
 			again.append(kind)
@@ -341,14 +340,18 @@ static func _shuffle_slips(sim: MineSim) -> void:
 	rng.shuffle(fresh)
 	rng.shuffle(known)
 	if rng.chance(COMMON_LAST):
-		# They fit into every mine, so they would hang there on half of all trips.
-		for kind: int in [JobTable.Kind.PLUMB, JobTable.Kind.STONE]:
-			if known.has(kind):
-				known.erase(kind)
-				known.append(kind)
+		# It fits into every mine, so it would hang there on half of all trips.
+		if known.has(JobTable.Kind.PLUMB):
+			known.erase(JobTable.Kind.PLUMB)
+			known.append(JobTable.Kind.PLUMB)
 	rng.shuffle(again)
 	# One new kind a trip: the other slip is something he has done before, if there is anything.
-	board.deck = PackedInt32Array(fresh.slice(0, 1) + known + again + fresh.slice(1))
+	rng.shuffle(early)
+	if early.has(JobTable.Kind.DARK):
+		# It needs no place, so it would always be the one that fits.
+		early.erase(JobTable.Kind.DARK)
+		early.append(JobTable.Kind.DARK)
+	board.deck = PackedInt32Array(fresh.slice(0, 1) + known + again + fresh.slice(1) + early)
 
 
 ## Something of the next trip is not laid out yet.

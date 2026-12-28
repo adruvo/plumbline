@@ -30,9 +30,7 @@ const FALL_ROWS: Vector2i = Vector2i(2, 7)
 const FALL_SIDE: int = 9
 ## The other lamp hangs this far on the other side.
 const LAMP_SIDE: Vector2i = Vector2i(5, 9)
-const STONE_SIDE: Vector2i = Vector2i(1, 4)
-const STONE_ROWS: int = 7
-const STONE_SPARE: int = 11
+const PLUMB_ROWS: int = 7
 
 
 ## A slip with places this mine has for it, null when it has none.
@@ -99,11 +97,9 @@ static func _find_places(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRn
 			if slip.layer == 1:
 				# Slate Landing takes over his cable further down.
 				end = mini(end, rows.y)
-			return end >= first + STONE_ROWS and _find_straight_way(sim, slip, first, end)
+			return end >= first + PLUMB_ROWS and _find_straight_way(sim, slip, first, end)
 		JobTable.Kind.DARK:
 			slip.need = ceili(float(sim.gear.bag_size) * 0.5)
-		JobTable.Kind.STONE:
-			return _find_stone(sim, slip, rows, rng)
 		JobTable.Kind.DIGGER:
 			var last: Vector2i = slip.spot + Vector2i(0, slip.need)
 			return _is_open_down(sim, last, slip.need - 1)
@@ -114,7 +110,7 @@ static func _find_places(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRn
 			return slip.other.x >= 0
 		JobTable.Kind.WHEEL:
 			return _find_lake(sim, slip, rows, rng)
-		JobTable.Kind.LUMP, JobTable.Kind.ROPE:
+		JobTable.Kind.LUMP:
 			return RigJobs.find(sim, slip, rows, rng)
 		JobTable.Kind.LAMPS:
 			var side: int = -signi(slip.spot.x - sim.anchor.x)
@@ -149,27 +145,6 @@ static func _find_straight_way(sim: MineSim, slip: JobSlip, first: int, end: int
 			slip.spot = Vector2i(sim.anchor.x + side * gap, end)
 			if _is_open_down(sim, slip.spot, end - first - (0 if gap == 0 else 3)):
 				return true
-	return false
-
-
-static func _find_stone(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRng) -> bool:
-	var end: int = mini(_end_of(sim) - slip.need - STONE_SPARE, rows.y - 4)
-	var from: int = maxi(rows.x, maxi(sim.anchor.y, 0) + STONE_ROWS)
-	if end < from:
-		return false
-	for attempt: int in TRIES:
-		var side: int = 1 if rng.chance(0.5) else -1
-		var x: int = sim.anchor.x + side * rng.range_int(STONE_SIDE.x, STONE_SIDE.y)
-		var cell: Vector2i = Vector2i(x, rng.range_int(maxi(from, end - 14), end))
-		# There has to be a way down beside it and one under it.
-		var beside: Vector2i = cell + Vector2i(-side, 1)
-		var open: bool = _is_open_down(sim, beside, 3)
-		for step: int in 4:
-			open = open and _is_open_down(sim, cell + Vector2i(side * step, 1), 0)
-		if open and _is_hidden(sim, cell, rows):
-			slip.spot = cell
-			slip.corner = cell
-			return true
 	return false
 
 
@@ -218,9 +193,6 @@ static func build(sim: MineSim, slip: JobSlip) -> bool:
 	match slip.kind:
 		JobTable.Kind.BELL:
 			sim.items[MineWorld.index(slip.spot.x, slip.spot.y)] = RoomTable.Item.BELL
-		JobTable.Kind.STONE:
-			sim.world.set_tile(slip.spot.x, slip.spot.y, Tiles.BEDROCK)
-			LateRoom.touch(sim, slip.spot)
 		JobTable.Kind.WHEEL:
 			LateRoom.build(sim, RoomTable.LAKE, slip.other, slip.layer)
 		JobTable.Kind.LAMPS:
@@ -229,7 +201,7 @@ static func build(sim: MineSim, slip: JobSlip) -> bool:
 			sim.items[MineWorld.index(slip.other.x, slip.other.y)] = RoomTable.Item.LANTERN
 		JobTable.Kind.TRAP:
 			sim.tales.hunter.sleep_at(slip.other, trapped(slip.layer), slip.layer)
-		JobTable.Kind.LUMP, JobTable.Kind.ROPE:
+		JobTable.Kind.LUMP:
 			if not RigJobs.build(sim, slip):
 				return false
 	sim.light_dirty = true

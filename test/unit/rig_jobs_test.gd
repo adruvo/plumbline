@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## The two jobs of the board that ask for a fixed line: RigJobs with JobRules and RigLoads.
+## The job of the board that asks for a fixed line: RigJobs with JobRules and RigLoads.
 
 
 ## He stands at the end of a way with bends, with a slip of this kind for this place.
@@ -35,15 +35,14 @@ func _is_due(kind: int, cable: int, rig: int, tied: int = 1, found: int = 0) -> 
 
 
 func test_they_are_only_for_somebody_who_has_the_irons() -> void:
-	for kind: int in [JobTable.Kind.LUMP, JobTable.Kind.ROPE]:
+	for kind: int in [JobTable.Kind.LUMP]:
 		assert_bool(_is_due(kind, CableTable.LINE, 0)).is_false()
 		assert_bool(_is_due(kind, CableTable.LINE, 2)).is_true()
 		assert_bool(_is_due(kind, CableTable.GLASS, 2)).is_false()
-	assert_bool(_is_due(JobTable.Kind.ROPE, CableTable.LINE, 1)).is_false()
 
 
 func test_who_leaves_lines_alone_gets_slips_he_can_do() -> void:
-	for kind: int in [JobTable.Kind.LUMP, JobTable.Kind.ROPE]:
+	for kind: int in [JobTable.Kind.LUMP]:
 		assert_bool(_is_due(kind, CableTable.LINE, 2, 0)).is_false()
 		# The old line he found is not one of his.
 		assert_bool(_is_due(kind, CableTable.LINE, 2, 1, 1)).is_false()
@@ -125,24 +124,6 @@ func test_winding_the_line_in_does_not_bring_it_up() -> void:
 	assert_int(sim.rigging.lodes.lumps[0].prize).is_equal(0)
 	assert_bool(sim.board.last_won).is_false()
 	assert_int(sim.board.last).is_equal(JobTable.Kind.LUMP)
-
-
-func test_a_bag_from_the_mark_and_none_from_elsewhere() -> void:
-	var sim: MineSim = _with(JobTable.Kind.ROPE)
-	RigBench.press(sim, 2)
-	var slip: JobSlip = sim.board.slips[0]
-	sim.cargo[0] = 3
-	sim.send_now = true
-	_wait(sim, 1500)
-	assert_int(slip.have).is_equal(1)
-	assert_bool(slip.is_done()).is_true()
-	sim = _with(JobTable.Kind.ROPE)
-	sim.board.slips[0].spot += Vector2i(RigJobs.NEAR + 1, 0)
-	RigBench.press(sim, 2)
-	sim.cargo[0] = 3
-	sim.send_now = true
-	_wait(sim, 2)
-	assert_int(sim.board.slips[0].have).is_equal(0)
 
 
 func test_the_mark_goes_with_the_lump_and_a_save_keeps_what_it_pays() -> void:

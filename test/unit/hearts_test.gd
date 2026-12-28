@@ -249,11 +249,28 @@ func test_an_heirloom_comes_along() -> void:
 	assert_array(Array(next.offer)).is_equal([3, 2])
 
 
-func test_the_rope_way_is_on_the_board_after_its_heart() -> void:
+## The Clinging heart holds on: one cut in every mine does not part the cable.
+func test_the_clinging_heart_holds_the_cable_once() -> void:
 	var sim: MineSim = _hauling(NatureTable.PLAIN)
-	assert_bool(JobTable.RESTS.has(JobTable.Kind.ROPE)).is_true()
-	sim.gifts.append(HeartTable.Gift.ROPEWAY)
-	assert_bool(sim.gifts.has(HeartTable.Gift.ROPEWAY)).is_true()
+	sim.sheath_left = 0
+	sim.carries_heart = true
+	sim.gifts.append(HeartTable.Gift.GRIP)
+	assert_bool(MineCable.cut(sim, sim.cell)).is_false()
+	assert_bool(sim.cable_cut).is_false()
+	assert_bool(sim.carries_heart).is_true()
+	assert_bool(MineCable.cut(sim, sim.cell)).is_true()
+	assert_bool(sim.cable_cut).is_true()
+
+
+## What sat on the cable before the heart hung there lets go as soon as what comes after it.
+func test_a_beast_that_held_before_the_hook_holds_no_longer_than_others() -> void:
+	var sim: MineSim = _hauling(NatureTable.PLAIN)
+	var beast: MineHunter = sim.tales.hunter
+	beast.mood = MineHunter.Mood.HOLD
+	beast.steps = 9000
+	HunterPack.hook(sim)
+	assert_int(beast.steps).is_equal(HunterTable.RIDE_HOLD)
+	assert_bool(HunterPack.holds(sim)).is_true()
 
 
 func test_a_lump_right_under_the_winch_is_rolled_home() -> void:

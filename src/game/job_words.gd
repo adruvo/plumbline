@@ -29,9 +29,6 @@ static func progress(sim: MineSim, slip: JobSlip) -> String:
 			return where(sim, slip)
 		JobTable.Kind.LUMP:
 			return _tr("JOB_CLIMBS") if RigJobs.is_on_its_way(sim) else where(sim, slip)
-		JobTable.Kind.ROPE:
-			if slip.have == 0:
-				return where(sim, slip)
 	return "%d / %d" % [slip.have, slip.need]
 
 

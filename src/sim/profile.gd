@@ -11,6 +11,8 @@ var descents: int = 0
 var wins: int = 0
 var total_sold: int = 0
 var hints_seen: Array[String] = []
+## How often a word over the mine was said, see MineVoice: after the third time it is known.
+var words_said: Dictionary[String, int] = {}
 var relics_seen: PackedInt32Array = PackedInt32Array()
 ## Cable types bought, by number. The splice line is always there.
 var cables_owned: PackedInt32Array = PackedInt32Array([CableTable.LINE])
@@ -92,6 +94,10 @@ static func from_dict(data: Dictionary) -> Profile:
 		for hint: Variant in hints:
 			if hint is String and not profile.hints_seen.has(hint):
 				profile.hints_seen.append(hint)
+	var raw_words: Dictionary = Loose.dict(data.get("words_said"))
+	for word: Variant in raw_words:
+		if word is String:
+			profile.words_said[str(word)] = maxi(Loose.whole(raw_words[word]), 0)
 	var raw_relics: Variant = data.get("relics_seen", [])
 	if raw_relics is Array:
 		var relics: Array = raw_relics
@@ -227,6 +233,7 @@ func to_dict() -> Dictionary:
 		"wins": wins,
 		"total_sold": total_sold,
 		"hints_seen": hints_seen.duplicate(),
+		"words_said": words_said.duplicate(),
 		"relics_seen": Array(relics_seen),
 	}
 

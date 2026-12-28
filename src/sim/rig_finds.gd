@@ -24,9 +24,12 @@ const WAY: Array[Vector2i] = [
 const GAPS: Vector2i = Vector2i(2, 12)
 
 
-## He is due for it: he has been in the shale, or his winch stands below it.
+## He is due for it: he has the hammer, and he has been in the shale, or his winch stands below it.
 static func is_due(sim: MineSim) -> bool:
 	if not sim.tales.open or sim.rigging.closed or sim.gear.rig > 0:
+		return false
+	# One thing at a time: first he can strike the cable with the hammer.
+	if sim.gear.fork <= 0.0:
 		return false
 	if sim.anchor != MineSim.ANCHOR:
 		return true

@@ -11,9 +11,7 @@ enum Taste { JUDGEMENT, BLIND, RICHEST, NEVER }
 const AIM: float = 4000.0
 const STONE: float = 700.0
 ## What a kind comes to for somebody who knows it, as a share of its pay, in the order of JobTable.
-const ODDS: PackedFloat32Array = [
-	0.7, 0.45, 0.8, 0.85, 0.55, 0.65, 0.7, 0.8, 0.8, 0.5, 0.6, 0.6, 0.7
-]
+const ODDS: PackedFloat32Array = [0.7, 0.8, 0.85, 0.55, 0.65, 0.7, 0.8, 0.8, 0.5, 0.6, 0.6]
 ## He would like to see what he has never done.
 const CURIOUS: float = 1.35
 ## Ticks a cell off the straight way costs him with a plumb line.
@@ -79,12 +77,8 @@ static func aim(sim: MineSim) -> Vector2i:
 	match slip.kind:
 		JobTable.Kind.PLUMB:
 			return slip.spot
-		JobTable.Kind.STONE:
-			return _past_the_stone(sim, slip)
 		JobTable.Kind.LUMP:
 			return RigJobs.mark(sim, slip)
-		JobTable.Kind.ROPE:
-			return RigJobs.aim(sim, slip)
 		JobTable.Kind.WHEEL:
 			for room: Vector4i in sim.rooms:
 				if room.x == RoomTable.WHEEL and room.w == 0:
@@ -102,32 +96,6 @@ static func aim(sim: MineSim) -> Vector2i:
 			if not sim.items.has(MineWorld.index(slip.spot.x, slip.spot.y)):
 				return slip.other
 	return slip.spot if sim.items.has(MineWorld.index(slip.spot.x, slip.spot.y)) else none
-
-
-## Down beside the stone first, then under it and on along the other side.
-static func _past_the_stone(sim: MineSim, slip: JobSlip) -> Vector2i:
-	var side: int = 1 if slip.spot.x > sim.anchor.x else -1
-	if _bends_there(sim, slip.spot):
-		return slip.spot + Vector2i(side * (slip.need + 2), 1)
-	if sim.cell.x == slip.spot.x - side and sim.cell.y >= slip.spot.y:
-		return slip.spot + Vector2i(side, 1)
-	return slip.spot + Vector2i(-side, 0)
-
-
-static func _bends_there(sim: MineSim, stone: Vector2i) -> bool:
-	for at: int in range(1, sim.rope.points.size()):
-		if sim.rope.corner_tile(at) == stone:
-			return true
-	return false
-
-
-## Bent round the stone, with enough cable behind it for the way back.
-static func is_far_enough(sim: MineSim) -> bool:
-	var slip: JobSlip = sim.board.doing(JobTable.Kind.STONE)
-	if slip == null or slip.is_done() or sim.cable_cut:
-		return false
-	var gap: Vector2i = (sim.cell - slip.spot).abs()
-	return gap.x + gap.y > slip.need + 1 and _bends_there(sim, slip.spot)
 
 
 ## He stands clear of the trap and lets the beast come.
@@ -149,8 +117,6 @@ static func lights(sim: MineSim, found: Dictionary[int, float]) -> void:
 	var next: Vector2i = aim(sim)
 	if next.x >= 0:
 		found[MineWorld.index(next.x, next.y)] = AIM
-	if next.x >= 0 and sim.board.doing(JobTable.Kind.STONE) != null:
-		_light_the_far_side(sim, found)
 	if not is_breaking(sim):
 		return
 	var slip: JobSlip = sim.board.job()
@@ -174,18 +140,6 @@ static func goes_back(sim: MineSim) -> bool:
 static func is_breaking(sim: MineSim) -> bool:
 	var slip: JobSlip = sim.board.doing(JobTable.Kind.BIT)
 	return slip != null and not slip.is_done() and sim.board.edge > 0
-
-
-## Any cell far enough under and behind the marked stone will do.
-static func _light_the_far_side(sim: MineSim, found: Dictionary[int, float]) -> void:
-	var slip: JobSlip = sim.board.job()
-	if not _bends_there(sim, slip.spot):
-		return
-	var side: int = 1 if slip.spot.x > sim.anchor.x else -1
-	for down: int in range(1, slip.need + 2):
-		var x: int = slip.spot.x + side * (slip.need + 3 - down)
-		if x > 0 and x < MineWorld.WIDTH - 1:
-			found[MineWorld.index(x, slip.spot.y + down)] = AIM
 
 
 ## What a cell costs him besides, because of the job.

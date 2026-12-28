@@ -26,10 +26,18 @@ const RELIC_REACH: int = 2
 ## A kind that makes sense for this miner by now.
 static func is_due(sim: MineSim, kind: int) -> bool:
 	return (
-		RigJobs.is_due(sim, kind)
-		if kind >= JobTable.Kind.LUMP
+		RigJobs.is_due(sim)
+		if kind == JobTable.Kind.LUMP
 		else (kind != JobTable.Kind.DARK or sim.gear.fork > 0.0)
 	)
+
+
+## Some kinds wait until enough hearts hang in the yard, some for their layer. Who has had one
+## before keeps it.
+static func is_open(sim: MineSim, kind: int, layer: int) -> bool:
+	var hearts: int = JobTable.HEARTS.get(kind, 0)
+	var from: int = JobTable.LAYERS.get(kind, 1)
+	return sim.board.known.has(kind) or (sim.gifts.size() >= hearts and layer >= from)
 
 
 static func bends(sim: MineSim) -> int:
@@ -120,17 +128,6 @@ static func snap(sim: MineSim) -> void:
 		slip.have = slip.need
 		sim.count("caught")
 		sim.emit(MineSim.Ev.JOB, slip.spot, Sign.CAUGHT)
-
-
-## One tile of cable came in: it ran over the marked stone if it bends there.
-static func reeled(sim: MineSim) -> void:
-	var slip: JobSlip = sim.board.doing(JobTable.Kind.STONE)
-	if slip == null or slip.is_done() or sim.cable_cut:
-		return
-	for at: int in range(1, sim.rope.points.size()):
-		if sim.rope.corner_tile(at) == slip.spot:
-			advance(sim, slip)
-			return
 
 
 ## What the bit of the smith adds to his drill on this kind of rock: the doors between the layers

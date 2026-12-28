@@ -6,6 +6,8 @@ extends RefCounted
 const REST: float = 0.4
 ## The heavy one has nothing else for him than rests.
 const HEAVY_REST: float = 0.5
+## How much more a bend strains the cable with this weight on it.
+const BEND: float = 2.0
 
 
 ## The rule of the heart of this mine.
@@ -39,7 +41,7 @@ func tick(_sim: MineSim) -> void:
 ## Strain a second of pulling adds.
 func pull(sim: MineSim) -> float:
 	var type: int = sim.gear.cable
-	var bends: float = CableTable.HAUL_BEND[type] * float(sim.rope.corner_count())
+	var bends: float = BEND * CableTable.HAUL_BEND[type] * float(sim.rope.corner_count())
 	return CableTable.HAUL[type] + bends + sim.grip * 0.02
 
 

@@ -131,7 +131,6 @@ static func reel_step(sim: MineSim) -> bool:
 	ticks_needed += sim.strand.uproot(sim) + HuntWarden.tear(sim, shorter.end_cell())
 	sim.grip = MineMagnets.grip(sim, sim.rope)
 	sim.pull_to(shorter.end_cell(), ticks_needed)
-	JobRules.reeled(sim)
 	saw(sim)
 	wear(sim)
 	return true
@@ -246,6 +245,9 @@ static func chafe(sim: MineSim, bends: float) -> void:
 static func cut(sim: MineSim, at: Vector2i) -> bool:
 	if sim.sheath_left > 0:
 		sim.sheath_left -= 1
+		sim.emit(MineSim.Ev.SHEATH, at)
+		return false
+	if GreatWinch.holds(sim):
 		sim.emit(MineSim.Ev.SHEATH, at)
 		return false
 	if PerkRules.takes_the_cut(sim):

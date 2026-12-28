@@ -349,15 +349,16 @@ func test_what_holds_the_cable_strains_the_heart() -> void:
 	assert_bool(_until(sim, MineHunter.Sign.BITE)).is_true()
 	assert_float(before).is_equal(0.0)
 	assert_float(HunterPack.strain(sim)).is_equal(HunterTable.STRAIN)
-	# The winch rests, but it pulls on: the cable does not recover until it lets go.
+	# The winch rests, but it pulls on: the cable recovers only a part until it lets go.
 	sim.carries_heart = true
 	sim.tension = 0.6
 	MineHeart.update(sim)
-	assert_float(sim.tension).is_equal(0.6)
+	var held: float = 0.6 - sim.tension
+	assert_float(held).is_greater(0.0)
 	sim.tales.hunter.leave(sim)
 	sim.tension = 0.6
 	MineHeart.update(sim)
-	assert_float(sim.tension).is_less(0.6)
+	assert_float(held).is_equal_approx((0.6 - sim.tension) * MineHeart.HELD_REST, 0.0001)
 
 
 func test_something_comes_for_the_heart_and_the_deep_has_them_all() -> void:

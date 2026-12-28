@@ -119,7 +119,9 @@ func test_two_slips_of_two_kinds_and_never_the_same_job_twice_in_a_row() -> void
 	profile.first_dives = TaleTable.OPENINGS
 	var seen: Dictionary[int, bool] = {}
 	for world_seed: int in 6:
-		var sim: MineSim = _mine(world_seed + 1, 0, WHOLE)
+		# Two mines from the first winch, then deeper ones: some kinds wait for their layer.
+		var sim: MineSim = _mine(world_seed + 1, maxi(world_seed - 2, 0), WHOLE)
+		sim.gifts = PackedInt32Array([0, 1, 2])
 		TripDealer.begin(sim, profile)
 		for trip: int in 10:
 			var kinds: PackedInt32Array = sim.board.kinds()
@@ -156,7 +158,7 @@ func test_the_slips_are_hung_up_one_a_tick_and_a_save_between_them_loses_none() 
 
 
 func test_the_next_mine_does_not_begin_with_the_job_he_just_had() -> void:
-	for kind: int in [JobTable.Kind.PLUMB, JobTable.Kind.STONE, JobTable.Kind.BELL]:
+	for kind: int in [JobTable.Kind.PLUMB, JobTable.Kind.LUMP, JobTable.Kind.BELL]:
 		var sim: MineSim = _mine(4, 0, WHOLE)
 		var profile: Profile = Profile.new()
 		profile.first_dives = TaleTable.OPENINGS
@@ -220,21 +222,6 @@ func test_the_plumb_line_wants_a_straight_cable() -> void:
 		_go(sim, Vector2i(sim.cell.x, y))
 	assert_int(JobRules.bends(sim)).is_greater(JobRules.PLUMB_BENDS)
 	assert_bool(slip.is_done()).is_false()
-
-
-func test_the_cable_has_to_run_over_the_marked_stone() -> void:
-	var sim: MineSim = _mine_with(JobTable.Kind.STONE)
-	var slip: JobSlip = sim.board.job()
-	var side: int = signi(slip.spot.x - X)
-	# Down beside it, and on under it.
-	_go(sim, slip.spot + Vector2i(-side, -1))
-	_go(sim, slip.spot + Vector2i(-side, 1))
-	assert_int(sim.world.tile(slip.spot.x, slip.spot.y)).is_equal(Tiles.BEDROCK)
-	_go(sim, slip.spot + Vector2i(side * (slip.need + 2), 1))
-	assert_int(slip.have).is_equal(0)
-	assert_bool(JobCraft.is_far_enough(sim)).is_true()
-	_home(sim)
-	assert_bool(sim.board.last_won).is_true()
 
 
 func test_the_bell_pulls_whoever_stands_still() -> void:
@@ -454,3 +441,29 @@ func test_bots_choose_in_four_ways() -> void:
 			assert_bool(sim.strike_now).is_true()
 		sim.step(Vector2i.ZERO, false, false, false)
 		assert_bool(sim.board.taken >= 0).is_equal(taste != JobCraft.Taste.NEVER)
+
+
+## The first hour has enough that is new: three kinds wait for hearts in the yard.
+func test_some_kinds_wait_for_hearts() -> void:
+	var sim: MineSim = _mine(4, 0, WHOLE)
+	for kind: int in JobTable.HEARTS:
+		sim.gifts.clear()
+		assert_bool(JobRules.is_open(sim, kind, 5)).is_false()
+		sim.gifts.resize(JobTable.HEARTS[kind])
+		assert_bool(JobRules.is_open(sim, kind, 5)).is_true()
+		sim.gifts.clear()
+		# Who knows it from an older save keeps it.
+		sim.board.learn(kind)
+		assert_bool(JobRules.is_open(sim, kind, 5)).is_true()
+	assert_bool(JobRules.is_open(sim, JobTable.Kind.PLUMB, 1)).is_true()
+
+
+## The first layers bring the tools: some kinds of job come deeper, but nobody loses one he knows.
+func test_some_kinds_wait_for_their_layer() -> void:
+	var sim: MineSim = _mine(4, 0, WHOLE)
+	for kind: int in JobTable.LAYERS:
+		var from: int = JobTable.LAYERS[kind]
+		assert_bool(JobRules.is_open(sim, kind, from - 1)).is_false()
+		assert_bool(JobRules.is_open(sim, kind, from)).is_true()
+		sim.board.learn(kind)
+		assert_bool(JobRules.is_open(sim, kind, 1)).is_true()

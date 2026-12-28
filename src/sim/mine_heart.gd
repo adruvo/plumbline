@@ -14,6 +14,8 @@ const STRAIN_WARN: float = 0.7
 ## Strain left when a sheath held the last strand.
 const AFTER_SHEATH: float = 0.5
 const BONUS: int = 8000
+## Share of a rest that is left while a beast holds the cable.
+const HELD_REST: float = 0.4
 
 
 ## The nature whose heart lies here. Every heart is the heavy one until that hangs in the yard, and
@@ -35,6 +37,7 @@ static func take(sim: MineSim) -> bool:
 		return true
 	RigHands.gather(sim)
 	sim.carries_heart = true
+	HunterPack.hook(sim)
 	sim.tension = 0.0
 	sim.count("hooked")
 	sim.tally.erase("drum_heart")
@@ -54,8 +57,10 @@ static func update(sim: MineSim) -> void:
 	var before: float = sim.tension
 	if sim.move_left > 0:
 		sim.tension += pull(sim) / float(Loadout.TICKS_PER_SECOND)
-	elif HunterPack.strain(sim) == 0.0:
-		var eased: float = sim.heart.rest(sim) / float(Loadout.TICKS_PER_SECOND)
+	else:
+		# A rest helps little while something hangs on the cable too, but it never stops helping.
+		var share: float = HELD_REST if HunterPack.holds(sim) else 1.0
+		var eased: float = sim.heart.rest(sim) * share / float(Loadout.TICKS_PER_SECOND)
 		sim.tension = maxf(sim.tension - eased, 0.0)
 	_judge(sim, before)
 

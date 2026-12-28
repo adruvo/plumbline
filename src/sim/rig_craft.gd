@@ -62,7 +62,7 @@ static func presses(bot: MineBot, sim: MineSim, turns: bool) -> bool:
 		return _wants_a_weight(bot, sim)
 	if does != RigHands.Press.PITON or sim.pitons_left <= 0:
 		return false
-	if sim.rigging.lodes.lump_at(sim.cell) != null or RigJobs.wants_a_line(sim):
+	if sim.rigging.lodes.lump_at(sim.cell) != null:
 		return true
 	if sim.rope.points[-1] == sim.rope.end or sim.rope.length() < RigTable.LEAST:
 		return false
@@ -122,7 +122,7 @@ static func hoists(bot: MineBot, sim: MineSim) -> bool:
 	if bot.rigs == Use.NONE or not RigLoads.refusal(sim).is_empty():
 		return false
 	var full: bool = sim.cargo_count() >= sim.gear.bag_size * BotCraft.SEND_FULL / 100
-	if not full and not RigJobs.has_a_bag(sim):
+	if not full:
 		return false
 	return not bot.must_go(sim, HOIST_AIR)
 

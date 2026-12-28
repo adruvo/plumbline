@@ -1,34 +1,24 @@
 class_name RigJobs
 extends RefCounted
-## The two jobs of the board that ask for a fixed line, see docs/rigging.md: a marked lump that
-## hangs still at every bend, and two bags up the line from a marked place. JobRules and JobPlaces
-## ask here for both. Static functions on a MineSim.
+## The job of the board that asks for a fixed line, see docs/rigging.md: a marked lump that hangs
+## still at every bend. JobRules and JobPlaces ask here for it. Static functions on a MineSim.
 
 const NOWHERE: Vector2i = Vector2i(-1, -1)
-## How near the end of his line has to be to the mark, in tiles.
-const NEAR: int = 2
 ## Free columns between the way down and the mark, and rows under the winch at least.
 const SIDE: Vector2i = Vector2i(3, 8)
 const ROWS_DOWN: int = 9
 ## Tiles of cable he keeps over for a way that is not straight.
 const SPARE: int = 9
 const TRIES: int = 60
-## Ore the bot hangs on the hoist for the rope way.
-const HANDFUL: int = 4
 ## Ticks after which the lump has worked itself past a bend no cable saws through.
 const HOLDS_ON: int = 1800
 
 
 ## Whether this miner has what the job asks for. Only one marked lump at a time.
-static func is_due(sim: MineSim, kind: int) -> bool:
+static func is_due(sim: MineSim) -> bool:
 	if sim.rigging.closed or sim.cable == CableTable.GLASS or not _ties_lines(sim):
 		return false
-	match kind:
-		JobTable.Kind.LUMP:
-			return sim.gear.rig >= RigTable.HITCH and not _is_about(sim)
-		JobTable.Kind.ROPE:
-			return sim.gear.rig >= RigTable.HOIST
-	return true
+	return sim.gear.rig >= RigTable.HITCH and not _is_about(sim)
 
 
 ## He tied a line in this mine himself, more than the old one he found: whoever leaves lines alone
@@ -77,11 +67,10 @@ static func find(sim: MineSim, slip: JobSlip, rows: Vector2i, rng: SimRng) -> bo
 static func build(sim: MineSim, slip: JobSlip) -> bool:
 	if not sim.world.is_solid(slip.spot.x, slip.spot.y):
 		return false
-	if slip.kind == JobTable.Kind.LUMP:
-		var pile: PackedInt32Array = RigLodes.gather(sim, slip.spot, LodeTable.SMALL)
-		sim.world.set_tile(slip.spot.x, slip.spot.y, Tiles.EMPTY)
-		LateRoom.touch(sim, slip.spot)
-		sim.rigging.lodes.put(slip.spot, pile, 0, slip.pay)
+	var pile: PackedInt32Array = RigLodes.gather(sim, slip.spot, LodeTable.SMALL)
+	sim.world.set_tile(slip.spot.x, slip.spot.y, Tiles.EMPTY)
+	LateRoom.touch(sim, slip.spot)
+	sim.rigging.lodes.put(slip.spot, pile, 0, slip.pay)
 	return true
 
 
@@ -116,16 +105,6 @@ static func _bend_between(line: FixedLine, from: int, to: int) -> int:
 		if line.bends[at] <= from and line.bends[at] > to:
 			return at
 	return -1
-
-
-## A bag went off on the hoist from where he hangs.
-static func hoisted(sim: MineSim) -> void:
-	var slip: JobSlip = sim.board.doing(JobTable.Kind.ROPE)
-	if slip == null or slip.is_done():
-		return
-	var gap: Vector2i = (sim.rigging.line_at(sim.cell).hitch() - slip.spot).abs()
-	if maxi(gap.x, gap.y) <= NEAR:
-		JobRules.advance(sim, slip)
 
 
 ## The marked lump is up. When he is home already, or on another trip, it is paid at once.
@@ -166,24 +145,3 @@ static func mark(sim: MineSim, slip: JobSlip) -> Vector2i:
 ## The marked lump stands still at a bend.
 static func hangs_still(sim: MineSim) -> bool:
 	return sim.rigging.loads.all.any(func(bag: RigLoads.Load) -> bool: return bag.held > 0)
-
-
-## For the bot: he stands where the line of the job has to end and has not tied it yet.
-static func wants_a_line(sim: MineSim) -> bool:
-	var slip: JobSlip = sim.board.doing(JobTable.Kind.ROPE)
-	return slip != null and not slip.is_done() and sim.cell == slip.spot
-
-
-## For the bot: where he goes with the rope way. To the mark until his line ends there, and back
-## to it with every handful of ore.
-static func aim(sim: MineSim, slip: JobSlip) -> Vector2i:
-	for line: FixedLine in sim.rigging.net():
-		var gap: Vector2i = (line.hitch() - slip.spot).abs()
-		if maxi(gap.x, gap.y) <= NEAR:
-			return line.hitch() if has_a_bag(sim) else NOWHERE
-	return slip.spot
-
-
-static func has_a_bag(sim: MineSim) -> bool:
-	var slip: JobSlip = sim.board.doing(JobTable.Kind.ROPE)
-	return slip != null and not slip.is_done() and sim.cargo_count() >= HANDFUL
