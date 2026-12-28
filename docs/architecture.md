@@ -169,8 +169,10 @@ are stored as `InputEvent` objects in the config file, only for actions the play
   draws the letters of the pages ahead, one kind of label a frame (`warm_words`). Pages build a
   few rows per frame while they fade in: a page may not cost a whole frame when it opens.
 - Every screen works with keyboard, gamepad, mouse and touch: a first focus is set on
-  open, focus states are visible, `UiOverlay` locks the screen below a modal and gives the
-  focus back on close.
+  open, focus states are visible, `UiOverlay` locks the screen below a modal, does not draw it and
+  gives the focus back on close.
+- A card is a button with a box in it, put in with `Parts.into_card`: a button alone does not grow with
+  its box. A page that does not fit a desktop is drawn smaller (`PhonePage`). `page_look_test` checks all pages.
 - `ui_accept` and `ui_cancel` are overridden in `project.godot` to add gamepad A and B.
   Godot's defaults have no gamepad button for them.
 - Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code.
@@ -363,7 +365,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LooseLine` | One such cable as a retained line: drawn again only while it moves |
 | `MineWater` | The water: one body with a skin that swells, runs down at an open side and shades with the depth, light on its ground, threads where it falls |
 | `SaleShow` | A sale: the ore jumps from the bag into the cart piece by piece and flies to the purse as coins. The money is counted by the sim at once, `GameHud.hold_money` only lets the number wait for the first coin |
-| `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles` | Paints the color atlas and the normal + glow atlas in code |
+| `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles`, `GrownTiles` | Paints the color atlas and the normal + glow atlas in code. `GrownTiles`: glowing rock, coals and nerves, whose drawing runs on over nine tiles |
 | `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`, `LivingDecor`) |
 | `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
@@ -384,7 +386,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `GameChoices` | What the player picks around a descent: chart, cable, one of two relics, and what an order says |
 | `StrandView` | Roots, grubs and the ore of the trolley along the cable |
 | `ContractsScreen` | The contract board in the menu |
-| `PhonePage` | The phone layout of a page: fills the safe area, drawn larger, lists take the height, the focused row is scrolled into sight (the follow of a `ScrollContainer` misses a zoomed page, but has to stay on: it lets keys and pads go to rows out of sight) |
+| `PhonePage` | The layout of a page: on a desktop it only shrinks what does not fit; on a phone it fills the safe area, drawn larger, lists take the height, the focused row is scrolled into sight (the follow of a `ScrollContainer` misses a zoomed page, but has to stay on: it lets keys and pads go to rows out of sight) |
 | `LicencesScreen`, `LicenceTexts` | The full text of every licence: Godot and all its parts, the fonts, GodotSteam. The exports carry the files (`include_filter`) |
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |

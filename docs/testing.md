@@ -176,6 +176,18 @@ At every picture the tour also looks for words and panels that lie over each oth
 (`tools/overlap_check.gd`) and prints `AUTOPLAY OVERLAP` with the pair and the shared room. Read these lines:
 an eye on hundreds of pictures misses four pixels.
 
+### Every page, every size
+
+`tools\pages.cmd` opens every page of the game with the longest things it can hold (`tools/page_book.gd`: all relics, changes, patents, orders, jobs,
+contracts, ends, tips) and looks at each (`tools/page_look.gd`): a word or picture outside its card, its panel or the screen, a text that is cut, a text
+over another one, a panel over a text, something to be read through an open page. It does that at ten sizes (1280x720, 1920x1080 and 2560x1440 are the same
+size in units), in English, in Slovak and in a language that does not exist, in which every text is 35 percent longer. `--shots=` saves pictures.
+`page_look_test.gd` does it in CI with the largest text, on a phone and with the long words.
+**A new page or card goes into `PageBook` in the same change.** A card is a button with a box in it: put the box in with `Parts.into_card`, a button alone
+does not grow with it.
+
+`tools/rock_sheet.tscn` draws all rocks on one picture: a single tile, a patch and its edge.
+
 How dark the pictures are: `tools\darkness.cmd out\autoplay_1280 mine_` prints for every picture with
 that part in its name the percent of the pixels under 40 of 255. The pictures of `look_mines` are the same
 mines on every run, `look_natures` shows the Kiln and the Vault of all seven natures.

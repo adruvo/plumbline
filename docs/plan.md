@@ -2,6 +2,21 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.30.1, no word outside its card
+
+1. **The page of a round** ("This round is different"): "Take this one" fell out below its card, and the HUD and the slips of the board could be read
+   through the page. Cards grow with what is in them now (`Parts.into_card`, all of one page as tall as the tallest), picture and name stand at the top,
+   the words begin on one line. All nine pages with such cards had the same trap; on the charts "Dig here" hung out by 31 pixels.
+2. **What lies under an open page is not drawn** (`UiOverlay`), the buttons of a phone too.
+3. **A page that does not fit is drawn smaller** on a desktop as well (`PhonePage`): with the largest text, in a small window, with long words.
+   A nameplate, a tip and the slips of the board move out of the way of the instruments there.
+4. **The check** (`PageLook`, `PageBook`, `tools\pages.cmd`): every page with the longest things it can hold, ten sizes, English, Slovak and words a
+   third longer. See [testing.md](testing.md).
+5. **Rock that looked like an error**: glowing rock and the coals are dark plates with the glow in the gaps, wide in the middle of a patch and closed at
+   its edge; the nerves of the Living Rock taper and fork; gas is bubbles instead of something like writing. The drawings run on over the tiles
+   (`GrownTiles`). `tools/rock_sheet.tscn` puts all rocks on one picture.
+6. **Open:** with words a third longer the help text of a shop card loses its last line on a phone.
+
 ## Done: 0.30.0, hearts four and five are journeys
 
 1. **No place is shut** (`JourneyGround.open_ways`): in 0.29.0 rooms of the mine could lay bedrock across the way into a place. 16 of 100 Hollow and 17 of
