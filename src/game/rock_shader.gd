@@ -50,6 +50,10 @@ uniform vec3 rock_takes = vec3(0.0);
 uniform vec3 rock_light = vec3(1.0);
 uniform vec3 wall_takes = vec3(0.0);
 uniform vec3 far_light = vec3(1.0);
+// The topsoil and the shale: how much lighter their rock, their hollow and the unseen rock are.
+uniform vec2 upper_rock = vec2(1.0);
+uniform vec2 upper_wall = vec2(1.0);
+uniform vec2 upper_shade = vec2(1.0);
 uniform vec3 skin = vec3(1.0, 0.24, 0.30);
 // A wave of light that runs through the rock, see MineMoments.
 uniform vec2 wave_at = vec2(0.0);
@@ -95,6 +99,8 @@ void fragment() {
 	float kiln = smoothstep(58.0, 64.0, tile.y) * (1.0 - vault) * (1.0 - living);
 	vec3 zone = vec3(kiln, vault, living);
 	float upper = 1.0 - kiln - vault - living;
+	vec2 top_two = vec2(upper, 0.0);
+	top_two = mix(top_two, vec2(0.0, upper), smoothstep(26.0, 31.0, tile.y));
 
 	// Wavy beds run through the whole mine, a tone lighter or darker than their neighbours.
 	float bed = tile.y + sin(tile.x * 0.5) * 0.9 + sin(tile.x * 0.19 + 1.3) * 1.4;
@@ -108,7 +114,7 @@ void fragment() {
 	// The last pixels before a tunnel are the lightest: that is where the way ends.
 	rock *= 1.0 + 0.30 * smoothstep(0.30, 0.48, open);
 	vec3 dyed = deep_rock * zone * dot(rock, vec3(0.3, 0.5, 0.2)) * 1.6;
-	rock = mix(rock, dyed, dot(rock_takes, zone)) * (upper + dot(rock_light, zone));
+	rock = mix(rock, dyed, dot(rock_takes, zone)) * (dot(upper_rock, top_two) + dot(rock_light, zone));
 	albedo.rgb = mix(albedo.rgb, rock, is_calm * (1.0 - is_ore));
 
 	// The skin of the chamber, and its teeth in the rock round it.
@@ -143,6 +149,9 @@ void fragment() {
 		tone = mix(vec3(1.0), bed_wall / max(dot(bed_wall, vec3(0.34)), 0.01), 0.55);
 	}
 
+	float hollow_light = mix(1.0, dot(upper_wall, top_two) + 1.0 - upper, is_back);
+	albedo.rgb *= hollow_light;
+	far_wall *= hollow_light;
 	// Under the shale the hollow has the hue the rock there does not have.
 	float grain_of_wall = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
 	grain_of_wall /= max(dot(far_wall, vec3(0.3, 0.5, 0.2)), 0.01);
@@ -181,7 +190,7 @@ void fragment() {
 	// Rock nobody has seen yet: a cool, dim silhouette, darker the farther the lamp is.
 	float luma = dot(albedo.rgb, vec3(0.3, 0.5, 0.2));
 	vec3 unseen = mix(vec3(luma), albedo.rgb, 0.55);
-	unseen *= (vec3(0.34, 0.37, 0.52) * upper + deep_shade * zone) * unseen_boost;
+	unseen *= (vec3(0.34, 0.37, 0.52) * dot(upper_shade, top_two) + deep_shade * zone) * unseen_boost;
 	unseen *= mix(0.68, 1.0, smoothstep(lamp_reach * 3.6, lamp_reach * 1.1, reach));
 	unseen *= mix(0.45, 1.0, lamp_power);
 	vec3 air = mix(vec3(0.44, 0.44, 0.54), vec3(0.56, 0.42, 0.40), kiln);

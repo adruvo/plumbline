@@ -22,6 +22,11 @@ const FAR_LIGHT: Vector3 = Vector3(1.5, 1.2, 1.1)
 const RIM: PackedColorArray = [Color("ffe0cc"), Color("cfe0ff"), Color("ffdcd0")]
 ## Rock nobody has seen yet.
 const SHADE: PackedColorArray = [Color("988a9a"), Color("7c8cb8"), Color("a08aa0")]
+## The topsoil and the shale have the colors of their tiles: how much lighter than those their rock,
+## their hollow and the rock nobody has seen yet are.
+const UPPER_ROCK: Vector2 = Vector2(1.22, 1.25)
+const UPPER_WALL: Vector2 = Vector2(1.45, 1.45)
+const UPPER_SHADE: Vector2 = Vector2(1.45, 1.4)
 ## A mine of another nature leans to colors of its own: the hollow to that of its Kiln, the rock
 ## less and to that of its heart.
 const LEANS: Vector2 = Vector2(0.5, 0.34)
@@ -49,6 +54,9 @@ static func apply(material: ShaderMaterial, nature: int) -> void:
 	material.set_shader_parameter("rock_light", ROCK_LIGHT)
 	material.set_shader_parameter("wall_takes", WALL_TAKES)
 	material.set_shader_parameter("far_light", FAR_LIGHT)
+	material.set_shader_parameter("upper_rock", UPPER_ROCK)
+	material.set_shader_parameter("upper_wall", UPPER_WALL)
+	material.set_shader_parameter("upper_shade", UPPER_SHADE)
 	var skin: Color = ChamberLook.SKINS[nature]
 	material.set_shader_parameter("skin", Vector3(skin.r, skin.g, skin.b))
 
