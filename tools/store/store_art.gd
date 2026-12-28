@@ -21,7 +21,9 @@ const AIR: float = 0.9
 
 
 ## The picture for a shop image of this size, one painted pixel being pixel screen pixels.
-static func paint(idea: String, size: Vector2i, pixel: int, named: bool = true) -> Image:
+static func paint(
+	idea: String, size: Vector2i, pixel: int, named: bool = true, beat: float = 0.6
+) -> Image:
 	MinerRig.prepare()
 	var wide: int = ceili(float(size.x) / float(pixel))
 	var tall: int = ceili(float(size.y) / float(pixel))
@@ -34,7 +36,7 @@ static func paint(idea: String, size: Vector2i, pixel: int, named: bool = true) 
 		"corner":
 			_corner(canvas, named, false)
 		_:
-			_corner(canvas, named, true)
+			_corner(canvas, named, true, beat)
 	var image: Image = canvas.image
 	image.resize(wide * pixel, tall * pixel, Image.INTERPOLATE_NEAREST)
 	return image.get_region(Rect2i(Vector2i.ZERO, size))
@@ -71,7 +73,7 @@ static func _stand(canvas: Canvas, frame: MinerFrames, at: Vector2, times: int) 
 	canvas.put(picture, Vector2i(at.round()) - MinerRig.MIDDLE * scale)
 
 
-static func _corner(canvas: Canvas, named: bool, hauls: bool) -> void:
+static func _corner(canvas: Canvas, named: bool, hauls: bool, beat: float = 0.6) -> void:
 	var w: float = canvas.wide
 	var h: float = canvas.tall
 	var upright: bool = h > w
@@ -162,7 +164,7 @@ static func _corner(canvas: Canvas, named: bool, hauls: bool) -> void:
 	canvas.sparks(bend, Vector2(0.75, -0.65), 9 * times, 15.0 * times)
 	if hauls:
 		canvas.cable(PackedVector2Array([him + Vector2(-2, 6) * times, heart]), 1.0 * times)
-		var flesh: Image = HeartArt.paint(swell * times, 0.6)
+		var flesh: Image = HeartArt.paint(swell * times, beat)
 		canvas.put(flesh, Vector2i(heart) - flesh.get_size() / 2)
 	else:
 		canvas.beam_of_light(him + Vector2(6, -8) * times, Vector2(0.15, 1.0), 0.5, h * 0.4, 0.5)
