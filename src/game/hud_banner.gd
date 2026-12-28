@@ -3,7 +3,8 @@ extends Control
 ## The nameplate of the HUD: a new layer, a cut cable, a room. A plate of enamel comes down on
 ## two chains between the instruments and the purse, hangs there for a moment and is pulled up
 ## again. It never leaves that slot, so nothing of the mine is hidden under it: long words are
-## written smaller.
+## written smaller. Only where the slot is too narrow for words, with the largest text on a small
+## screen, it hangs under the instruments.
 
 const SECONDS: float = 2.8
 ## Sizes of the title and the line over it, and how small they may get.
@@ -13,6 +14,8 @@ const SUB: Vector2i = Vector2i(27, 20)
 const PHONE: float = 1.3
 ## Room kept to the panels at both sides and over the plate.
 const GAP: float = 22.0
+## A slot narrower than this holds no words.
+const NARROW: float = 380.0
 const DROP: float = 0.34
 const CHAIN: Array[Color] = [Color("14161a"), Color("7d8791"), Color("3d434c")]
 const RED: Color = Color(2.1, 0.62, 0.5)
@@ -27,6 +30,8 @@ var _sub: Label
 var _tween: Tween
 ## The slot the words were fitted to: the HUD may be laid out only after they were given.
 var _fitted: Vector2 = Vector2.ZERO
+## Where it hangs, from the top.
+var _top: float = 4.0
 ## 0 the plate is out of the picture, 1 it hangs in its place.
 var _down: float = 0.0:
 	set(value):
@@ -115,7 +120,13 @@ func _slot() -> Vector2:
 		free.x = maxf(left.get_global_rect().end.x - from + GAP, 0.0)
 	if right != null and right.is_visible_in_tree():
 		free.y = minf(right.get_global_rect().position.x - from - GAP, size.x)
-	return free
+	_top = 4.0
+	if free.y - free.x >= NARROW or size.x < NARROW:
+		return free
+	for panel: Control in [left, right]:
+		if panel != null and panel.is_visible_in_tree():
+			_top = maxf(_top, panel.get_global_rect().end.y - get_global_rect().position.y + GAP)
+	return Vector2(0.0, size.x)
 
 
 static func sizes_of(given: Vector2i) -> Vector2i:
@@ -158,7 +169,7 @@ func _place() -> void:
 	# The middle of the screen if it fits there, else as near to it as the slot allows.
 	var x: float = clampf(size.x * 0.5 - wide * 0.5, free.x, maxf(free.y - wide, free.x))
 	var above: float = -get_global_rect().position.y - _plate.size.y - 12.0
-	_plate.position = Vector2(x, lerpf(above, 4.0, _down)).round()
+	_plate.position = Vector2(x, lerpf(above, _top, _down)).round()
 	queue_redraw()
 
 

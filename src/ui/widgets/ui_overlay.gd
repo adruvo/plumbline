@@ -1,12 +1,17 @@
 class_name UiOverlay
 extends RefCounted
 ## Opens a modal overlay above a screen: the content below cannot take focus or clicks
-## until the overlay closes, then focus returns to where it was.
+## until the overlay closes, then focus returns to where it was. What is below also goes out of
+## sight: words of the HUD or of the page before could be read between those of a page over them.
 
 const META_FOCUS: StringName = &"overlay_restore_focus"
 const META_BLOCKED: StringName = &"overlay_blocked"
 ## An overlay with this mark is hidden when it closes instead of freed, to open again at once.
 const META_KEPT: StringName = &"overlay_kept"
+## No viewport looks at this layer. What is on it is not drawn, whatever else is done to its color
+## in the meantime, for the lamp that goes out or a title that still slides in.
+const NOT_SEEN: int = 0
+const SEEN: int = 1
 
 
 ## blocked is the content to lock, overlay is added to parent (a sibling of blocked).
@@ -16,6 +21,7 @@ static func open(blocked: Control, overlay: Control, parent: Node) -> void:
 	overlay.set_meta(META_FOCUS, focused)
 	overlay.set_meta(META_BLOCKED, blocked)
 	blocked.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	blocked.visibility_layer = NOT_SEEN
 	var began: int = Time.get_ticks_usec()
 	if overlay.get_parent() == null:
 		parent.add_child(overlay)
@@ -29,6 +35,7 @@ static func close(overlay: Control, linger: float = 0.0) -> void:
 	var blocked: Control = overlay.get_meta(META_BLOCKED, null)
 	if is_instance_valid(blocked):
 		blocked.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		blocked.visibility_layer = SEEN
 	# What had the focus may be gone by now: one overlay can follow another.
 	var before: Variant = overlay.get_meta(META_FOCUS, null)
 	if overlay.has_meta(META_KEPT):

@@ -192,11 +192,7 @@ func _build_shelf(box: VBoxContainer) -> void:
 	_shelf_words = Parts.label(head if phone else box, &"DimLabel", "")
 	_shelf_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# A long sentence may not push the page wider.
-	if phone:
-		_shelf_words.clip_text = true
-		_shelf_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	else:
-		_shelf_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shelf_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_shelf_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_say_the_last()
 
@@ -254,10 +250,7 @@ func _feat(id: String, done: bool) -> Button:
 	# Lets a finger drag the list.
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: HBoxContainer = HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 16)
-	button.add_child(row)
 	var icon: HudIcon = HudIcon.create(HudIcon.Kind.CHECK if done else HudIcon.Kind.LOCK, 36.0)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(icon)
@@ -272,6 +265,7 @@ func _feat(id: String, done: bool) -> Button:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", 24)
 	text.add_theme_color_override("font_color", Palette.TEXT if done else Palette.TEXT_DIM)
+	Parts.into_card(button, row, 12.0)
 	return button
 
 

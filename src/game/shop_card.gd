@@ -13,7 +13,7 @@ const BAR: Vector2 = Vector2(88.0, 10.0)
 ## Size of the name, and the smallest a long one may get.
 const TITLE: int = 31
 const TITLE_PHONE: int = 34
-const TITLE_LEAST: int = 24
+const TITLE_LEAST: int = 20
 const WORDS_PHONE: float = 78.0
 const HOVER: Color = Color(1.16, 1.14, 1.1)
 
@@ -55,7 +55,6 @@ func _build() -> void:
 	var phone: bool = PhonePage.active()
 	custom_minimum_size = CARD_PHONE if phone else CARD
 	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 0)
 	var middle: HBoxContainer = HBoxContainer.new()
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,11 +62,8 @@ func _build() -> void:
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_icon = Emblem.create(Emblem.part(id), ICON_PHONE if phone else ICON)
 	middle.add_child(_icon)
-	add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	_title = Parts.label(box, &"AccentLabel", UpgradeTable.name_key(id))
 	_title.uppercase = true
-	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	box.add_child(middle)
 	var facts: VBoxContainer = VBoxContainer.new()
 	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -101,8 +97,7 @@ func _build() -> void:
 	_change.name = "Change"
 	_change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_change.add_theme_font_size_override("font_size", 30 if phone else 27)
-	_change.clip_text = true
-	_change.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Parts.into_card(self, box, 16.0)
 	_build_tag()
 
 
@@ -117,17 +112,17 @@ func _build_tag() -> void:
 	_tag_text.add_theme_font_size_override("font_size", 29 if PhonePage.active() else 25)
 
 
-## A long name is set smaller, in Slovak three of the ten are, and never cut.
-func _fit_title() -> void:
-	var words: String = tr(UpgradeTable.name_key(id)).to_upper()
-	var font: Font = _title.get_theme_font(&"font")
-	var tall: int = TITLE_PHONE if PhonePage.active() else TITLE
-	var room: float = custom_minimum_size.x - 34.0
+## A long name is set smaller, in Slovak three of the ten are, and never cut: a board grows with
+## what is still longer.
+func _fit(label: Label, key: String, tallest: int, room: float) -> void:
+	var words: String = tr(key).to_upper()
+	var font: Font = label.get_theme_font(&"font")
+	var tall: int = tallest
 	while tall > TITLE_LEAST:
 		if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x <= room:
 			break
 		tall -= 1
-	_title.add_theme_font_size_override("font_size", tall)
+	label.add_theme_font_size_override("font_size", tall)
 
 
 ## change: what the next level brings, as words. advice: the one part worth having most.
@@ -136,7 +131,8 @@ func fill(profile: Profile, change: String, advice: ShopAdvice) -> void:
 	var pays: bool = profile.can_buy(id)
 	var price: int = profile.next_cost(id)
 	_pips.value = float(profile.level(id)) / float(maxi(UpgradeTable.max_level(id), 1))
-	_fit_title()
+	var tall: int = TITLE_PHONE if PhonePage.active() else TITLE
+	_fit(_title, UpgradeTable.name_key(id), tall, CARD.x - 34.0)
 	_change.text = change
 	_coin.visible = not maxed
 	_saved.visible = not maxed and not pays
@@ -152,6 +148,7 @@ func fill(profile: Profile, change: String, advice: ShopAdvice) -> void:
 	_change.self_modulate.a = 0.0 if _tag.visible else 1.0
 	if _tag.visible:
 		_tag_text.text = advice.tag_key()
+		_fit(_tag_text, advice.tag_key(), 29 if PhonePage.active() else 25, CARD.x - 40.0)
 		var kind: MaterialBox.Kind = (
 			MaterialBox.Kind.ENAMEL if advice.buy else MaterialBox.Kind.BRASS
 		)
@@ -185,3 +182,4 @@ func _place_tag() -> void:
 	_tag.offset_right = -4.0
 	_tag.offset_top = -46.0
 	_tag.offset_bottom = -2.0
+	custom_minimum_size.x = maxf(custom_minimum_size.x, _tag.get_combined_minimum_size().x + 8.0)

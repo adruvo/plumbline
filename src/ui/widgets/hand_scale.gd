@@ -5,6 +5,10 @@ extends Container
 ##
 ##   HandScale.add(parent, control, 1.5)   adds the control, on a phone inside a HandScale
 
+## Height of a screen at the normal size of the text. A larger text has already made everything
+## larger, and at the largest one the instruments and the purse would meet in the middle.
+const HEIGHT: float = 1080.0
+
 var zoom: float = 1.0
 
 
@@ -27,22 +31,29 @@ static func add(parent: Control, control: Control, times: float) -> void:
 	parent.add_child(box)
 
 
+## How much larger it is drawn on this screen.
+func drawn() -> float:
+	var share: float = minf(get_viewport_rect().size.y / HEIGHT, 1.0) if is_inside_tree() else 1.0
+	return maxf(zoom * sqrt(share), 1.0)
+
+
 func _get_minimum_size() -> Vector2:
 	var need: Vector2 = Vector2.ZERO
 	for child: Node in get_children():
 		if child is Control and (child as Control).visible:
-			need = need.max((child as Control).get_combined_minimum_size() * zoom)
+			need = need.max((child as Control).get_combined_minimum_size() * drawn())
 	return need
 
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_SORT_CHILDREN:
 		return
+	var times: float = drawn()
 	for child: Node in get_children():
 		if child is Control:
 			var control: Control = child
-			fit_child_in_rect(control, Rect2(Vector2.ZERO, size / zoom))
-			control.scale = Vector2(zoom, zoom)
+			fit_child_in_rect(control, Rect2(Vector2.ZERO, size / times))
+			control.scale = Vector2(times, times)
 
 
 ## An empty box would still take its place in a column.

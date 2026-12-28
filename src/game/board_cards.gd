@@ -74,6 +74,8 @@ func _build(index: int) -> void:
 	column.add_child(foot)
 	var place: Label = _label(foot, INK.lightened(0.2))
 	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# It wraps rather than push the slip under the tools at its side.
+	place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(HudIcon.create(HudIcon.Kind.COIN, 26.0))
 	var pay: Label = _label(foot, PAY_INK)
 	var keys: HintBar = HintBar.new()
@@ -124,6 +126,8 @@ func refresh(sim: MineSim) -> void:
 		_icons[index].texture = JobArt.icon(slip.kind)
 		_words[index].text = tr(JobTable.goal_key(slip.kind))
 		_places[index].text = JobWords.where(sim, slip)
+		_places[index].custom_minimum_size.x = 0.0
+		Parts.whole_words(_places[index])
 		_pays[index].text = JobWords.pay(slip)
 		var steps_back: bool = board.taken >= 0 and board.taken != index
 		_slips[index].modulate = Color(1.0, 1.0, 1.0, 0.5) if steps_back else Color.WHITE

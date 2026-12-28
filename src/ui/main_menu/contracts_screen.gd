@@ -145,10 +145,7 @@ func _build_card(contract: int) -> Button:
 	# Lets a finger drag the list.
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: HBoxContainer = HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
-	button.add_child(row)
 	var cable: int = ContractTable.number(contract, "cable")
 	var coil: Emblem = Emblem.create(Emblem.cable(cable), COIL)
 	coil.modulate = Color.WHITE if usable else Color(0.4, 0.38, 0.38, 0.7)
@@ -168,6 +165,7 @@ func _build_card(contract: int) -> Button:
 	text.add_theme_font_size_override("font_size", 25)
 	text.add_theme_color_override("font_color", Palette.TEXT if usable else Palette.TEXT_DIM)
 	_build_state(row, contract, usable)
+	Parts.into_card(button, row, 16.0)
 	return button
 
 

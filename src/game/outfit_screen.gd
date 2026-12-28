@@ -109,10 +109,7 @@ func _build_card(piece: int) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(wanted.emit.bind(piece))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 8)
-	button.add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 18)
 	var side: float = PICTURE_PHONE if phone else PICTURE
 	var picture: Emblem = Emblem.create(Emblem.outfit(piece), side)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -130,6 +127,7 @@ func _build_card(piece: int) -> Button:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	box.add_child(row)
+	Parts.into_card(button, box, 18.0)
 	_states.append(row)
 	_cards.append(button)
 	return button

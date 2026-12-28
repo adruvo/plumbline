@@ -117,10 +117,7 @@ func _build_card(id: StringName) -> Button:
 	button.focus_entered.connect(_tell.bind(id))
 	button.mouse_entered.connect(_tell.bind(id))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 4)
-	button.add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 	var picture: HomePicture = HomePicture.create(
 		id, PICTURE_PHONE if PhonePage.active() else PICTURE
 	)
@@ -131,12 +128,12 @@ func _build_card(id: StringName) -> Button:
 	title.uppercase = true
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 31)
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	box.add_child(row)
+	Parts.into_card(button, box, 16.0)
 	_states[id] = row
 	_cards[id] = button
 	return button
@@ -186,7 +183,9 @@ func _build_words(column: VBoxContainer) -> void:
 	_name.visible = not PhonePage.active()
 	_words = Parts.label(lines, &"", "")
 	_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Room for two lines from the start, so no card moves when the words change.
+	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_words.custom_minimum_size.y = 2.0 * float(_words.get_line_height())
 
 
 func _tell(id: StringName) -> void:

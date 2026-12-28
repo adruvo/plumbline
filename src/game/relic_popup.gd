@@ -1,7 +1,8 @@
 class_name RelicPopup
 extends Control
 ## A found relic: its name and what it changes for the rest of this mine. A chest with two
-## of them asks which one to take.
+## of them asks which one to take. All cards of a page are alike: as tall as the tallest, picture
+## and name on one line at the top, the words under them on one line too, the way to take it last.
 
 signal closed
 
@@ -25,6 +26,9 @@ var deaf: float = 0.0
 var wait: float = 0.0
 
 var _buttons: Array[Button] = []
+## The picture and the name of every card.
+var _heads: Array[Container] = []
+var _titles: Array[Label] = []
 var _panel: Control
 
 
@@ -37,6 +41,8 @@ func _ready() -> void:
 		_build_choice(center)
 	else:
 		_build_single(center)
+	for title: Label in _titles:
+		Parts.whole_words(title)
 	_panel.add_to_group(Toast.AVOID)
 	UiOverlay.focus(_buttons[0])
 	if wait > 0.0:
@@ -126,12 +132,7 @@ func _build_choice(center: Container) -> void:
 		row.add_child(button)
 		_buttons.append(button)
 		var box: VBoxContainer = VBoxContainer.new()
-		box.set_anchors_and_offsets_preset(
-			Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, CARD_MARGIN
-		)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_theme_constant_override("separation", 18)
-		button.add_child(box)
 		_fill(box, relics[at], 0.0).add_theme_font_size_override("font_size", CARD_TITLE)
 		var gap: Control = Control.new()
 		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -139,6 +140,8 @@ func _build_choice(center: Container) -> void:
 		box.add_child(gap)
 		var take: Label = Parts.label(box, &"AccentLabel", "RELIC_TAKE")
 		take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		Parts.into_card(button, box, CARD_MARGIN)
+	Parts.level(_heads)
 	# Both for money only once the purse can pay: an offer far out of reach is noise to a new
 	# player.
 	if both_price > 0 and purse >= both_price:
@@ -149,7 +152,7 @@ func _build_choice(center: Container) -> void:
 		var after: Button = _buttons[(at + 1) % relics.size()]
 		_buttons[at].focus_neighbor_left = _buttons[at].get_path_to(before)
 		_buttons[at].focus_neighbor_right = _buttons[at].get_path_to(after)
-	# On a plate of its own: on a phone the tip of the HUD lies behind this line.
+	# On a plate of its own: the mine behind the page is not one dark plane.
 	var plate: PanelContainer = PanelContainer.new()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -196,12 +199,15 @@ func _fill(column: VBoxContainer, relic: int, width: float) -> Label:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
 	column.add_child(row)
+	_heads.append(row)
 	row.add_child(_shrine(relic))
 	var title: Label = Parts.label(row, &"HeaderLabel", RelicTable.name_key(relic))
 	title.uppercase = true
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_color_override("font_color", Palette.ACCENT_BRIGHT)
+	_titles.append(title)
 	var text: Label = Parts.label(column, &"", RelicTable.text_key(relic))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(width, 0.0)
@@ -212,7 +218,7 @@ func _fill(column: VBoxContainer, relic: int, width: float) -> Label:
 static func _shrine(relic: int) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var lining: StyleBoxFlat = StyleBoxFlat.new()
 	lining.bg_color = Color("3b1626")
 	lining.border_color = Color("c98a34")

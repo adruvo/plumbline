@@ -161,10 +161,7 @@ func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
 	button.pressed.connect(action)
 	row.add_child(button)
 	var inside: HBoxContainer = HBoxContainer.new()
-	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inside.add_theme_constant_override("separation", 16)
-	button.add_child(inside)
-	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	# What is chosen: the name and what it does, ready text.
 	var text: Label = Parts.label(inside, &"", "")
 	text.name = "Text"
@@ -188,6 +185,7 @@ func _option(row: HBoxContainer, id: String, action: Callable) -> Button:
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var change: Label = Parts.label(step, &"DimLabel", "HINT_CHANGE")
 	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Parts.into_card(button, inside, 12.0)
 	return button
 
 
@@ -286,10 +284,7 @@ func _fill_card(cable: int) -> void:
 	var button: Button = _cards[cable]
 	var phone: bool = PhonePage.active()
 	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 10)
-	button.add_child(box)
 	var preview: CablePreview = CablePreview.new()
 	preview.cable = cable
 	preview.custom_minimum_size = Vector2(0.0, PREVIEW_PHONE if phone else 148.0)
@@ -327,6 +322,7 @@ func _fill_card(cable: int) -> void:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(gap)
 	_build_price(box, cable)
+	Parts.into_card(button, box, 16.0)
 	if not profile.owns_cable(cable) and profile.money < CableTable.PRICE[cable]:
 		# What he cannot have today is quiet, so the few he can choose from stand out.
 		box.modulate.a = QUIET
@@ -365,6 +361,7 @@ func _build_seal(row: HBoxContainer, cable: int) -> void:
 	var seal: Label = Parts.label(row, &"DimLabel", text)
 	seal.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	seal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if best >= 0:
 		seal.add_theme_color_override("font_color", MineActors.cable_color(cable))
 

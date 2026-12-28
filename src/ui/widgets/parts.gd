@@ -52,6 +52,54 @@ static func cascade(things: Array[Control], step: float = 0.03) -> void:
 		)
 
 
+## Puts a box of pictures and words into a card. A card is a button, and a button stays as low as
+## it is told whatever lies in it: with this it is never smaller than its box, and a row or a grid
+## makes the cards beside it as tall. A last line that fell out below its card was the most
+## visible fault the game ever had.
+static func into_card(card: Button, box: Container, margin: float) -> void:
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(box)
+	box.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(margin)
+	)
+	var least: Vector2 = card.custom_minimum_size
+	var grow: Callable = func() -> void:
+		var need: Vector2 = box.get_combined_minimum_size() + Vector2.ONE * 2.0 * margin
+		card.custom_minimum_size = least.max(need)
+	box.minimum_size_changed.connect(grow)
+	grow.call()
+
+
+## A text that wraps breaks a word in two when it is wider than the line: this one asks for the
+## room of its longest word instead.
+static func whole_words(text: Label) -> void:
+	var words: String = text.atr(text.text)
+	words = words.to_upper() if text.uppercase else words
+	var font: Font = text.get_theme_font(&"font")
+	var size: int = text.get_theme_font_size(&"font_size")
+	var wide: float = 0.0
+	for word: String in words.replace("\n", " ").split(" ", false):
+		wide = maxf(wide, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x)
+	text.custom_minimum_size.x = maxf(text.custom_minimum_size.x, ceilf(wide) + 1.0)
+
+
+## Gives rows on several cards the height of the tallest one, so what comes under them begins on
+## one line.
+static func level(rows: Array[Container]) -> void:
+	var even: Callable = func() -> void:
+		var tall: float = 0.0
+		for row: Container in rows:
+			for child: Node in row.get_children():
+				tall = maxf(tall, (child as Control).get_combined_minimum_size().y)
+		for row: Container in rows:
+			row.custom_minimum_size.y = tall
+	# Of what is in them: a row that was told its height does not say that its words need less.
+	for row: Container in rows:
+		for child: Node in row.get_children():
+			(child as Control).minimum_size_changed.connect(even)
+	even.call()
+
+
 static func label(parent: Control, variation: StringName, text: String) -> Label:
 	var made: Label = Label.new()
 	made.theme_type_variation = variation

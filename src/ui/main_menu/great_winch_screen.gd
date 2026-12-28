@@ -88,9 +88,6 @@ func _build_card(row: HBoxContainer, heart: int) -> Button:
 	button.pressed.connect(_tell.bind(heart))
 	row.add_child(button)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	var won: bool = GreatWinch.has(profile, heart)
 	var picture: TextureRect = TextureRect.new()
 	picture.texture = GreatWinchArt.large_heart(heart)
@@ -112,6 +109,7 @@ func _build_card(row: HBoxContainer, heart: int) -> Button:
 	var state: HudIcon = HudIcon.create(HudIcon.Kind.CHECK if won else HudIcon.Kind.LOCK, 32.0)
 	state.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(state)
+	Parts.into_card(button, box, 12.0)
 	return button
 
 

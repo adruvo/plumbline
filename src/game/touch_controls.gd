@@ -29,11 +29,12 @@ const MOUSE: int = -1
 ## Tests and the screenshot tool show the controls on a desktop.
 static var force_visible: bool = false
 
-## False while a screen lies over the game.
+## False while a screen lies over the game: then they are out of sight as well.
 var listens: bool = true:
 	set(value):
 		listens = value
 		mouse.listens = value
+		modulate.a = 1.0 if value else 0.0
 		if not value:
 			release_all()
 
@@ -51,6 +52,7 @@ func _ready() -> void:
 	name = "TouchControls"
 	SafeArea.keep(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Events.pause_changed.connect(func(paused: bool) -> void: listens = not paused)
 	visible = force_visible or DisplayServer.is_touchscreen_available()
 	if not visible:
 		add_child(mouse)

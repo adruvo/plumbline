@@ -187,10 +187,7 @@ func _build_card(at: int) -> Button:
 		button.pressed.connect(_on_phone_pressed.bind(at))
 		button.focus_entered.connect(_on_focus.bind(at))
 	var row: HBoxContainer = HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 24)
-	button.add_child(row)
 	var map: ChartMap = ChartMap.new()
 	if phone:
 		map.dot = MAP_DOT_PHONE
@@ -242,6 +239,7 @@ func _build_card(at: int) -> Button:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.add_theme_font_size_override("font_size", 24)
 	mark.visible = not GreatWinch.has(profile, chart.nature)
+	Parts.into_card(button, row, 22.0)
 	if phone:
 		return button
 	var take: Label = Parts.label(foot, &"AccentLabel", "CHART_TAKE")

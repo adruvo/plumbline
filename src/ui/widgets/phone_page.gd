@@ -1,8 +1,9 @@
 class_name PhonePage
 extends Container
 ## A page on a phone: it fills the safe area and is drawn up to MAX_ZOOM times larger, so its
-## words and buttons are made for a hand and not for a desk. On a desktop nothing changes: the
-## page keeps its CenterContainer and its sizes.
+## words and buttons are made for a hand and not for a desk. On a desktop it keeps its sizes and
+## its place in the middle, and is drawn smaller only when it does not fit: with the largest text,
+## in a small window or in a language with long words.
 ##
 ##   var holder: Container = PhonePage.frame(self)   the page's centre, added to the screen
 ##   PhonePage.frame(self, true)                      on a phone the child fills the page
@@ -17,7 +18,7 @@ extends Container
 
 ## About 34 px of text on a phone 1080 px high for the smallest text of the theme (24).
 const MAX_ZOOM: float = 1.4
-const MIN_ZOOM: float = 0.75
+const MIN_ZOOM: float = 0.5
 ## A button a finger hits: 88 units drawn at the full zoom are about 48 dp.
 const BUTTON_HEIGHT: float = 88.0
 ## Room kept above and below a focused row that a list scrolls to.
@@ -28,6 +29,8 @@ const AIR: int = 14
 const MAX_RAISES: int = 4
 
 var _zoom: float = MAX_ZOOM
+## How large it may be drawn: a page on a desktop never grows.
+var _most: float = MAX_ZOOM
 var _sized_for: Vector2 = Vector2.ZERO
 var _raises: int = 0
 ## AIR for a centred page; a page that fills the phone has it as margins.
@@ -44,22 +47,18 @@ static func active() -> bool:
 	return Mobile.is_phone()
 
 
-## The centre of a page, already added to the screen: a CenterContainer inside the safe area
-## on a desktop, and on a phone the same inside a PhonePage, so the panel in it may still pop
-## (its own scale is free). With fill the phone gets a container whose child fills the whole
-## page: a list then takes all the height, a row of cards all the width.
+## The centre of a page, already added to the screen: a CenterContainer inside a PhonePage, so
+## the panel in it may still pop (its own scale is free). With fill a phone gets a container whose
+## child fills the whole page: a list then takes all the height, a row of cards all the width.
 static func frame(screen: Control, fill: bool = false) -> Container:
-	if not active():
-		var center: CenterContainer = CenterContainer.new()
-		SafeArea.keep(center)
-		screen.add_child(center)
-		return center
 	var page: PhonePage = PhonePage.new()
+	page.allow(MAX_ZOOM if active() else 1.0)
 	SafeArea.keep(page)
 	screen.add_child(page)
-	var holder: Container = MarginContainer.new() if fill else CenterContainer.new()
+	var fills: bool = fill and active()
+	var holder: Container = MarginContainer.new() if fills else CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if fill:
+	if fills:
 		for side: String in ["margin_top", "margin_bottom"]:
 			holder.add_theme_constant_override(side, AIR)
 	else:
@@ -68,14 +67,12 @@ static func frame(screen: Control, fill: bool = false) -> Container:
 	return holder
 
 
-## For a full rect node that a scene already holds: SafeArea.keep on a desktop; on a phone it
-## moves into a PhonePage at its place and fills it.
+## For a full rect node that a scene already holds: it moves into a PhonePage at its place and
+## fills it.
 static func keep(content: Control) -> void:
-	if not active():
-		SafeArea.keep(content)
-		return
 	var parent: Node = content.get_parent()
 	var page: PhonePage = PhonePage.new()
+	page.allow(MAX_ZOOM if active() else 1.0)
 	parent.add_child(page)
 	parent.move_child(page, content.get_index())
 	content.reparent(page, false)
@@ -117,6 +114,12 @@ static func touch(button: Control) -> void:
 		button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, BUTTON_HEIGHT)
 
 
+## Sets how large it may be drawn, before it is laid out.
+func allow(most: float) -> void:
+	_most = most
+	_zoom = most
+
+
 ## How much larger the page is drawn now.
 func zoom() -> float:
 	return _zoom
@@ -142,7 +145,7 @@ func _sort() -> void:
 	if size != _sized_for:
 		_sized_for = size
 		_raises = 0
-	var fits: float = MAX_ZOOM
+	var fits: float = _most
 	for child: Node in get_children():
 		if child is Control and (child as Control).visible:
 			var need: Vector2 = (child as Control).get_combined_minimum_size()
@@ -165,7 +168,7 @@ func _sort() -> void:
 
 
 func _on_focus_changed(control: Control) -> void:
-	if control == null or not is_ancestor_of(control):
+	if control == null or _most <= 1.0 or not is_ancestor_of(control):
 		return
 	var node: Node = control.get_parent()
 	while node != self:

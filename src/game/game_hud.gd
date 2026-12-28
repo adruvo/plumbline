@@ -16,6 +16,9 @@ const PHONE_DIALS: float = 1.5
 const PHONE_MONEY: float = 1.25
 const PHONE_TIPS: float = 1.25
 const PHONE_TIP_WIDTH: float = 900.0
+## Room under the tip and the slips of the board.
+const FOOT: float = 64.0
+const TIP_GAP: float = 24.0
 ## With all four tools at the right edge there is this much room for a line at the foot.
 const TIP_WIDTH: float = 840.0
 
@@ -37,6 +40,8 @@ var _goal: HudGoal
 var _cards: BoardCards
 ## The purse, the pause button and the goal.
 var _right: Control
+var _low: Control
+var _foot: Control
 var _items: HBoxContainer
 var _pitons: HudDial
 var _bombs: HudDial
@@ -100,6 +105,22 @@ func refresh(delta: float) -> void:
 	# The tone has to die away before he can strike again.
 	_refresh_tool(_fork, &"fork", 1 if sim.fork.rest == 0 else 0)
 	_explain_gauges()
+	_lift_tips()
+
+
+## With the largest text on a small screen a tip and the slips of the board have no room between
+## the keys and the tools: there they stand over them.
+func _lift_tips() -> void:
+	var room: float = FOOT
+	var half: float = _low.get_combined_minimum_size().x * 0.5
+	if Mobile.is_phone():
+		half *= PHONE_TIPS
+	for side: Control in [_items, _hints]:
+		var need: Vector2 = side.get_combined_minimum_size()
+		if side.visible and half + need.x + TIP_GAP > size.x * 0.5 - 34.0:
+			room = maxf(room, need.y + TIP_GAP * 2.0)
+	if _foot.custom_minimum_size.y != room:
+		_foot.custom_minimum_size.y = room
 
 
 ## A few metres into the very first dive the gauges are explained once, under them.
@@ -428,7 +449,8 @@ func _build_center() -> void:
 	_tip_panel.add_to_group(Toast.AVOID)
 	_tip = _label(_tip_panel, &"TipLabel")
 	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var foot: Control = Control.new()
-	foot.custom_minimum_size = Vector2(0.0, 64.0)
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	low.add_child(foot)
+	_foot = Control.new()
+	_foot.custom_minimum_size = Vector2(0.0, FOOT)
+	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	low.add_child(_foot)
+	_low = low

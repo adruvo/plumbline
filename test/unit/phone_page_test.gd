@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## PhonePage: pages fill the safe area of a phone and are drawn larger, desktops keep their
-## centred pages; lists take the height that is left and keep the focused row in sight.
+## PhonePage: pages fill the safe area of a phone and are drawn larger; desktops keep their centred
+## pages and shrink only what does not fit; lists take the height that is left and keep the focused
+## row in sight.
 
 
 func after_test() -> void:
@@ -24,8 +25,20 @@ func test_a_desktop_keeps_the_centred_page() -> void:
 	var screen: Control = _screen()
 	var center: Container = PhonePage.frame(screen)
 	assert_object(center).is_instanceof(CenterContainer)
-	assert_object(center.get_parent()).is_same(screen)
-	assert_bool(center.is_in_group(SafeArea.GROUP)).is_true()
+	var page: PhonePage = center.get_parent()
+	assert_object(page.get_parent()).is_same(screen)
+	assert_bool(page.is_in_group(SafeArea.GROUP)).is_true()
+	var panel: Control = Control.new()
+	panel.custom_minimum_size = Vector2(600.0, 400.0)
+	center.add_child(panel)
+	await _settle()
+	assert_float(page.zoom()).is_equal(1.0)
+	assert_vector(panel.get_global_rect().size).is_equal(Vector2(600.0, 400.0))
+	# Too much for the screen: all of it is drawn smaller, nothing hangs over the edge.
+	panel.custom_minimum_size.y = 1350.0 - 2.0 * PhonePage.AIR
+	await _settle()
+	assert_float(page.zoom()).is_equal_approx(0.8, 0.001)
+	assert_bool(page.get_global_rect().grow(0.5).encloses(panel.get_global_rect())).is_true()
 	assert_object(PhonePage.frame(screen, true)).is_instanceof(CenterContainer)
 	var scroll: ScrollContainer = auto_free(ScrollContainer.new())
 	scroll.custom_minimum_size = Vector2(100.0, 500.0)
@@ -136,13 +149,17 @@ func test_a_scene_node_moves_into_the_page_in_place() -> void:
 	assert_float(content.scale.x).is_equal_approx(PhonePage.MAX_ZOOM, 0.001)
 
 
-func test_a_desktop_scene_node_only_keeps_the_safe_area() -> void:
+func test_a_desktop_scene_node_shrinks_only_when_it_does_not_fit() -> void:
 	var screen: Control = _screen()
 	var content: MarginContainer = MarginContainer.new()
 	screen.add_child(content)
 	PhonePage.keep(content)
-	assert_object(content.get_parent()).is_same(screen)
-	assert_bool(content.is_in_group(SafeArea.GROUP)).is_true()
+	assert_bool(content.get_parent().is_in_group(SafeArea.GROUP)).is_true()
+	await _settle()
+	assert_float(content.scale.x).is_equal(1.0)
+	content.custom_minimum_size.x = 3000.0
+	await _settle()
+	assert_float(content.scale.x).is_equal_approx(0.8, 0.001)
 
 
 ## Words that wrap have no width before the first layout and ask for a lot of height then; the

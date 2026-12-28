@@ -3,6 +3,10 @@ extends PanelContainer
 ## The panel under the purse: the contract, the job from the board, the order of the mine, or what
 ## to save for next. Only shows what the sim and the profile say.
 
+## How wide the name may get on one line.
+const WIDEST: float = 400.0
+const WIDEST_PHONE: float = 280.0
+
 var sim: MineSim
 var profile: Profile
 var daily: bool = false
@@ -58,8 +62,18 @@ func go_dark() -> void:
 
 
 func _show(label: Label, text: String) -> void:
-	if label.text != text:
-		label.text = text
+	if label.text == text:
+		return
+	label.text = text
+	if label != _name:
+		return
+	# A long name goes on in a second line rather than under the instruments at the left.
+	var most: float = WIDEST_PHONE if Mobile.is_phone() else WIDEST
+	var font: Font = label.get_theme_font(&"font")
+	var size: int = label.get_theme_font_size(&"font_size")
+	var folds: bool = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x > most
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if folds else TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = most if folds else 0.0
 
 
 ## Call every frame.
