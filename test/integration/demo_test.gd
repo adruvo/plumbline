@@ -57,6 +57,23 @@ func test_a_second_heart_of_the_demo_is_paid_but_not_kept() -> void:
 	assert_int(game.profile.money).is_equal(MineHeart.BONUS)
 
 
+func test_the_last_page_fits_the_screen_in_both_languages() -> void:
+	for language: String in ["en", "sk"]:
+		TranslationServer.set_locale(language)
+		var page: RunEndScreen = auto_free(RunEndScreen.new())
+		page.mode = RunEndScreen.Mode.DEMO
+		page.bonus = MineHeart.BONUS
+		page.is_record = true
+		add_child(page)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var panel: Rect2 = page._panel.get_global_rect()
+		assert_float(panel.size.y).is_less(page.size.y - RunEndScreen.AIR)
+		assert_float(panel.size.x).is_less(page.size.x)
+		assert_bool(page._picture.visible).is_true()
+	TranslationServer.set_locale(Settings.current_language())
+
+
 func test_the_last_page_counts_what_the_full_game_has() -> void:
 	var words: String = DemoOutlook.promise()
 	for more: int in [

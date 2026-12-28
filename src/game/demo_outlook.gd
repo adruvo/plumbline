@@ -9,7 +9,7 @@ const WAITING: Color = Color(0.62, 0.6, 0.7)
 
 func _init() -> void:
 	name = "DemoOutlook"
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 2)
 	for heart: int in HeartTable.COUNT:
 		_add_heart(heart)
 
@@ -30,9 +30,9 @@ func _add_heart(heart: int) -> void:
 	box.add_child(picture)
 	var title: Label = Parts.label(box, &"DimLabel", HeartTable.name_key(heart))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	title.custom_minimum_size.x = 100.0
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 20)
 	var tone: Color = HeartTable.COLORS[heart].lightened(0.25)
 	title.add_theme_color_override("font_color", tone if won else tone.darkened(0.2))
 

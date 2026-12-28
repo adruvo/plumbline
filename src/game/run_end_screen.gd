@@ -14,7 +14,7 @@ enum Mode { WIN, LOSS, DEMO, DAILY, CONTRACT_DONE, CONTRACT_FAILED, WEEKLY, ENDL
 const AIR: float = 40.0
 ## Rows of a best list shown above the attempt that was just made.
 const SHOWN_ROWS: int = 3
-## On a phone: the whole panel, and the column of the list and the buttons beside the texts.
+## On a phone, and at the end of the demo: the whole panel, and the column beside the texts.
 const PHONE_WIDTH: float = 1420.0
 const PHONE_SIDE: float = 520.0
 
@@ -65,9 +65,9 @@ func _ready() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	# A phone is wide and low: the list and the buttons stand beside the texts, so the screen
-	# can be drawn larger.
+	# can be drawn larger. The end of the demo has too much to show for one column.
 	var side: VBoxContainer = column
-	if PhonePage.active():
+	if PhonePage.active() or mode == Mode.DEMO:
 		_panel.custom_minimum_size.x = PHONE_WIDTH
 		var halves: HBoxContainer = HBoxContainer.new()
 		halves.add_theme_constant_override("separation", 28)
@@ -83,7 +83,7 @@ func _ready() -> void:
 		_panel.add_child(column)
 	_picture = EndPicture.create(picture_of(mode))
 	var listed: bool = mode == Mode.DAILY or mode == Mode.WEEKLY or mode == Mode.ENDLESS
-	if listed or mode == Mode.DEMO:
+	if listed or (mode == Mode.DEMO and PhonePage.active()):
 		_picture.custom_minimum_size.y = EndPicture.HEIGHT_LOW
 	_picture.visible = not (listed and PhonePage.active())
 	side.add_child(_picture)
