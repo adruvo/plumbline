@@ -18,9 +18,18 @@ var _on_film: bool = false
 var _strip_before: float = 0.0
 var _strip_next: float = STRIP_STEP
 var _strip_ticks: int = 0
+var _voices: VoiceCount = VoiceCount.new()
 
 
 func _first_minutes(language: String) -> void:
+	_strip_before = 0.0
+	await _play_minutes(language)
+	print("AUTOPLAY VOICE: %s" % _voices.report(_strip_before))
+	_check(_voices.cut_short() == 0, "every tip stood three seconds")
+	_check(_voices.busiest() <= 8, "no minute has more than eight messages")
+
+
+func _play_minutes(language: String) -> void:
 	Settings.set_language(language)
 	_minutes_only = not DevTools.argument(DevTools.user_arguments(), "--strip").is_empty()
 	_on_film = not DevTools.argument(DevTools.user_arguments(), "--film").is_empty()
@@ -75,6 +84,7 @@ func _first_minutes(language: String) -> void:
 		Engine.time_scale = 1.0
 		_release_all()
 		played += float(game.sim.ticks - began) / 60.0
+		_strip_before = played
 		if game.sim.state == MineSim.State.WON:
 			# A long tour can bring the heart up: the last screen is the end of the tour.
 			await _wait(2.5)
@@ -123,6 +133,7 @@ func _first_stop(game: Game) -> bool:
 
 
 func _first_look(game: Game) -> void:
+	_voices.listen(game)
 	if _minutes_only:
 		var now: float = _strip_before + float(game.sim.ticks - _strip_ticks) / 60.0
 		if now >= _strip_next and not game.sim.at_base():

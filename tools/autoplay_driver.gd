@@ -51,6 +51,9 @@ func _climb_out(game: Game) -> void:
 	var speed: float = Engine.time_scale
 	Engine.time_scale = 1.0
 	for frame: int in 600:
+		if game.overlay() is RelicPopup:
+			await _say_yes(game)
+			continue
 		if _standing_at_base(game) or game.sim.state != MineSim.State.PLAYING:
 			break
 		var away: bool = not game.sim.at_base()
@@ -59,6 +62,17 @@ func _climb_out(game: Game) -> void:
 		await get_tree().process_frame
 	_release_all()
 	Engine.time_scale = speed
+
+
+## Cards that wait for a yes: a chest that opened at the winch, the patent of a hall he passed.
+func _say_yes(game: Game) -> void:
+	for card: int in 3:
+		if not game.overlay() is RelicPopup:
+			return
+		_release_all()
+		await _wait(0.5)
+		await _take_relic(game.overlay() as RelicPopup)
+		await _wait(0.3)
 
 
 func _standing_at_base(game: Game) -> bool:
@@ -288,6 +302,8 @@ func _open_new_mine(game: Game) -> void:
 ## Pause, "main menu", confirm.
 func _leave_to_menu() -> void:
 	_release_all()
+	if get_tree().current_scene is Game:
+		await _say_yes(get_tree().current_scene as Game)
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	await _key(KEY_DOWN)
