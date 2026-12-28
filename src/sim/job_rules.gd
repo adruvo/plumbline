@@ -37,7 +37,9 @@ static func is_due(sim: MineSim, kind: int) -> bool:
 static func is_open(sim: MineSim, kind: int, layer: int) -> bool:
 	var hearts: int = JobTable.HEARTS.get(kind, 0)
 	var from: int = JobTable.LAYERS.get(kind, 1)
-	return sim.board.known.has(kind) or (sim.gifts.size() >= hearts and layer >= from)
+	var late: bool = JobTable.TRIPS.has(kind) and sim.tales.trip >= JobTable.TRIPS[kind]
+	var due: bool = sim.gifts.size() >= hearts or late
+	return sim.board.known.has(kind) or (due and layer >= from)
 
 
 static func bends(sim: MineSim) -> int:

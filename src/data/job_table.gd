@@ -29,6 +29,9 @@ const DATA: Array[Array] = [
 ## Kinds that are kept for later: how many hearts hang in the Great Winch before they are dealt. The
 ## first hour has enough that is new without them.
 const HEARTS: Dictionary[int, int] = {Kind.STAR: 1, Kind.LAMPS: 2, Kind.WHEEL: 3}
+## Who is still in his first mines after so many trips of one gets these all the same: he has met
+## everything else.
+const TRIPS: Dictionary[int, int] = {Kind.STAR: 20, Kind.LAMPS: 28}
 ## And kinds that wait for a layer: the first minutes bring the tools, these come after them.
 const LAYERS: Dictionary[int, int] = {Kind.BIT: 4, Kind.TRAP: 4, Kind.DARK: 5}
 ## Coins by layer, and what every metre under the winch adds, as a share of them.

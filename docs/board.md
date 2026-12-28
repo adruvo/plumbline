@@ -26,9 +26,9 @@ was asked that. A new kind is a row of `JobTable` and at most one rule.
 | The big one | smith | bring the marked lump up on a fixed line, it hangs still at every bend, see `docs/rigging.md` | plans a straight way, saws, hangs a weight | 2 to 5, with the irons |
 
 **Later.** The fallen star is dealt after the first heart, the two lamps after the second, the mill wheel after the third
-(`JobTable.HEARTS`). Trap and smith's bit wait for the first way into the fourth layer and the lamp out for the fifth
-(`JobTable.LAYERS`), after that they are dealt in every layer of the table. Before it one of them comes only when no second slip can be found. The first minutes bring the tools, that is enough
-that is new. Who knows one from an older save keeps it.
+(`JobTable.HEARTS`); who is still in one mine after 20 trips gets the star all the same, after 28 the lamps (`JobTable.TRIPS`). Trap and smith's bit wait for the first way into the fourth layer and the lamp out for the fifth
+(`JobTable.LAYERS`), after that they are dealt in every layer of the table. Before it one of them comes only
+when no second slip can be found. The first minutes bring the tools, that is enough that is new. Who knows one from an older save keeps it.
 
 **Dropped.** *Marked stone* (0.27.0): pass the cable round a stone and reel over it. It paid 87 coins, was taken in 14 of
 100 cases and asked for a bend that nobody wants. *Rope way* (0.27.0): a bag up the hoist from a mark nobody has another

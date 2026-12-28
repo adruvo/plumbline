@@ -458,6 +458,16 @@ func test_some_kinds_wait_for_hearts() -> void:
 	assert_bool(JobRules.is_open(sim, JobTable.Kind.PLUMB, 1)).is_true()
 
 
+func test_who_stays_long_in_a_mine_gets_the_late_ones_all_the_same() -> void:
+	var sim: MineSim = _mine(4, 0, WHOLE)
+	sim.gifts.clear()
+	for kind: int in JobTable.TRIPS:
+		sim.tales.trip = JobTable.TRIPS[kind] - 1
+		assert_bool(JobRules.is_open(sim, kind, 5)).is_false()
+		sim.tales.trip += 1
+		assert_bool(JobRules.is_open(sim, kind, 5)).is_true()
+
+
 ## The first layers bring the tools: some kinds of job come deeper, but nobody loses one he knows.
 func test_some_kinds_wait_for_their_layer() -> void:
 	var sim: MineSim = _mine(4, 0, WHOLE)
