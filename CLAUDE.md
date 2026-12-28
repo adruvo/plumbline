@@ -49,6 +49,9 @@ tools\playtest_zip.cmd              zip of the Windows build for testers, after 
 tools\playtest.cmd <folder>|bots     short summary of play logs; bots: five bad bots write some
 tools\android.cmd debug|run|log       Android debug APK, install and start, see docs\mobile.md
 tools\build_icon.cmd                 redraw assets\icon from tools\icon_art.gd
+tools\build_store_art.cmd <folder> [--ideas]   every picture of the Steam page and library, docs\shop-page.md
+tools\shop_shots.cmd <folder> [sk]    the eight screenshots of the shop page
+tools\trailer.cmd <folder> [sk]       films the shots of the trailer and cuts them to its music
 tools\fetch_godotsteam.cmd           download the GodotSteam binaries (once per clone)
 tools\steam_check.cmd                check the Steam adapter against the running Steam client
 ```

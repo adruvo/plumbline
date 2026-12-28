@@ -60,6 +60,8 @@ official `.tpz` from the Godot GitHub release). CI installs them itself.
 
 ### Needs the owner
 
+Step by step in [release-checklist.md](release-checklist.md).
+
 - Steamworks partner account, the app fee per game, tax and bank data.
 - Creating the app, the demo app and DLC apps (each gets an app id) and their depots.
 - Store pages, capsule art, age rating survey, review by Valve (allow days to weeks).

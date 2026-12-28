@@ -101,6 +101,7 @@ tools\balance.cmd relics 42       what each relic is worth: the same mines with 
 tools\android.cmd debug           Android debug APK, then: tools\android.cmd run
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
+tools\build_store_art.cmd <folder>  shop pictures in every size, also: shop_shots.cmd, trailer.cmd
 ```
 
 Run the game: open the project in Godot and press F5, or `godot --path .` from the
@@ -147,6 +148,8 @@ achievements or leaderboard scores to Steam. See
 - [docs/plan.md](docs/plan.md): what is done, what is next
 - [docs/architecture.md](docs/architecture.md): layers, rules, the map of classes
 - [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
+- [docs/release-checklist.md](docs/release-checklist.md): what is ready for Steam and what only the
+  owner can do, step by step; the texts are in [docs/shop-page.md](docs/shop-page.md)
 - [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, leaderboards, what
   needs the owner's accounts
 - [docs/mobile.md](docs/mobile.md): Android and iOS builds, signing, the purchase

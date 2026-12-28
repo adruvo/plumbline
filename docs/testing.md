@@ -239,7 +239,8 @@ them impossible unnoticed.
 
 1. `gdformat --check`, `gdlint`
 2. import, type check, all tests headless, coverage report
-3. export Windows and Linux (full and demo), start the Linux build headless for 120 frames
+3. export Windows and Linux (full and demo), start both Linux builds headless for 120 frames;
+   the demo must say that it is one
 4. upload test reports and builds as artifacts
 
 A second job runs the quick autoplay under `xvfb` at 1280x800 and uploads the screenshots.
