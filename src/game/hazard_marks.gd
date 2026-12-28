@@ -79,17 +79,10 @@ func _draw_sign(mark: Sign, corner: Vector2) -> void:
 			draw_arc(c, 4.0, 0.0, TAU, 16, OUTLINE, 2.6)
 			draw_arc(c, 4.0, 0.0, TAU, 16, INK, 1.2)
 		Sign.ARROWS:
-			for dx: float in [-3.0, 3.0]:
-				_stroke(
-					PackedVector2Array(
-						[
-							c + Vector2(dx - 2.0, 0.0),
-							c + Vector2(dx, -3.0),
-							c + Vector2(dx + 2.0, 0.0)
-						]
-					)
-				)
-				_stroke(PackedVector2Array([c + Vector2(dx, -3.0), c + Vector2(dx, 4.0)]))
+			# Painted on the grid of the mine, and so not scaled.
+			draw_set_transform(corner + Vector2(CELL, CELL) * 0.5)
+			for dx: float in [-2.5, 2.5]:
+				PixelSign.arrow(self, Vector2(dx, -3.5), PixelSign.Way.UP, 5, INK, PixelSign.SMALL)
 		Sign.CROSS:
 			_stroke(PackedVector2Array([c + Vector2(-4, -4), c + Vector2(4, 4)]))
 			_stroke(PackedVector2Array([c + Vector2(4, -4), c + Vector2(-4, 4)]))
