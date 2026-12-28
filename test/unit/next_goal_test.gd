@@ -29,6 +29,14 @@ func test_after_the_first_heart_the_missing_ones_are_next() -> void:
 	assert_bool(GreatWinch.has(profile, goal.nature)).is_false()
 
 
+## The demo has no shifts, no other hearts and no endless mine to send anybody to.
+func test_after_the_heart_the_demo_asks_only_for_what_it_has() -> void:
+	var profile: Profile = Profile.new()
+	profile.hearts = 1
+	var asked: NextGoal.Kind = NextGoal.after(profile, NextGoal.After.MINE, -1, false).kind
+	assert_array([NextGoal.Kind.BUY, NextGoal.Kind.SAVE]).contains([asked])
+
+
 func test_with_every_shift_open_the_weakest_seal_is_next() -> void:
 	var profile: Profile = Profile.new()
 	profile.hearts = 7

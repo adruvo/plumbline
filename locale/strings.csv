@@ -187,8 +187,8 @@ END_SCORE,Score,Skóre
 END_RECORD,New depth record,Nový rekord hĺbky
 END_AGAIN,New mine,Nová baňa
 END_MENU,Main menu,Hlavné menu
-DEMO_TITLE,You reached the end of the demo,Koniec dema
-DEMO_TEXT,"The Kiln waits in the full game: glowing seams that burn the cable, lava, steam, a third cable and more contracts.","V plnej hre čaká Výheň: žeravé pásy, ktoré pália lano, láva, para, ďalšie laná a zákazky."
+DEMO_TITLE,End of the demo: the heart is up,Koniec dema: srdce je hore
+DEMO_TEXT,"In the full game: hearts still down there: {hearts}, each in a mine with its own rules. More cables: {cables}. More contracts: {contracts}. Harder shifts, a weekly dig, and a mine without a bottom.","V plnej hre: ďalšie srdcia v hĺbke: {hearts}, každé v bani s vlastnými pravidlami. Ďalšie laná: {cables}. Ďalšie zákazky: {contracts}. Ťažšie zmeny, týždenná baňa a baňa bez dna."
 DEMO_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
 DEMO_THANKS,Thank you! The store page of the full game is open.,Ďakujeme! Stránka plnej hry v obchode je otvorená.
 DEMO_STORE_LATER,The full game has no store page yet. Thank you for playing!,Plná hra ešte nemá stránku v obchode. Ďakujeme za hranie!
@@ -333,7 +333,7 @@ RELIC_CHARGE,Shaped charge,Smerovaná nálož
 RELIC_CHARGE_TEXT,Dynamite blasts a shaft five tiles straight down. Comes with one stick.,Dynamit vyrazí šachtu päť políčok rovno nadol. Jeden dostaneš hneď.
 ORE_OPAL,Fire opal,Ohnivý opál
 ORE_SUNSTONE,Sunstone,Slnečný kameň
-DEMO_SEAL,You broke the seal of the Ember Hall. The find pays a bonus of {bonus}.,Prerazil si pečať Žeravej siene. Za nález dostávaš prémiu {bonus}.
+DEMO_SAVE,"Your save stays: the full game goes on right here.","Uložená hra ti ostáva: plná hra pokračuje presne odtiaľto."
 DEMO_UNLOCK,Unlock the full game,Odomknúť plnú hru
 DEMO_UNLOCKED,The full game is yours. Start a new descent!,Plná hra je tvoja. Začni nový zostup!
 MENU_WEEKLY,Weekly dig,Týždenná šachta

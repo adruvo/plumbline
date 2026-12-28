@@ -50,7 +50,7 @@ static func start_daily(date: Dictionary) -> MineSim:
 	var kind: int = NatureTable.DAILY[(day + month) % NatureTable.DAILY.size()]
 	var world: MineWorld = MineWorld.generate_charted(day_seed, kind)
 	var sim: MineSim = MineSim.new(day_seed, UpgradeTable.DAILY_LEVELS, world)
-	sim.goal_layer = DemoRules.goal_layer(false, true)
+	sim.goal_layer = DemoRules.goal_layer(true)
 	return sim
 
 

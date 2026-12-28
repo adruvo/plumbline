@@ -78,7 +78,8 @@ func _finish_mine(screen: RunEndScreen) -> void:
 		screen.is_record = record(won)
 		return
 	var full_game: bool = Platform.entitlements.is_full_game()
-	if won and full_game:
+	# In the demo only the first heart is kept: that is the one the full game goes on with.
+	if won and not DemoRules.is_over(game.profile.hearts, full_game):
 		var lift: int = game.sim.tally.get("lift", 0)
 		var opened: bool = game.profile.finish_shift(game.sim.shift, lift)
 		screen.opened_shift = game.profile.shifts_open if opened else 0

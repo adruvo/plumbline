@@ -26,7 +26,7 @@ static func next(profile: Profile, bag: int, depth: int, full_game: bool = true)
 		goal.upgrade = advice.id
 		goal.need = advice.price
 		return goal
-	if profile.best_depth > MineWorld.LAYER5_ROW and profile.hearts == 0 and full_game:
+	if profile.best_depth > MineWorld.LAYER5_ROW and profile.hearts == 0:
 		goal.kind = Kind.HEART
 		goal.have = mini(depth, MineWorld.HEART_ROW)
 		goal.need = MineWorld.HEART_ROW

@@ -102,8 +102,9 @@ code serves the full game and the demo.
 
 - Create the demo as its own app in Steamworks ("Associated Packages & DLC" > add demo).
 - Upload the `demo` export with `ci/steam/app_build_demo.vdf`.
-- Saves: decide per game whether the demo save carries over. Same Auto-Cloud root and file
-  name make it carry over.
+- Saves: the demo writes the same file in the same folder as the full game, so on one computer
+  everything carries over (`demo_test.gd`). For Steam Cloud set the app id of the full game as
+  the "shared cloud app id" of the demo.
 - The last screen of the demo and the main menu of a demo build have a "Wishlist the full
   game" button. It opens the store page
   of `GameConfig.STEAM_APP_ID` (overlay, else browser) only once that is the game's own app id

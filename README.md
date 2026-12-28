@@ -14,7 +14,7 @@ to 1.0 (version 0.27.0, release candidate).
 - Five layers of a 31 by 232 mine made from a seed, each with its own rule for the cable: it
   bends in the Topsoil, saws through the Shale Deeps, burns in the Kiln, is held by the rock
   of the Magnet Vault and is the only thing that keeps the way open in the Living Rock. The
-  demo ends at the Ember Hall above the Kiln.
+  demo is the first mine down to its heart.
 - An ending the cable decides: the heart of the mine has to come up on it. Seven kinds of
   mine have seven hearts, and under the last one lies the Old Drum. Then endless depth
   with a best list, with tales of its own and with your lost pack waiting where you fell.

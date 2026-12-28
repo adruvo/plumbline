@@ -69,10 +69,12 @@ func test_unlocking_follows_the_deepest_layer_and_the_demo() -> void:
 		assert_int(ContractTable.number(contract, "layer")).is_less(DemoRules.WALL_LAYER)
 
 
-func test_the_demo_wall_stands_at_layer_three() -> void:
-	assert_int(DemoRules.goal_layer(false, false)).is_equal(3)
-	assert_int(DemoRules.goal_layer(true, true)).is_equal(3)
-	assert_int(DemoRules.goal_layer(true, false)).is_equal(DemoRules.LAST_LAYER)
+func test_the_demo_is_over_with_the_first_heart() -> void:
+	assert_bool(DemoRules.is_over(0, false)).is_false()
+	assert_bool(DemoRules.is_over(1, false)).is_true()
+	assert_bool(DemoRules.is_over(1, true)).is_false()
+	assert_int(DemoRules.goal_layer(true)).is_equal(3)
+	assert_int(DemoRules.goal_layer(false)).is_equal(DemoRules.LAST_LAYER)
 	assert_bool(DemoRules.cable_allowed(CableTable.SPRING, false)).is_true()
 	assert_bool(DemoRules.cable_allowed(CableTable.CHAIN, false)).is_false()
 	assert_bool(DemoRules.cable_allowed(CableTable.CHAIN, true)).is_true()

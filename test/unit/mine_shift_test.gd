@@ -196,5 +196,3 @@ func test_the_daily_mine_ends_at_the_seal() -> void:
 func test_deep_modes_belong_to_the_full_game() -> void:
 	assert_bool(DemoRules.deep_modes_allowed(false)).is_false()
 	assert_bool(DemoRules.deep_modes_allowed(true)).is_true()
-	assert_int(DemoRules.goal_layer(false, false)).is_equal(3)
-	assert_int(DemoRules.goal_layer(true, false)).is_equal(DemoRules.LAST_LAYER)

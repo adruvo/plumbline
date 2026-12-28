@@ -214,7 +214,7 @@ func show_end(screen: RunEndScreen, wait: float) -> void:
 	_touch.listens = false
 	if wait > 0.0 and not Juice.reduced_motion and not DevTools.force_automated:
 		await get_tree().create_timer(wait).timeout
-	if screen.mode == RunEndScreen.Mode.WIN and not DevTools.force_automated:
+	if screen.brings_the_heart() and not DevTools.force_automated:
 		await _show_the_heart()
 	UiOverlay.open(hud, screen, self)
 

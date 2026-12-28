@@ -113,9 +113,14 @@ static func picture_of(how: Mode) -> EndPicture.Scene:
 	match how:
 		Mode.LOSS, Mode.CONTRACT_FAILED:
 			return EndPicture.Scene.FALLEN
-		Mode.WIN:
+		Mode.WIN, Mode.DEMO:
 			return EndPicture.Scene.HEART
 	return EndPicture.Scene.HOME
+
+
+## True for an end with the heart on the cable: it rides up before the words come.
+func brings_the_heart() -> bool:
+	return mode == Mode.WIN or mode == Mode.DEMO
 
 
 func again_button() -> Button:
@@ -232,7 +237,8 @@ func _build_texts(column: VBoxContainer) -> void:
 			if stake > 0:
 				text.text = tr("END_LOSS_STAKE").format({"count": stake})
 		Mode.DEMO:
-			text.text = "%s %s" % [tr("DEMO_SEAL").format({"bonus": bonus}), tr("DEMO_TEXT")]
+			var paid: String = tr("END_WIN_TEXT").format({"bonus": bonus})
+			text.text = "%s %s" % [paid, tr("DEMO_SAVE")]
 		Mode.DAILY:
 			text.text = tr("TIP_DAILY")
 		Mode.WEEKLY:
@@ -245,6 +251,11 @@ func _build_texts(column: VBoxContainer) -> void:
 		Mode.CONTRACT_FAILED:
 			text.text = "%s: %s" % [tr(subject), tr("CONTRACT_FAILED_TEXT")]
 	column.add_child(text)
+	if mode == Mode.DEMO:
+		column.add_child(DemoOutlook.new())
+		var promise: Label = text.duplicate()
+		promise.text = DemoOutlook.promise()
+		column.add_child(promise)
 
 
 func _build_stats(column: VBoxContainer) -> void:

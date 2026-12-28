@@ -122,7 +122,7 @@ natures in its shale (`CareerGenerator`, see [board.md](board.md)).
 | 0 to 27 | 1 Topsoil | humus, clay, sand, chalk, coal, moss, stone, caves | copper, silver, gold, boulders, small finds | bends and length |
 | 28 to 59 | 2 Shale Deeps | shale in four colors, hard rock, gravel | gold, azurite, starglass, gas | saws through shale |
 | 60 to 61 | Seal | armored seal plates | needs drill power 3 or dynamite | |
-| 62 to 64 | Ember Hall | open cavern | the lower winch, the demo ends here | starts again |
+| 62 to 64 | Ember Hall | open cavern | the lower winch | starts again |
 | 65 to 115 | 3 Kiln | basalt, obsidian, slag, hot seams | fire opal, sunstone, magma, vents | heats up |
 | 116 to 117 | Gate | needs drill power 5 | | |
 | 118 to 120 | Iron Hall | open cavern | the third winch | starts again |
@@ -627,9 +627,14 @@ three charts leads to a heart that is missing, and the Great Winch hangs in the 
 
 ## Demo and money
 
-Premium game with a demo. The demo ends when layer 3 is reached (the Ember Hall), with a
-"wishlist the full game" screen; its main menu has the same button under "Descend". It has two of the six cables and the first four
-contracts, no charts, no shifts, no endless depth, no weekly dig and no starts below. All limits are in one place: `DemoRules`. No in-game purchases are planned for
+Premium game with a demo. The demo is the whole first mine: it ends when the first heart is up.
+Its last page shows the seven hearts, says what the full game has on top (counted from the tables,
+`DemoOutlook`) and has the "wishlist the full game" button, which also stands in its main menu
+under "Descend". The first heart, the money and the gear are kept, and the full game goes on with
+the same save (same folder, same file). Whoever keeps playing the demo gets paid for more hearts,
+but none is added. It has two of the six cables and the first four contracts, no charts, no harder
+shifts, no endless depth, no weekly dig and no starts below. All limits are in one place:
+`DemoRules`. No in-game purchases are planned for
 the PC version. On mobile the model is free to try with one unlock (`Entitlements`); the
 same wall offers the unlock there.
 

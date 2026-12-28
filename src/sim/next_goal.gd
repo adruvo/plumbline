@@ -62,9 +62,9 @@ static func after(
 			goal.kind = Kind.CONTRACT
 			goal.contract = _open_contract(profile, contract, full_game)
 			return goal
-	if profile.hearts == 0:
+	if profile.hearts == 0 or not full_game:
 		return _before_heart(profile, full_game)
-	return _after_heart(profile, full_game)
+	return _after_heart(profile)
 
 
 ## The translation key of the line.
@@ -95,14 +95,14 @@ static func _before_heart(profile: Profile, full_game: bool) -> NextGoal:
 
 ## After the first heart: the hearts that are missing, then a shift still closed, then the owned
 ## cable with the weakest seal, then the deepest endless mine.
-static func _after_heart(profile: Profile, full_game: bool) -> NextGoal:
+static func _after_heart(profile: Profile) -> NextGoal:
 	var goal: NextGoal = NextGoal.new()
 	var missing: PackedInt32Array = GreatWinch.missing(profile)
-	if full_game and not missing.is_empty():
+	if not missing.is_empty():
 		goal.kind = Kind.HOOK
 		goal.nature = maxi(GreatWinch.wish(profile), missing[0])
 		return goal
-	if full_game and profile.drums == 0:
+	if profile.drums == 0:
 		goal.kind = Kind.DRUM
 		return goal
 	if profile.shifts_open < ShiftTable.LAST:
@@ -111,7 +111,7 @@ static func _after_heart(profile: Profile, full_game: bool) -> NextGoal:
 		return goal
 	var weakest: int = -1
 	for type: int in CableTable.COUNT:
-		if not profile.owns_cable(type) or not DemoRules.cable_allowed(type, full_game):
+		if not profile.owns_cable(type):
 			continue
 		if profile.cable_shift[type] >= ShiftTable.LAST:
 			continue

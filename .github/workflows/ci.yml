@@ -87,6 +87,13 @@ jobs:
           grep -q "Platform: null" linux_run.log
           ! grep -q "SCRIPT ERROR" linux_run.log
 
+      - name: Run the Linux demo for a few seconds (it must know that it is one)
+        run: |
+          chmod +x build/linux-demo/PlumblineDemo.x86_64
+          build/linux-demo/PlumblineDemo.x86_64 --headless --quit-after 120 | tee linux_demo_run.log
+          grep -q "demo: true" linux_demo_run.log
+          ! grep -q "SCRIPT ERROR" linux_demo_run.log
+
       - name: Run it with the Steam extension loaded and no Steam client (must fall back)
         env:
           NO_STEAM: "0"

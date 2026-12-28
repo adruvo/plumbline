@@ -194,7 +194,7 @@ func finish_digging() -> void:
 
 
 func goal_layer() -> int:
-	return DemoRules.goal_layer(Platform.entitlements.is_full_game(), game.daily)
+	return DemoRules.goal_layer(game.daily)
 
 
 func _contract() -> MineSim:

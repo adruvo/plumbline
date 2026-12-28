@@ -585,10 +585,10 @@ func _daily_dig() -> void:
 func _demo_screen() -> void:
 	var screen: RunEndScreen = RunEndScreen.new()
 	screen.mode = RunEndScreen.Mode.DEMO
-	screen.depth = MineWorld.LAYER3_ROW
+	screen.depth = MineWorld.HEART_ROW
 	screen.banked = 2140
-	screen.score = 2140 + MineWorld.LAYER3_ROW * 5
-	screen.bonus = MineSim.WIN_BONUS
+	screen.score = 2140 + MineWorld.HEART_ROW * 5
+	screen.bonus = MineHeart.BONUS
 	screen.is_record = true
 	get_tree().current_scene.add_child(screen)
 	await _wait(0.8)
