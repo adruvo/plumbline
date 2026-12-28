@@ -54,7 +54,7 @@ var ride: Vector2 = NO_RIDE
 var vault: VaultView
 var living: LivingView
 var heart_room: HeartRoom
-var journey: JourneyView = JourneyView.new()
+var journey: JourneyView
 var first: FirstView
 var tales: TaleView
 var hunter: HunterView
@@ -115,6 +115,7 @@ func _ready() -> void:
 	back.atlas = _atlas_texture
 	back.material = _material
 	add_child(back)
+	journey = JourneyView.new()
 	add_child(journey)
 	_rock = RockSheet.new()
 	_rock.material = _material
@@ -275,11 +276,8 @@ func miner_position() -> Vector2:
 	var progress: float = sim.move_progress()
 	if sim.move_left > 0:
 		progress = minf(progress + alpha / float(maxi(sim.move_total, 1)), 1.0)
-	return (
-		Vector2(sim.prev_cell).lerp(Vector2(sim.cell), progress)
-		+ Vector2(0.5, 0.5)
-		+ journey.offset()
-	)
+	var at: Vector2 = Vector2(sim.prev_cell).lerp(Vector2(sim.cell), progress) + Vector2(0.5, 0.5)
+	return at + journey.offset() if journey != null else at
 
 
 ## Opens the lift shaft from the winch the cable hangs on up to the sky, or closes it.
