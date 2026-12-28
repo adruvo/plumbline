@@ -9,11 +9,9 @@ be checked, and how to bring the change into a game that was forked before it.
 | Piece | Version | Where |
 | --- | --- | --- |
 | GodotSteam GDExtension | 4.24 (Steamworks SDK 1.65, Godot 4.4 or newer) | `addons/godotsteam/` |
-| Steam singleton | class `Steam` | used only by `src/platform/steam_backend.gd` and `steam_lobby.gd` |
-| Network peer | class `SteamMultiplayerPeer`, part of the same extension binary (seen in its class list); no second addon | made by `SteamLobby` |
+| Steam singleton | class `Steam` | used only by `src/platform/steam_backend.gd` |
 
-Game code never sees any of it. It asks `Platform.backend` (`PlatformBackend`) and
-`Platform.backend.lobby()` (`PlatformLobby`).
+Game code never sees any of it. It asks `Platform.backend` (`PlatformBackend`).
 
 ## Binaries are fetched, not committed
 
@@ -87,8 +85,6 @@ Windows: 19 passed, 0 failed, 3 not checkable.
 | rich presence | `setRichPresence` true, `clearRichPresence` |
 | leaderboards | `findLeaderboard("Feet Traveled")` with `leaderboard_find_result`, `downloadLeaderboardEntries` global (5 rows, rank and ids filled) and around the user (success, 0 rows: the account has no score) with `leaderboard_scores_downloaded` |
 | inventory | `loadItemDefinitions` true, `getAllItems` with `inventory_result_ready`, `getResultItems`, `destroyResult`, `requestPrices` with `inventory_request_prices_result` |
-| lobby | `createLobby` private for 2 with `lobby_created`, `getLobbyOwner`, `getNumLobbyMembers`, `getLobbyMemberByIndex`, `setLobbyData` / `getLobbyData`, `leaveLobby` |
-| network | `SteamMultiplayerPeer.host_with_lobby` gives a connected host peer that Godot's `MultiplayerAPI` accepts as server |
 | shutdown | `storeStats`, `steamShutdown` |
 
 Also run by hand: the Windows export and the demo export start with Steam
@@ -106,9 +102,7 @@ default; `tools\steam_check.cmd --write-stats` raises them on purpose.
 | --- | --- | --- |
 | `uploadLeaderboardScore` and `leaderboard_score_uploaded` | The account has no Spacewar score, and creating a public entry under the owner's name is not harmless. The check uploads only when an entry exists | Own app, or run once the account has a score |
 | `startPurchase`, `inventory_start_purchase_result`, item arriving after checkout, `getItemsWithPrices` rows, `getItemDefinitionProperty` values, `inventory_definition_update` | App 480 has no item definitions or prices for the account, and a purchase needs the owner's own app with Inventory Service set up | Own app, real purchase on a developer account |
-| `activateGameOverlayToStore`, `activateGameOverlayInviteDialog` | The overlay exists only when Steam starts the game. `isOverlayEnabled` is false in development runs; the store page then opens in the browser and the invite dialog reports false | Start the build from the Steam library |
-| `joinLobby`, `lobby_joined` for a guest, `join_requested`, `SteamMultiplayerPeer.connect_to_lobby`, data actually flowing between two players | Needs a second Steam account on a second machine | Two accounts, both with the build |
-| `+connect_lobby` launch argument | Sent by Steam when a game is started from an invite | Same two account test |
+| `activateGameOverlayToStore` | The overlay exists only when Steam starts the game. `isOverlayEnabled` is false in development runs; the store page then opens in the browser | Start the build from the Steam library |
 | DLC owned = true, demo app id from Steam | Needs own app ids | Own app |
 
 Everything in this table is implemented from the GodotSteam 4.24 source and class
@@ -131,35 +125,6 @@ The first adapter was written from memory. Checked against the real extension:
 - `steamShutdown` is called on exit, also for `get_tree().quit()`.
 - `FakeSteam` answers in `run_callbacks()` like Steam, not inside the request call.
 
-## Co-op over Steam
-
-```gdscript
-var lobby: PlatformLobby = Platform.backend.lobby()
-if not lobby.is_available(): ...            # hide the co-op entry
-
-# Host
-lobby.created.connect(_on_created)
-lobby.create(2, PlatformLobby.Visibility.PRIVATE)
-func _on_created(success: bool) -> void:
-    multiplayer.multiplayer_peer = lobby.create_host_peer()
-    lobby.show_invite_dialog()               # false without the overlay
-
-# Guest
-lobby.invite_accepted.connect(lobby.join)    # invite accepted while the game runs
-var from_launch: String = lobby.launch_lobby_id()   # game started from an invite
-lobby.joined.connect(_on_joined)
-func _on_joined(success: bool) -> void:
-    multiplayer.multiplayer_peer = lobby.create_client_peer()
-```
-
-After that it is plain Godot high-level multiplayer (`@rpc`, `MultiplayerSpawner`,
-`MultiplayerSynchronizer`); the host is peer 1. Close the peer and call `lobby.leave()`
-when the session ends.
-
-Without Steam `NullBackend` gives a `LocalLobby`: the first game instance calls `create()`,
-the second `join(LocalLobby.LOBBY_ID)`, and the peers are ENet on localhost (port
-`LocalLobby.port`). Co-op can be built and tested with two windows on one machine.
-
 ## Files a game needs
 
 Everything below is new or changed by this integration.
@@ -169,19 +134,13 @@ addons/godotsteam/godotsteam.gdextension      new
 addons/godotsteam/license.md                  new
 .gitignore                                    two new lines for addons/godotsteam/win64 and linux64
 .github/workflows/ci.yml                      fetch step, NO_STEAM, fallback run
-src/platform/platform_backend.gd              store page, rich presence, lobby()
+src/platform/platform_backend.gd              store page, rich presence
 src/platform/platform_factory.gd              --no-steam / NO_STEAM
-src/platform/null_backend.gd                  same additions, LocalLobby
+src/platform/null_backend.gd                  same additions
 src/platform/steam_backend.gd                 rewritten against the real API
-src/platform/platform_lobby.gd                new
-src/platform/local_lobby.gd                   new
-src/platform/steam_lobby.gd                   new
 src/autoload/platform.gd                      shutdown in _exit_tree
 test/fixtures/fake_steam.gd                   rewritten
-test/fixtures/fake_steam_peer.gd              new
 test/unit/steam_backend_test.gd               rewritten
-test/unit/steam_lobby_test.gd                 new
-test/unit/platform_lobby_test.gd              new
 test/unit/platform_factory_test.gd            changed
 test/unit/null_backend_test.gd                one test added
 test/unit/store_test.gd                       FakeSteam test pumps callbacks
@@ -210,15 +169,9 @@ template cloned next to it as `..\godot-game-template`:
    src\platform\platform_factory.gd
    src\platform\null_backend.gd
    src\platform\steam_backend.gd
-   src\platform\platform_lobby.gd
-   src\platform\local_lobby.gd
-   src\platform\steam_lobby.gd
    src\autoload\platform.gd
    test\fixtures\fake_steam.gd
-   test\fixtures\fake_steam_peer.gd
    test\unit\steam_backend_test.gd
-   test\unit\steam_lobby_test.gd
-   test\unit\platform_lobby_test.gd
    test\unit\platform_factory_test.gd
    test\unit\null_backend_test.gd
    test\unit\store_test.gd
@@ -242,7 +195,7 @@ template cloned next to it as `..\godot-game-template`:
    it must end with 0 failed. With an own app id, change the stat, achievement and
    leaderboard names at the top of `tools\steam_check.gd` to the game's.
 
-Game code that already used `Platform.backend` keeps working: nothing was removed from
+Game code that already used `Platform.backend` keeps working: nothing it used was removed from
 `PlatformBackend`. One behaviour changed for code that used `SteamBackend` with `FakeSteam`
 in its own tests: answers now arrive on `tick()`, not inside the call.
 
@@ -261,18 +214,12 @@ For checking against a new GodotSteam release (`Steam` class unless noted):
 `destroyResult(handle)`, `requestPrices`, `getItemsWithPrices -> [{item, price, base_price}]`,
 `getItemDefinitionProperty(def, name) -> {property, success}`,
 `startPurchase(items: PackedInt64Array, quantity: PackedInt32Array)`, `isOverlayEnabled`,
-`activateGameOverlayToStore(app_id, flag)`, `activateGameOverlayInviteDialog(lobby_id)`,
-`setRichPresence(key, value)`, `clearRichPresence`, `createLobby(type, max_members)`,
-`joinLobby(id)`, `leaveLobby(id)`, `getLobbyOwner(id)`, `getNumLobbyMembers(id)`,
-`getLobbyMemberByIndex(id, index)`, `setLobbyData(id, key, value)`, `getLobbyData(id, key)`;
-`SteamMultiplayerPeer.host_with_lobby(lobby_id)`, `connect_to_lobby(lobby_id)`.
+`activateGameOverlayToStore(app_id, flag)`,
+`setRichPresence(key, value)`, `clearRichPresence`.
 
 Signals: `leaderboard_find_result(handle, found)`,
 `leaderboard_score_uploaded(success: bool, handle, score: Dictionary)`,
 `leaderboard_scores_downloaded(message, handle, entries: Array)`,
 `inventory_result_ready(result, handle)`,
 `inventory_start_purchase_result(result: String, order_id, transaction_id)`,
-`inventory_request_prices_result(result, currency)`, `lobby_created(result, lobby_id)`,
-`lobby_joined(lobby_id, permissions, locked, response)`,
-`lobby_chat_update(lobby_id, changed_id, making_change_id, chat_state)`,
-`lobby_kicked(lobby_id, admin_id, due_to_disconnect)`, `join_requested(lobby_id, steam_id)`.
+`inventory_request_prices_result(result, currency)`.

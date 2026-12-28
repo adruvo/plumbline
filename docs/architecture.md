@@ -10,10 +10,9 @@ in [gdd.md](gdd.md); the map of its classes is at the end of this page.
 ```
 src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine time.
 src/data/       Plain data and file formats: GameConfig, save store + migrations, settings data.
-src/core/       Engine helpers without game rules: juice, screen shake, hit-stop,
+src/core/       Engine helpers without game rules: juice, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
-src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
-                PlatformLobby with LocalLobby (ENet on localhost) and SteamLobby (co-op).
+src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter).
 src/music/      The own music: themes as notes, the voices that render them, the player that mixes.
 src/playtest/   The play log for testers. Knows no game, see [playtest.md](playtest.md).
 src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap, PlayBillingIap).
@@ -83,7 +82,6 @@ game code
    |  Platform.entitlements.is_full_game() / owns_dlc(id) / owns(product)
    |  Platform.iap.purchase(product) / request_products()
    |  Platform.backend.unlock_achievement / set_stat_int / submit_score / fetch_top ...
-   |  Platform.backend.lobby().create / join / create_host_peer / create_client_peer
    v
 Entitlements ----> IapBackend ------------> NullIap                (editor, tests, no SDK)
      |                  \-----------------> PlatformInventoryIap   (Steam Inventory Service)
@@ -91,10 +89,6 @@ Entitlements ----> IapBackend ------------> NullIap                (editor, test
 PlatformBackend <-----------------------------------/
      |---- NullBackend    local JSON: achievements, stats, leaderboards, inventory
      \---- SteamBackend   GodotSteam through Object.call(), only if the extension is loaded
-
-PlatformLobby (base: not available)
-     |---- LocalLobby     NullBackend: two instances on one machine, ENet on localhost
-     \---- SteamLobby     Steam lobby + SteamMultiplayerPeer (Steam networking)
 ```
 
 - `PlatformFactory.create()` uses `SteamBackend` only when `ClassDB.class_exists("Steam")`,
@@ -107,11 +101,10 @@ PlatformLobby (base: not available)
 - `PlatformBackend` covers: achievements, stats (int and float), DLC ownership,
   leaderboards (`submit_score`, `fetch_top`, `fetch_around_player`) and the hosted item store
   (`list_store_items`, `start_purchase`, `owned_items`), the store page
-  (`open_store_page`), rich presence and the co-op lobby (`lobby()`). Answers that need the
+  (`open_store_page`) and rich presence. Answers that need the
   network arrive as signals. Connect before calling: `NullBackend` emits before the call
   returns, `SteamBackend` on a later `tick()`.
-- Co-op: `lobby()` gives a `PlatformLobby` whose `create_host_peer()` /
-  `create_client_peer()` return a `MultiplayerPeer` for Godot's high-level multiplayer.
+- The game is for one player. The lobby of the template went with 0.27.0.
 - Cloud saves are Steam Auto-Cloud: configured in Steamworks, no code.
 - `ISteamMicroTxn` is deliberately not used. It needs an own web server.
 - No paid random rewards. Every `StoreItem` / `StoreProduct` has fixed, listed content.
@@ -150,7 +143,7 @@ To change the format: bump `CURRENT_VERSION`, add one migration step, add
 
 `SettingsData` holds the values; `Settings` applies them: master / music / SFX volume (the
 UI bus follows SFX), window mode, vsync, UI scale (`content_scale_factor`), language,
-reduced motion, screen shake amount, color-safe palette flag (also the hazard signs), simple effects (`Juice.simple_effects`, for weak machines), fewer
+reduced motion, color-safe palette flag (also the hazard signs), simple effects (`Juice.simple_effects`, for weak machines), fewer
 flashes, whether the first launch screen was answered, and input bindings. The first launch
 screen is `SettingsScreen` with `first_launch` set: language, size and the comfort options. Bindings
 are stored as `InputEvent` objects in the config file, only for actions the player changed.
@@ -423,13 +416,13 @@ motion. `GameMood.lamp_power` dims the headlamp while the air runs out. Nothing 
 the picture beats or flickers: the edge of danger stands, a flash colors only the rim, a wave of
 light is faint (`MineMoments.CALM`).
 
-The picture stands still while the player works: the camera follows the miner and does nothing
-else, no shake, no nudge, no zoom, no hit-stop on anything that happens often. Only `RARE` blows
-(cut, blast near him, quake, a boulder on his head, the heart; the list is in
-`still_camera_test.gd`) may ask `ScreenShake.swing` for one soft damped swing: at most 5 px at
-1080p, 0.45 s, never noise, never two at once and 20 s of rest after each. `HitStop` runs only
-with such a swing. Setting 0 and reduced motion mean none at all. Weight belongs to what is hit:
-dust, chips, sparks, the body of the miner. New feedback must keep to this.
+The picture stands still: the camera follows the miner and does nothing else, no shake, no nudge, no zoom. There
+is no code for a shake and no slider any more (`layer_test.gd`, `still_camera_test.gd`). On the heaviest blows (cut,
+blast near him, a boulder on his head) `HitStop` holds the time for less than a tenth of a second, with 20 s of rest after
+each. Weight belongs to what is hit: dust, chips, sparks, the body of the miner.
+
+What is said over the mine has one director, `MineVoice`, see [voice.md](voice.md). The master bus ends in a hard limiter at
+-1 dB (`default_bus_layout.tres`), so loud moments do not clip.
 
 Long work never shares a frame: `Game.do_later` runs one queued step per frame. Taking a chart
 uses it (keep the chart, begin the mine and bind the view, open the cable screen), because the

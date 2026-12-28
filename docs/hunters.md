@@ -64,7 +64,7 @@ So a second hunter is not twice the trouble. It may be the answer.
 
 While the heart hangs on the cable a warden, a crab or a mole comes for it every half a minute or so, from farther than
 usual. The jerk when one takes hold strains the cable, it pulls on, and until it lets go a rest of
-the winch gives nothing back; after five seconds it lets go by itself. At full strain the strand parts, the heart sinks back to its chamber, and he can go and
+the winch gives back only 40 percent (`MineHeart.HELD_REST`); after five seconds it lets go by itself, also when it sat there before the hook. At full strain the strand parts, the heart sinks back to its chamber, and he can go and
 fetch it again.
 
 ## What a blackout costs

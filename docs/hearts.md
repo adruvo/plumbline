@@ -35,7 +35,7 @@ the mine, how its heart comes up, and what it opens. Each opens one thing with a
 | Swinging | both patents of the Ember Hall in one mine |
 | Broken | the whole map: any kind of mine can be picked, not one of three |
 | Floating | another cable at every hall, from those he owns |
-| Clinging | a new slip on the board, the rope way |
+| Clinging | the cable holds once in every mine where it would have parted (cut, frayed, burnt, torn), like a sheath for nothing |
 | Waking | the first relic of the keeper costs nothing in every mine |
 | Listening | an heirloom: one of two relics of the last mine comes along into the next |
 

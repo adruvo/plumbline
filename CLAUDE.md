@@ -101,7 +101,7 @@ tools\steam_check.cmd                check the Steam adapter against the running
 - Read `docs/steam-integration.md` before touching `src/platform/steam_*.gd`.
 - The binaries in `addons/godotsteam/win64` and `linux64` are fetched, never committed.
 - Tools run with `NO_STEAM=1`. Only `tools\steam_check.cmd` uses the real Steam client; run
-  it after every change to `SteamBackend` or `SteamLobby` and keep `FakeSteam` equal to the
+  it after every change to `SteamBackend` and keep `FakeSteam` equal to the
   real signatures. It must not print or store the Steam id or the player's name.
 - Steam answers arrive in `tick()`. `FakeSteam` does the same; tests pump with `tick()`.
 

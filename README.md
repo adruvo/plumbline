@@ -7,7 +7,7 @@ cargo. Sell ore at the surface, buy a longer cable, dig deeper.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. Built on the shared Adruvo
 game template. Status: five layers and the ending playable, on the way
-to 1.0 (version 0.26.0, release candidate).
+to 1.0 (version 0.27.0, release candidate).
 
 ## What is playable
 
@@ -34,7 +34,7 @@ to 1.0 (version 0.26.0, release candidate).
 - Two tools for the cable: a runner that takes the bag home along the line while you stay down, and a
   tuning hammer that rings the rock loose along it.
 - A board at every winch with two slips to choose from: twelve kinds of jobs, each of which asks for another
-  way down (a straight cable, a cable over a marked stone, a bell that drags, a trip without a lamp).
+  way down (a straight cable, a lump on a tied line, a bell that drags, a trip without a lamp).
 - 25 tales after the first five trips: people down there, floods, and a keeper who has something
   to say before and after every trip.
 - Five hunters that come for the cable and not for the miner: one hauls it in, one winds it up, one runs down it,
@@ -56,7 +56,7 @@ to 1.0 (version 0.26.0, release candidate).
   achievements, kept on the device; Steam gets them only with an own app id.
 - Keyboard, gamepad (button names of Xbox, PlayStation and Nintendo pads, Steam Deck), mouse and
   touch controls, all game actions rebindable. English and Slovak.
-- Accessibility: text and interface size, screen shake, reduced motion, fewer flashes, a
+- Accessibility: text and interface size, reduced motion, fewer flashes, a
   color-safe palette with signs over every hazard; asked once at the first launch.
 - Save and resume in the middle of a descent, written every 32 seconds; damaged and old saves
   are recovered or migrated.

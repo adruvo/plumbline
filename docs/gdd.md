@@ -547,7 +547,7 @@ pads.
 
 ## Accessibility and comfort
 
-Asked once at the first launch (language, text and interface size, screen shake, reduced motion,
+Asked once at the first launch (language, text and interface size, reduced motion,
 fewer flashes, color-safe palette) and always in the settings. Fewer flashes dims every flash of
 the screen to a sixth and stops fast blinking. The color-safe palette changes the signal colors
 and draws a sign over every hazard in the mine (waves for heat and lava, dots for gas, a zigzag

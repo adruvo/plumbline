@@ -90,13 +90,6 @@ If the extension is missing, Steam is not running, or the game is started with
 A demo is its own Steam app. Started from Steam it gets its app id from Steam, so the same
 code serves the full game and the demo.
 
-### Co-op
-
-`Platform.backend.lobby()` creates and joins Steam lobbies and returns a
-`SteamMultiplayerPeer` for Godot's high-level multiplayer; Steam relays the traffic, no
-server and no port forwarding. Invites use the overlay friend picker. Nothing to set up in
-Steamworks for lobbies. Usage and the local two window stand-in: `docs/steam-integration.md`.
-
 ### Store page and rich presence
 
 - `Platform.backend.open_store_page()` opens the game's store page in the overlay, or in

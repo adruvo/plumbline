@@ -157,34 +157,25 @@ with four bends, near the way down and about as deep as he goes, from the trip a
 shale. Every place in reach is looked at, so that nearly every mine has one. Touching it ties his cable
 to it by itself: his first hitch. With Down held it leads him round its bends. A small lump lies right
 before its end: it hangs itself on and climbs away over his head, and he has seen what a line is for.
-The irons lie behind it, with the only tip there is: how to tie one. From then on the lodes glow beside
+The irons lie behind it, for who has the hammer already. Their tip is told at the winch, and the lesson at a piton that is worth
+tying, see [voice.md](voice.md). From then on the lodes glow beside
 his way, a lump says that it wants a line, and the picture over a hitch shows what the next press does.
 Missed on three trips, the irons lie at the winch. Contracts and the digs of the day and the week have no
 rigging.
 
-## Two jobs that ask for a line
+## The job that asks for a line
 
-Slips of the board (`docs/board.md`), rows of `JobTable`, rules in `src/sim/rig_jobs.gd`.
+A slip of the board (`docs/board.md`), a row of `JobTable`, rules in `src/sim/rig_jobs.gd`.
 
 | Slip | From | Exact rule | What he does differently | Layers | Needs |
 |---|---|---|---|---|---|
 | The big one | smith | bring the marked lump up. It hangs still at every bend of the line until it has sawn through the rock there, a weight hangs on the line, or half a minute is over | looks for the straightest way before he ties, digs a corner off, hangs a weight | 2 to 5 | the irons |
-| Rope way | scholar | hang a bag on the hoist of a line that ends within 2 tiles of the mark, on this trip | builds before he digs, goes on below with an empty bag | 3 to 5 | the hoist |
 
-Neither is dealt before he has tied a line himself in this mine (the old line does not count): whoever leaves lines
-alone gets slips he can do. Neither is dealt on a Glass cable, nor a second big one while the first lies or hangs somewhere. The lump goes on
+It is not dealt before he has tied a line himself in this mine (the old line does not count): whoever leaves lines
+alone gets slips he can do. It is not dealt on a Glass cable, nor a second one while the first lies or hangs somewhere. The lump goes on
 climbing when he is home, and is paid when it comes up, on that trip or a later one. Pulling the line in does
 not bring it up: it lies where it hung. One he never tied is a common lump afterwards. A line that tears is
 no failure: the lump lies there, the bag can be hung again.
-
-### The rope way
-
-It is dealt to who has the Clinging heart in the Great Winch ([hearts.md](hearts.md)), and to nobody else.
-
-It works and has its test and its tour, and the dealer leaves it out (`JobTable.RESTS`). Asked for two bags, bots
-took it in 14 of 100 cases and did it in 10 of those; asked for one bag they took it in 51 and did it in 20 (64 careers
-each). It asks for a line at a mark nobody has another reason to go to. Before it is dealt it needs a place
-where the line is plainly the way, for example a seam that lies ready beside the mark.
 
 ## Saving
 

@@ -2,6 +2,25 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.27.0, one voice and a fair heart
+
+1. **One voice** ([voice.md](voice.md); `MineVoice`): tips, plates, words and medals go through one place with ranks and one line. A tour of
+   the first career says 167 messages in 25 minutes, 22 of them the keeper's, 8 in its busiest minute (about 30 a minute before), no tip stands under 3 seconds
+   (9 of 54 before), nothing lies on the miner. Rising numbers of ore and coins are not counted as messages.
+2. **The heart is lost by pulling, not by resting.** What sat on the cable before the hook lets go after five seconds too, a rest gives back
+   40 percent while something holds (`MineHeart.HELD_REST`), a bend costs twice as much (`HeartRule.BEND`), and the screen says what to do.
+   Careful bots lose it in 3 of 32 careers (13 of 32 before), a mix of careful, careless and greedy ones in 18 of 60: 1, 12 and 5.
+   **Open:** 15 to 25 percent were wanted, careful ones are under it and the mix is over it.
+3. **News later.** Star, lamps and mill wheel wait for hearts, trap, bit and the lamp out for their layer (as a second slip they may come before,
+   the lamp out does), the irons for the hammer. Marked stone and rope way are gone; the Clinging Heart gives a cable that holds once.
+   Without those errands the way to the Ember Hall was a quarter shorter, so the second drill costs 1800 (1050), the first dynamite 260 (110) and
+   the first runner 1400 (900). Bots on the splice line, 32 careers: 22.9 minutes to the heart as before, layer 3 at 7.2 (4.8), nine new rules
+   in the minutes 2 to 5 instead of twelve, longest time without news 2.2 minutes in the middle and 8.3 at worst (5.0).
+4. **No screen shake** any more, and a limiter on the master bus: no clipped second in a film of eleven minutes (68 of 675 before).
+5. **A deeper start or another shift** is dug, painted and shown in frames of their own, like a chart (57 ms in one frame before).
+   **The lobby of the template** is gone. **A bot** that found the wall of a room under its winch stood there for ever: it goes in beside it.
+6. **Open:** no person has played it.
+
 ## Done: 0.26.0, light in the deep
 
 1. **Rock, hollow and rim have a hue each** from the Kiln down (`DeepLook`): grey ash round dark red, blue steel round brass, the beds of the Living
