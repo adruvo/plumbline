@@ -20,9 +20,11 @@ static func of(sim: MineSim) -> HeartRule:
 			var weighs: bool = sim.journey.kind() == NatureTable.FAULTED
 			return HeartWeighed.new() if weighs else HeartBroken.new()
 		NatureTable.DROWNED:
-			return HeartFloating.new()
+			var tows: bool = sim.journey.kind() == NatureTable.DROWNED
+			return HeartTowing.new() if tows else HeartFloating.new()
 		NatureTable.IRON:
-			return HeartClinging.new()
+			var leans: bool = sim.journey.kind() == NatureTable.IRON
+			return HeartLeaning.new() if leans else HeartClinging.new()
 		NatureTable.BURNING:
 			return HeartWaking.new()
 		NatureTable.LIVING:

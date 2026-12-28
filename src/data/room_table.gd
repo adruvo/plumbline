@@ -139,7 +139,15 @@ const BALANCE: int = 75
 const BELLS: int = 76
 const PIT: int = 77
 const STONES: int = 78
-const COUNT: int = 79
+const TUB: int = 79
+const TWINS: int = 80
+const TIDE: int = 81
+const LOCKS: int = 82
+const LANES: int = 83
+const LANES_THREE: int = 84
+const LANES_TURN: int = 85
+const CRANE: int = 86
+const COUNT: int = 87
 ## Rooms laid out late whose water is real.
 const WET: PackedInt32Array = [LAKE, POOL, PUDDLE, TARN]
 
@@ -222,7 +230,15 @@ const IDS: PackedStringArray = [
 	"balance",
 	"bells",
 	"pit",
-	"stones"
+	"stones",
+	"tub",
+	"twins",
+	"tide",
+	"locks",
+	"lanes",
+	"lanes_three",
+	"lanes_turn",
+	"crane"
 ]
 
 const SHAPES: Array[Array] = [
@@ -322,6 +338,14 @@ const SHAPES: Array[Array] = [
 	JourneyShapes.BELLS,
 	JourneyShapes.PIT,
 	JourneyShapes.SCALES,
+	JourneyShapes.WATER_TUB,
+	JourneyShapes.TWIN_TUBS,
+	JourneyShapes.TIDE_TUB,
+	JourneyShapes.LOCKS,
+	JourneyShapes.LANES,
+	JourneyShapes.LANES_THREE,
+	JourneyShapes.LANES_TURN,
+	JourneyShapes.CRANE,
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {
@@ -341,88 +365,45 @@ const MARKS: Dictionary[String, int] = {
 	"K": Tiles.BONE,
 	"D": Tiles.SKIN,
 }
-## Item of the x and y marks, -1 for none.
-const ITEMS: Array[Vector2i] = [
-	Vector2i(Item.AIR, Item.DYNAMITE),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.SPARE_CABLE, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.AIR, -1),
-	Vector2i(Item.AIR, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.SPARE_CABLE, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.PITONS, -1),
-	Vector2i(Item.PATCH, Item.AIR),
-	Vector2i(-1, -1),
-	Vector2i(Item.AIR, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.AIR, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.AIR, -1),
-	Vector2i(Item.MAP, -1),
-	Vector2i(Item.CHEST, -1),
-	Vector2i(Item.MAN, -1),
-	Vector2i(Item.VEIN, -1),
-	Vector2i(Item.SMITH, -1),
-	Vector2i(Item.CANARY, -1),
-	Vector2i(Item.STAR, -1),
-	Vector2i(Item.SCHOLAR, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.ENGINE, -1),
-	Vector2i(Item.LETTER, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.STOKER, -1),
-	Vector2i(Item.CRUCIBLE, -1),
-	Vector2i(Item.HERMIT, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.CLOCK, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.GARDENER, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.RUNNER, -1),
-	Vector2i(Item.FORK, -1),
-	Vector2i(Item.PACK, -1),
-	Vector2i(Item.RATTLE, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.IRONS, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.PITONS, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(-1, -1),
-	Vector2i(Item.PITONS, -1),
-	Vector2i(Item.PITONS, -1),
-	Vector2i(-1, -1),
-]
+## Item of the x and y marks of the rooms that have some, -1 for none.
+const ITEMS: Dictionary[int, Vector2i] = {
+	CAMP: Vector2i(Item.AIR, Item.DYNAMITE),
+	WINCH: Vector2i(Item.SPARE_CABLE, -1),
+	DEPOT: Vector2i(Item.AIR, -1),
+	BELLOWS: Vector2i(Item.AIR, -1),
+	VALVES: Vector2i(Item.SPARE_CABLE, -1),
+	PINS: Vector2i(Item.PITONS, -1),
+	REPAIR: Vector2i(Item.PATCH, Item.AIR),
+	BASIN: Vector2i(Item.AIR, -1),
+	LIFT: Vector2i(Item.AIR, -1),
+	THROAT: Vector2i(Item.AIR, -1),
+	KEEPSAKE: Vector2i(Item.MAP, -1),
+	HEAVY: Vector2i(Item.CHEST, -1),
+	TRAPPED: Vector2i(Item.MAN, -1),
+	VEIN: Vector2i(Item.VEIN, -1),
+	SMITHY: Vector2i(Item.SMITH, -1),
+	LAMPROOM: Vector2i(Item.CANARY, -1),
+	CRATER: Vector2i(Item.STAR, -1),
+	STUDY: Vector2i(Item.SCHOLAR, -1),
+	SHED: Vector2i(Item.ENGINE, -1),
+	GRAVE: Vector2i(Item.LETTER, -1),
+	STOKEHOLE: Vector2i(Item.STOKER, -1),
+	FOUNDRY: Vector2i(Item.CRUCIBLE, -1),
+	HERMITAGE: Vector2i(Item.HERMIT, -1),
+	CLOCKWORK: Vector2i(Item.CLOCK, -1),
+	ARBOR: Vector2i(Item.GARDENER, -1),
+	HOIST: Vector2i(Item.RUNNER, -1),
+	BELFRY: Vector2i(Item.FORK, -1),
+	LAST_LAMP: Vector2i(Item.PACK, -1),
+	TRAP: Vector2i(Item.RATTLE, -1),
+	OLD_LINE: Vector2i(Item.IRONS, -1),
+	GULF: Vector2i(Item.PITONS, -1),
+	BELLS: Vector2i(Item.PITONS, -1),
+	PIT: Vector2i(Item.PITONS, -1),
+	TUB: Vector2i(Item.PITONS, -1),
+	TIDE: Vector2i(Item.PITONS, -1),
+	LANES_THREE: Vector2i(Item.PITONS, -1),
+}
 ## Rooms that may appear in layer 1 to 5. DeepGenerator adds a BELLOWS to layer 3 and a
 ## COMPASS to layer 4: these pools must not change, or every fixed mine would.
 const BY_LAYER: Array[Array] = [
@@ -460,6 +441,11 @@ static func size(kind: int) -> Vector2i:
 
 static func mark(kind: int, x: int, y: int) -> String:
 	return str(SHAPES[kind][y])[x]
+
+
+## What lies on the x and on the y mark of a room.
+static func items(kind: int) -> Vector2i:
+	return ITEMS.get(kind, Vector2i(-1, -1))
 
 
 static func name_key(kind: int) -> String:

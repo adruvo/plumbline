@@ -14,6 +14,8 @@ const REDRAWS: int = 2
 const MEND_FROM: int = 3
 ## Share of the purse it gives for a relic of the keeper while it still saves for a part.
 const RELIC_SHARE: float = 0.6
+## What it keeps when it buys the outfit of a mine.
+const KEEPS: int = 1500
 
 var profile: Profile = Profile.new()
 var total_ticks: int = 0
@@ -162,7 +164,8 @@ func open_mine(seeds: SimRng) -> MineSim:
 	GreatWinch.open(profile, sim)
 	sim.rigging.closed = bare
 	for piece: int in OutfitTable.COUNT:
-		if _spares(OutfitRules.price(sim, piece)):
+		# It is gone with the mine, but so is the reason to save: only the next part comes first.
+		if profile.money - OutfitRules.price(sim, piece) >= KEEPS:
 			OutfitRules.buy(sim, profile, piece)
 	TripDealer.begin(sim, profile)
 	return sim

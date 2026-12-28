@@ -143,7 +143,7 @@ func _refresh_heart() -> bool:
 
 ## The place he is in: what it wants, and how far that is.
 func _refresh_journey() -> bool:
-	var done: Vector2i = sim.journey.progress(sim)
+	var done: Vector2i = sim.journey.shows(sim)
 	if done.y == 0:
 		return false
 	visible = true

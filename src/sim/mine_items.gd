@@ -3,11 +3,16 @@ extends RefCounted
 ## Things that change hands underground: ore piles, the items and set-piece rooms, relics,
 ## and what is sold at a winch. Static functions that work on a MineSim.
 
+## What is left for him of the ore of an expedition: the rest is the pay of the crew.
+const CREW: float = 0.5
+
 
 static func value_of(sim: MineSim, ores: PackedInt32Array) -> int:
 	var total: float = 0.0
 	for ore: int in Tiles.ORE_COUNT:
 		total += float(ores[ore] * Tiles.ORE_VALUE[ore])
+	if sim.tally.has(Journey.EXPEDITION):
+		total *= CREW
 	return roundi(total * sim.gear.value_multiplier * sim.strand.pay(sim))
 
 

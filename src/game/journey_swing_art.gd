@@ -78,8 +78,7 @@ static func _bells() -> Image:
 		for top: float in [226.0, 476.0]:
 			var x: float = 238.0 + side * 82.0
 			JourneyArt.chalk(canvas, [Vector2(x, top), Vector2(x, top + 64.0)])
-			JourneyArt.chalk(canvas, [Vector2(x, top + 64.0), Vector2(x - 7.0, top + 54.0)])
-			JourneyArt.chalk(canvas, [Vector2(x, top + 64.0), Vector2(x + 7.0, top + 54.0)])
+			JourneyArt.chalk_head(canvas, Vector2(x + 0.5, top + 66.0), Vector2.DOWN)
 	return canvas.image
 
 

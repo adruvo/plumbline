@@ -119,3 +119,11 @@ static func draw_half(on: Node2D, middle: Vector2, is_left: bool) -> void:
 	var wide: Vector2 = part.size * MinerPainter.ART
 	LampGlow.draw(on, middle, 40.0, Color(HeartTable.COLORS[NatureTable.FAULTED], 0.4))
 	on.draw_texture_rect_region(picture, Rect2(middle - wide * 0.5, wide), part)
+
+
+## The whole heart where it hangs on something else than his hook.
+static func draw_loose(on: Node2D, middle: Vector2) -> void:
+	var picture: Texture2D = HeartArt.picture(HeartArt.Size.LARGE, 0.0)
+	var wide: Vector2 = picture.get_size() * MinerPainter.ART
+	LampGlow.draw(on, middle, 44.0, Color(Palette.negative(), 0.4))
+	on.draw_texture_rect(picture, Rect2(middle - wide * 0.5, wide), false)

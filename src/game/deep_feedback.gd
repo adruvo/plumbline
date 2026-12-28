@@ -79,7 +79,7 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 		MineSim.Ev.RESCUE:
 			Audio.play_sfx(&"relic")
 			to.light_up(Palette.ACCENT_BRIGHT, 0.7)
-			to.say(center, "GAME_RESCUED", Palette.ACCENT_BRIGHT)
+			to.say(center, "GAME_PULLED_UP" if value > 0 else "GAME_RESCUED", Palette.ACCENT_BRIGHT)
 		MineSim.Ev.SHATTER:
 			Audio.play_sfx(&"shatter", 0.08)
 			to.view.fx.burst(center, Color("e3a5ff"), 18, 100.0, 0.5, 0.8)

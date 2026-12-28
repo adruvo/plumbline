@@ -4,6 +4,8 @@ extends Journey
 ## time make it wider, and what no drill bites breaks under the weight of the miner. In the last
 ## hall he is the pendulum of a clock. See docs/journeys.md.
 
+## Tiles of cable under the last bend from which on he swings.
+const LEAST: float = 1.5
 ## How hard the cable pulls him back under its last bend, in tiles a second and second, what the
 ## air takes, what he adds by leaning into it, and what a beat of the mine does to who hangs still.
 const PULL: float = 35.0
@@ -102,7 +104,8 @@ func _hangs(sim: MineSim) -> bool:
 	# The winch pulls him up straight: his swing is over.
 	if sim.cable_cut or sim.carries_heart or sim.reeling or not _pulls_at(sim.cell):
 		return false
-	if HeartSwinging.hangs_free(sim) <= HeartTable.CALM_LENGTH:
+	# The cable may catch on an edge close over him: he swings all the same, see length_at().
+	if HeartSwinging.hangs_free(sim) <= LEAST:
 		return false
 	if sim.world.is_solid(sim.cell.x, sim.cell.y + 1):
 		return false
@@ -371,6 +374,10 @@ func goal(sim: MineSim) -> Vector2i:
 				row = bob.stand(at - float(SHAFT) - 0.5, bob_side())
 			return Vector2i(SHAFT, places[number].y + row)
 	return Vector2i(-1, -1)
+
+
+func press(_sim: MineSim) -> Vector2i:
+	return Vector2i.RIGHT
 
 
 func progress(sim: MineSim) -> Vector2i:

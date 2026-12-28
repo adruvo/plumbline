@@ -37,11 +37,22 @@ static func finish() -> void:
 
 ## The three places, HALL, and from FIRST on the things that move.
 static func paint(nature: int) -> Array[Image]:
+	var painted: Array[Image] = _paint_places(nature)
+	if not painted.is_empty():
+		painted.append_array(JourneySecondArt.paint())
+	return painted
+
+
+static func _paint_places(nature: int) -> Array[Image]:
 	match nature:
 		NatureTable.HOLLOW:
 			return JourneySwingArt.paint()
 		NatureTable.FAULTED:
 			return JourneyScalesArt.paint()
+		NatureTable.DROWNED:
+			return JourneyLocksArt.paint()
+		NatureTable.IRON:
+			return JourneyPolesArt.paint()
 	return []
 
 
@@ -60,6 +71,11 @@ static func upload() -> void:
 
 static func picture(piece: int) -> ImageTexture:
 	return _textures[piece]
+
+
+## One of JourneySecondArt: they lie behind those of the place, whatever mine it is.
+static func second_piece(piece: int) -> int:
+	return _textures.size() - JourneySecondArt.Piece.size() + piece
 
 
 ## A wall of great blocks, lit from the middle.
@@ -165,6 +181,21 @@ static func chalk(canvas: PixelCanvas, points: PackedVector2Array, strength: flo
 						canvas.dot(x, y, under.lerp(CHALK, strength))
 
 
+## The head of an arrow of chalk, rubbed full: both sides alike and closed at the point.
+static func chalk_head(canvas: PixelCanvas, tip: Vector2, along: Vector2, long: int = 12) -> void:
+	var across: Vector2 = along.orthogonal()
+	for y: int in range(int(tip.y) - long - 1, int(tip.y) + long + 2):
+		for x: int in range(int(tip.x) - long - 1, int(tip.x) + long + 2):
+			var off: Vector2 = Vector2(float(x), float(y)) - tip
+			var back: float = -off.dot(along)
+			if back < -0.5 or back > float(long) or absf(off.dot(across)) > back * 0.6 + 0.5:
+				continue
+			if canvas.filled(x, y):
+				var under: Color = canvas.image.get_pixel(x, y)
+				var grain: float = 0.62 + 0.2 * PixelCanvas.threshold(x, y)
+				canvas.dot(x, y, under.lerp(CHALK, grain))
+
+
 ## An arrow of chalk that goes both ways along an arc.
 static func chalk_arc(canvas: PixelCanvas, pin: Vector2, long: float, wide: float) -> void:
 	var line: PackedVector2Array = PackedVector2Array()
@@ -174,8 +205,8 @@ static func chalk_arc(canvas: PixelCanvas, pin: Vector2, long: float, wide: floa
 	chalk(canvas, line)
 	for side: float in [-1.0, 1.0]:
 		var tip: Vector2 = line[0] if side < 0.0 else line[24]
-		chalk(canvas, [tip, tip + Vector2(-9.0 * side, -4.0)])
-		chalk(canvas, [tip, tip + Vector2(-4.0 * side, 8.0)])
+		var before: Vector2 = line[1] if side < 0.0 else line[23]
+		chalk_head(canvas, tip, (tip - before).normalized())
 
 
 ## The door of a place: two wings of iron with a lock in the middle.

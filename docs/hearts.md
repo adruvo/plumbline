@@ -14,11 +14,14 @@ the chamber. The strain dial is the same for all of them: at 100 percent the cab
 | Common | the Heavy heart | every pull, every bend, every beat | a straight way, rests | winch |
 | Hollow | the Swinging heart | the length that hangs free under the last bend or piton; it does not calm down while it hangs long | a piton every few tiles, or a winding way | pitons |
 | Faulted | the Broken heart | its two halves, one at a time, each as heavy as a lump | carrying them to the two pans of the great beam (0.29.0, [journeys.md](journeys.md)); in contracts, digs of the day and older mines a tied line to each half | the scales |
-| Drowned | the Floating heart | every tile up, resting does not help | ore in the bag holds it down, the fuller the better; without ore a piton every five rows | the bag |
-| Iron | the Clinging heart | rock beside it, left and right | digging the walls away beside it | drill |
+| Drowned | the Floating heart | in a mine with a journey (`HeartTowing`): it swims up by itself and takes him along, and every five and a half seconds it tugs, half as hard with a full bag; in an older one (`HeartFloating`): every tile up, resting does not help | holding it back with down, above all when the ring shows that it is about to tug; step aside for a side way. In an older one: ore in the bag, without ore a piton every five rows | the bag |
+| Iron | the Clinging heart | in a mine with a journey (`HeartLeaning`): one wall draws it every four seconds, and a ring shows which; in an older one (`HeartClinging`): rock beside it, left and right | leaning to the other side until it lets go; in the older one digging the walls away | drill |
 | Burning | the Waking heart | bends, and lava that climbs after it | hurry; a stick that goes off under him holds the lava for a while | dynamite |
 | Living | the Listening heart | moving while it beats | standing still on every beat | patience |
 
+- **Every further heart is stronger** (`HeartTable.WEIGHT`): the second pulls at 85 percent of the first, the seventh at 125.
+  Each time it sank back in a mine it is 20 percent weaker there, three times at most: nobody loses it ten times in a row.
+- **The Floating and the Clinging heart take hold of the rock three times** on the way up (`HeartSnags`) and let go after six pulls he stood well.
 - **A heart that sinks back keeps nothing.** The lava falls, the halves lie where the line let go of them.
 - **Hunters still come for it.** What holds the cable strains it as before.
 - **Contracts, the dig of the day and of the week** keep the heavy heart in every mine: their texts promise it.

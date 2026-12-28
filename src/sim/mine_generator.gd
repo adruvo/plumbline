@@ -225,7 +225,7 @@ func try_room(kind: int, layer: int, rows: Vector2i) -> void:
 
 func stamp(kind: int, layer: int, origin: Vector2i) -> void:
 	var size: Vector2i = RoomTable.size(kind)
-	var pair: Vector2i = RoomTable.ITEMS[kind]
+	var pair: Vector2i = RoomTable.items(kind)
 	for dy: int in size.y:
 		for dx: int in size.x:
 			var x: int = origin.x + dx

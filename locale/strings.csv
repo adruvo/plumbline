@@ -209,6 +209,7 @@ GAME_LAYER_4,Iron Hall,Železná sieň
 GAME_SAWN,Sawn through,Prepílené
 GAME_SPLICED,Spliced,Zviazané
 GAME_HOT_CABLE,Cable is hot,Lano je horúce
+GAME_PULLED_UP,The men at the winch pulled you up. The bag is gone.,Chlapi od navijaka ťa vytiahli. Vak je preč.
 GAME_RESCUED,The bell pulled you up,Zvon ťa vytiahol
 TIP_SHALE,Shale is soft. Hold {key} and the cable saws through the corners it bends around.,"Bridlica je mäkká. Drž {key} a lano prepíli rohy, okolo ktorých sa ohýba."
 TIP_SAW,"The cable sawed through a corner. The route is straighter, but loose rock above may fall.","Lano prepílilo roh. Cesta je rovnejšia, ale uvoľnená hornina nad ňou môže spadnúť."
@@ -1253,7 +1254,7 @@ TIP_JOURNEY_HOLLOW,Every gulf you open takes a stroke off each pair of gongs in 
 TIP_JOURNEY_FAULTED,Your ore lies at the bottom of the split. Every level pair of scales makes the rubble of the last hall lighter.,Tvoja ruda leží na dne pukliny. Každé vyrovnané váhy odľahčia sutinu v poslednej sieni.
 GAME_HEART_WEIGHED,It broke in two. Carry each half into a pan.,Rozlomilo sa. Každú polovicu odnes na misku.
 OUTFIT_TITLE,For this mine,Do tejto bane
-OUTFIT_SUB,It goes down with you and stays down there.,Ide dolu s tebou a tam aj ostane.
+OUTFIT_SUB,It goes down with you and stays down there. Half of the ore pays the crew.,Ide dolu s tebou a tam aj ostane. Polovica rudy ide partii.
 OUTFIT_GO,Set out,Vyraziť
 OUTFIT_PACKED,Packed,Zbalené
 OUTFIT_LINE,Second line,Druhé lano
@@ -1263,7 +1264,7 @@ OUTFIT_LAMPS_TEXT,"Rooms, chests and the best ore by the shaft are on your map."
 OUTFIT_DIGGER,Digger,Rypadlo
 OUTFIT_DIGGER_TEXT,An open shaft under every winch.,Pod každým navijakom je otvorená šachta.
 OUTFIT_GUIDE,Guide,Sprievodca
-OUTFIT_GUIDE_TEXT,Marks the places of this mine. Each asks a third less of you.,Vyznačí miesta tejto bane. Každé od teba žiada o tretinu menej.
+OUTFIT_GUIDE_TEXT,Marks the places of this mine. Each asks a little less of you.,Vyznačí miesta tejto bane. Každé od teba žiada o niečo menej.
 ROOM_BELLS,The bell gulf,Zvonivá hlbočina
 ROOM_BELLS_TEXT,"A gong lifts the plates below it. Strike it, climb down, swing on","Gong zdvihne pláty pod sebou. Udri doň, zlez a kývaj sa ďalej"
 ROOM_PIT,The pit,Priepasť
@@ -1271,3 +1272,105 @@ ROOM_PIT_TEXT,Too thick for you. Swing against the iron ball,Na teba sú hrubé.
 ROOM_STONES,The counted stones,Odvážené kamene
 ROOM_STONES_TEXT,"No ore here. Stand still at a stone to lift it, and in the pan to lay it down","Tu ruda neplatí. Pri kameni postoj a zdvihneš ho, na miske ho položíš"
 JOURNEY_PLATE,Strike the gong first,Najprv udri do gongu
+ROOM_TUB,The Tub,Vaňa
+ROOM_TUB_TEXT,Turn a wheel: the water lifts the buoy to its seat,Otoč kolesom: voda zdvihne bóju k jej lôžku
+ROOM_TWINS,The Twins,Dvojičky
+ROOM_TWINS_TEXT,What leaves one tub is in the other,Čo odtečie z jednej vane je v druhej
+ROOM_TIDE,The Tide,Príliv
+ROOM_TIDE_TEXT,The brake holds the water still for a moment,Brzda na chvíľu zadrží vodu
+ROOM_LOCKS,The Locks,Plavebné komory
+ROOM_LOCKS_TEXT,A gate opens when the water under it stands as high,Vráta sa otvoria keď je voda pod nimi rovnako vysoko
+ROOM_LANES,The Lanes,Dráhy
+ROOM_LANES_TEXT,A lane of your own sign throws you down. The other draws you up,Dráha s tvojím znakom ťa hodí dolu. Druhá ťa vytiahne hore
+ROOM_LANES_THREE,Three Lanes,Tri dráhy
+ROOM_LANES_THREE_TEXT,The anvil turns your pole,Nákova otočí tvoj pól
+ROOM_LANES_TURN,The Turning Lanes,Meniace sa dráhy
+ROOM_LANES_TURN_TEXT,Here the lanes change and you do not,Tu sa menia dráhy a nie ty
+ROOM_CRANE,The Crane,Žeriav
+ROOM_CRANE_TEXT,Drive it from the cabin. Down lowers the magnet,Riadi sa z kabíny. Dolu spustí magnet
+JOURNEY_TASK_DROWNED_PLACE,Buoys in their seats,Bóje v lôžkach
+JOURNEY_TASK_DROWNED_HALL,Bring the barge down,Spusti čln dolu
+JOURNEY_TASK_IRON_PLACE,Open the clamps,Otvor svorky
+JOURNEY_TASK_IRON_HALL,Lift the plates away,Odlož platne
+JOURNEY_LOCK_FULL,The lock below is full,Komora pod ňou je plná
+JOURNEY_OPEN_DROWNED,The tub runs out,Vaňa vytiekla
+JOURNEY_OPEN_IRON,The clamps let go,Svorky povolili
+JOURNEY_LOCKS_OPEN,The barge is through,Čln je dolu
+JOURNEY_LOCKS_OPEN_SUB,The last door is open,Posledné dvere sú otvorené
+JOURNEY_CRANE_OPEN,The chamber is free,Komora je voľná
+JOURNEY_CRANE_OPEN_SUB,The magnet still has current,Magnet je stále pod prúdom
+JOURNEY_SNATCH,The magnet has the heart,Magnet má srdce
+JOURNEY_SNATCH_SUB,Back to the cabin: set it down under the way out,Späť do kabíny: polož ho pod cestu von
+TIP_JOURNEY_DROWNED,An empty bag floats and a full one sinks. Every tub makes the wheels of the Locks faster.,Prázdny vak pláva a plný klesá. Každá vaňa zrýchli kolesá plavebných komôr.
+TIP_JOURNEY_IRON,Reel to leave a lane at any time. Press up to leave the cabin of the crane.,Dráhu kedykoľvek opustíš navíjaním. Kabínu žeriavu opustíš stlačením hore.
+HEART_TOWING_RULE,It swims up ahead of you and pulls. Press down to hold it back when the cable sings.,Pláva hore pred tebou a ťahá. Tlač dolu a pribrzdi ho keď lano spieva.
+JOURNEY_TUG,Hold it,Drž ho
+JOURNEY_SECOND_THIEVES,Rats on the chains,Potkany na reťaziach
+JOURNEY_SECOND_THIEVES_TEXT,They want the ore in the pans. Stand in their way,Chcú rudu z misiek. Postav sa im do cesty
+JOURNEY_SECOND_THIEVES_FAILS,It got away,Ušiel ti
+JOURNEY_SECOND_HOLES,Two holes,Dve diery
+JOURNEY_SECOND_HOLES_TEXT,Stand on a pan to stop its hole. Let both run empty and stay level,Postav sa na misku a diera stojí. Nechaj obe vytiecť naraz
+JOURNEY_SECOND_HOLES_FAILS,It tipped over,Prevážilo sa
+JOURNEY_SECOND_SMALL_PANS,The small scales,Malé váhy
+JOURNEY_SECOND_SMALL_PANS_TEXT,Share the stones out: both small pans have to weigh the same,Rozdeľ kamene: obe malé misky musia vážiť rovnako
+JOURNEY_SECOND_SMALL_PANS_FAILS,Not the same,Nie je to rovnaké
+JOURNEY_SECOND_DIVE,The stoppers,Zátky
+JOURNEY_SECOND_DIVE_TEXT,They lie at the bottom. Hold down to pull. Mind your breath,Ležia na dne. Drž dolu a ťahaj. Pozor na dych
+JOURNEY_SECOND_DIVE_FAILS,Out of breath,Došiel ti dych
+JOURNEY_SECOND_EEL,Something in the water,Niečo je vo vode
+JOURNEY_SECOND_EEL_TEXT,Drain the tub it hides in. When it glows red climb up out of its way,Vypusti vaňu kde sa skrýva. Keď svieti načerveno vylez vyššie
+JOURNEY_SECOND_EEL_FAILS,It spills the water back,Vylial vodu späť
+JOURNEY_SECOND_TIDE_BELLS,Bells in the tide,Zvony v prílive
+JOURNEY_SECOND_TIDE_BELLS_TEXT,The next bell sounds only while the water stands at it. Lean on it then,Ďalší zvon zvoní len keď je pri ňom hladina. Vtedy sa doň opri
+JOURNEY_SECOND_TIDE_BELLS_FAILS,Too late,Neskoro
+JOURNEY_SECOND_CANNON,Lanes are guns,Dráhy sú delá
+JOURNEY_SECOND_CANNON_TEXT,With the other pole you hold a ball. Drop it into the lane of its own sign,S opačným pólom guľu udržíš. Pusti ju do dráhy s jej znakom
+JOURNEY_SECOND_CANNON_FAILS,Wrong sign,Zlý znak
+JOURNEY_SECOND_LURE,Iron crabs,Železné kraby
+JOURNEY_SECOND_LURE_TEXT,They follow you. Lead each one under a lane of the other sign,Idú za tebou. Zaveď každého pod dráhu s opačným znakom
+JOURNEY_SECOND_LURE_FAILS,It turned your pole,Otočil ti pól
+JOURNEY_SECOND_PULSE,The spark,Iskra
+JOURNEY_SECOND_PULSE_TEXT,Ride to the spark before the lanes turn,Dovez sa k iskre skôr než sa dráhy otočia
+JOURNEY_SECOND_PULSE_FAILS,Too late,Neskoro
+JOURNEY_LEAN_LEFT,Lean left,Nakloň sa doľava
+JOURNEY_LEAN_RIGHT,Lean right,Nakloň sa doprava
+HEART_LEANING_RULE,The walls draw it by turns. Lean to the other side when the ring shows one.,Steny ho striedavo priťahujú. Keď kruh ukáže stenu nakloň sa na druhú stranu.
+GAME_HEART_SHORT,Too short by %d: tie or dig a straighter way down,Chýba %d: vykop alebo uviaž rovnejšiu cestu dolu
+JOURNEY_SECOND_ODD_ONE,The false weight,Falošné závažie
+JOURNEY_SECOND_ODD_ONE_TEXT,One of eight is heavier. Find it on the small scales and throw it down the shaft,Jedno z ôsmich je ťažšie. Nájdi ho na malých váhach a zhoď ho do šachty
+JOURNEY_SECOND_ODD_ONE_FAILS,That one was good,To bolo dobré
+JOURNEY_SECOND_FLOOD,The flood,Potopa
+JOURNEY_SECOND_FLOOD_TEXT,Every wheel empties its own lock now. Let none run over,Každé koleso teraz vypúšťa svoju komoru. Žiadna nesmie pretiecť
+JOURNEY_SECOND_FLOOD_FAILS,It ran over,Pretieklo to
+JOURNEY_SECOND_INGOTS,Iron from above,Železo zhora
+JOURNEY_SECOND_INGOTS_TEXT,Be under each piece with the magnet before the ring runs out,Buď s magnetom pod každým kusom skôr než kruh dobehne
+JOURNEY_SECOND_INGOTS_FAILS,It fell past,Spadlo vedľa
+JOURNEY_SECOND_DRIP,It drips,Kvapká
+JOURNEY_SECOND_DRIP_TEXT,Water fills the left pan. Lay sacks into the right one and keep up with it,Voda plní ľavú misku. Dávaj vrecia do pravej a drž s ňou krok
+JOURNEY_SECOND_DRIP_FAILS,Too far apart,Priveľký rozdiel
+JOURNEY_SECOND_ROLLING,The rolling ball,Valiaca sa guľa
+JOURNEY_SECOND_ROLLING_TEXT,The other pole draws it and the same drives it away. Bring it to rest in the light,Opačný pól ju ťahá a rovnaký odháňa. Zastav ju vo svetle
+JOURNEY_SECOND_ROLLING_FAILS,Missed,Vedľa
+JOURNEY_SECOND_TOAD,The toad,Ropucha
+JOURNEY_SECOND_TOAD_TEXT,Look where it looks. When it lands in one pan be in the other,Sleduj kam sa pozerá. Keď dopadne do jednej misky buď v druhej
+JOURNEY_SECOND_TOAD_FAILS,The beam threw you,Vyhodilo ťa to
+JOURNEY_SECOND_LEVER,Three hooks,Tri háky
+JOURNEY_SECOND_LEVER_TEXT,Hang weights on the right until it is level. The further out the more they do,Vešaj závažia vpravo kým nie je rovno. Čím ďalej od stredu tým viac znamenajú
+JOURNEY_SECOND_LEVER_FAILS,Too much,Priveľa
+JOURNEY_SECOND_PEARLS,The long dive,Dlhý ponor
+JOURNEY_SECOND_PEARLS_TEXT,Gas lies on the water. Take the shells and breathe from the bubbles,Na hladine leží plyn. Zbieraj mušle a dýchaj z bublín
+JOURNEY_SECOND_PEARLS_FAILS,Out of breath,Došiel ti dych
+JOURNEY_SECOND_MARK,The wandering ring,Putujúci kruh
+JOURNEY_SECOND_MARK_TEXT,Keep the water of the left tub inside the ring of light,Drž hladinu ľavej vane vo svetelnom kruhu
+JOURNEY_SECOND_MARK_FAILS,Too far,Priďaleko
+JOURNEY_SECOND_VOLLEY,The walls spit iron,Steny pľujú železo
+JOURNEY_SECOND_VOLLEY_TEXT,What has your own sign flies past. Turn your pole at the anvil in time,Čo má tvoj znak preletí okolo. Otoč si včas pól na nákove
+JOURNEY_SECOND_VOLLEY_FAILS,It hit you,Trafilo ťa to
+JOURNEY_SECOND_TOWERS,Two towers,Dve veže
+JOURNEY_SECOND_TOWERS_TEXT,A plate holds only on the other sign. Choose from the two in the middle,Platňa drží len na opačnom znaku. Vyber si z dvoch v strede
+JOURNEY_SECOND_TOWERS_FAILS,It springs off,Odskočila
+JOURNEY_SNAG,It holds on to the rock,Drží sa skaly
+JOURNEY_SNAG_FREE,Free,Voľné
+JOURNEY_SECOND_CRATES,Crates on the tide,Debny na prílive
+JOURNEY_SECOND_CRATES_TEXT,Brake when the water stands at the bright hole. The crate drifts in,Zabrzdi keď je voda pri svietiacej diere. Debna do nej vpláva
+JOURNEY_SECOND_CRATES_FAILS,Wrong height,Zlá výška

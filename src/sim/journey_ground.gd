@@ -48,7 +48,7 @@ static func stamp(sim: MineSim, room: int, corner: Vector2i, layer: int) -> void
 					sim.world.set_tile(at.x, at.y, RoomTable.GOOD_ORE[layer - 1])
 				"b":
 					sim.world.set_tile(at.x, at.y, RoomTable.BEST_ORE[layer - 1])
-				"c", "d", "g":
+				"c", "d", "g", "1", "2", "3", "4", "5", "6", "7", "k", "u", "o":
 					sim.world.set_tile(at.x, at.y, Tiles.BEDROCK)
 				_:
 					var kind: int = RoomTable.MARKS.get(mark, Tiles.EMPTY)
@@ -56,8 +56,8 @@ static func stamp(sim: MineSim, room: int, corner: Vector2i, layer: int) -> void
 			if mark == "L":
 				var ore: int = Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1])
 				MineItems.add_drop(sim, at, ore, LOOT)
-			elif mark == "x" and RoomTable.ITEMS[room].x >= 0:
-				sim.items[MineWorld.index(at.x, at.y)] = RoomTable.ITEMS[room].x
+			elif mark == "x" and RoomTable.items(room).x >= 0:
+				sim.items[MineWorld.index(at.x, at.y)] = RoomTable.items(room).x
 	sim.rooms.append(Vector4i(room, corner.x, corner.y, 0))
 
 

@@ -37,10 +37,8 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 		return false
 	bot.keep_busy(sim)
 	bot.reel = false
-	if swing != null and sim.cell == goal:
-		bot.move = Vector2i.RIGHT
-		return true
 	if sim.cell == goal:
+		bot.move = way.presses(sim)
 		return true
 	return bot.walk_to(sim, goal)
 
@@ -74,9 +72,12 @@ static func steers(bot: MineBot, sim: MineSim) -> bool:
 
 static func _goal(sim: MineSim) -> Vector2i:
 	var none: Vector2i = Vector2i(-1, -1)
-	var goal: Vector2i = sim.journey.goal(sim)
+	var goal: Vector2i = sim.journey.aim(sim)
 	if goal.x < 0 or goal.y - sim.cell.y > FAR:
 		return none
+	var way: Journey = sim.journey
+	if way.second != null and way.next_place(sim) == way.second.number:
+		return goal
 	var scales: JourneyScales = sim.journey as JourneyScales
 	var number: int = scales.place_at(sim.cell) if scales != null else -1
 	if scales != null and scales.next_place(sim) == JourneyStones.PLACE:

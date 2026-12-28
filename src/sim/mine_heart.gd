@@ -7,6 +7,8 @@ extends RefCounted
 ## gets straighter while it holds. Static functions on a MineSim.
 
 ## The winch takes this many times longer per tile.
+## Rows over the heart from which he is told that his cable is too short for it.
+const CLOSE: int = 24
 const SLOW: float = 5.0
 ## Extra bite of a loaded cable at every bend.
 const SAW: int = 3
@@ -45,6 +47,15 @@ static func take(sim: MineSim) -> bool:
 	return true
 
 
+## Tiles of cable he lacks to get to the heart from here, 0 when it is enough or he is far from it.
+static func missing(sim: MineSim) -> int:
+	var home: int = MineWorld.index(sim.heart_home.x, sim.heart_home.y)
+	var off: Vector2i = (sim.heart_home - sim.cell).abs()
+	if sim.cable_cut or off.y > CLOSE or not sim.items.has(home):
+		return 0
+	return maxi(ceili(sim.cable_used() + float(off.x + off.y) - MineCable.reach(sim)), 0)
+
+
 static func update(sim: MineSim) -> void:
 	if not sim.carries_heart:
 		sim.tension = 0.0
@@ -68,7 +79,15 @@ static func update(sim: MineSim) -> void:
 ## Strain one second of pulling adds, with the way the cable runs right now.
 static func pull(sim: MineSim) -> float:
 	var share: float = PaidHelp.HARNESS_PULL if sim.tally.has("harness") else 1.0
-	return share * (sim.heart.pull(sim) + HunterPack.strain(sim))
+	return share * weight(sim) * (sim.heart.pull(sim) + HunterPack.strain(sim))
+
+
+## Every further heart is stronger than the one before; but one that sank
+## back is tired from it.
+static func weight(sim: MineSim) -> float:
+	var lost: int = sim.tally.get("heart_lost", 0)
+	var much: float = HeartTable.WEIGHT[clampi(sim.gifts.size(), 0, HeartTable.COUNT - 1)]
+	return much * (1.0 - HeartTable.TIRED * float(mini(lost, HeartTable.TIRES)))
 
 
 ## A beat of the heart jerks at the cable.
@@ -82,7 +101,7 @@ static func jerk(sim: MineSim, strain: float) -> void:
 	if not sim.carries_heart:
 		return
 	var before: float = sim.tension
-	sim.tension = maxf(sim.tension + strain, 0.0)
+	sim.tension = maxf(sim.tension + strain * (weight(sim) if strain > 0.0 else 1.0), 0.0)
 	_judge(sim, before)
 
 
@@ -120,4 +139,5 @@ static func deliver(sim: MineSim) -> void:
 static func won(sim: MineSim) -> void:
 	sim.count("heart")
 	if sim.goal_layer == DemoRules.LAST_LAYER:
-		sim.win(DrumRules.BONUS if DrumRules.is_here(sim) else BONUS)
+		var bonus: int = BONUS / 4 if sim.tally.has(Journey.EXPEDITION) else BONUS
+		sim.win(DrumRules.BONUS if DrumRules.is_here(sim) else bonus)

@@ -20,6 +20,8 @@ const BORED: int = 1800
 ## Steps the cable may refuse until it turns around, and how much bolder every dive makes it
 ## that came home with nothing.
 const REFUSALS: int = 2
+## Rock costs him this much less once he knows that every bend is one tile of cable too many.
+const STRAIGHT: int = 8
 const NERVE: float = 0.1
 ## Ticks it waits for a way that was open a moment ago.
 const PATIENCE: int = 12
@@ -55,6 +57,10 @@ var knows_hearts: bool = true
 var no_ring: Vector2i = Vector2i(-1, -1)
 ## The side it takes in every hall, 0 or 1. Empty: it judges for itself.
 var patents: PackedInt32Array = PackedInt32Array()
+## His cable was too short for the heart: from now on he digs straight down.
+var digs_straight: bool = false
+## Share of the pulls of a heart he is too late for.
+var slips: float = 0.12
 
 var _path: Array[Vector2i] = []
 ## Where and when it planned last: something in the way there is waited for, not planned
@@ -89,6 +95,7 @@ static func of(style: Style) -> MineBot:
 	var bot: MineBot = MineBot.new()
 	match style:
 		Style.CARELESS:
+			bot.slips = 0.3
 			bot.reserve = Vector2(1.0, 120.0)
 			bot.fear = 0.0
 			bot.sees_the_winch = false
@@ -96,6 +103,7 @@ static func of(style: Style) -> MineBot:
 			bot.strain_limit = 0.86
 			bot.stretch_use = 1.0
 		Style.GREEDY:
+			bot.slips = 0.2
 			bot.reserve = Vector2(1.3, 30.0)
 			bot.sees_the_winch = false
 			bot.fear = 0.3
@@ -124,6 +132,7 @@ func decide(sim: MineSim) -> void:
 		elif event.x == MineSim.Ev.TAUT and not sim.pinched:
 			# A shut valve opens again, a cable that is too short does not get longer.
 			_refused += 1
+			digs_straight = digs_straight or MineHeart.missing(sim) > 0
 	var held: bool = sim.move_left > 1 or sim.state != MineSim.State.PLAYING
 	if JourneyCraft.steers(self, sim) or held or PatentCraft.goes(self, sim):
 		return
@@ -421,7 +430,8 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + JobRules.edge(sim, kind))
 		if hit <= 0 or Tiles.hp(kind) <= 0:
 			return -1
-		price += ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
+		var work: int = ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
+		price += work / STRAIGHT if digs_straight else work
 		if kind == Tiles.GAS and not sim.gear.gas_proof:
 			price += int(600.0 * fear)
 	if Tiles.falls(sim.world.tile(x, y - 1)):

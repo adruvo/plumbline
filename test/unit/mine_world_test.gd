@@ -158,7 +158,9 @@ func test_rooms_are_stamped_as_drawn() -> void:
 
 func test_room_table_is_consistent() -> void:
 	assert_int(RoomTable.SHAPES.size()).is_equal(RoomTable.COUNT)
-	assert_int(RoomTable.ITEMS.size()).is_equal(RoomTable.COUNT)
+	for room: int in RoomTable.ITEMS:
+		assert_bool(room >= 0 and room < RoomTable.COUNT).is_true()
+		assert_int(RoomTable.items(room).x).is_greater_equal(0)
 	for kind: int in RoomTable.COUNT:
 		var size: Vector2i = RoomTable.size(kind)
 		for row: Variant in RoomTable.SHAPES[kind]:

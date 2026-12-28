@@ -180,6 +180,9 @@ func test_ore_in_the_lighter_pan_splits_the_rock() -> void:
 	assert_int(sim.cell.x).is_equal(X)
 	for tick: int in JourneyScales.LEVEL_TICKS + 2:
 		sim.step(Vector2i.ZERO, false, false, false)
+	assert_int(way.second.kind()).is_equal(JourneySecond.Kind.THIEVES)
+	way.second = null
+	way.let_through(sim, 0)
 	assert_bool(way.is_done(0)).is_true()
 	var laid: int = 0
 	for pile: PackedInt32Array in sim.drops.values():
@@ -191,6 +194,7 @@ func test_ore_in_the_lighter_pan_splits_the_rock() -> void:
 func _riding() -> MineSim:
 	var sim: MineSim = _mine(NatureTable.FAULTED)
 	var way: JourneyScales = sim.journey
+	way.is_balanced = true
 	_hang(sim, 3, way.area(3).position + Vector2i(14, 11))
 	for x: int in [-1, 1]:
 		sim.haul.item = RoomTable.Item.HALF

@@ -134,7 +134,7 @@ func test_the_listening_heart_only_hears_who_moves() -> void:
 	assert_float(sim.tension).is_equal(0.0)
 	sim.move_left = 3
 	sim.heart.beat(sim)
-	assert_float(sim.tension).is_greater_equal(HeartTable.CAUGHT * 0.9)
+	assert_float(sim.tension).is_greater_equal(HeartTable.CAUGHT * 0.9 * MineHeart.weight(sim))
 	assert_int(HeartListening.next_beat(sim)).is_greater(0)
 
 

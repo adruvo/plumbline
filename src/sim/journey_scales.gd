@@ -44,6 +44,8 @@ var laid: PackedInt32Array = PackedInt32Array()
 ## The halves that lie in their pans, left and right.
 var halves: Vector2i = Vector2i.ZERO
 var rides: bool = false
+## The false weight is gone, and the great beam hangs straight.
+var is_balanced: bool = false
 ## -1 all the way down on the left, 1 on the right.
 var tilt: float = 0.0
 ## Rubble on the beam as (tiles from the middle, weight, ticks: below 0 it is still falling).
@@ -90,6 +92,8 @@ func update(sim: MineSim) -> void:
 	if sim.haul.item == RoomTable.Item.HALF:
 		sim.count(OWN)
 		_lay_half(sim)
+	elif halves == Vector2i.ONE and is_hall(place_at(sim.cell)) and not is_balanced:
+		solve(sim, ROWS.size())
 	elif halves == Vector2i.ONE and _is_in_the_middle(sim):
 		_begin_ride(sim)
 	var number: int = place_at(sim.cell)
@@ -129,7 +133,7 @@ func _carry(sim: MineSim) -> void:
 	if sim.ticks == 0 or sim.cable_cut:
 		stones.let_go()
 		return
-	var light: int = 1 if pans[number].x == stones.need else -1
+	var light: int = stone_side(sim)
 	var on_pan: bool = pan_at(number, sim.cell) == light
 	var stands: bool = sim.move_left == 0 and wish == Vector2i.ZERO and not sim.reeling
 	var sign: int = stones.update(sim.cell - places[number], on_pan, stands)
@@ -166,7 +170,8 @@ func _weigh(sim: MineSim, number: int) -> void:
 		var level: bool = absi(gap(sim, number)) <= (0 if number == JourneyStones.PLACE else LEVEL)
 		_level = _level + 1 if level else 0
 		if _level >= LEVEL_TICKS:
-			_split(sim, number)
+			_level = 0
+			solve(sim, number)
 		return
 	_level = 0
 	if sim.move_left > 0 or sim.cargo_count() == 0 or number == JourneyStones.PLACE:
@@ -188,8 +193,56 @@ func _weigh(sim: MineSim, number: int) -> void:
 		return
 
 
+func after(number: int) -> int:
+	if is_hall(number):
+		return JourneySecond.Kind.NONE if is_balanced else JourneySecond.Kind.ODD_ONE
+	match number:
+		0:
+			return JourneySecond.Kind.THIEVES
+		1:
+			return JourneySecond.Kind.HOLES
+		JourneyStones.PLACE:
+			var shares: bool = not SecondSmallPans.half_of(stones.weights, stones.laid).is_empty()
+			return JourneySecond.Kind.SMALL_PANS if shares else JourneySecond.Kind.NONE
+	return JourneySecond.Kind.NONE
+
+
+## In the second half of a place only the lighter pan takes something.
+func weigh_in(sim: MineSim, number: int) -> void:
+	var side: int = pan_at(number, sim.cell)
+	var apart: int = gap(sim, number)
+	if side == 0 or absi(apart) <= LEVEL or signi(apart) == -side:
+		return
+	_weigh(sim, number)
+
+
+## Something is taken off a pan or put back.
+func pile(number: int, side: int, many: int) -> void:
+	if side < 0:
+		pans[number].x = maxi(pans[number].x + many, 0)
+	else:
+		pans[number].y = maxi(pans[number].y + many, 0)
+
+
+func show_pans(number: int, both: Vector2i) -> void:
+	pans[number] = both
+
+
+## The lighter pan, from the middle of the beam.
+func pan_goal(sim: MineSim, number: int) -> Vector2i:
+	return Vector2i(SHAFT + (7 if gap(sim, number) > 0 else -7), area(number).end.y - 2)
+
+
+## Where the stones he found went: 1 for the pan on the right.
+func stone_side(sim: MineSim) -> int:
+	return 1 if (sim.world.seed_value + JourneyStones.PLACE) % 2 == 0 else -1
+
+
 ## The beam is level: the rock opens under it, and the ore of the pans lies at the bottom.
-func _split(sim: MineSim, number: int) -> void:
+func let_through(sim: MineSim, number: int) -> void:
+	if is_hall(number):
+		is_balanced = true
+		return
 	_level = 0
 	var cells: Array[Vector2i] = []
 	var top: int = area(number).end.y - 1
@@ -346,7 +399,7 @@ func goal(sim: MineSim) -> Vector2i:
 			return places[number] + JourneyStones.SPOTS[spot]
 	elif absi(off) <= LEVEL:
 		return Vector2i(SHAFT, area(number).end.y - 3)
-	return Vector2i(SHAFT + (7 if off > 0 else -7), area(number).end.y - 2)
+	return pan_goal(sim, number)
 
 
 func progress(sim: MineSim) -> Vector2i:
@@ -380,6 +433,7 @@ func save() -> Dictionary:
 				"stones": stones.save(),
 				"halves": [halves.x, halves.y],
 				"rides": rides,
+				"balanced": is_balanced,
 				"tilt": tilt,
 				"rubble": pieces,
 			}
@@ -396,6 +450,7 @@ func restore(data: Dictionary) -> void:
 	stones.restore(data.get("stones", {}))
 	halves = Loose.pair(data.get("halves", [])).min(Vector2i.ONE)
 	rides = data.get("rides", false) == true
+	is_balanced = data.get("balanced", rides) == true
 	tilt = clampf(Loose.number(data.get("tilt", 0.0)), -1.0, 1.0)
 	for raw: Variant in Loose.list(data.get("rubble", [])):
 		var piece: Array = Loose.list(raw)

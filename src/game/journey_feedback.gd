@@ -13,10 +13,20 @@ static func handle(at: Vector2i, value: int, to: MineFeedback) -> void:
 	var center: Vector2 = (Vector2(at) + Vector2(0.5, 0.5)) * MineFeedback.CELL
 	var sign: int = value % Journey.STEP
 	var number: int = value / Journey.STEP
-	if to.sim.journey is JourneySwing:
-		_swing(sign, number, center, to)
-	else:
-		_scales(sign, number, center, to)
+	if sign == Journey.Sign.SNAG:
+		Audio.play_sfx_pitched(&"clang", 0.7 if number == 1 else 1.4, -4.0)
+		to.say(center, "JOURNEY_SNAG" if number == 1 else "JOURNEY_SNAG_FREE", BRASS)
+		return
+	if sign == Journey.Sign.SECOND:
+		JourneySecondFeedback.handle(number, center, to)
+		return
+	match to.sim.journey.kind():
+		NatureTable.HOLLOW:
+			_swing(sign, number, center, to)
+		NatureTable.FAULTED:
+			_scales(sign, number, center, to)
+		_:
+			JourneyFeedbackDeep.handle(sign, number, center, to)
 
 
 static func _swing(sign: int, number: int, center: Vector2, to: MineFeedback) -> void:
@@ -58,9 +68,9 @@ static func _swing(sign: int, number: int, center: Vector2, to: MineFeedback) ->
 		Journey.Sign.OPENS:
 			if way.is_hall(number):
 				_ring(JourneySwing.PAIRS - 1, center, to)
-				_announce("JOURNEY_CLOCK_OPEN", "JOURNEY_CLOCK_OPEN_SUB", to)
+				announce("JOURNEY_CLOCK_OPEN", "JOURNEY_CLOCK_OPEN_SUB", to)
 			else:
-				_opened(number, center, to)
+				opened(number, center, to)
 		Journey.Sign.KNOCK:
 			to.hurt(center, BRASS)
 			_ring(JourneySwing.PAIRS - 1, center, to)
@@ -95,7 +105,7 @@ static func _scales(sign: int, number: int, center: Vector2, to: MineFeedback) -
 		Journey.Sign.OPENS:
 			if not to.sim.journey.is_hall(number):
 				Audio.play_sfx(&"split")
-				_opened(number, center, to)
+				opened(number, center, to)
 		Journey.Sign.RIDE:
 			Audio.play_sfx(&"beam")
 			to.light_up(OCHRE, 0.3)
@@ -110,7 +120,7 @@ static func _scales(sign: int, number: int, center: Vector2, to: MineFeedback) -
 			to.view.journey.things.jolt()
 
 
-static func _opened(number: int, center: Vector2, to: MineFeedback) -> void:
+static func opened(number: int, center: Vector2, to: MineFeedback) -> void:
 	Audio.play_sfx(&"order")
 	to.view.actors.cheer(0.9)
 	to.view.moments.wave(center, BRASS, 1.1, 1.6)
@@ -120,7 +130,7 @@ static func _opened(number: int, center: Vector2, to: MineFeedback) -> void:
 		to.voice.tip("TIP_JOURNEY_%s" % NatureTable.IDS[to.sim.journey.kind()].to_upper())
 
 
-static func _announce(title: String, sub: String, to: MineFeedback) -> void:
+static func announce(title: String, sub: String, to: MineFeedback) -> void:
 	Audio.play_sfx(&"station")
 	to.light_up(BRASS, 0.4)
 	var root: Node = to.tree.root

@@ -9,6 +9,8 @@ const NEAR: int = 50
 const NAIL_AT: float = 0.55
 const LAVA_NEAR: float = 7.0
 const HURRY: float = 0.85
+## Ticks until he has seen that it is going to tug.
+const SEES: int = 24
 
 
 ## Heavy heart: pull until the limit, rest until most of it is gone.
@@ -18,6 +20,11 @@ static func rests(bot: MineBot, sim: MineSim) -> bool:
 	elif sim.tension < bot.strain_limit * 0.35:
 		bot.resting = false
 	return bot.resting
+
+
+## Nobody sees every pull come. at: the tick this one began, so that he is late for all of it.
+static func _slips(bot: MineBot, at: int) -> bool:
+	return SimRng.new(at).chance(bot.slips)
 
 
 ## The next move with the heart on the cable. False: as with any other bag.
@@ -35,6 +42,19 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 			bot.move = _wall(sim)
 			# Rock no drill bites holds it: a rest helps nothing here.
 			bot.reel = bot.move == Vector2i.ZERO
+	elif rule is HeartLeaning:
+		var iron: HeartLeaning = rule as HeartLeaning
+		bot.reel = not rests(bot, sim)
+		var sees: bool = not _slips(bot, sim.ticks - iron.clock)
+		if sees and iron.is_drawn() and iron.clock > iron.every() - HeartLeaning.WARNS + SEES:
+			bot.reel = false
+			bot.move = Vector2i(-iron.side, 0)
+	elif rule is HeartTowing:
+		var tug: HeartTowing = rule as HeartTowing
+		var sees: bool = not _slips(bot, sim.ticks + tug.left())
+		var late: bool = sees and tug.is_tugging() and tug.left() < HeartTowing.WARNS - SEES
+		bot.reel = false
+		bot.move = Vector2i.DOWN if late or rests(bot, sim) else Vector2i.ZERO
 	elif rule is HeartFloating:
 		bot.piton = sim.tension > NAIL_AT and sim.pitons_left > 0 and sim.move_left == 0
 		bot.reel = true

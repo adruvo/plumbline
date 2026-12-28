@@ -61,7 +61,7 @@ func test_the_crew_the_digger_and_the_guide_do_what_they_are_paid_for() -> void:
 	assert_bool(sim.light.is_explored(inside.x, inside.y)).is_false()
 	assert_int(Journey.eased(sim, 9)).is_equal(9)
 	OutfitRules.buy(sim, profile, OutfitTable.GUIDE)
-	assert_int(Journey.eased(sim, 9)).is_equal(6)
+	assert_int(Journey.eased(sim, 9)).is_equal(8)
 	OutfitRules.buy(sim, profile, OutfitTable.DIGGER)
 	var under: int = MineHalls.base_end(MineWorld.STATIONS[0]) + 4
 	assert_bool(sim.world.is_solid(MineWorld.SHAFT_X, under)).is_false()

@@ -159,7 +159,7 @@ static func of_item(item: int) -> int:
 	if item < RoomTable.Item.SMITH:
 		return NONE
 	for tale: int in COUNT:
-		if room_of(tale) >= 0 and RoomTable.ITEMS[room_of(tale)].x == item:
+		if room_of(tale) >= 0 and RoomTable.items(room_of(tale)).x == item:
 			return tale
 	return NONE
 

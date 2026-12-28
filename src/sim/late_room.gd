@@ -165,7 +165,7 @@ static func build(sim: MineSim, kind: int, corner: Vector2i, layer: int = 1) -> 
 				var many: int = HOIST_PIECES if kind == RoomTable.HOIST else 1
 				MineItems.add_drop(sim, at, Tiles.ore_index(RoomTable.GOOD_ORE[layer - 1]), many)
 			elif mark == "x":
-				_lay(sim, at, RoomTable.ITEMS[kind].x)
+				_lay(sim, at, RoomTable.items(kind).x)
 	sim.rooms.append(Vector4i(kind, corner.x, corner.y, 0))
 	sim.light_dirty = true
 

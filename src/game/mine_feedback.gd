@@ -64,7 +64,7 @@ func handle(event: Vector4i) -> void:
 			Audio.play_sfx(&"taut")
 			view.actors.taut_flash = 1.0
 			view.actors.pluck(1.0)
-			say(center, "GAME_TAUT", MineActors.ROPE_TAUT)
+			_say_taut(center)
 			voice.tip("TIP_CABLE")
 		MineSim.Ev.REEL:
 			if sim.rope.corner_count() >= 3:
@@ -368,3 +368,13 @@ func _banner(title: String, sub: String, layer: int) -> void:
 	voice.banner(tree.root.tr(title), about, color, MineVoice.Rank.RULE)
 	view.moments.arrive(color)
 	light_up(color, 0.15)
+
+
+## Close over the heart he is told how much is missing, and what helps.
+func _say_taut(center: Vector2) -> void:
+	var missing: int = MineHeart.missing(sim)
+	if missing <= 0:
+		say(center, "GAME_TAUT", MineActors.ROPE_TAUT)
+		return
+	var words: String = tree.root.tr("GAME_HEART_SHORT") % missing
+	say(center, "GAME_HEART_SHORT", MineActors.ROPE_TAUT, words)

@@ -236,7 +236,7 @@ func step(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		TripDealer.go_on(self)
 	MineCable.handle(self)
 	journey.wish = move
-	journey.update(self)
+	journey.tick(self)
 	if move_left > 0:
 		move_left -= 1
 		if move_left == 0:
@@ -376,7 +376,7 @@ func _act(move: Vector2i, reel: bool, use_piton: bool, use_dynamite: bool) -> vo
 		MineDig.place_piton(self)
 	if use_dynamite:
 		MineDig.place_bomb(self)
-	if journey.leads(self, reel):
+	if journey.moves(self, reel):
 		return
 	if reel and not cable_cut and cell != anchor and MineCable.reel_step(self):
 		return

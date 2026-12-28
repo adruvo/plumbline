@@ -22,6 +22,8 @@ var _clock: float = 0.0
 ## Glow of the gongs by (pair, side), and the angle of the hands.
 var _glow: Dictionary[Vector2i, float] = {}
 var _hand: float = 0.0
+## How far the wheels have turned, by cell.
+var _turns: Dictionary[Vector2i, float] = {}
 var _lean: float = 0.0
 var _jolt: float = 0.0
 
@@ -43,6 +45,19 @@ func is_moving() -> bool:
 
 func ring(pair: int, side: int) -> void:
 	_glow[Vector2i(pair, side)] = 1.0
+
+
+func clock() -> float:
+	return _clock
+
+
+## A wheel turns on under his hands.
+func spin(cell: Vector2i, angle: float) -> void:
+	_turns[cell] = turn_of(cell) + angle
+
+
+func turn_of(cell: Vector2i) -> float:
+	return _turns.get(cell, 0.0)
 
 
 ## The beam jumps when something falls onto it.
@@ -73,27 +88,33 @@ func _draw() -> void:
 			_draw_swing(way as JourneySwing, number)
 		elif way is JourneyScales:
 			_draw_scales(way as JourneyScales, number)
+		elif way is JourneyLocks:
+			JourneyLocksPlay.draw(self, way as JourneyLocks, number)
+		elif way is JourneyPoles:
+			JourneyPolesPlay.draw(self, way as JourneyPoles, number)
+		if way.second != null and way.second.number == number:
+			JourneySecondPlay.draw(self, way.second, place.light_of(number))
 	if way is JourneyScales:
 		_draw_halves(way as JourneyScales)
 
 
-func _picture(piece: int, spot: Vector2, tint: Color, from_foot: bool = false) -> void:
+func picture(piece: int, spot: Vector2, tint: Color, from_foot: bool = false) -> void:
 	var texture: ImageTexture = JourneyArt.picture(piece)
 	var size: Vector2 = texture.get_size() * ART
 	var corner: Vector2 = spot - Vector2(size.x * 0.5, size.y * (1.0 if from_foot else 0.5))
 	draw_texture_rect(texture, Rect2(corner, size), false, tint)
 
 
-func _middle(cell: Vector2) -> Vector2:
+func middle(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * CELL
 
 
-func _draw_door(number: int, piece: int, tint: Color) -> void:
+func draw_door(number: int, piece: int, tint: Color) -> void:
 	var area: Rect2i = place.sim.journey.area(number)
 	var row: int = area.end.y - 1
 	if not place.sim.world.is_solid(Journey.SHAFT, row):
 		return
-	var spot: Vector2 = _middle(Vector2(Journey.SHAFT, row))
+	var spot: Vector2 = middle(Vector2(Journey.SHAFT, row))
 	var wide: bool = place.sim.journey.is_hall(number)
 	var size: Vector2 = Vector2(CELL * (3.0 if wide else 1.0), CELL)
 	draw_texture_rect(JourneyArt.picture(piece), Rect2(spot - size * 0.5, size), false, tint)
@@ -109,8 +130,8 @@ func _draw_swing(way: JourneySwing, number: int) -> void:
 			var cell: Vector2i = MineWorld.cell_of(key)
 			if area.has_point(cell):
 				var stage: int = clampi(JourneySwing.HITS - way.cracks[key], 0, 2)
-				var spot: Vector2 = _middle(Vector2(cell) + Vector2(0.0, 1.0))
-				_picture(JourneySwingArt.WALL_1 + stage, spot, tint)
+				var spot: Vector2 = middle(Vector2(cell) + Vector2(0.0, 1.0))
+				picture(JourneySwingArt.WALL_1 + stage, spot, tint)
 				if number == JourneyBells.PLACE:
 					_draw_plate(way, cell.y - area.position.y, spot, tint)
 		if number == JourneyBells.PLACE:
@@ -118,7 +139,7 @@ func _draw_swing(way: JourneySwing, number: int) -> void:
 		elif number == JourneyBob.PLACE:
 			_draw_bob(way, area, tint)
 		return
-	_draw_door(number, JourneySwingArt.HATCH, tint)
+	draw_door(number, JourneySwingArt.HATCH, tint)
 	_draw_hands(area, tint)
 	for pair: int in JourneySwing.PAIRS:
 		for side: int in [-1, 1]:
@@ -144,14 +165,14 @@ func _draw_bells(way: JourneySwing, tint: Color) -> void:
 		var row: int = cell.y - way.places[JourneyBells.PLACE].y
 		if not JourneyBells.GONGS.has(row):
 			continue
-		var spot: Vector2 = _middle(Vector2(cell) + Vector2(0.0, 0.5))
+		var spot: Vector2 = middle(Vector2(cell) + Vector2(0.0, 0.5))
 		var left: float = float(way.bells.open[JourneyBells.half_of(row)])
 		var share: float = left / float(JourneyBells.SOUNDS)
 		LampGlow.draw(self, spot, 30.0 + 26.0 * share, Color(BRASS, 0.4))
 		if left > 0.0:
 			# How long it still sounds.
-			draw_arc(spot, 17.0, -PI * 0.5, -PI * 0.5 + TAU * share, 40, BRASS, 2.0)
-		_picture(JourneySwingArt.GONG, spot, tint)
+			PixelSign.ring(self, spot, 17.0, share, BRASS)
+		picture(JourneySwingArt.GONG, spot, tint)
 
 
 func _draw_bob(way: JourneySwing, area: Rect2i, tint: Color) -> void:
@@ -159,7 +180,7 @@ func _draw_bob(way: JourneySwing, area: Rect2i, tint: Color) -> void:
 	var spot: Vector2 = hook + Vector2(way.bob.at, way.bob.row + 0.5) * CELL
 	draw_line(hook, spot, PixelCanvas.OUTLINE, 4.6)
 	draw_dashed_line(hook, spot, Color(HeartLandmarkArt.IRON[4] * tint, 1.0), 2.6, 5.0)
-	_picture(JourneySwingArt.BOB, spot, tint)
+	picture(JourneySwingArt.BOB, spot, tint)
 
 
 func _draw_hands(area: Rect2i, tint: Color) -> void:
@@ -179,7 +200,7 @@ func _draw_gong(way: JourneySwing, area: Rect2i, pair: int, side: int, tint: Col
 	while off < area.size.x / 2 and way.gong_at(area.position + Vector2i(off, row)) != pair:
 		off += 1
 	var x: float = float(off if side < 0 else area.size.x - 1 - off)
-	var spot: Vector2 = _middle(Vector2(area.position) + Vector2(x, float(row) + 0.5))
+	var spot: Vector2 = middle(Vector2(area.position) + Vector2(x, float(row) + 0.5))
 	var glow: float = _glow.get(Vector2i(pair, side), 0.0)
 	var next: bool = pair == way.pair and side != way.side
 	if next and not way.is_done(way.count() - 1):
@@ -188,9 +209,9 @@ func _draw_gong(way: JourneySwing, area: Rect2i, pair: int, side: int, tint: Col
 		LampGlow.draw(self, spot, 60.0, Color(BRASS, 0.7 * glow))
 		for circle: int in 2:
 			var wide: float = 15.0 + (1.0 - glow) * (34.0 + 18.0 * float(circle))
-			draw_arc(spot, wide, 0.0, TAU, 40, Color(BRASS, glow * 0.6), 1.4)
+			PixelSign.wave(self, spot, wide, Color(BRASS, glow * 0.6))
 	var past: bool = pair < way.pair
-	_picture(JourneySwingArt.GONG, spot, tint.darkened(0.45) if past else tint)
+	picture(JourneySwingArt.GONG, spot, tint.darkened(0.45) if past else tint)
 
 
 func _draw_ball(way: JourneySwing, area: Rect2i, tint: Color) -> void:
@@ -209,10 +230,10 @@ func _draw_ball(way: JourneySwing, area: Rect2i, tint: Color) -> void:
 
 
 ## A stone and the points on it, as many as it weighs.
-func _draw_stone(spot: Vector2, weight: int, tint: Color, glows: bool) -> void:
+func draw_stone(spot: Vector2, weight: int, tint: Color, glows: bool) -> void:
 	if glows:
 		LampGlow.draw(self, spot, 20.0, Color(BRASS, 0.5))
-	_picture(JourneyScalesArt.STONE, spot, tint)
+	picture(JourneyScalesArt.STONE, spot, tint)
 	for point: int in weight:
 		var row: int = point / 3
 		var many: int = mini(weight - row * 3, 3)
@@ -230,19 +251,19 @@ func _draw_stones(way: JourneyScales, tint: Color) -> void:
 	var guided: bool = OutfitRules.has(place.sim, OutfitTable.GUIDE)
 	for spot: int in JourneyStones.SPOTS.size():
 		if stones.lies[spot] > 0:
-			var at: Vector2 = _middle(Vector2(corner + JourneyStones.SPOTS[spot]))
+			var at: Vector2 = middle(Vector2(corner + JourneyStones.SPOTS[spot]))
 			var glows: bool = guided and stones.answer().has(spot)
-			_draw_stone(at + Vector2(0.0, 1.0), stones.weights[spot], tint, glows)
+			draw_stone(at + Vector2(0.0, 1.0), stones.weights[spot], tint, glows)
 	if stones.held >= 0:
 		var hand: Vector2 = place.view.miner_position() * CELL + Vector2(0.0, 15.0)
-		_draw_stone(hand, stones.weights[stones.held], tint, false)
+		draw_stone(hand, stones.weights[stones.held], tint, false)
 
 
 ## Two rows of what he has laid into a pan.
 func _draw_laid(stones: JourneyStones, pan: Vector2, tint: Color) -> void:
 	for at: int in stones.laid.size():
 		var off: Vector2 = Vector2(float(at % 3) - 1.0, -float(at / 3)) * Vector2(14.0, 13.0)
-		_draw_stone(pan + off - Vector2(0.0, 6.0), stones.weights[stones.laid[at]], tint, false)
+		draw_stone(pan + off - Vector2(0.0, 6.0), stones.weights[stones.laid[at]], tint, false)
 
 
 func _draw_scales(way: JourneyScales, number: int) -> void:
@@ -253,38 +274,39 @@ func _draw_scales(way: JourneyScales, number: int) -> void:
 			var row: float = float(area.end.y) - 1.6
 			_draw_great_beam(way, row, 0.0, tint)
 		return
-	_draw_door(number, JourneyScalesArt.HATCH, tint)
+	draw_door(number, JourneyScalesArt.HATCH, tint)
 	var apart: int = way.gap(place.sim, number)
 	var wanted: float = clampf(float(apart) / float(JourneyScales.STONES), -1.0, 1.0)
 	if number == way.place_at(place.sim.cell):
 		_lean = lerpf(_lean, wanted, 1.0 / (1.0 + FOLLOWS * 8.0))
 		wanted = _lean
 	var foot: Vector2 = Vector2(float(Journey.SHAFT) + 0.5, float(area.end.y) - 1.0) * CELL
-	_picture(JourneyScalesArt.COLUMN, foot, tint, true)
+	picture(JourneyScalesArt.COLUMN, foot, tint, true)
 	var pin: Vector2 = foot - Vector2(0.0, 78.0)
 	# Positive is heavier on the left: that end goes down.
 	draw_set_transform(pin, -wanted * TIPS)
-	_picture(JourneyScalesArt.BEAM, Vector2.ZERO, tint)
+	picture(JourneyScalesArt.BEAM, Vector2.ZERO, tint)
 	draw_set_transform(Vector2.ZERO)
 	for side: float in [-1.0, 1.0]:
 		var end: Vector2 = pin + Vector2(side * 94.0, 0.0).rotated(-wanted * TIPS)
 		var pan: Vector2 = Vector2(end.x, float(area.end.y) * CELL - CELL - 9.0 + end.y - pin.y)
-		pan.x = _middle(Vector2(Journey.SHAFT + int(side) * 6, 0)).x
+		pan.x = middle(Vector2(Journey.SHAFT + int(side) * 6, 0)).x
 		for edge: float in [-1.0, 1.0]:
 			var line: Color = Color(HeartLandmarkArt.IRON[3] * tint, 1.0)
 			draw_line(end, pan + Vector2(edge * 22.0, 4.0), PixelCanvas.OUTLINE, 2.4)
 			draw_line(end, pan + Vector2(edge * 22.0, 4.0), line, 1.2)
 		var weight: int = way.pans[number].x if side < 0.0 else way.pans[number].y
-		if number == JourneyStones.PLACE and weight != way.stones.need:
-			_draw_laid(way.stones, pan, tint)
+		if number == JourneyStones.PLACE and int(side) == way.stone_side(place.sim):
+			if way.second == null and not way.is_done(number):
+				_draw_laid(way.stones, pan, tint)
 		elif weight > 0:
 			var many: float = clampf(0.55 + float(weight) / 40.0, 0.55, 1.0)
 			var heap: ImageTexture = JourneyArt.picture(JourneyScalesArt.STONES)
 			var size: Vector2 = heap.get_size() * ART * many
 			var corner: Vector2 = pan + Vector2(-size.x * 0.5, 5.0 - size.y)
 			draw_texture_rect(heap, Rect2(corner, size), false, tint)
-		_picture(JourneyScalesArt.PAN, pan + Vector2(0.0, 9.0), tint)
-	if number == JourneyStones.PLACE and not way.is_done(number):
+		picture(JourneyScalesArt.PAN, pan + Vector2(0.0, 9.0), tint)
+	if number == JourneyStones.PLACE and not way.is_done(number) and way.second == null:
 		_draw_stones(way, tint)
 
 
@@ -293,12 +315,12 @@ func _draw_great_beam(way: JourneyScales, row: float, tilt: float, tint: Color) 
 	var pin: Vector2 = Vector2((float(Journey.SHAFT) + 0.5) * CELL, row * CELL)
 	var angle: float = tilt * JourneyView.LEAN + _jolt * 0.012 * sin(_clock * 40.0)
 	draw_set_transform(pin, angle)
-	_picture(JourneyScalesArt.GREAT_BEAM, Vector2(0.0, 5.0), tint)
+	picture(JourneyScalesArt.GREAT_BEAM, Vector2(0.0, 5.0), tint)
 	for side: int in [-1, 1]:
 		var spot: Vector2 = Vector2(float(side) * CELL * 8.0, 0.0)
 		if (way.halves.x if side < 0 else way.halves.y) > 0:
 			HeartPlay.draw_half(self, spot - Vector2(0.0, 5.0), side < 0)
-		_picture(JourneyScalesArt.GREAT_PAN, spot + Vector2(0.0, 6.0), tint)
+		picture(JourneyScalesArt.GREAT_PAN, spot + Vector2(0.0, 6.0), tint)
 	for piece: Vector3 in way.rubble:
 		var high: float = minf(piece.z / float(JourneyScales.RUBBLE_WARN), 0.0) * FALLS * CELL
 		var size: Vector2 = Vector2(40, 30) * ART * (0.7 + 0.5 * piece.y)
@@ -330,7 +352,7 @@ func _draw_halves(way: JourneyScales) -> void:
 			var cell: Vector2i = middle + Vector2i(dx, dy)
 			var key: int = MineWorld.index(cell.x, cell.y)
 			if sim.items.get(key, -1) == RoomTable.Item.HALF:
-				HeartPlay.draw_half(self, _middle(Vector2(cell)), dx < 0)
+				HeartPlay.draw_half(self, middle(Vector2(cell)), dx < 0)
 	if sim.haul.item == RoomTable.Item.HALF:
 		var spot: Vector2 = place.view.miner_position() * CELL + Vector2(0.0, 13.0)
 		HeartPlay.draw_half(self, spot, way.halves.x == 0)

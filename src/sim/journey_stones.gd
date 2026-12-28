@@ -40,10 +40,12 @@ var _armed: bool = false
 
 ## The same stones in the same mine, and none of so many is one too many.
 func deal(world_seed: int, many: int) -> void:
-	for round: int in 40:
+	# They can be shared out into two halves of the same weight as well, see SecondSmallPans.
+	for round: int in 200:
 		_draw(SimRng.new(world_seed * 41 + round), many)
 		_answer = _find()
-		if _answer.size() == many:
+		var halves: PackedInt32Array = SecondSmallPans.half_of(weights, _answer)
+		if _answer.size() == many and not halves.is_empty():
 			return
 
 

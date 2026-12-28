@@ -210,7 +210,7 @@ static func lights(sim: MineSim) -> Dictionary[int, float]:
 		if room.x < RoomTable.SMITHY or room.w != 0:
 			continue
 		var tale: int = TaleTable.of_room(room.x)
-		if tale < 0 or sim.tales.known.has(tale) or RoomTable.ITEMS[room.x].x >= 0:
+		if tale < 0 or sim.tales.known.has(tale) or RoomTable.items(room.x).x >= 0:
 			continue
 		var size: Vector2i = RoomTable.size(room.x)
 		for y: int in size.y:
@@ -246,8 +246,9 @@ static func wants_to_strike(bot: MineBot, sim: MineSim) -> bool:
 static func opens_a_skin(sim: MineSim, cell: Vector2i) -> bool:
 	if sim.gear.fork <= 0.0 or not sim.world.has_skin or sim.fork.rest > 0:
 		return false
-	var off: Vector2i = (cell - sim.anchor).abs()
-	if off.x + off.y < ceili(MineFork.LEAST) + 1:
+	# From where the cable begins: under a deep winch that is a few rows below its drum.
+	var off: Vector2 = Vector2(cell) - Vector2(sim.rope.points[0]) / float(CableRope.UNIT)
+	if off.length() < MineFork.LEAST + 1.0:
 		# So near the winch the hammer does not sound.
 		return false
 	for dy: int in range(-MineFork.REACH, MineFork.REACH + 1):

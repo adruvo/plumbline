@@ -29,6 +29,11 @@ const SWING_REST: float = 0.02
 const HALF: int = 9999999
 const HALVES: int = 2
 const HALF_ASIDE: int = 3
+## How much harder every heart of the yard, the first to the seventh, pulls at the cable.
+const WEIGHT: PackedFloat32Array = [1.0, 0.85, 0.95, 1.05, 1.15, 1.2, 1.25]
+## What it loses of that each time it sank back in this mine, and how often that counts.
+const TIRED: float = 0.2
+const TIRES: int = 3
 ## What the Floating heart strains in a tile up with an empty bag, and what a full one takes off.
 const LIFT: float = 0.045
 const BALLAST: float = 0.9
@@ -58,9 +63,17 @@ static func rule_key(heart: int) -> String:
 	return name_key(heart) + "_RULE"
 
 
-## The same in a mine that is a journey, see Journey: the broken heart goes up on the beam there.
+## The same in a mine that is a journey, see Journey: the broken heart goes up on the beam there,
+## and the floating one swims ahead.
 static func journey_key(heart: int) -> String:
-	return "HEART_WEIGHED_RULE" if heart == NatureTable.FAULTED else rule_key(heart)
+	match heart:
+		NatureTable.FAULTED:
+			return "HEART_WEIGHED_RULE"
+		NatureTable.DROWNED:
+			return "HEART_TOWING_RULE"
+		NatureTable.IRON:
+			return "HEART_LEANING_RULE"
+	return rule_key(heart)
 
 
 static func gift_key(heart: int) -> String:

@@ -2,9 +2,15 @@ extends "res://tools/autoplay_hearts.gd"
 ## The places of the journeys, played by MineBot in front of the camera: "journeys" for all of them,
 ## "journeys_1" for one kind of mine, and the page with the outfit.
 
-const PATIENCE: int = 60 * 110
+const PATIENCE: int = 60 * 160
 ## Pictures of a place: ticks after he came to it.
 const SOON: int = 50
+## Ticks without news before he leaves a finished hall: the hearts that do something on the way up
+## get more.
+const STAYS: int = SOON * 12
+const STAYS_LONG: int = 60 * 40
+## Ticks after a place asks for the next thing at which that thing is in the middle of it.
+const UNDER_WAY: int = 330
 
 
 func _halls_and_hearts(part: String) -> void:
@@ -12,7 +18,7 @@ func _halls_and_hearts(part: String) -> void:
 	if not part.begins_with("journeys"):
 		return
 	var which: String = part.trim_prefix("journeys").trim_prefix("_")
-	for nature: int in [NatureTable.HOLLOW, NatureTable.FAULTED]:
+	for nature: int in range(NatureTable.HOLLOW, NatureTable.IRON + 1):
 		if which.is_empty() or which == str(nature):
 			await _journey_of(nature)
 
@@ -74,9 +80,11 @@ func _journey_place(sim: MineSim, number: int, label: String) -> void:
 	if game == null:
 		return
 	var bot: MineBot = MineBot.of(MineBot.Style.CAREFUL)
+	var stays: int = STAYS if sim.journey.kind() < NatureTable.DROWNED else STAYS_LONG
 	var last: int = -1000
 	var shown: int = last
 	var shots: int = 0
+	var asked: Dictionary[String, int] = {}
 	var thought: int = -1
 	var from: int = game.sim.ticks
 	while game.sim.ticks - from < PATIENCE * (3 if hall else 1):
@@ -89,15 +97,22 @@ func _journey_place(sim: MineSim, number: int, label: String) -> void:
 		_apply(bot.move, bot.reel, bot.piton and thought % 6 < 3, bot.dynamite)
 		_set_action(MinerHands.SEND, game.sim.send_now)
 		_set_action(MinerHands.STRIKE, game.sim.strike_now)
+		var second: JourneySecond = game.sim.journey.second
+		var asks: String = JourneySecond.IDS[second.kind()] if second != null else ""
+		if not asks.is_empty() and not asked.has(asks):
+			asked[asks] = tick
 		for event: Vector4i in game.sim.events:
 			if event.x == MineSim.Ev.JOURNEY and tick - last > 200 and shots < 8:
 				last = tick
 		await get_tree().process_frame
+		if asked.get(asks, 0) > 0 and tick - asked[asks] > UNDER_WAY:
+			asked[asks] = -1
+			await _shot("%s_%s" % [label, asks])
 		if tick - last >= SOON / 4 and shown != last:
 			shown = last
 			shots += 1
 			await _shot("%s_%d" % [label, shots])
-		if game.sim.journey.is_done(number) and tick - last > (SOON * 12 if hall else SOON):
+		if game.sim.journey.is_done(number) and tick - last > (stays if hall else SOON):
 			break
 		if game.sim.state != MineSim.State.PLAYING or game.sim.tally.has("heart_lost"):
 			break

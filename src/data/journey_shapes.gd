@@ -4,6 +4,11 @@ extends RefCounted
 ##
 ## c  a cracked wall: only what swings against it breaks it     g  gong
 ## d  the door of the place, shut until it is done              p  pan of a pair of scales
+## 1  wheel that lets water in           2  wheel that lets it out
+## 3  seat of a buoy                      4  wall that opens when its buoy sits
+## 5  6  the gates of the Locks           7  wall that opens at the end
+## k  anvil          u  o  clamp that is struck on the way up, on the way down
+## i  j  l           lanes of the magnets, by number          q  cabin of the crane
 ## All the others are those of RoomTable.
 
 const GULF: Array[String] = [
@@ -119,4 +124,167 @@ const BALANCE: Array[String] = [
 	"BBBBB...B...........B...BBBBB",
 	"BBBBBpppB...........BpppBBBBB",
 	"BBBBBBBBBBBBB...BBBBBBBBBBBBB",
+]
+
+const WATER_TUB: Array[String] = [
+	"BBBBBBB...BBBBBBB",
+	"BBBB.........BBBB",
+	"BBBB.........BBBB",
+	"BBB1.........2BBB",
+	"BBBB.........BBBB",
+	"BBBB.........BBBB",
+	"Bbb4.........BBBB",
+	"Baa3.........BBBB",
+	"BLL4.........4bbB",
+	"BBBB.........4aaB",
+	"BBBB.........3LLB",
+	"BBBB.........BBBB",
+	"Bbb4.........BBBB",
+	"Baa3.........BBBB",
+	"BLx4.........BBBB",
+	"BBBB.........BBBB",
+	"BBBBBBBBdBBBBBBBB",
+]
+
+const TWIN_TUBS: Array[String] = [
+	"BBBBBBB...BBBBBBB",
+	"BB.............BB",
+	"BB.............BB",
+	"B1.....B.B.....2B",
+	"BB.....B.B.....BB",
+	"BB.....B.B.....BB",
+	"B3.....B.B.....BB",
+	"BB.....B.B.....BB",
+	"BB.....B.B.....3B",
+	"BB.....B.B.....BB",
+	"BB.....B.B.....BB",
+	"BB.....B.B.....BB",
+	"B3.....B.B.....BB",
+	"BB.....B.B.....BB",
+	"BB.....B.B.....3B",
+	"BB.....B.B.....BB",
+	"BBBBBBBBdBBBBBBBB",
+]
+
+const TIDE_TUB: Array[String] = [
+	"BBBBBBB...BBBBBBB",
+	"BBBB.........BBBB",
+	"BBBB.........BBBB",
+	"BBB2.........2BBB",
+	"BBBB.........BBBB",
+	"BBBB.........4bbB",
+	"BBBB.........3aaB",
+	"BBBB.........4LLB",
+	"Bbb4.........BBBB",
+	"Baa3.........BBBB",
+	"BLL4.........BBBB",
+	"BBBB.........BBBB",
+	"BBBB.........4bbB",
+	"BBBB.........3axB",
+	"BBBB.........4LLB",
+	"BBBB.........BBBB",
+	"BBBBBBBBdBBBBBBBB",
+]
+
+const LOCKS: Array[String] = [
+	"BBBBBBBBB...BBBBBBBBB",
+	"B...................B",
+	"B...................B",
+	"2..B.............B..1",
+	"B..B.............B..B",
+	"B..B.............B..B",
+	"B..B.............B..B",
+	"B..B.............B..B",
+	"B..BBBBB55555BBBBBBBB",
+	"2..B.............BBBB",
+	"B..B.............BBBB",
+	"B..B.............BBBB",
+	"B..B.............BBBB",
+	"B..B.............BBBB",
+	"B..BBBBB66666BBBBBBBB",
+	"2..B.............BBBB",
+	"B..B.............BBBB",
+	"B..B.............BBBB",
+	"B..7.............BBBB",
+	"B..7.............BBBB",
+	"BBBBBBBBBdddBBBBBBBBB",
+]
+
+const LANES: Array[String] = [
+	"BBBBBBB...BBBBBBB",
+	"BBB...........BBB",
+	"BBB...........BBB",
+	"BBB...........BBB",
+	"BBBiiiuBkBujjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBbBBjjjBBB",
+	"BBBiiiBbbbBjjjBBB",
+	"BBBiiioaaaojjjBBB",
+	"BBB...........BBB",
+	"BBB...........BBB",
+	"BBBLL.......LLBBB",
+	"BBBBBBBBdBBBBBBBB",
+]
+
+const LANES_THREE: Array[String] = [
+	"BBBBBBBBB...BBBBBBBBB",
+	"BBB...............BBB",
+	"BBB...............BBB",
+	"BBB...............BBB",
+	"BBBiiiBBujjjBBulllBBB",
+	"BBBiiiBBBjjjBBBlllBBB",
+	"BBBiiiBBBjjjBBBlllBBB",
+	"BBBiiiBBBjjjBBBlllBBB",
+	"BBBiiiBBBjjjBBBlllBBB",
+	"BBBiiiBBBjjjBBBlllBBB",
+	"BBBiiibbBjjjBbblllBBB",
+	"BBBiiiaaBjjjBaalllBBB",
+	"BBBiiioBBjjjoBklllBBB",
+	"BBB...............BBB",
+	"BBB...............BBB",
+	"BBBLL...........xLBBB",
+	"BBBBBBBBBBdBBBBBBBBBB",
+]
+
+const LANES_TURN: Array[String] = [
+	"BBBBBBB...BBBBBBB",
+	"BBB...........BBB",
+	"BBB...........BBB",
+	"BBB...........BBB",
+	"BBBiiiuBBBujjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBBBBBjjjBBB",
+	"BBBiiiBbbbBjjjBBB",
+	"BBBiiiBbbbBjjjBBB",
+	"BBBiiiBaaaBjjjBBB",
+	"BBBiiiBaaaBjjjBBB",
+	"BBBiiioaaaojjjBBB",
+	"BBB...........BBB",
+	"BBB...........BBB",
+	"BBBLL.......LLBBB",
+	"BBBBBBBBdBBBBBBBB",
+]
+
+const CRANE: Array[String] = [
+	"BBBBBBBBBBBB...BBBBBBBBBBBB",
+	"BBB.....................BBB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"Bq.......................BB",
+	"BBB.....................BBB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"BB.......................BB",
+	"BBB......BBB...BBB......BBB",
+	"BBB......BBB...BBB......BBB",
+	"BBBBBBBBBBBBdddBBBBBBBBBBBB",
 ]
