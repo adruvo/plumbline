@@ -2,6 +2,24 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.30.0, hearts four and five are journeys
+
+1. **No place is shut** (`JourneyGround.open_ways`): in 0.29.0 rooms of the mine could lay bedrock across the way into a place. 16 of 100 Hollow and 17 of
+   100 Faulted mines could not be finished. Now 0 of 100, also in a mine from an older save; a test digs into every place of 160 mines.
+2. **The Drowned mine** (`JourneyLocks`, `HeartTowing`): tubs, wheels, a tide, the Locks. **The Iron mine** (`JourneyPoles`, `JourneyCrane`, `HeartLeaning`):
+   lanes between magnets, an anvil that turns his pole, the Crane. A clamp opens wherever in the lane he passes.
+3. **Every place asks for three things** (`JourneySecond`, 21 kinds) in Faulted, Drowned and Iron. New action for a bot that knows the answers, in a mine
+   it finishes: Faulted 5.1 minutes (1.0 before), Drowned 5.6, Iron 4.8, Hollow 2.8.
+4. **What the mine says now**: how much cable is missing to the heart, and that a straighter way down is the answer.
+5. **Less lost by one mistake**: air lasts four times as long in a place that is not solved, the men at the winch pull him up once, a heart that sank back is
+   tired. The guide takes an eighth, not a third.
+6. **Money**: half of the ore pays the crew in these mines, the bonus for a heart is a quarter.
+7. **One painted arrow** (`PixelSign`) for all signs, rings and frames of the mines.
+8. **Numbers**, eight careful careers of seven hearts: 84 minutes in the middle, heart on the cable 7.8 percent, purse at the end 3900 to 24800, 10000 in the
+   middle, longest time without news 3.4 to 12.0. Of 77 tries for the hearts two to seven 13 were lost
+   (17 of 100). Careful, careless and greedy bots mixed: 114 minutes, 38 of 103 tries lost, purse 3900 to 26600, longest gap 3.3 to 25.4.
+9. **Open:** hearts six and seven, Hollow has no second things yet, gaps over six minutes where a mine is lost or has no places. No person has played it.
+
 ## Done: 0.29.0, hearts two and three are journeys
 
 1. **The design of all six** ([journeys.md](journeys.md)): what is different on the way down, what he does nowhere else, the last hall, the surprise.
