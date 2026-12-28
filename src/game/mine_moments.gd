@@ -28,7 +28,7 @@ const TAKE_REACH: int = 3
 const CHEST_SECONDS: float = 1.0
 const RAYS: int = 9
 ## How near the camera is, as a share of the zoom: when the lamp is out for good, and in the
-## very first picture. While he plays it only follows him, see ScreenShake.
+## very first picture. While he plays it only follows him.
 const NEAR_LOST: float = 0.4
 const NEAR_START: float = 0.5
 ## Name, first and last row, layer and tip of the layers that lie behind a hall.
@@ -149,7 +149,7 @@ func _breathe_out(center: Vector2, feedback: MineFeedback) -> void:
 		sim.log.home_air * sim.gear.air_ticks / float(Loadout.TICKS_PER_SECOND)
 	)
 	var words: String = tr("GAME_CLOSE").format({"seconds": seconds})
-	feedback.say(center - Vector2(0.0, 22.0), words, Palette.gold())
+	feedback.say(center - Vector2(0.0, 22.0), "GAME_CLOSE", Palette.gold(), words)
 	Audio.play_sfx_pitched(&"splice", 1.2, -2.0)
 
 
@@ -165,7 +165,7 @@ func _enter_hall(row: int, feedback: MineFeedback) -> void:
 		var layer: int = hall[3]
 		var hint: String = hall[4]
 		feedback.arrive(layer, title)
-		feedback.tip.call(hint, &"")
+		feedback.voice.tip(hint)
 
 
 ## Light that runs through the rock from a point and shows what lies there as it passes.

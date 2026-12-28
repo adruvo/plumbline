@@ -32,6 +32,11 @@ func _ready() -> void:
 	DevTools.attach_if_requested(self)
 
 
+## While a mine runs it is asked before a medal comes up. An empty Callable for nobody.
+func hold_medals(asks: Callable) -> void:
+	_toast.may_praise = asks
+
+
 func go_to_menu() -> void:
 	go_to(MAIN_MENU)
 

@@ -17,17 +17,17 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 		MineSim.Ev.SAWN:
 			Audio.play_sfx(&"sawn", 0.06)
 			to.say(center, "GAME_SAWN", MineActors.cable_color(to.sim.cable))
-			to.tip.call("TIP_SAW", &"")
+			to.voice.tip("TIP_SAW")
 		MineSim.Ev.SPLICE:
 			Audio.play_sfx(&"splice")
-			to.hud.take_back()
+			to.voice.take_back("TIP_CUT")
 			to.view.actors.cheer(0.9)
 			to.say(center, "GAME_SPLICED", MineActors.cable_color(to.sim.cable))
 			to.view.fx.burst(center, MineActors.cable_color(to.sim.cable), 20, 70.0, 0.1, 0.6)
 		MineSim.Ev.HEAT_WARN:
 			Audio.play_sfx(&"heat")
 			to.say(center, "GAME_HOT_CABLE", MineActors.ROPE_HOT)
-			to.tip.call("TIP_HEAT_HIGH", &"action_primary")
+			to.voice.tip("TIP_HEAT_HIGH", &"action_primary")
 		MineSim.Ev.BURN:
 			Audio.play_sfx(&"hiss")
 			to.view.fx.burst(center, MineActors.ROPE_HOT, 26, 90.0, -0.2, 0.8)
@@ -35,7 +35,7 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 			Audio.play_sfx(&"lava")
 			to.view.fx.burst(center, Color("ff7a1e"), 34, 95.0, 0.9, 0.9)
 			to.light_up(Color("ff8a3c"), 0.3)
-			to.tip.call("TIP_LAVA", &"")
+			to.voice.tip("TIP_LAVA")
 		MineSim.Ev.HARDEN:
 			to.view.fx.burst(center, Color("a89a8c"), 6, 22.0, -0.4, 0.8)
 			Audio.play_sfx_pitched(&"hiss", 1.2, -16.0)
@@ -44,7 +44,7 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 		MineSim.Ev.VENT:
 			to.near_sound(&"vent", center, 1.0, -4.0)
 			if center.distance_to(to.miner_center()) < MineFeedback.CELL * 7.0:
-				to.tip.call("TIP_VENT", &"")
+				to.voice.tip("TIP_VENT")
 		MineSim.Ev.SCALD:
 			Audio.play_sfx(&"hurt")
 			to.view.actors.hurt_left = MineActors.HURT_SECONDS
@@ -56,10 +56,12 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 			to.view.fx.burst(center, Palette.lamp(), 22, 75.0, -0.1, 0.8)
 		MineSim.Ev.ROOM:
 			Audio.play_sfx(&"room")
-			to.hud.show_banner(
+			to.voice.banner(
 				to.tree.root.tr(RoomTable.name_key(value)),
 				to.tree.root.tr(RoomTable.text_key(value)),
-				Palette.lamp()
+				Palette.lamp(),
+				MineVoice.Rank.NEWS,
+				RoomTable.name_key(value)
 			)
 		MineSim.Ev.STATION:
 			Audio.play_sfx(&"station")
@@ -67,7 +69,7 @@ func handle(event: Vector4i, to: MineFeedback) -> void:
 			to.view.fx.burst(center, Palette.lamp(), 50, 120.0, -0.2, 1.2)
 			to.rise(center - Vector2(0.0, 24.0), "+%d" % value, Palette.gold())
 			to.hud.punch_money()
-			to.tip.call("TIP_STATION", &"open_shop")
+			to.voice.tip("TIP_STATION", &"open_shop")
 		MineSim.Ev.PATENT:
 			PatentView.on_taken(to, center, value)
 		MineSim.Ev.TWIST, MineSim.Ev.LIGHT, MineSim.Ev.UNWOUND, MineSim.Ev.HEART_TURN:
@@ -93,7 +95,7 @@ func _handle_vault(kind: int, center: Vector2, value: int, to: MineFeedback) -> 
 		MineSim.Ev.PULSE:
 			to.near_sound(&"pulse", center, 1.0, -4.0)
 			if center.distance_to(to.miner_center()) < MineFeedback.CELL * 8.0:
-				to.tip.call("TIP_PULSE", &"")
+				to.voice.tip("TIP_PULSE")
 		MineSim.Ev.PULSE_HIT:
 			to.hurt(center, Color("ffb35c"))
 		MineSim.Ev.SPARK:
@@ -101,15 +103,15 @@ func _handle_vault(kind: int, center: Vector2, value: int, to: MineFeedback) -> 
 			to.hurt(to.miner_center(), Color("7df9ff"))
 			to.view.fx.burst(center, Color("7df9ff"), 14, 100.0, 0.1, 0.35)
 			to.view.vault.shock = 1.0
-			to.tip.call("TIP_SPARK", &"")
+			to.voice.tip("TIP_SPARK")
 		MineSim.Ev.GRIPPED:
 			Audio.play_sfx(&"grip")
 			to.say(center, "GAME_GRIPPED", Color("a99aff"))
-			to.tip.call("TIP_GRIP", &"")
+			to.voice.tip("TIP_GRIP")
 		MineSim.Ev.FRAY_WARN:
 			Audio.play_sfx(&"fray")
 			to.say(center, "GAME_FRAYING", MineActors.cable_color(CableTable.HEMP))
-			to.tip.call("TIP_FRAY", &"")
+			to.voice.tip("TIP_FRAY")
 		MineSim.Ev.FRAYED:
 			Audio.play_sfx(&"fray")
 			to.view.fx.burst(center, MineActors.cable_color(CableTable.HEMP), 24, 70.0, 0.5, 0.8)
@@ -117,15 +119,13 @@ func _handle_vault(kind: int, center: Vector2, value: int, to: MineFeedback) -> 
 			Audio.play_sfx(&"spill")
 			to.say(center, "GAME_SPILLED", Palette.gold())
 			to.view.fx.burst(center, Palette.gold(), 8 + value * 2, 110.0, 1.0, 0.7)
-			to.tip.call("TIP_SPILL", &"")
+			to.voice.tip("TIP_SPILL")
 		MineSim.Ev.QUAKE_WARN:
 			Audio.play_sfx(&"rumble")
 			var words: String = "GAME_TREMOR" if value == GroundRules.TREMOR else "GAME_QUAKE"
-			to.hud.show_banner(to.tree.root.tr(words), "", Palette.lamp())
+			to.voice.banner(to.tree.root.tr(words), "", Palette.lamp())
 		MineSim.Ev.QUAKE:
 			Audio.play_sfx(&"boom")
-			if value != GroundRules.TREMOR:
-				to.blow(Vector2.RIGHT)
 			for pebble: int in 14:
 				var spot: Vector2 = to.miner_center() + Vector2(randf_range(-110.0, 110.0), -60.0)
 				to.view.fx.burst(spot, Color("918a80"), 4, 30.0, 1.4, 0.9)
@@ -144,11 +144,11 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 			if center.distance_to(to.miner_center()) < MineFeedback.CELL * 9.0:
 				to.view.fx.burst(center, LivingTiles.FLESH, 5, 24.0, 0.1, 0.5)
 				if to.sim.cell.y >= MineWorld.LIVING_ROW:
-					to.tip.call("TIP_HEAL", &"")
+					to.voice.tip("TIP_HEAL")
 		MineSim.Ev.GLAND_WARN:
 			Audio.play_sfx(&"swell")
 			to.say(center, "GAME_GLAND", LivingTiles.ACID)
-			to.tip.call("TIP_GLAND", &"")
+			to.voice.tip("TIP_GLAND")
 		MineSim.Ev.GLAND_BURST:
 			Audio.play_sfx(&"burst")
 			to.view.fx.burst(center, LivingTiles.ACID, 34, 120.0, 0.7, 0.8)
@@ -158,7 +158,7 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 		MineSim.Ev.VALVE_SHUT:
 			to.near_sound(&"valve", center, 1.0, -4.0)
 			if center.distance_to(to.miner_center()) < MineFeedback.CELL * 7.0:
-				to.tip.call("TIP_VALVE", &"")
+				to.voice.tip("TIP_VALVE")
 		MineSim.Ev.PINCHED:
 			Audio.play_sfx(&"taut")
 			to.view.actors.taut_flash = 1.0
@@ -168,14 +168,13 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 		MineSim.Ev.HEART_TAKEN:
 			Audio.play_sfx(&"station")
 			to.light_up(Color("ff5a5a"), 0.6)
-			to.blow(Vector2.DOWN)
 			to.view.fx.burst(center, Color("ff8a78"), 60, 140.0, 0.1, 1.2)
 			_say_heart(to, "GAME_HEART_SUB")
 			var heart: int = MineHeart.kind(to.sim)
 			if heart == NatureTable.PLAIN:
-				to.tip.call("TIP_HEART", &"action_primary")
+				to.voice.tip("TIP_HEART", &"action_primary")
 			else:
-				to.hud.show_tip(to.tree.root.tr(HeartTable.rule_key(heart)))
+				to.voice.rule(to.tree.root.tr(HeartTable.rule_key(heart)))
 		MineSim.Ev.HEART_BROKEN:
 			Audio.play_sfx(&"cracked")
 			to.light_up(HeartTable.COLORS[NatureTable.FAULTED], 0.5)
@@ -186,8 +185,8 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 			if value < HeartTable.HALVES:
 				_say_heart(to, "GAME_HEART_HALF")
 		MineSim.Ev.HEART_LOST:
-			to.hud.show_banner(to.tree.root.tr("GAME_HEART_LOST"), "", Palette.negative())
-			to.tip.call("TIP_HEART_LOST", &"")
+			to.voice.banner(to.tree.root.tr("GAME_HEART_LOST"), "", Palette.negative())
+			to.voice.tip("TIP_HEART_LOST")
 		MineSim.Ev.STRAIN_WARN:
 			Audio.play_sfx(&"strain")
 			to.say(center, "GAME_STRAIN", Palette.negative())
@@ -199,9 +198,8 @@ func _handle_living(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 func _say_heart(to: MineFeedback, words: String) -> void:
 	var heart: int = MineHeart.kind(to.sim)
 	var root: Node = to.tree.root
-	to.hud.show_banner(
-		root.tr(HeartTable.name_key(heart)), root.tr(words), HeartTable.COLORS[heart]
-	)
+	var title: String = root.tr(HeartTable.name_key(heart))
+	to.voice.banner(title, root.tr(words), HeartTable.COLORS[heart], MineVoice.Rank.RULE)
 
 
 ## What the cable does on its own (see MineStrand), and the order of the mine.
@@ -209,20 +207,20 @@ func _handle_strand(kind: int, center: Vector2, value: int, to: MineFeedback) ->
 	match kind:
 		MineSim.Ev.ROOTED:
 			to.near_sound(&"root", center, 0.9 + 0.06 * float(to.sim.strand.rooted()), -6.0)
-			to.rise(center, to.tree.root.tr("GAME_ROOTED"), MineActors.cable_color(CableTable.ROOT))
+			to.say(center, "GAME_ROOTED", MineActors.cable_color(CableTable.ROOT))
 			to.view.fx.burst(center, MineActors.cable_color(CableTable.ROOT), 10, 40.0, 0.2, 0.6)
-			to.tip.call("TIP_ROOT", &"")
+			to.voice.tip("TIP_ROOT")
 		MineSim.Ev.CRACK_WARN:
 			Audio.play_sfx(&"crack_warn")
 			to.say(center, "GAME_CRACKING", Palette.negative())
-			to.tip.call("TIP_CRACK", &"")
+			to.voice.tip("TIP_CRACK")
 		MineSim.Ev.CRACKED:
 			Audio.play_sfx(&"cracked")
 			to.view.fx.burst(center, MineActors.cable_color(to.sim.cable), 26, 110.0, 0.7, 0.8)
 		MineSim.Ev.GNAW_WARN:
 			Audio.play_sfx(&"gnaw")
 			to.say(center, "GAME_GNAWING", LivingTiles.GRUB)
-			to.tip.call("TIP_GNAW", &"")
+			to.voice.tip("TIP_GNAW")
 		MineSim.Ev.GNAWED:
 			Audio.play_sfx(&"gnawed")
 			var lost: String = to.tree.root.tr("GAME_GNAWED").format({"count": value})

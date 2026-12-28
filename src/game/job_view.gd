@@ -41,11 +41,11 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			view.actors.cheer(1.6)
 			view.moments.wave(center, Palette.lamp(), 0.9)
 			view.fx.burst(center, Palette.lamp(), 50, 120.0, -0.2, 1.2)
-			feedback.hud.show_banner(tr("GAME_LANDING"), tr("GAME_LANDING_SUB"), Palette.lamp())
-			feedback.tip.call("TIP_LANDING", &"")
+			feedback.voice.banner(tr("GAME_LANDING"), tr("GAME_LANDING_SUB"), Palette.lamp())
+			feedback.voice.tip("TIP_LANDING")
 		MineSim.Ev.SURFACE:
 			if not sim.board.slips.is_empty():
-				feedback.tip.call("TIP_BOARD", MinerHands.SEND)
+				feedback.voice.tip("TIP_BOARD", MinerHands.SEND)
 
 
 func _on_job(sign: int, center: Vector2, feedback: MineFeedback) -> void:
@@ -55,17 +55,17 @@ func _on_job(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 			Audio.play_sfx(&"order")
 			view.actors.cheer(0.6)
 			if slip != null:
-				feedback.tip.call(JobTable.tip_key(slip.kind), &"")
+				feedback.voice.tip(JobTable.tip_key(slip.kind))
 		JobRules.Sign.BACK:
 			Audio.play_sfx_pitched(&"order", 0.8, -6.0)
-			feedback.hud.take_back()
+			feedback.voice.take_back("TIP_JOB_")
 		JobRules.Sign.STEP:
 			var many: int = 1 if slip == null else slip.have
 			Audio.play_sfx_pitched(&"ore", 0.9 + 0.05 * float(many), -4.0)
 			# A long row of steps would leave a trail of numbers: the panel counts all of them.
 			if slip != null and slip.need > 1 and (slip.need <= FEW or many % 4 == 0):
 				var words: String = "%d / %d" % [slip.have, slip.need]
-				view.fx.float_text(center - Vector2(0.0, 26.0), words, CHALK, true)
+				feedback.voice.number(center - Vector2(0.0, 26.0), words, CHALK)
 		JobRules.Sign.READY:
 			Audio.play_sfx(&"order")
 			view.moments.wave(center, CHALK, 1.0, 1.4)
@@ -81,7 +81,9 @@ func _on_job(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 		JobRules.Sign.PAID:
 			Audio.play_sfx(&"order")
 			var paid: String = tr("JOB_PAID").format({"pay": sim.board.last_pay})
-			feedback.hud.show_banner(paid, tr(JobTable.name_key(sim.board.last)), Palette.gold())
+			feedback.voice.banner(
+				paid, tr(JobTable.name_key(sim.board.last)), Palette.gold(), MineVoice.Rank.PRAISE
+			)
 		JobRules.Sign.SINKS:
 			Audio.play_sfx_pitched(&"taut", 0.7, -6.0)
 			view.actors.pluck(0.6)

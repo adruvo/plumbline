@@ -104,4 +104,11 @@ func test_the_lost_pack_and_every_other_item_say_something() -> void:
 	for item: int in RoomTable.Item.size():
 		game.feedback.handle(Vector4i(MineSim.Ev.ITEM, game.sim.cell.x, game.sim.cell.y, item))
 		assert_bool(game.view.fx.texts().has(RoomTable.item_key(item))).is_false()
+	# One at a time, and it belongs to its moment: once it is quiet the hammer is named.
+	var hammer: Vector2i = game.sim.cell
+	var is_named: Callable = func() -> bool:
+		var item: int = RoomTable.Item.FORK
+		game.feedback.handle(Vector4i(MineSim.Ev.ITEM, hammer.x, hammer.y, item))
+		return game.view.fx.texts().has(tr("ITEM_FORK"))
+	await _until(runner, is_named)
 	assert_bool(game.view.fx.texts().has(tr("ITEM_FORK"))).is_true()

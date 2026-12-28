@@ -30,13 +30,14 @@ var contract: int = -1
 var view: MineView
 var hud: GameHud
 var feedback: MineFeedback = MineFeedback.new()
+## Says all that is said over the mine, one thing at a time.
+var voice: MineVoice = MineVoice.new()
 var ending: DescentEnd = DescentEnd.new()
 
 var _notes: MineNotes = MineNotes.new()
 var _start: DescentStart = DescentStart.new()
 var _choices: GameChoices
 var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND)
-var _shake: ScreenShake = ScreenShake.new()
 var _pause_menu: PauseMenu
 var _overlay: Control
 var _leaving: bool = false
@@ -87,11 +88,14 @@ func _ready() -> void:
 	ending.game = self
 	feedback.view = view
 	feedback.hud = hud
-	feedback.shake = _shake
 	feedback.tree = get_tree()
-	feedback.tip = show_tip
+	feedback.voice = voice
 	_mood.feedback = feedback
-	_mood.tip = show_tip
+	_mood.voice = voice
+	voice.hud = hud
+	voice.fx = view.fx
+	voice.profile = profile
+	SceneRouter.hold_medals(_lends_the_word)
 	_bind_sim()
 	FrameWatch.span("bind", began)
 	if _choose_cable:
@@ -114,6 +118,7 @@ func _bind_sim() -> void:
 	hud.sim = sim
 	feedback.sim = sim
 	_mood.sim = sim
+	voice.sim = sim
 	_record_announced = profile.best_depth == 0 or sim.max_depth > profile.best_depth
 
 
@@ -142,8 +147,6 @@ func _process(delta: float) -> void:
 	FrameWatch.span("play", began)
 	began = Time.get_ticks_usec()
 	view.alpha = _ticker.alpha()
-	_shake.strength = Settings.data.screen_shake
-	view.shake_offset = _shake.update(delta)
 	view.actors.taut_flash = move_toward(view.actors.taut_flash, 0.0, delta * 2.5)
 	view.covered = _blockers()
 	view.side_margins = MineView.margins_of(view.covered, _world.size, SafeArea.insets(hud))
@@ -153,7 +156,10 @@ func _process(delta: float) -> void:
 	hud.refresh(delta)
 	_touch.refresh(sim, hud.prompt_label())
 	_update_prompt()
+	# The keeper first: at the winch he has the word before the others.
 	_mood.update(delta, not _ended and _overlay == null)
+	if _overlay == null and _later.is_empty():
+		voice.update(delta, _mood.keeper_talks())
 	FrameWatch.span("view", began)
 
 
@@ -176,6 +182,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	SceneRouter.hold_medals(Callable())
 	_start.finish_digging()
 	Engine.time_scale = 1.0
 
@@ -241,11 +248,9 @@ func _blockers() -> Array[Rect2]:
 	return covered
 
 
-## Shows a tip once per profile. action names the key the text mentions.
-func show_tip(id: String, action: StringName) -> void:
-	if not profile.claim_hint(id):
-		return
-	hud.show_tip(MinerHands.with_key(tr(id), action))
+## Medals and records are for the winch, and wait there for their turn.
+func _lends_the_word() -> bool:
+	return _ended or (sim.at_base() and (_overlay != null or voice.lend()))
 
 
 func open_pause() -> void:
@@ -407,7 +412,7 @@ func _enter_round() -> void:
 
 
 func _greet_round() -> void:
-	hud.show_banner(
+	voice.banner(
 		tr("GAME_ROUND").format({"round": sim.round_number + 1}), tr("TWIST_CHOOSE"), Palette.lamp()
 	)
 	Audio.play_sfx(&"station")
@@ -479,9 +484,9 @@ func _on_surface() -> void:
 	TripLog.note(profile, sim)
 	store_stats()
 	if sim.empty_dives >= 2:
-		show_tip("TIP_EMPTY", &"")
+		voice.tip("TIP_EMPTY")
 	elif profile.can_buy(profile.next_goal()):
-		show_tip("TIP_SHOP", &"open_shop")
+		voice.tip("TIP_SHOP", &"open_shop")
 
 
 func open_overlay(screen: Control) -> void:
@@ -506,7 +511,6 @@ func _on_buy(id: StringName, shop: ShopScreen) -> void:
 	Audio.play_sfx(&"buy")
 	shop.refresh()
 	shop.celebrate(id)
-	Events.toast_requested.emit(tr("SHOP_BOUGHT").format({"name": tr(UpgradeTable.name_key(id))}))
 	store_progress()
 	Save.save_soon()
 

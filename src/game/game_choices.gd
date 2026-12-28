@@ -11,7 +11,7 @@ var game: Game
 var _start: DescentStart
 ## Relics on their way into the bag that the player has just read about.
 var _picked: int = 0
-## The mine of the chart he took, dug but not shown yet.
+## The mine of the chart or the start he took, dug but not shown yet.
 var _fresh: MineSim
 
 
@@ -27,34 +27,34 @@ func has_a_choice() -> bool:
 
 ## What is said over the first seconds of a descent.
 func introduce() -> void:
-	var hud: GameHud = game.hud
+	var voice: MineVoice = game.voice
 	if game.contract >= 0:
-		hud.show_banner.call_deferred(
+		voice.banner(
 			game.tr(ContractTable.name_key(game.contract)),
 			game.tr("CONTRACT_TITLE"),
 			Palette.lamp()
 		)
-		hud.show_tip.call_deferred(game.tr(ContractTable.text_key(game.contract)))
+		voice.rule(game.tr(ContractTable.text_key(game.contract)))
 	else:
-		_first_tip.call_deferred()
+		_first_tip()
 	if game.weekly:
 		var rule: String = game.tr(ShiftTable.name_key(game.sim.shift))
 		var about: String = "%s, %s" % [game.tr(CableTable.name_key(game.sim.cable)), rule]
-		hud.show_banner.call_deferred(game.tr("MENU_WEEKLY"), about, Palette.lamp())
-		hud.show_tip.call_deferred(game.tr("TIP_WEEKLY"))
+		voice.banner(game.tr("MENU_WEEKLY"), about, Palette.lamp())
+		voice.rule(game.tr("TIP_WEEKLY"))
 	elif game.counts() and game.profile.descents == 0 and game.sim.max_depth == 0:
 		game.view.moments.open_yard()
-		hud.arrive()
+		game.hud.arrive()
 
 
 func _first_tip() -> void:
 	if game.daily:
-		game.show_tip("TIP_DAILY", &"")
+		game.voice.tip("TIP_DAILY")
 	elif InputHints.device != InputGlyphs.Device.KEYBOARD:
 		# On a pad the glyph would name the d-pad, while the thumb lies on the stick.
-		game.show_tip("TIP_START_TOUCH", &"")
+		game.voice.tip("TIP_START_TOUCH")
 	else:
-		game.show_tip("TIP_START", &"move_down")
+		game.voice.tip("TIP_START", &"move_down")
 
 
 ## The screens before a fresh mine: the chart first, then the cable that fits it.
@@ -99,7 +99,7 @@ func on_order_done() -> void:
 	if opened >= 0:
 		var relic: String = game.tr(RelicTable.name_key(opened))
 		about += "   " + game.tr("ORDER_OPENS").format({"relic": relic})
-	game.hud.show_banner(game.tr("ORDER_DONE"), about, Palette.lamp())
+	game.voice.banner(game.tr("ORDER_DONE"), about, Palette.lamp(), MineVoice.Rank.PRAISE)
 	game.hud.punch_money()
 
 
@@ -224,7 +224,7 @@ func task() -> String:
 
 func on_order_lost(order: int) -> void:
 	var name: String = game.tr(OrderTable.name_key(order))
-	game.hud.show_banner(game.tr("ORDER_LOST"), name, Palette.TEXT_DIM)
+	game.voice.banner(game.tr("ORDER_LOST"), name, Palette.TEXT_DIM)
 
 
 func _show_relics(relics: PackedInt32Array) -> void:
@@ -258,26 +258,26 @@ func _on_chart(chart: Chart, world: MineWorld) -> void:
 	var began: int = Time.get_ticks_usec()
 	_start.take_chart(chart, world)
 	FrameWatch.span("take chart", began)
-	game.do_later(_dig_chart.bind(chart))
-	game.do_later(_paint_chart)
-	game.do_later(_show_chart)
+	game.do_later(_dig.bind(chart.world_seed, 0))
+	game.do_later(_paint)
+	game.do_later(_show_mine)
 	game.do_later(_open_cables)
 
 
-func _dig_chart(chart: Chart) -> void:
+func _dig(world_seed: int, start: int) -> void:
 	var began: int = Time.get_ticks_usec()
-	_fresh = _start.begin(chart.world_seed, 0)
+	_fresh = _start.begin(world_seed, start)
 	FrameWatch.span("chart mine", began)
 
 
 ## The colors of every tile: half of what a new mine costs the view.
-func _paint_chart() -> void:
+func _paint() -> void:
 	var began: int = Time.get_ticks_usec()
 	game.view.prepare(_fresh.world)
 	FrameWatch.span("chart paint", began)
 
 
-func _show_chart() -> void:
+func _show_mine() -> void:
 	var began: int = Time.get_ticks_usec()
 	game.change_sim(_fresh)
 	_fresh = null
@@ -289,7 +289,7 @@ func _open_cables() -> void:
 	var screen: CableScreen = CableScreen.new()
 	screen.profile = game.profile
 	screen.full_game = Platform.entitlements.is_full_game()
-	screen.chosen.connect(_on_cable.bind(screen))
+	screen.chosen.connect(_on_cable.bind(screen), CONNECT_ONE_SHOT)
 	game.open_overlay(screen)
 	FrameWatch.span("cable screen", began)
 
@@ -297,15 +297,23 @@ func _open_cables() -> void:
 func _on_cable(_cable: int, screen: CableScreen) -> void:
 	var sim: MineSim = game.sim
 	if game.profile.cable != sim.cable or game.profile.shift != sim.shift or screen.start > 0:
-		game.change_sim(_start.begin(sim.world.seed_value, screen.start))
+		# A deeper start or another shift is another mine: in steps, like that of a chart.
+		game.do_later(_dig.bind(sim.world.seed_value, screen.start))
+		game.do_later(_paint)
+		game.do_later(_show_mine)
+	game.close_overlay()
+	game.do_later(_set_out)
+
+
+## The mine of his choice stands: what it asks for is said, and the save knows it.
+func _set_out() -> void:
 	game.store_progress()
 	Save.save_soon()
-	game.close_overlay()
 	game.do_later(reopen_chest)
 	if OrderTable.is_valid(game.sim.order):
 		var order: int = game.sim.order
 		var title: String = game.tr("ORDER_TITLE").format(
 			{"name": game.tr(OrderTable.name_key(order))}
 		)
-		game.hud.show_banner(title, game.tr(OrderTable.text_key(order)), Palette.lamp())
-		game.show_tip("TIP_ORDER", &"")
+		game.voice.gift(title, game.tr(OrderTable.text_key(order)), Palette.lamp())
+		game.voice.tip("TIP_ORDER")

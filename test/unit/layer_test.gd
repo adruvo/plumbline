@@ -76,6 +76,28 @@ func test_no_file_grows_beyond_its_measure() -> void:
 
 
 ## The folder of every class and every autoload.
+## The owner wants no shake in any game: no code for one, and no slider.
+func test_there_is_no_shake_in_the_code() -> void:
+	for path: String in _scripts("res://src"):
+		var code: String = _code(path).to_lower()
+		for word: String in ["screenshake", "screen_shake", "shake_offset"]:
+			assert_bool(code.contains(word)).override_failure_message(path).is_false()
+
+
+## Tips, nameplates and rising words have one director: nobody else reaches the screen.
+func test_only_the_voice_speaks() -> void:
+	for path: String in _scripts("res://src"):
+		if path.ends_with("mine_voice.gd"):
+			continue
+		var code: String = _code(path)
+		for call_of: String in [".show_tip(", ".show_banner(", ".float_text(", ".claim_hint("]:
+			var talks: bool = code.contains(call_of)
+			# The gauges and the keeper keep their own list of what was explained.
+			if call_of == ".claim_hint(" and (path.contains("game_hud") or path.contains("keeper")):
+				continue
+			assert_bool(talks).override_failure_message(path + " " + call_of).is_false()
+
+
 func _homes() -> Dictionary[String, String]:
 	var homes: Dictionary[String, String] = {}
 	for path: String in _scripts("res://src"):

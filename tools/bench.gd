@@ -1,7 +1,7 @@
 extends Node
 ## Performance bench of the real game at its heaviest: a fully upgraded descent in the Vault
 ## played by the bot, with a dynamite blast next to the miner every BLAST_EVERY frames
-## (light update, chunk redraws, hundreds of particles, shake, a long bent cable).
+## (light update, chunk redraws, hundreds of particles, a long bent cable).
 ## Prints average, p95 and worst frame time. Vsync is off for the run.
 ##
 ## Run: tools\bench.cmd 900           (or: godot --path . -- --bench=900)

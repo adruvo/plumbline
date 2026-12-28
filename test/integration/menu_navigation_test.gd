@@ -185,7 +185,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await _to_settings(runner)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 12:
+	for step: int in 11:
 		await _key(runner, KEY_DOWN)
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")
@@ -429,5 +429,5 @@ func test_keys_reach_every_row_of_the_phone_settings() -> void:
 		rows += 1
 		await _key(runner, KEY_DOWN)
 		await runner.simulate_frames(2)
-	# Three volumes, size, language, motion, shake, flashes, colors, vibration, play log.
-	assert_int(rows).is_equal(12)
+	# Three volumes, size, language, motion, flashes, colors, vibration, play log.
+	assert_int(rows).is_equal(11)

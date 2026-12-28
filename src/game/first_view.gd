@@ -43,10 +43,10 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			var away: float = center.distance_to(view.miner_position() * CELL) / CELL
 			Audio.play_sfx_pitched(&"knock", 1.0, -3.0 - away * 0.9)
 			view.moments.wave(center, KNOCK, 0.55, RING_SECONDS)
-			feedback.tip.call("TIP_KNOCK", &"")
+			feedback.voice.tip("TIP_KNOCK")
 		MineSim.Ev.QUAKE_WARN:
 			if event.w == GroundRules.TREMOR:
-				feedback.tip.call("TIP_TREMOR", &"")
+				feedback.voice.tip("TIP_TREMOR")
 		MineSim.Ev.QUAKE:
 			if event.w == GroundRules.TREMOR:
 				Audio.play_sfx(&"rift")
@@ -62,7 +62,8 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			var tips: Dictionary[int, String] = {
 				RoomTable.Item.CHEST: "TIP_CHEST", RoomTable.Item.BELL: "TIP_BELL"
 			}
-			feedback.tip.call(tips.get(item, "TIP_MAN"), &"action_primary")
+			var hint: String = tips.get(item, "TIP_MAN")
+			feedback.voice.tip(hint, &"action_primary")
 			view.actors.cheer(0.9)
 		MineSim.Ev.HAUL_HOME:
 			_yard_due = true
@@ -70,21 +71,22 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			var man: bool = event.w == RoomTable.Item.MAN
 			if event.w == RoomTable.Item.BELL:
 				return
-			feedback.hud.show_banner(
+			feedback.voice.banner(
 				tr("GAME_MAN_HOME" if man else "GAME_CHEST_HOME"),
 				tr("GAME_MAN_HOME_SUB" if man else "GAME_CHEST_HOME_SUB"),
-				Palette.lamp()
+				Palette.lamp(),
+				MineVoice.Rank.PRAISE
 			)
 		MineSim.Ev.ITEM:
 			if event.w == RoomTable.Item.MAP:
 				view.moments.wave(center, LAMP, 1.3, 1.5)
-				feedback.tip.call("TIP_MAP", &"")
+				feedback.voice.tip("TIP_MAP")
 			elif event.w == RoomTable.Item.VEIN:
 				_beat = 1.0
 				Audio.play_sfx(&"torn")
 				view.fx.burst(center, VEIN[2], 46, 120.0, 0.9, 1.1)
 				view.moments.wave(center, VEIN[2], 1.5, 1.6)
-				feedback.tip.call("TIP_ROUSED", &"")
+				feedback.voice.tip("TIP_ROUSED")
 
 
 func advance(now: float) -> void:

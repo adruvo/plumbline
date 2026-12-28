@@ -12,59 +12,6 @@ func _control() -> Control:
 	return control
 
 
-func test_a_swing_is_small_short_and_smooth() -> void:
-	var shake: ScreenShake = ScreenShake.new()
-	assert_vector(shake.update(0.016)).is_equal(Vector2.ZERO)
-	assert_bool(shake.swing(Vector2(0.0, 40.0))).is_true()
-	var far: float = 0.0
-	var last: float = 0.0
-	var turns: int = 0
-	var way: float = 1.0
-	for frame: int in 27:
-		var offset: Vector2 = shake.update(1.0 / 60.0)
-		assert_float(offset.x).is_equal(0.0)
-		# No jump between two frames: a swing, not noise.
-		assert_float(absf(offset.y - last)).is_less(2.5)
-		if (offset.y - last) * way < 0.0:
-			turns += 1
-			way = -way
-		last = offset.y
-		far = maxf(far, absf(offset.y))
-	assert_float(far).is_between(ScreenShake.REACH * 0.9, ScreenShake.REACH + 0.01)
-	assert_int(turns).is_less_equal(2)
-	assert_vector(shake.update(1.0 / 60.0)).is_equal(Vector2.ZERO)
-	assert_bool(shake.is_active()).is_false()
-
-
-func test_swings_never_add_up_and_rest_in_between() -> void:
-	var shake: ScreenShake = ScreenShake.new()
-	assert_bool(shake.swing(Vector2.DOWN)).is_true()
-	assert_bool(shake.swing(Vector2.DOWN)).is_false()
-	shake.update(ScreenShake.REST - 0.1)
-	assert_bool(shake.swing(Vector2.DOWN)).is_false()
-	shake.update(0.2)
-	assert_bool(shake.swing(Vector2.DOWN)).is_true()
-	shake.stop()
-	assert_vector(shake.update(0.016)).is_equal(Vector2.ZERO)
-
-
-func test_no_swing_at_strength_zero_or_with_reduced_motion() -> void:
-	var off: ScreenShake = ScreenShake.new()
-	off.strength = 0.0
-	assert_bool(off.swing(Vector2.DOWN)).is_false()
-	assert_vector(off.update(0.1)).is_equal(Vector2.ZERO)
-	var half: ScreenShake = ScreenShake.new()
-	var full: ScreenShake = ScreenShake.new()
-	half.strength = 0.5
-	half.swing(Vector2.DOWN)
-	full.swing(Vector2.DOWN)
-	assert_float(half.update(0.1).y).is_equal_approx(full.update(0.1).y * 0.5, 0.001)
-	Juice.reduced_motion = true
-	assert_vector(full.update(0.01)).is_equal(Vector2.ZERO)
-	full.update(ScreenShake.REST)
-	assert_bool(full.swing(Vector2.DOWN)).is_false()
-
-
 func test_pop_ends_at_full_scale() -> void:
 	var control: Control = _control()
 	var tween: Tween = Juice.pop(control, 0.05, 0.5)

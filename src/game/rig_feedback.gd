@@ -5,6 +5,10 @@ extends RefCounted
 
 const TWINE: Color = RigLineView.TWINE
 const SAW_EVERY: int = 40
+## What the piton in front of him is good for: said while it helps, until he has done it.
+const LESSON: String = "TIP_RIG_HERE"
+## Share of his cable that has to be out: before that a tied line gives him nothing.
+const WORTH_IT: float = 0.35
 const PIECES: PackedStringArray = ["", "HITCH", "HOIST", "WEIGHT"]
 
 var _sawed_at: int = -1000
@@ -53,10 +57,10 @@ func _on_lump(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 			to.say(center, "GAME_LUMP_MORE" if more else "GAME_LUMP_UP", Palette.gold())
 		MineRigging.Sign.HUNTED:
 			Audio.play_sfx(&"rig_warn")
-			to.say(center, "GAME_RIG_HUNTED", MineActors.ROPE_TAUT)
+			# Said where he is: the line may be out of the picture.
 			var miner: Vector2 = to.view.miner_position() * MineFeedback.CELL
-			if miner.distance_to(center) > MineFeedback.CELL * 6.0:
-				to.say(miner, "GAME_RIG_HUNTED", TWINE)
+			var is_far: bool = miner.distance_to(center) > MineFeedback.CELL * 6.0
+			to.say(miner if is_far else center, "GAME_RIG_HUNTED", MineActors.ROPE_TAUT)
 			to.view.moments.wave(center, MineActors.ROPE_TAUT, 0.9, 1.4)
 		MineRigging.Sign.PAID:
 			to.say(center + Vector2(0.0, 22.0), "GAME_RIG_BILL", Palette.TEXT_DIM)
@@ -66,7 +70,16 @@ func _on_lump(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 			to.say(center, "GAME_LUMP_FELL", MineActors.ROPE_TAUT)
 		_:
 			Audio.play_sfx(&"rig_found")
-			to.hud.show_banner_after(tr("GAME_LUMP_HOME"), "", Palette.gold())
+			to.voice.banner(tr("GAME_LUMP_HOME"), "", Palette.gold(), MineVoice.Rank.PRAISE)
+
+
+## A piton is in the wall and the irons for a line hang on his belt.
+func on_piton(to: MineFeedback) -> void:
+	var sim: MineSim = to.sim
+	if sim.gear.rig < RigTable.HITCH or RigHands.press_does(sim) != RigHands.Press.TIE:
+		return
+	if sim.rope.length() >= MineCable.limit(sim) * WORTH_IT:
+		to.voice.lesson(LESSON, &"action_secondary")
 
 
 ## What he did himself.
@@ -77,6 +90,7 @@ func _on_hands(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 			to.view.actors.pluck(0.8)
 			to.view.fx.burst(center, TWINE, 12, 50.0, 0.1, 0.5)
 			to.say(center, "GAME_RIG_TIED", TWINE)
+			to.voice.learned(LESSON)
 		MineRigging.Sign.UNTIED:
 			Audio.play_sfx(&"rig_untie")
 			to.say(center, "GAME_RIG_UNTIED", TWINE)
@@ -98,10 +112,10 @@ func _on_hands(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 			to.say(center, "GAME_RIG_WOUND", TWINE)
 		MineRigging.Sign.ASKED:
 			Audio.play_sfx_pitched(&"rig_clip", 0.8, -4.0)
-			to.say(center, "GAME_RIG_ASK", TWINE)
+			to.reply(center, "GAME_RIG_ASK", TWINE)
 		MineRigging.Sign.REFUSED:
 			Audio.play_ui(&"ui_error")
-			to.say(center, "GAME_RIG_NO", Palette.TEXT_DIM)
+			to.reply(center, "GAME_RIG_NO", Palette.TEXT_DIM)
 		MineRigging.Sign.JOINED:
 			Audio.play_sfx(&"rig_clip")
 			to.view.actors.cheer(0.5)
@@ -113,11 +127,10 @@ func _on_found(piece: int, to: MineFeedback) -> void:
 	Audio.play_sfx(&"rig_found")
 	to.view.actors.cheer(0.9)
 	var key: String = "RIG_" + PIECES[clampi(piece, 1, 3)]
-	# At the winch of a new hall its name comes first.
-	to.hud.show_banner_after(tr(key), tr(key + "_TEXT"), Palette.gold())
+	to.voice.gift(tr(key), tr(key + "_TEXT"), Palette.gold())
 	# One tip for all of it. What the other pieces do is said with them and shown over the hitch.
 	if piece == RigTable.HITCH:
-		to.tip.call("TIP_RIG_HITCH", &"action_secondary")
+		to.voice.tip("TIP_RIG_HITCH", &"action_secondary")
 
 
 func _on_saw(tile: Vector2i, center: Vector2, to: MineFeedback) -> void:

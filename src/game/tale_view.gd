@@ -135,29 +135,29 @@ func _on_item(item: int, center: Vector2, feedback: MineFeedback) -> void:
 	match item:
 		RoomTable.Item.CANARY:
 			_song = 1.0
-			feedback.tip.call("TIP_CANARY", &"")
+			feedback.voice.tip("TIP_CANARY")
 		RoomTable.Item.ENGINE:
-			feedback.tip.call("TIP_ENGINE", &"")
+			feedback.voice.tip("TIP_ENGINE")
 		RoomTable.Item.CLOCK:
-			feedback.tip.call("TIP_CLOCK", &"")
+			feedback.voice.tip("TIP_CLOCK")
 			view.moments.wave(center, WARM, 1.0, 1.4)
 		RoomTable.Item.GARDENER:
-			feedback.tip.call("TIP_GARDENER", &"")
+			feedback.voice.tip("TIP_GARDENER")
 			view.moments.wave(center, MOSS, 1.0, 1.4)
 		RoomTable.Item.STAR:
 			view.moments.wave(center, COLD, 1.0, 1.4)
 		RoomTable.Item.CRUCIBLE:
 			view.moments.wave(center, HOT, 0.8, 1.4)
-			_pays(center)
+			_pays(center, feedback)
 		RoomTable.Item.SCHOLAR, RoomTable.Item.LETTER:
 			var spot: Vector2 = (Vector2(sim.tales.spot) + Vector2(0.5, 0.5)) * CELL
 			view.moments.wave(spot, WARM, 1.0, 1.8)
 
 
 ## What waits for him at the winch.
-func _pays(center: Vector2) -> void:
+func _pays(center: Vector2, feedback: MineFeedback) -> void:
 	var words: String = "+%d" % sim.tales.purse
-	view.fx.float_text(center - Vector2(0.0, 26.0), words, Palette.gold())
+	feedback.voice.number(center - Vector2(0.0, 26.0), words, Palette.gold())
 
 
 func _on_tale(sign: int, center: Vector2, feedback: MineFeedback) -> void:
@@ -170,12 +170,12 @@ func _on_tale(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 			var flood: bool = tale == TaleTable.Tale.FLOOD
 			Audio.play_sfx(&"rumble")
 			_announce(feedback, "GAME_FLOOD" if flood else "GAME_ERUPTION", WATER if flood else HOT)
-			feedback.tip.call("TIP_FLOOD" if flood else "TIP_ERUPTION", &"")
+			feedback.voice.tip("TIP_FLOOD" if flood else "TIP_ERUPTION")
 		TaleRules.Sign.STILL, TaleRules.Sign.DRIFT, TaleRules.Sign.GUIDE, TaleRules.Sign.BREATH:
 			var at: int = sign - TaleRules.Sign.STILL
 			Audio.play_sfx(&"breath" if sign == TaleRules.Sign.BREATH else &"lights")
 			_announce(feedback, "GAME_%s" % CHANGES[at], CHANGE_TONES[at])
-			feedback.tip.call("TIP_%s" % CHANGES[at], &"")
+			feedback.voice.tip("TIP_%s" % CHANGES[at])
 			if sign == TaleRules.Sign.GUIDE:
 				_send_lights(center)
 			else:
@@ -188,7 +188,7 @@ func _on_tale(sign: int, center: Vector2, feedback: MineFeedback) -> void:
 
 
 func _announce(feedback: MineFeedback, key: String, color: Color) -> void:
-	feedback.hud.show_banner(tr(key), "", color)
+	feedback.voice.banner(tr(key), "", color)
 
 
 ## The small lights fly to the pearls they know.

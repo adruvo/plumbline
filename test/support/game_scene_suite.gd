@@ -86,6 +86,15 @@ func _ticks(runner: GdUnitSceneRunner, count: int) -> void:
 	Engine.time_scale = 1.0
 
 
+## Plays on until the check is true, half a minute at most: the voice says one thing at a time.
+func _until(runner: GdUnitSceneRunner, check: Callable) -> void:
+	for round: int in 360:
+		var is_true: bool = check.call()
+		if is_true:
+			return
+		await _ticks(runner, 5)
+
+
 ## Holds a direction until the miner steps into the wanted cell, then lets go so it
 ## stops there (or the time runs out).
 func _walk_to(runner: GdUnitSceneRunner, action: StringName, cell: Vector2i) -> void:

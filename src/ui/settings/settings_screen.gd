@@ -146,7 +146,6 @@ func _build_rows() -> void:
 	_later(
 		_switch.bind("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	)
-	_later(_slider.bind("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake))
 	_later(_switch.bind("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes))
 	var safe: bool = data.color_safe_palette
 	_later(_switch.bind("SETTINGS_COLOR_SAFE", safe, Settings.set_color_safe_palette))
@@ -240,7 +239,6 @@ func _build_first_rows() -> void:
 	if not Mobile.is_phone():
 		_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
 	_cycle("SETTINGS_UI_SCALE", _scale_names(), _nearest_scale(data.ui_scale), _on_ui_scale)
-	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	_switch("SETTINGS_FLASHES", data.fewer_flashes, Settings.set_fewer_flashes)
 	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)

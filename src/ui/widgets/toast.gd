@@ -25,6 +25,12 @@ const MEDAL_SIDE: float = 78.0
 ## More waiting messages than this are dropped: nobody reads a pile of toasts.
 const MAX_QUEUED: int = 8
 
+## Messages that wait until may_praise allows them, like the medals. All others come at once.
+const PRAISE: Array[String] = ["TOAST_NEW_BEST"]
+
+## Asked before a medal or a record comes up. Empty: they come like all others.
+var may_praise: Callable
+
 var _panel: PanelContainer
 var _label: Label
 ## The row of an achievement: medal, a small line and the name.
@@ -175,8 +181,11 @@ func _process(delta: float) -> void:
 
 
 func _next() -> void:
-	_label.text = _queue[0]
-	_queue.remove_at(0)
+	var at: int = _turn()
+	if at < 0:
+		return
+	_label.text = _queue[at]
+	_queue.remove_at(at)
 	var feat: String = _feats.get(_label.text, "")
 	_feats.erase(_label.text)
 	_plate.visible = not feat.is_empty()
@@ -187,6 +196,15 @@ func _next() -> void:
 	var place: Rect2 = _place()
 	if place.size != Vector2.ZERO:
 		_enter(place.position)
+
+
+## The first message that may come up now, -1 for none.
+func _turn() -> int:
+	for at: int in _queue.size():
+		var praise: bool = _feats.has(_queue[at]) or PRAISE.has(_queue[at])
+		if not praise or not may_praise.is_valid() or may_praise.call():
+			return at
+	return -1
 
 
 ## Where the current message fits now.

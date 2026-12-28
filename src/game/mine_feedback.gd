@@ -1,6 +1,6 @@
 class_name MineFeedback
 extends RefCounted
-## Turns sim events into what the player feels: particles, sounds, shake, hit-stop,
+## Turns sim events into what the player feels: particles, sounds, hit-stop,
 ## floating numbers, banners and one-time tips. Changes nothing in the sim.
 
 ## Beside the headframe, where nothing stands behind the number.
@@ -8,7 +8,9 @@ const SOLD_SIDE: float = 35.0
 ## Tiles from the right wall that warnings keep free.
 const SAY_EDGE: float = 4.6
 const CELL: float = 16.0
-## A blast this near, in tiles, moves the picture.
+## Milliseconds between two of the blows that stop the time.
+const STILL_REST: int = 20000
+## A blast this near, in tiles, stops the time for a moment.
 const NEAR_BLAST: float = 6.0
 const LAYER_COLORS: Array[Color] = [
 	Color("d9a066"), Color("7fd0c8"), Color("ff8a3c"), Color("9db4ff"), Color("ff9aa0")
@@ -17,10 +19,9 @@ const LAYER_COLORS: Array[Color] = [
 var sim: MineSim
 var view: MineView
 var hud: GameHud
-var shake: ScreenShake
 var tree: SceneTree
-## Called with a tip id and the action whose key the tip names ("" for none).
-var tip: Callable
+## All that is said goes through it.
+var voice: MineVoice
 ## 0..1 white flash over the world, read and faded by the game.
 var flash: float = 0.0
 var flash_color: Color = Color.WHITE
@@ -28,6 +29,7 @@ var flash_color: Color = Color.WHITE
 var ore_dug: int = 0
 
 var _last_clang_tick: int = -100
+var _still_until: int = 0
 var _cable: CableFeedback = CableFeedback.new()
 var _deep: DeepFeedback = DeepFeedback.new()
 var _rig: RigFeedback = RigFeedback.new()
@@ -53,7 +55,7 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.BAG_FULL:
 			Audio.play_sfx(&"bag_full")
 			say(center, "GAME_BAG_FULL", Palette.gold())
-			tip.call("TIP_BAG", &"")
+			voice.tip("TIP_BAG")
 		MineSim.Ev.STEP:
 			view.fx.burst(
 				center + Vector2(0.0, 7.0), Color(0.5, 0.42, 0.36, 0.5), 2, 14.0, -0.1, 0.4
@@ -63,15 +65,16 @@ func handle(event: Vector4i) -> void:
 			view.actors.taut_flash = 1.0
 			view.actors.pluck(1.0)
 			say(center, "GAME_TAUT", MineActors.ROPE_TAUT)
-			tip.call("TIP_CABLE", &"")
+			voice.tip("TIP_CABLE")
 		MineSim.Ev.REEL:
 			if sim.rope.corner_count() >= 3:
-				tip.call("TIP_CORNER", &"")
+				voice.tip("TIP_CORNER")
 			elif sim.gear.pitons > 0 and sim.rope.corner_count() >= 2:
-				tip.call("TIP_PITON", &"action_secondary")
+				voice.tip("TIP_PITON", &"action_secondary")
 		MineSim.Ev.PITON_SET:
 			Audio.play_sfx(&"piton")
 			view.fx.burst(center, Color("ffe38a"), 10, 60.0, 0.4, 0.35)
+			_rig.on_piton(self)
 		MineSim.Ev.PITON_TAKEN:
 			Audio.play_sfx_pitched(&"piton", 1.4, -6.0)
 		MineSim.Ev.BOMB_SET:
@@ -81,7 +84,7 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.WOBBLE:
 			Audio.play_sfx(&"wobble")
 			view.fx.burst(center + Vector2(0.0, 8.0), Color("b0a899"), 8, 20.0, 1.0, 0.6)
-			tip.call("TIP_BOULDER", &"")
+			voice.tip("TIP_BOULDER")
 		MineSim.Ev.ROCK_START:
 			view.fx.burst(center, Color("918a80"), 5, 25.0, 1.0, 0.5)
 		MineSim.Ev.ROCK_LAND:
@@ -95,7 +98,7 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.ROCK_HIT:
 			Audio.play_sfx(&"hurt")
 			view.actors.hurt_left = MineActors.HURT_SECONDS
-			blow(Vector2.DOWN, 0.07)
+			hold_still(0.07)
 			light_up(Palette.negative(), 0.5)
 			view.fx.burst(center, Palette.negative(), 14, 80.0, 0.5, 0.5)
 		MineSim.Ev.CUT:
@@ -109,7 +112,7 @@ func handle(event: Vector4i) -> void:
 		MineSim.Ev.GAS:
 			Audio.play_sfx(&"gas")
 			view.fx.burst(center, Color("b8d94a"), 26, 60.0, -0.15, 1.2)
-			tip.call("TIP_GAS", &"")
+			voice.tip("TIP_GAS")
 		MineSim.Ev.SOLD:
 			_on_sold(center, event.w)
 		MineSim.Ev.RELIC:
@@ -122,11 +125,10 @@ func handle(event: Vector4i) -> void:
 			hud.punch_bag()
 		MineSim.Ev.BLACKOUT:
 			Audio.play_sfx(&"blackout")
-			hud.go_dark()
+			voice.go_dark()
 		MineSim.Ev.WIN:
 			Audio.play_sfx(&"win")
 			light_up(Color("ffb866"), 0.7)
-			blow(Vector2.UP)
 			view.fx.burst(center, Color("ff8a3c"), 60, 130.0, -0.3, 1.4)
 		MineSim.Ev.LAYER:
 			_on_layer(event.w)
@@ -144,9 +146,11 @@ func see_the_heart() -> void:
 	Audio.play_sfx(&"arrival")
 	var heart: int = MineHeart.kind(sim)
 	var name_of_it: String = tree.root.tr(HeartTable.name_key(heart))
-	hud.show_banner(name_of_it, tree.root.tr("GAME_CHAMBER"), HeartTable.COLORS[heart])
+	voice.banner(
+		name_of_it, tree.root.tr("GAME_CHAMBER"), HeartTable.COLORS[heart], MineVoice.Rank.RULE
+	)
 	# Said every time: with seven hearts nobody has to keep it in mind.
-	hud.show_tip(tree.root.tr(HeartTable.rule_key(heart)))
+	voice.rule(tree.root.tr(HeartTable.rule_key(heart)))
 	view.moments.wave(view.heart_room.heart_spot(), LivingView.HEART, 1.6, 2.0)
 
 
@@ -154,10 +158,14 @@ func miner_center() -> Vector2:
 	return (Vector2(sim.cell) + Vector2(0.5, 0.5)) * CELL
 
 
-## One of the rare blows that may move the picture, and stop the time for a moment with it.
-func blow(way: Vector2, stop: float = 0.0) -> void:
-	if shake.swing(way):
-		HitStop.trigger(tree, stop)
+## One of the rare blows that stop the time for a moment, with a long rest after each. The picture
+## itself never moves: the owner wants no shake at all.
+func hold_still(seconds: float) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now < _still_until:
+		return
+	_still_until = now + STILL_REST
+	HitStop.trigger(tree, seconds)
 
 
 func hurt(center: Vector2, color: Color) -> void:
@@ -201,19 +209,32 @@ func _on_break(center: Vector2, kind: int) -> void:
 			view.fx.burst(center, color, 5, 70.0, 1.0, 0.7)
 
 
-## A text that rises from a place in the mine, but never across the miner.
-func rise(at: Vector2, text: String, color: Color, once: bool = false) -> void:
+## A number that rises from a place in the mine, but never across the miner.
+func rise(at: Vector2, text: String, color: Color) -> void:
+	voice.number(_beside_miner(at), text, color)
+
+
+func _beside_miner(at: Vector2) -> Vector2:
 	var miner: Vector2 = miner_center()
 	if absf(at.x - miner.x) < CELL * 2.0 and absf(at.y - miner.y) < CELL * 1.55:
 		at.y = miner.y - CELL * 1.55
-	view.fx.float_text(at, text, color, once)
+	return at
 
 
-## A word over a place in the mine that is not said twice at once.
-func say(at: Vector2, key: String, color: Color) -> void:
-	# At the right wall the text moves left, out from under the goal panel.
+## A word over a place in the mine. text stands for the words of the key when they need a number.
+func say(at: Vector2, key: String, color: Color, text: String = "") -> void:
+	voice.word(_place_of_words(at), key, color, text)
+
+
+## Why what he pressed does not work.
+func reply(at: Vector2, key: String, color: Color) -> void:
+	voice.answer(_place_of_words(at), key, color)
+
+
+## At the right wall the words move left, out from under the goal panel.
+func _place_of_words(at: Vector2) -> Vector2:
 	var x: float = minf(at.x, (float(MineWorld.WIDTH) - SAY_EDGE) * MineView.CELL)
-	rise(Vector2(x, at.y - 12.0), tree.root.tr(key), color, true)
+	return _beside_miner(Vector2(x, at.y - 12.0))
 
 
 ## Money that was made without him.
@@ -262,11 +283,11 @@ func _on_dig_hit(at: Vector2i, center: Vector2, kind: int) -> void:
 		view.fx.burst(face, Color("ffb35c"), 4, 60.0, -0.4, 0.6)
 	view.actors.bite()
 	if kind == Tiles.SEAL:
-		tip.call("TIP_SEAL", &"")
+		voice.tip("TIP_SEAL")
 	elif kind == Tiles.GATE:
-		tip.call("TIP_GATE", &"")
+		voice.tip("TIP_GATE")
 	elif kind == Tiles.LOCK:
-		tip.call("TIP_LOCK", &"")
+		voice.tip("TIP_LOCK")
 
 
 func _on_blocked(center: Vector2, kind: int) -> void:
@@ -277,9 +298,9 @@ func _on_blocked(center: Vector2, kind: int) -> void:
 	view.debris.sparks(center - Vector2(sim.facing) * 7.5, 9, Vector2(sim.facing), Color("ffe38a"))
 	view.actors.bite()
 	if kind == Tiles.SKIN:
-		tip.call("TIP_SKIN" if sim.gear.fork > 0.0 else "TIP_SKIN_CLOSED", MinerHands.STRIKE)
+		voice.tip("TIP_SKIN" if sim.gear.fork > 0.0 else "TIP_SKIN_CLOSED", MinerHands.STRIKE)
 	elif kind != Tiles.BEDROCK:
-		tip.call("TIP_HARD", &"")
+		voice.tip("TIP_HARD")
 
 
 func _on_ore(center: Vector2, ore: int) -> void:
@@ -291,14 +312,13 @@ func _on_ore(center: Vector2, ore: int) -> void:
 	var value: int = roundi(float(Tiles.ORE_VALUE[ore]) * sim.gear.value_multiplier)
 	rise(center - Vector2(0.0, 8.0), "+%d" % value, color.lightened(0.35))
 	hud.punch_bag()
-	tip.call("TIP_ORE", &"action_primary")
+	voice.tip("TIP_ORE", &"action_primary")
 
 
 func _on_boom(center: Vector2) -> void:
 	Audio.play_sfx(&"boom")
-	var away: Vector2 = miner_center() - center
-	if away.length() < CELL * NEAR_BLAST:
-		blow(away if not away.is_zero_approx() else Vector2.UP, 0.07)
+	if miner_center().distance_to(center) < CELL * NEAR_BLAST:
+		hold_still(0.07)
 	light_up(Color("ffd9a8"), 0.6)
 	view.fx.burst(center, Color("ff8a3c"), 50, 170.0, 0.2, 0.6)
 	view.fx.burst(center, Color("55524e"), 24, 110.0, 1.0, 1.0)
@@ -311,18 +331,18 @@ func _on_boom(center: Vector2) -> void:
 
 func _on_cut(center: Vector2) -> void:
 	Audio.play_sfx(&"cut")
-	blow(Vector2.DOWN, 0.08)
+	hold_still(0.08)
 	light_up(Palette.negative(), 0.45)
 	view.fx.burst(center, MineActors.ROPE_SLACK, 24, 100.0, 0.6, 0.7)
-	hud.show_banner(tree.root.tr("GAME_CUT"), "", Palette.negative())
-	tip.call("TIP_CUT" if sim.stump == null else "TIP_CUT_SPLICE", &"")
+	voice.banner(tree.root.tr("GAME_CUT"), "", Palette.negative())
+	voice.tip("TIP_CUT" if sim.stump == null else "TIP_CUT_SPLICE")
 
 
 func _on_sold(center: Vector2, value: int) -> void:
 	Audio.play_sfx(&"sold")
 	view.actors.cheer(0.9)
 	var side: float = SOLD_SIDE if center.y < 0.0 else 0.0
-	view.fx.float_text(center + Vector2(side, -18.0), "+%d" % value, Palette.gold())
+	voice.number(center + Vector2(side, -18.0), "+%d" % value, Palette.gold())
 	view.fx.burst(center, Palette.gold(), 22, 80.0, 0.7, 0.8)
 	if Juice.reduced_motion or not view.sale.begin(sim, center, view.actors.carried, hud):
 		hud.punch_money()
@@ -333,7 +353,7 @@ func _on_layer(layer: int) -> void:
 		return
 	arrive(layer)
 	if layer == 2:
-		tip.call("TIP_SHALE", &"action_primary")
+		voice.tip("TIP_SHALE", &"action_primary")
 
 
 ## Says the name of a layer, or of what lies behind its hall.
@@ -344,6 +364,7 @@ func arrive(layer: int, title: String = "") -> void:
 
 func _banner(title: String, sub: String, layer: int) -> void:
 	var color: Color = LAYER_COLORS[clampi(layer - 1, 0, LAYER_COLORS.size() - 1)]
-	hud.show_banner(tree.root.tr(title), tree.root.tr(sub).format({"layer": layer}), color)
+	var about: String = tree.root.tr(sub).format({"layer": layer})
+	voice.banner(tree.root.tr(title), about, color, MineVoice.Rank.RULE)
 	view.moments.arrive(color)
 	light_up(color, 0.15)

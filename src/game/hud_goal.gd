@@ -72,7 +72,7 @@ func refresh(mine: MineSim, whose: Profile, everybodys: bool) -> void:
 	if contract >= 0:
 		_refresh_contract()
 		return
-	if _refresh_job() or _refresh_order():
+	if _refresh_heart() or _refresh_job() or _refresh_haul() or _refresh_order():
 		return
 	# The first ore brings the first goal.
 	visible = not daily and (profile.total_sold > 0 or sim.cargo_count() > 0)
@@ -125,6 +125,34 @@ func _refresh_contract() -> void:
 	_show(_limit, "   ".join(limits))
 	_limit.visible = not limits.is_empty()
 	_warn_limit((seconds >= 0 and seconds < 30) or (cap.y > 0 and cap.x * 4 >= cap.y * 3))
+
+
+## With a heart on the cable nothing else counts: what it is, and how far it still is.
+func _refresh_heart() -> bool:
+	if not sim.carries_heart:
+		return false
+	_show_load(HeartTable.name_key(MineHeart.kind(sim)), Palette.negative())
+	return true
+
+
+## The same for a chest or whoever hangs under him.
+func _refresh_haul() -> bool:
+	if sim.haul.item <= 0:
+		return false
+	_show_load(RoomTable.item_key(sim.haul.item), Palette.lamp())
+	return true
+
+
+func _show_load(key: String, color: Color) -> void:
+	visible = true
+	var left: float = sim.rope.length()
+	_show(_name, tr(key))
+	_show(_cost, tr("GAME_TO_WINCH").format({"metres": ceili(left)}))
+	_coin.visible = false
+	_limit.visible = false
+	_bar.visible = true
+	_bar.value = 1.0 - clampf(left / maxf(MineCable.limit(sim), 1.0), 0.0, 1.0)
+	_bar.color = color
 
 
 ## The job he has with him: how far it is, and the one number that can spoil it.

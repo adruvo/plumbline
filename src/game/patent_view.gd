@@ -18,7 +18,11 @@ const NAME_SIZE: int = 34
 const TEXT_SIZE: int = 25
 const STATE_SIZE: int = 23
 ## All of that on a phone, where the canvas is small.
-const PHONE: float = 1.9
+const PHONE: float = 1.6
+## Lower there, and both plates stand together under the winch: the wheel of the left thumb and the
+## tools under the right one have the corners.
+const PHONE_PLATE: Vector2 = Vector2(440.0, 174.0)
+const PHONE_GAP: float = 14.0
 ## Tiles from a machine at which its plate is there, once he has one of the two.
 const NEAR: int = 2
 
@@ -75,19 +79,25 @@ static func _plate(on: MineProps, hall: int, side: int) -> void:
 	var zoom: float = on.view.zoom
 	var top: Vector2 = (Vector2(PatentRules.place(hall, side)) + Vector2(0.5, 1.0)) * CELL
 	top += Vector2(0.0, 0.5 * CELL)
-	var scale: float = PHONE if PhonePage.active() else 1.0
+	var phone: bool = PhonePage.active()
+	var scale: float = PHONE if phone else 1.0
+	var plate: Vector2 = PHONE_PLATE if phone else PLATE
+	if phone:
+		var aside: float = (plate.x * scale * 0.5 + PHONE_GAP) / zoom
+		var middle: float = (float(MineWorld.STATIONS[hall].x) + 0.5) * CELL
+		top.x = middle + (aside if top.x > middle else -aside)
 	on.draw_set_transform(top, 0.0, Vector2.ONE * scale / zoom)
-	var corner: Vector2 = Vector2(-PLATE.x * 0.5, 0.0)
+	var corner: Vector2 = Vector2(-plate.x * 0.5, 0.0)
 	var tone: Color = Palette.ACCENT_BRIGHT if his else Palette.gold()
-	on.draw_rect(Rect2(corner - Vector2(3.0, 3.0), PLATE + Vector2(6.0, 6.0)), DARK)
-	on.draw_rect(Rect2(corner, PLATE), PAPER)
-	on.draw_rect(Rect2(corner, Vector2(PLATE.x, 5.0)), tone)
-	var room: float = PLATE.x - MARGIN * 2.0
-	var line: Vector2 = corner + Vector2(MARGIN, 40.0)
+	on.draw_rect(Rect2(corner - Vector2(3.0, 3.0), plate + Vector2(6.0, 6.0)), DARK)
+	on.draw_rect(Rect2(corner, plate), PAPER)
+	on.draw_rect(Rect2(corner, Vector2(plate.x, 5.0)), tone)
+	var room: float = plate.x - MARGIN * 2.0
+	var line: Vector2 = corner + Vector2(MARGIN, 34.0 if phone else 40.0)
 	_line(on, font, line, on.tr(RelicTable.name_key(patent)), room, NAME_SIZE, tone)
 	on.draw_multiline_string(
 		font,
-		line + Vector2(0.0, 31.0),
+		line + Vector2(0.0, 28.0 if phone else 31.0),
 		on.tr(RelicTable.text_key(patent)),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		room,
@@ -95,7 +105,7 @@ static func _plate(on: MineProps, hall: int, side: int) -> void:
 		3,
 		Palette.TEXT
 	)
-	line.y = corner.y + PLATE.y - 14.0
+	line.y = corner.y + plate.y - (10.0 if phone else 14.0)
 	_line(on, font, line, state_of(on.sim, hall, patent), room, STATE_SIZE, Color(tone, 0.85))
 	on.draw_set_transform(Vector2.ZERO)
 
@@ -120,4 +130,4 @@ static func on_taken(to: MineFeedback, center: Vector2, patent: int) -> void:
 	to.view.fx.burst(center - Vector2(0.0, 12.0), Palette.ACCENT_BRIGHT, 30, 95.0, -0.1, 0.9)
 	to.view.actors.cheer(0.8)
 	to.say(center, RelicTable.name_key(patent), Palette.ACCENT_BRIGHT)
-	to.tip.call("TIP_PATENT", &"")
+	to.voice.tip("TIP_PATENT")

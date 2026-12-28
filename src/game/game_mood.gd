@@ -45,8 +45,7 @@ static var _shader: Shader
 
 var sim: MineSim
 var feedback: MineFeedback
-## Shows a tip once, see Game.show_tip.
-var tip: Callable
+var voice: MineVoice
 
 var _material: ShaderMaterial
 var _reel_player: AudioStreamPlayer
@@ -81,6 +80,8 @@ func _ready() -> void:
 	vignette.material = _material
 	add_child(vignette)
 	_keeper = KeeperSays.new()
+	_keeper.may_speak = func() -> bool: return voice.is_free()
+	_keeper.began.connect(func(words: String, seconds: float) -> void: voice.hear(words, seconds))
 	add_child(_keeper)
 	_reel_player = _player(&"reel", Settings.BUS_SFX, -9.0)
 	_grind_player = _player(&"grind", Settings.BUS_SFX, SILENT_DB)
@@ -94,6 +95,11 @@ func _ready() -> void:
 func hush() -> void:
 	_reel_player.stop()
 	_grind_player.stop()
+
+
+## The old man says something: the other voices wait.
+func keeper_talks() -> bool:
+	return _keeper.is_talking()
 
 
 func update(delta: float, playing: bool) -> void:
@@ -116,8 +122,13 @@ func update(delta: float, playing: bool) -> void:
 	if sim.state == MineSim.State.LOST:
 		danger = 1.0
 	_danger = move_toward(_danger, danger, delta * 1.5)
+	if playing and sim.carries_heart and HunterPack.holds(sim):
+		if sim.gear.fork > 0.0:
+			voice.warn("TIP_HEART_HELD", MinerHands.STRIKE)
+		else:
+			voice.warn("TIP_HEART_HELD_PULL", &"action_primary")
 	if danger > 0.0 and playing:
-		tip.call("TIP_AIR", &"")
+		voice.tip("TIP_AIR")
 		_beep -= delta
 		if _beep <= 0.0:
 			_beep = lerpf(1.1, 0.35, danger)

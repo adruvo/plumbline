@@ -4,6 +4,9 @@ extends PanelContainer
 ## may wait down there. The words stand beside his head and stay readable while the miner goes
 ## down. In the halls below his voice comes out of the brass tube beside the winch.
 
+## He has begun a line, and how long it will stand there.
+signal began(words: String, seconds: float)
+
 ## Seconds a line stays: a start, and more for every letter.
 const SECONDS: float = 3.0
 const LETTER: float = 0.062
@@ -29,6 +32,9 @@ const RICH: int = 60
 ## The lamp went out on the last trip: he knows it in the next mine.
 static var _pulled_up: bool = false
 static var _talked: int = 0
+
+## Asked before he begins, true when he has the word: nobody else is being read. Empty: always.
+var may_speak: Callable
 
 var _words: Label
 var _mouth: Vector2 = HEAD
@@ -61,7 +67,7 @@ func _ready() -> void:
 
 
 func is_talking() -> bool:
-	return visible
+	return _age >= 0.0
 
 
 ## Call every frame. quiet: something else is on the screen.
@@ -71,6 +77,8 @@ func refresh(delta: float, view: MineView, hud: GameHud, quiet: bool) -> void:
 		_pulled_up = true
 	if _age < 0.0:
 		if quiet or not sim.at_base() or sim.move_left > 0 or sim.away > 0:
+			return
+		if may_speak.is_valid() and not may_speak.call():
 			return
 		if _next.is_empty():
 			# The fifth trip stays the opening of its mine: from then on the tales count.
@@ -83,7 +91,8 @@ func refresh(delta: float, view: MineView, hud: GameHud, quiet: bool) -> void:
 	_age += delta
 	if not _next.is_empty() and not sim.at_base():
 		# He is on his way: only what waits down there still matters.
-		_begin(_next[_next.size() - 1], sim)
+		if not may_speak.is_valid() or may_speak.call():
+			_begin(_next[_next.size() - 1], sim)
 		_next.clear()
 	if _age > _seconds or sim.state != MineSim.State.PLAYING:
 		_age = -1.0
@@ -121,6 +130,7 @@ func _begin(words: String, sim: MineSim) -> void:
 	_mouth = HEAD if sim.at_surface() else Vector2(sim.anchor) + TUBE
 	Audio.play_sfx_pitched(TaleSounds.voice_name(_talked), 1.0, -9.0)
 	_talked += 1
+	began.emit(words, _seconds)
 
 
 ## One line before each of the first trips.

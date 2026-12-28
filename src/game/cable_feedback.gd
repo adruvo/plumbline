@@ -39,12 +39,12 @@ func handle(event: Vector4i, to: MineFeedback) -> bool:
 				_on_pack(center, to)
 				return true
 			if event.w == RoomTable.Item.RUNNER:
-				to.tip.call("TIP_RUNNER", MinerHands.SEND)
+				to.voice.tip("TIP_RUNNER", MinerHands.SEND)
 			elif event.w == RoomTable.Item.FORK:
-				to.tip.call("TIP_FORK", MinerHands.STRIKE)
+				to.voice.tip("TIP_FORK", MinerHands.STRIKE)
 		MineSim.Ev.ROOM:
 			if event.w == RoomTable.BUNKER and to.sim.gear.runner > 0:
-				to.tip.call("TIP_BUNKER", MinerHands.SEND)
+				to.voice.tip("TIP_BUNKER", MinerHands.SEND)
 	return false
 
 
@@ -62,7 +62,7 @@ func _on_pocket(kind: int, center: Vector2, to: MineFeedback) -> void:
 			tone = Color("ffc04a")
 			sound = &"pocket_resin"
 			words = "GAME_POCKET_RESIN"
-			to.tip.call("TIP_POCKET_RESIN", &"")
+			to.voice.tip("TIP_POCKET_RESIN")
 	Audio.play_sfx(sound)
 	to.view.fx.burst(center, tone, 18, 80.0, -0.1, 0.8)
 	to.say(center, words, tone)
@@ -74,7 +74,7 @@ func _on_pack(center: Vector2, to: MineFeedback) -> void:
 	to.view.moments.wave(center, Palette.gold(), 1.0, 1.4)
 	var worth: int = to.sim.tally.get(EndlessRules.PACK, 0)
 	var about: String = tr("GAME_PACK_TEXT").format({"count": worth})
-	to.hud.show_banner(tr("GAME_PACK"), about, Palette.gold())
+	to.voice.banner(tr("GAME_PACK"), about, Palette.gold())
 
 
 func _on_runner(sign_of: int, center: Vector2, to: MineFeedback) -> void:
@@ -83,7 +83,7 @@ func _on_runner(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 			Audio.play_sfx(&"runner_send")
 			to.view.actors.pluck(0.7)
 			to.view.fx.burst(center, Palette.gold(), 8, 60.0, 0.2, 0.4)
-			to.tip.call("TIP_RUNNER_SENT", &"")
+			to.voice.tip("TIP_RUNNER_SENT")
 		MineRunner.Sign.BEND:
 			Audio.play_sfx_pitched(&"runner_roll", randf_range(0.92, 1.1), -10.0)
 		MineRunner.Sign.HOME:
@@ -107,12 +107,12 @@ func _on_fork(sign_of: int, center: Vector2, to: MineFeedback) -> void:
 		MineFork.Sign.ANSWER:
 			to.view.fx.pop(center, TONE, true)
 			Audio.play_sfx_pitched(&"ore", randf_range(1.35, 1.6), -14.0)
-			to.tip.call("TIP_FORK_ORE", &"")
+			to.voice.tip("TIP_FORK_ORE")
 		MineFork.Sign.OPENED:
 			Audio.play_sfx(&"skin_open")
 			to.view.fx.burst(center, LivingTiles.FLESH, 22, 90.0, 0.3, 0.8)
 			to.say(center, "GAME_SKIN_OPEN", TONE)
-			to.tip.call("TIP_SKIN_OPEN", &"")
+			to.voice.tip("TIP_SKIN_OPEN")
 		MineFork.Sign.CLOSED:
 			to.near_sound(&"skin_shut", center, 1.0, -8.0)
 		MineFork.Sign.REFUSED:
@@ -125,7 +125,7 @@ func _refuse(key: String, center: Vector2, to: MineFeedback) -> void:
 		return
 	_refused_at = to.sim.ticks
 	Audio.play_ui(&"ui_error")
-	to.say(center, key, Palette.TEXT_DIM)
+	to.reply(center, key, Palette.TEXT_DIM)
 
 
 func _on_curio(cell: Vector2i, center: Vector2, to: MineFeedback) -> void:
@@ -133,10 +133,11 @@ func _on_curio(cell: Vector2i, center: Vector2, to: MineFeedback) -> void:
 	if curio < 0:
 		return
 	Audio.play_sfx(&"curio")
-	to.say(center, CurioTable.name_key(curio), Palette.lamp())
 	to.view.fx.burst(center, Palette.lamp(), 14, 60.0, -0.1, 0.8)
 	var is_new: bool = not to.hud.profile.curios.has(curio)
 	var here: int = to.sim.tally.get(CurioTable.TALLY + CurioTable.IDS[curio], 0)
+	var words: String = tr(CurioTable.name_key(curio))
 	if is_new and here == 1:
-		to.say(center + Vector2(0.0, 14.0), "GAME_CURIO_NEW", Palette.gold())
-	to.tip.call("TIP_CURIO", &"")
+		words = "%s: %s" % [tr("GAME_CURIO_NEW"), words]
+	to.say(center, CurioTable.name_key(curio), Palette.lamp(), words)
+	to.voice.tip("TIP_CURIO")

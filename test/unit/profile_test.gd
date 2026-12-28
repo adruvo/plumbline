@@ -66,6 +66,7 @@ func test_dictionary_round_trip_through_json() -> void:
 	profile.levels = {"cable": 2, "drill": 1}
 	profile.record_descent(30, 900, true)
 	profile.claim_hint("reel")
+	profile.words_said["GAME_TAUT"] = 2
 	profile.see_relic(4)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(profile.to_dict()))
 	var copy: Profile = Profile.from_dict(parsed)
@@ -75,6 +76,7 @@ func test_dictionary_round_trip_through_json() -> void:
 	assert_int(copy.best_depth).is_equal(30)
 	assert_int(copy.wins).is_equal(1)
 	assert_bool(copy.claim_hint("reel")).is_false()
+	assert_int(copy.words_said["GAME_TAUT"]).is_equal(2)
 	assert_bool(copy.relics_seen.has(4)).is_true()
 
 

@@ -144,11 +144,6 @@ func set_reduced_motion(enabled: bool) -> void:
 	_changed(&"reduced_motion")
 
 
-func set_screen_shake(value: float) -> void:
-	data.screen_shake = clampf(value, 0.0, 1.0)
-	_changed(&"screen_shake")
-
-
 func set_color_safe_palette(enabled: bool) -> void:
 	data.color_safe_palette = enabled
 	Palette.color_safe = enabled

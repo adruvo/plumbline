@@ -8,6 +8,9 @@ func test_a_new_game_shows_the_start_tip_and_the_hud() -> void:
 	var game: Game = _game(runner)
 	assert_bool(game.sim.at_surface()).is_true()
 	assert_str(game.hud.tip_text()).is_equal("Hold S to dig down.")
+	# It counts as told once he had the time to read it.
+	assert_bool(game.profile.hints_seen.has("TIP_START")).is_false()
+	await _ticks(runner, 200)
 	assert_bool(game.profile.hints_seen.has("TIP_START")).is_true()
 	assert_object(runner.find_child("PauseButton")).is_not_null()
 	assert_bool(game.daily).is_false()
@@ -193,13 +196,14 @@ func test_who_knows_the_vault_picks_a_chart_and_gets_its_order() -> void:
 	await runner.simulate_frames(3)
 	assert_object(game.overlay()).is_instanceof(CableScreen)
 	await _key(runner, KEY_ENTER)
-	await runner.simulate_frames(3)
+	await runner.simulate_frames(6)
 	assert_object(game.overlay()).is_null()
 	assert_int(game.sim.order).is_equal(picked.order)
 	assert_int(game.sim.world.nature).is_equal(picked.nature)
 	assert_int(game.sim.world.seed_value).is_equal(picked.world_seed)
-	var order: String = tr(OrderTable.name_key(picked.order))
-	assert_str(game.hud.banner_text().to_lower()).contains(order.to_lower())
+	var order: String = tr(OrderTable.name_key(picked.order)).to_lower()
+	await _until(runner, func() -> bool: return game.hud.banner_text().to_lower().contains(order))
+	assert_str(game.hud.banner_text().to_lower()).contains(order)
 	# Filling it pays and opens a relic.
 	game.sim.count(OrderTable.counter(picked.order, "need"), 999)
 	await _ticks(runner, OrderRules.STEP + 2)
@@ -277,14 +281,16 @@ func test_the_ember_hall_is_a_second_surface_with_a_shop() -> void:
 	var picked: int = game.sim.tally.get("sold", 0)
 	assert_int(game.profile.money).is_equal(MineSim.WIN_BONUS + picked)
 	assert_int(game.profile.deepest_layer).is_equal(3)
+	await _until(runner, func() -> bool: return game.hud.banner_text() == "Ember Hall")
 	assert_str(game.hud.banner_text()).is_equal("Ember Hall")
 	# The hoist that stands there is told after the name of the hall, not over it.
 	assert_int(game.sim.gear.rig).is_equal(RigTable.HOIST)
-	for wait: int in 400:
-		if game.hud.banner_text() != "Ember Hall" and game.hud.banner_text() != "":
-			break
-		await _ticks(runner, 2)
-	assert_str(game.hud.banner_text()).is_equal(tr("RIG_HOIST"))
+	await _until(runner, func() -> bool: return game.hud.banner_text() == tr("RIG_HOIST"))
+	(
+		assert_str(game.hud.banner_text())
+		. override_failure_message("still to be said: %s" % ", ".join(game.voice.waiting()))
+		. is_equal(tr("RIG_HOIST"))
+	)
 	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.EMBER_HALL)).is_true()
 	assert_bool(Platform.backend.is_achievement_unlocked(AchievementTable.LAYER_2)).is_true()
 	await _key(runner, KEY_E)
@@ -450,6 +456,8 @@ func test_a_blackout_loses_the_contract_and_nothing_else() -> void:
 func test_a_saved_descent_continues_where_it_stopped() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var game: Game = _game(runner)
+	await _until(runner, func() -> bool: return game.profile.hints_seen.has("TIP_START"))
+	assert_array(game.profile.hints_seen).contains(["TIP_START"])
 	await _walk_to(runner, &"move_down", Vector2i(X, 2))
 	game.profile.money = 55
 	game.store_progress()

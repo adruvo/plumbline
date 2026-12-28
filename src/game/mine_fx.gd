@@ -30,6 +30,8 @@ const LETTERS: Vector2i = Vector2i(33, 122)
 
 ## A part of the screen (a banner) that rising words move below, empty for none.
 var keep_out: Rect2 = Rect2()
+## The miner, in art pixels: no text lies on him.
+var miner: Rect2
 ## The HUD panels (screen units): a rising word moves off them toward the middle.
 var panels: Array[Rect2] = []
 ## Where ore flies to (the miner's bag), in world units.
@@ -249,6 +251,11 @@ func text_size_of(text: String) -> int:
 	return _text_size[slot] if slot >= 0 else 0
 
 
+## Where the texts of the last picture stand on the screen, for tests.
+func text_boxes() -> Array[Rect2]:
+	return _placed.slice(1)
+
+
 ## Texts on screen, for tests.
 func texts() -> PackedStringArray:
 	var shown: PackedStringArray = PackedStringArray()
@@ -395,7 +402,8 @@ func _draw() -> void:
 		draw_rect(Rect2(_position[slot].floor(), Vector2(size, size)), color)
 	_draw_pops()
 	_draw_seekers()
-	_placed.clear()
+	# He is the first box: every text finds its place beside him.
+	_placed.assign([get_global_transform_with_canvas() * miner])
 	var to_screen: Transform2D = get_global_transform_with_canvas()
 	var bottom: float = get_viewport_rect().size.y - SafeArea.insets(self).w - TEXT_MARGIN
 	for slot: int in MAX_TEXTS:

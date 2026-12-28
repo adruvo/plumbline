@@ -216,22 +216,19 @@ func test_feedback_counts_ore_and_survives_every_event() -> void:
 	feedback.sim = sim
 	feedback.view = view
 	feedback.hud = hud
-	feedback.shake = ScreenShake.new()
 	feedback.tree = get_tree()
-	var tips: Array[String] = []
-	feedback.tip = func(id: String, _action: StringName) -> void: tips.append(id)
+	feedback.voice = VoiceBench.voice(sim, view, hud)
 	Audio.register_all(MineSounds.all())
 	Settings.set_reduced_motion(true)
 	for kind: int in MineSim.Ev.values():
 		feedback.handle(Vector4i(kind, MineWorld.SHAFT_X, 3, 2))
 	Settings.set_reduced_motion(false)
 	assert_int(feedback.ore_dug).is_equal(1)
-	assert_array(tips).contains(["TIP_ORE", "TIP_BAG", "TIP_CABLE", "TIP_BOULDER", "TIP_CUT"])
-	# With reduced motion nothing moves the picture, whatever happens.
-	assert_bool(feedback.shake.is_active()).is_false()
+	# The lamp goes out among them: from there on nothing is told.
+	assert_int(feedback.voice.waiting().size()).is_equal(0)
+	# With reduced motion the time never stops either.
 	assert_bool(HitStop.is_active()).is_false()
 	assert_float(feedback.flash).is_greater(0.0)
-	assert_str(hud.banner_text()).is_not_empty()
 	hud.refresh(0.016)
 	var prompt: Control = hud.find_child("Prompt", true, false)
 	hud.set_prompt(&"open_shop", "HINT_SHOP")

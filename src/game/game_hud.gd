@@ -5,7 +5,6 @@ extends MarginContainer
 
 signal pause_pressed
 
-const TIP_SECONDS: float = 7.0
 ## How long the first look at the gauges explains them, one after the other.
 const HELP_SECONDS: float = HudGauges.LEGEND_STEP * 3.0
 const HELP_HINT: String = "HELP_GAUGES"
@@ -47,9 +46,7 @@ var _hints: HintBar
 var _banner: HudBanner
 var _tip_panel: PanelContainer
 var _tip: Label
-var _tip_left: float = 0.0
-## The tip on screen was given below: up at the winch it is old news.
-var _tip_is_from_below: bool = false
+var _shows_tip: bool = false
 var _prompt: PanelContainer
 var _prompt_hints: HintBar
 var _prompt_action: StringName = &""
@@ -102,13 +99,6 @@ func refresh(delta: float) -> void:
 	_fork.visible = sim.gear.fork > 0.0
 	# The tone has to die away before he can strike again.
 	_refresh_tool(_fork, &"fork", 1 if sim.fork.rest == 0 else 0)
-	if _tip_left > 0.0:
-		_tip_left -= delta
-		if _tip_is_from_below and sim.at_base():
-			_tip_left = 0.0
-		if _tip_left <= 0.0:
-			# Hidden when gone, so a toast may stand where it was.
-			Juice.fade_out(_tip_panel, 0.4).tween_callback(_hide_old_tip)
 	_explain_gauges()
 
 
@@ -145,7 +135,8 @@ func gauge_help_shown() -> bool:
 	return _gauges.is_explaining()
 
 
-## A one line tip at the bottom. text is already translated.
+## A one line tip at the bottom until hide_tip. text is already translated. Only MineVoice calls
+## this and show_banner: it knows whose turn it is.
 func show_tip(text: String) -> void:
 	_tip.text = text
 	# Two lines rather than under the wheel, the drum or the dials of the tools.
@@ -155,19 +146,26 @@ func show_tip(text: String) -> void:
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD if wide > room else TextServer.AUTOWRAP_OFF
 	_tip.custom_minimum_size.x = room if wide > room else 0.0
 	_tip_panel.reset_size()
-	_tip_left = TIP_SECONDS
-	_tip_is_from_below = sim != null and not sim.at_base()
+	_shows_tip = true
 	_tip_panel.visible = true
 	Juice.fade_in(_tip_panel, 0.25)
 
 
-func _hide_old_tip() -> void:
-	if _tip_left <= 0.0:
+func hide_tip() -> void:
+	if not _shows_tip:
+		return
+	_shows_tip = false
+	# Hidden when gone, so a toast may stand where it was.
+	Juice.fade_out(_tip_panel, 0.3).tween_callback(_drop_tip)
+
+
+func _drop_tip() -> void:
+	if not _shows_tip:
 		_tip_panel.visible = false
 
 
 func tip_text() -> String:
-	return _tip.text if _tip_left > 0.0 else ""
+	return _tip.text if _shows_tip else ""
 
 
 ## Big words across the top: a new layer, a cut cable.
@@ -175,21 +173,13 @@ func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> voi
 	_banner.announce(title, sub, color)
 
 
-## The same for news that can wait until the banner that hangs there has been read.
-func show_banner_after(title: String, sub: String, color: Color) -> void:
-	_banner.after(title, sub, color)
-
-
-## What was just said is no longer true: the big words and the tip go at once.
-func take_back() -> void:
+## The big words go before their time.
+func fold_banner() -> void:
 	_banner.fold()
-	_tip_left = 0.0
-	_tip_panel.visible = false
 
 
-## The air is gone: nothing more to be told or bought down here.
+## The air is gone: nothing more to be bought down here.
 func go_dark() -> void:
-	take_back()
 	_goal.go_dark()
 
 

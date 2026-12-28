@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 const SCREEN: Vector2 = Vector2(1920.0, 1080.0)
 const FRAMES_PER_SECOND: int = 60
-## All that may move the picture, each with a long rest after it.
+## Heavy blows: they are seen and heard, and the picture stands still all the same.
 const RARE: Array[int] = [
 	MineSim.Ev.ROCK_HIT,
 	MineSim.Ev.CUT,
@@ -16,7 +16,6 @@ const RARE: Array[int] = [
 
 func before_test() -> void:
 	Settings.set_reduced_motion(false)
-	Settings.set_screen_shake(1.0)
 	Audio.register_all(MineSounds.all())
 	Engine.time_scale = 1.0
 
@@ -41,9 +40,8 @@ func _feedback(sim: MineSim, view: MineView) -> MineFeedback:
 	feedback.sim = sim
 	feedback.view = view
 	feedback.hud = hud
-	feedback.shake = ScreenShake.new()
 	feedback.tree = get_tree()
-	feedback.tip = func(_id: String, _action: StringName) -> void: pass
+	feedback.voice = VoiceBench.voice(sim, view, hud)
 	return feedback
 
 
@@ -71,7 +69,6 @@ func test_a_minute_of_digging_moves_the_picture_only_after_the_miner() -> void:
 				seen[event.x] = seen.get(event.x, 0) + 1
 				feedback.handle(event)
 				view.moments.handle(event, feedback)
-		view.shake_offset = feedback.shake.update(delta)
 		view.moments.dread = 0.8
 		for each: MineView in [view, plain]:
 			each.alpha = ticker.alpha()
@@ -90,42 +87,22 @@ func test_a_minute_of_digging_moves_the_picture_only_after_the_miner() -> void:
 		assert_int(seen.get(rare, 0)).is_equal(0)
 
 
-func test_only_the_rare_blows_move_the_picture() -> void:
+## Whatever happens down there, the picture stays where the miner is.
+func test_no_event_moves_the_picture() -> void:
 	var sim: MineSim = MineSim.new(5)
 	var view: MineView = _view(sim)
 	view.update_view(0.016, SCREEN)
 	var feedback: MineFeedback = _feedback(sim, view)
+	var before: Vector2 = view.position
 	for kind: int in MineSim.Ev.values():
-		feedback.shake = ScreenShake.new()
 		var event: Vector4i = Vector4i(kind, sim.cell.x, sim.cell.y + 2, 2)
 		feedback.handle(event)
 		view.moments.handle(event, feedback)
+		for frame: int in 5:
+			view.update_view(0.016, SCREEN)
+		var place: Vector2 = view.position
 		(
-			assert_bool(feedback.shake.is_active())
+			assert_vector(place)
 			. override_failure_message("event %s" % MineSim.Ev.find_key(kind))
-			. is_equal(RARE.has(kind))
+			. is_equal(before)
 		)
-		if not RARE.has(kind):
-			continue
-		# Switched off means none at all.
-		feedback.shake = ScreenShake.new()
-		feedback.shake.strength = 0.0
-		feedback.handle(event)
-		assert_vector(feedback.shake.update(0.1)).is_equal(Vector2.ZERO)
-
-
-## The tremor of the third trip is for the ears, the rock and the dust.
-func test_the_first_tremor_leaves_the_picture_alone() -> void:
-	var sim: MineSim = MineSim.new(5)
-	var feedback: MineFeedback = _feedback(sim, _view(sim))
-	var at: Vector2i = sim.cell
-	feedback.handle(Vector4i(MineSim.Ev.QUAKE_WARN, at.x, at.y, GroundRules.TREMOR))
-	feedback.handle(Vector4i(MineSim.Ev.QUAKE, at.x, at.y, GroundRules.TREMOR))
-	assert_bool(feedback.shake.is_active()).is_false()
-
-
-func test_a_blast_far_away_leaves_the_picture_alone() -> void:
-	var sim: MineSim = MineSim.new(5)
-	var feedback: MineFeedback = _feedback(sim, _view(sim))
-	feedback.handle(Vector4i(MineSim.Ev.BOOM, sim.cell.x, sim.cell.y + 9, 0))
-	assert_bool(feedback.shake.is_active()).is_false()

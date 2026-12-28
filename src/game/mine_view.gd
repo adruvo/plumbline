@@ -29,7 +29,6 @@ static var _role_texture: ImageTexture
 var sim: MineSim
 var zoom: float = 7.0
 var camera: Vector2 = Vector2.ZERO
-var shake_offset: Vector2 = Vector2.ZERO
 ## Shifts what the camera looks at, in tiles (the menu keeps the miner off center).
 var focus_offset: Vector2 = Vector2(0.0, 0.8)
 ## Tiles the camera looks higher while something hangs on the cable over him, slow enough
@@ -350,6 +349,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	props.queue_redraw()
 	water.show_at(_clock)
 	sale.advance(delta)
+	fx.miner = Rect2(miner * CELL - Vector2(7.0, 8.0), Vector2(14.0, 16.0))
 	fx.seek_target = (miner + Vector2(-0.25 * float(sim.facing.x), 0.05)) * CELL
 	motes.look = Vector2(sim.facing)
 	motes.advance(delta, camera, visible_world(screen_size), miner * CELL, reach * CELL)
@@ -459,7 +459,7 @@ func _follow(miner: Vector2, delta: float, screen_size: Vector2) -> void:
 			var low: float = miner.y * CELL + (0.5 - BAND.y) * visible_size.y
 			camera.y = clampf(camera.y, low, low + (BAND.y - BAND.x) * visible_size.y)
 	scale = Vector2(zoom, zoom)
-	position = (screen_size * 0.5 - camera * zoom + shake_offset).round()
+	position = (screen_size * 0.5 - camera * zoom).round()
 	back.follow(camera, visible_size)
 	_rock.follow(camera, visible_size.y)
 
