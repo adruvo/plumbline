@@ -84,6 +84,9 @@ func _tour() -> void:
 	await _wait(1.2)
 	if argument != "photos":
 		await _play(argument)
+		# A film is not made in real time: a late frame is the disk, and nobody sees it.
+		if OS.has_feature("movie"):
+			_watch.hitches.clear()
 		return
 	_folder = DevTools.argument(DevTools.user_arguments(), "--out")
 	_cover.visible = false
