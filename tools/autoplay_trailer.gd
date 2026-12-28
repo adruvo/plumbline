@@ -12,17 +12,33 @@ const FPS: float = 60.0
 const KIT: Dictionary = {
 	"cable": 7, "drill": 5, "tank": 5, "winch": 3, "bag": 4, "lamp": 4, "pitons": 3, "dynamite": 2
 }
-## The pictures of the shop page: name, shot, and the second of it.
+const SIZE: Vector2i = Vector2i(1920, 1080)
+## The pictures of the shop page: name, shot, the second of it, and the money he has then.
 const PHOTOS: Array[Array] = [
-	["1_corners", "hook", 2.9],
-	["2_hearts", "heart6", 0.15],
-	["3_kiln", "kiln", 1.4],
-	["4_vault", "vault", 1.6],
-	["5_living", "living", 1.6],
-	["6_heart", "haul", 1.8],
-	["7_beast", "mole", 1.6],
-	["8_yard", "yard", 6.5],
+	["1_corners", "hook", 2.4, 310],
+	["2_mole", "mole", 1.4, 85],
+	["3_yard", "yard", 6.5, 1240],
+	["4_vault", "vault", 1.6, 540],
+	["5_eel", "eel", 1.4, 30],
+	["6_hearts", "heart6", 0.15, 7150],
+	["7_living", "living", 1.6, 415],
+	["8_heart_home", "home", 3.7, 3075],
 ]
+## The way of the first shot, corner by corner.
+const CORNERS: Array[Vector2i] = [
+	Vector2i(0, 17),
+	Vector2i(5, 0),
+	Vector2i(0, 2),
+	Vector2i(-5, 0),
+	Vector2i(0, 2),
+	Vector2i(5, 0),
+	Vector2i(0, 2),
+	Vector2i(-4, 0),
+	Vector2i(0, 2),
+	Vector2i(4, 0),
+	Vector2i(0, 1)
+]
+const HOME_ROW: int = 5
 const WORDS: Dictionary[String, Dictionary] = {
 	"en":
 	{
@@ -55,9 +71,14 @@ var _folder: String = ""
 ## Name of the picture that is due, and the second of its shot. Empty while a film is made.
 var _photo: String = ""
 var _photo_at: float = 0.0
+var _photo_money: int = 0
 
 
 func _tour() -> void:
+	# The project starts in a smaller window, and a frame around it would take from the height.
+	get_window().borderless = true
+	get_window().size = SIZE
+	get_window().position = DisplayServer.screen_get_position(get_window().current_screen)
 	_build_cover()
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
 	await _wait(1.2)
@@ -69,28 +90,34 @@ func _tour() -> void:
 	for photo: Array in PHOTOS:
 		_photo = photo[0]
 		_photo_at = photo[2]
+		_photo_money = photo[3]
 		_captions.clear()
 		_by_bot = false
 		_near = 1.3
 		var shot: String = photo[1]
 		await _play(shot)
-		await _leave_to_menu()
+		if photo != PHOTOS[-1]:
+			await _leave_to_menu()
 
 
 func _play(shot: String) -> void:
 	match shot:
 		"hook":
 			await _shot_hook()
-		"dig":
-			await _shot_played(7, 0, 24, 2.7)
+		"start":
+			await _shot_start()
 		"blast":
 			await _shot_blast()
 		"cut":
 			await _shot_cut()
 		"mole":
 			await _shot_beast(HunterTable.Kind.MOLE, 2.7)
+		"eel":
+			await _shot_beast(HunterTable.Kind.EEL, 2.7)
 		"kiln":
 			await _shot_beast(HunterTable.Kind.SALAMANDER, 2.7)
+		"crab":
+			await _shot_beast(HunterTable.Kind.CRAB, 2.7)
 		"vault":
 			await _shot_played(60, 2, MineWorld.VAULT_ROW + 12, 2.7)
 		"living":
@@ -99,6 +126,8 @@ func _play(shot: String) -> void:
 			await _shot_haul()
 		"yard":
 			await _shot_yard()
+		"home":
+			await _shot_home()
 		"title":
 			await _shot_title()
 		_:
@@ -140,6 +169,8 @@ func _roll(seconds: float, cues: Array[Array] = []) -> void:
 		seconds = _photo_at
 		if game != null:
 			game.view.moments._base_zoom = game.view.zoom * minf(_near, 1.0)
+			game.profile.money = _photo_money
+			game.hud._shown_money = float(_photo_money)
 	elif game != null:
 		game.hud.visible = false
 		game.view.moments._base_zoom = game.view.zoom * _near
@@ -174,7 +205,9 @@ func _roll(seconds: float, cues: Array[Array] = []) -> void:
 	if not _photo.is_empty():
 		await RenderingServer.frame_post_draw
 		var began: int = Time.get_ticks_usec()
-		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_folder, _photo])
+		var picture: Image = get_viewport().get_texture().get_image()
+		_check(picture.get_size() == SIZE, "%s is %s" % [_photo, picture.get_size()])
+		picture.save_png("%s/%s.png" % [_folder, _photo])
 		FrameWatch.exclude(began)
 		FrameWatch.note("~screenshot")
 		_release_all()
@@ -231,37 +264,22 @@ func _way_mine(seed_value: int, station: int, turns: Array[Vector2i]) -> MineSim
 	return sim
 
 
-## The whole game in five seconds: he digs, the cable lies round four corners, and it takes him
-## back the way he came.
+## The cable lies round every corner he dug, and it takes him back the way he came.
 func _shot_hook() -> void:
-	var turns: Array[Vector2i] = [
-		Vector2i(0, 17),
-		Vector2i(5, 0),
-		Vector2i(0, 2),
-		Vector2i(-5, 0),
-		Vector2i(0, 2),
-		Vector2i(5, 0),
-		Vector2i(0, 2),
-		Vector2i(-4, 0),
-		Vector2i(0, 2),
-		Vector2i(4, 0),
-		Vector2i(0, 1)
-	]
-	var sim: MineSim = _way_mine(43, 0, turns)
+	var sim: MineSim = _way_mine(43, 0, CORNERS)
 	for down: int in range(1, 3):
 		sim.world.set_tile(sim.cell.x, sim.cell.y + down, Tiles.GOLD)
 	var game: Game = await _continue_with(sim, _rig_owner(CableTable.LINE))
 	if game == null:
 		return
 	_near = 0.92
-	_caption(0.4, 2.5, "bends")
-	_caption(2.8, 5.0, "home")
+	_caption(0.2, 2.4, "bends")
 	await _roll(
 		5.2,
 		[
 			[0.0, &"move_down", true],
 			[0.5, &"move_down", false],
-			[0.75, &"action_primary", true],
+			[0.6, &"action_primary", true],
 		]
 	)
 
@@ -325,22 +343,38 @@ func _shot_cut() -> void:
 func _shot_beast(kind: int, seconds: float) -> void:
 	var sim: MineSim = _hunt_mine(kind)
 	if kind == HunterTable.Kind.MOLE:
-		sim = _way_mine(HUNT_SEED, 0, [Vector2i(0, 15), Vector2i(3, 0), Vector2i(0, 4)])
+		sim = _way_mine(HUNT_SEED, 0, CORNERS)
 		sim.tales.open = true
 		sim.tales.trip = 7
 		sim.away = 20
 		sim.tales.hunter.sleep_at(sim.cell + Vector2i(-5, -3), kind, kind)
+	else:
+		_give_ground(sim, kind)
 	var game: Game = await _hunt_with(sim)
 	if game == null:
 		return
+	_near = 1.0
 	var beast: MineHunter = game.sim.tales.hunter
 	await _hunt_until(game, func() -> bool: return beast.mood == MineHunter.Mood.LUNGE, 20.0, true)
 	if kind == HunterTable.Kind.SALAMANDER:
 		var near: Callable = func() -> bool: return beast.gap_to(game.sim.cell) <= 9
 		await _hunt_until(game, near, 12.0, false)
 	else:
-		_caption(0.5, 2.5, "beast")
+		if kind == HunterTable.Kind.MOLE:
+			_caption(0.2, 2.4, "beast")
 	await _roll(seconds)
+
+
+## The plain rock of the staged shaft gets back what grows in this layer, but no holes.
+func _give_ground(sim: MineSim, kind: int) -> void:
+	var grown: MineWorld = MineWorld.generate_career(HUNT_SEED + 8, NatureTable.PLAIN)
+	for x: int in range(1, MineWorld.WIDTH - 1):
+		for y: int in range(sim.cell.y - 14, sim.cell.y + 12):
+			var tile: int = grown.tile(x, y)
+			if sim.world.tile(x, y) != HUNT_ROCK[kind - 1] or tile == Tiles.BOULDER:
+				continue
+			if grown.is_solid(x, y):
+				sim.world.set_tile(x, y, tile)
 
 
 ## One of the seven hearts in its chamber, and his hand on it.
@@ -348,10 +382,8 @@ func _shot_heart(heart: int) -> void:
 	var game: Game = await _in_the_chamber(heart, 3)
 	if game != null:
 		if heart == 1:
-			_caption(0.1, 1.4, "hearts")
-		if heart == 3:
-			_caption(-0.3, 1.1, "hearts")
-		await _roll(1.6, [[0.1, &"move_down", true]])
+			_caption(0.2, 1.8, "hearts")
+		await _roll(2.0, [[0.1, &"move_down", true]])
 
 
 func _in_the_chamber(heart: int, above: int) -> Game:
@@ -401,7 +433,39 @@ func _shot_yard() -> void:
 	await _hold(&"move_down", 0.8)
 	game.sim.cargo[0] = 4
 	game.sim.cargo[1] = 4
-	await _roll(3.2, [[0.0, &"action_primary", true], [1.2, &"action_primary", false]])
+	await _roll(4.0, [[0.0, &"action_primary", true], [1.2, &"action_primary", false]])
+
+
+## Down from the yard, and the winch turns over him.
+func _shot_start() -> void:
+	var owner: Profile = yard_profile("rich")
+	owner.feats.assign(AchievementTable.IDS)
+	var game: Game = await _yard_game(owner)
+	_near = 1.0
+	if game == null:
+		return
+	await _wait(0.6)
+	await _roll(2.7, [[1.0, &"move_down", true]])
+
+
+## The last metres with the heart: it comes up into the yard on the turning winch.
+func _shot_home() -> void:
+	var owner: Profile = yard_profile("master")
+	owner.feats.assign(AchievementTable.IDS)
+	var sim: MineSim = MineSim.new(4, owner.levels.duplicate(), null, CableTable.LINE)
+	sim.max_depth = MineWorld.HEART_ROW
+	sim.deepest_layer = 5
+	for y: int in HOME_ROW + 1:
+		sim.world.set_tile(MineWorld.SHAFT_X, y, Tiles.EMPTY)
+		_step_to(sim, Vector2i(MineWorld.SHAFT_X, y))
+	sim.heart = HeartRule.of(sim)
+	sim.carries_heart = true
+	var game: Game = await _continue_with(sim, owner)
+	_near = 1.0
+	if game == null:
+		return
+	_caption(0.4, 3.0, "home")
+	await _roll(5.2, [[0.3, &"action_primary", true], [3.0, &"action_primary", false]])
 
 
 ## The name is let down on its cable into the key picture, and the heart in it beats.
@@ -410,9 +474,8 @@ func _shot_title() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 110
 	add_child(layer)
-	var size: Vector2i = Vector2i(1920, 1080)
-	var still: TextureRect = _picture(layer, Art.paint("haul", size, 6, false, 0.2))
-	var swollen: TextureRect = _picture(layer, Art.paint("haul", size, 6, false, 1.0))
+	var still: TextureRect = _picture(layer, Art.paint("haul", SIZE, 6, false, 0.2))
+	var swollen: TextureRect = _picture(layer, Art.paint("haul", SIZE, 6, false, 1.0))
 	var title: TextureRect = _picture(layer, Art.logo(Vector2i(1152, 648), 6))
 	swollen.visible = false
 	FrameWatch.exclude(began)

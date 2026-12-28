@@ -8,22 +8,23 @@ const Reel := preload("res://tools/store/film_reel.gd")
 const Mov := preload("res://tools/store/film_mov.gd")
 const Score := preload("res://tools/store/trailer_score.gd")
 const FPS: int = 60
+const SIZE: Vector2i = Vector2i(1920, 1080)
 ## The order of the film: name of the shot and its length in bars of the music.
 const CUT: Array[Array] = [
-	["hook", 2.0],
-	["dig", 1.0],
-	["blast", 1.0],
-	["cut", 1.0],
+	["hook", 1.0],
 	["mole", 1.0],
-	["kiln", 1.0],
+	["start", 1.0],
+	["cut", 1.0],
+	["eel", 1.0],
+	["crab", 1.0],
 	["vault", 1.0],
 	["living", 1.0],
-	["heart1", 0.5],
-	["heart3", 0.5],
-	["heart5", 0.5],
-	["heart6", 0.5],
-	["haul", 2.0],
-	["yard", 1.0],
+	["heart1", 0.75],
+	["heart3", 0.75],
+	["heart5", 0.75],
+	["heart6", 0.75],
+	["haul", 1.0],
+	["home", 2.0],
 	["title", 2.0],
 ]
 const EFFECTS: float = 0.75
@@ -50,11 +51,16 @@ func _build(out: String) -> bool:
 		if not reel.read(path, bars * Score.BAR, FPS):
 			printerr("No shot in %s" % path)
 			return false
+		var first: Image = Image.new()
+		if first.load_jpg_from_buffer(reel.frames[0]) != OK or first.get_size() != SIZE:
+			printerr("%s is %s, not %s" % [path, first.get_size(), SIZE])
+			return false
 		rate = reel.rate
 		frames.append_array(reel.frames)
 		sound.append_array(_faded(reel.sound))
 	var mov: Mov = Mov.new()
 	mov.fps = FPS
+	mov.size = SIZE
 	mov.rate = rate
 	var file: String = out + "/trailer.mov"
 	if mov.write(file, frames, _mixed(sound, rate)) != OK:

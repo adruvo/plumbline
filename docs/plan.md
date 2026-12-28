@@ -2,6 +2,16 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.28.0, the shop window
+
+1. **Shop pictures** ([shop-page.md](shop-page.md); `tools\build_store_art.cmd`): three ideas side by side, the chosen one (cable, corner, heart) in every size Steam asks for.
+2. **The trailer** (`tools\trailer.cmd`): forty seconds of real play, filmed at 1920x1080 and 60 frames and cut to music of its own. The cutter refuses a shot of another size.
+   **Open:** film it again when the journeys are done.
+3. **Eight screenshots** (`tools\shop_shots.cmd`), English and Slovak, and the texts and tags of the page.
+4. **The demo** ends when the first heart is up (`DemoRules`). Its save goes on in the full game, and its last page says what waits there.
+5. **Release checklist** ([release-checklist.md](release-checklist.md)): what is ready, and what only the owner can do. The wording on AI-made content is theirs to confirm.
+6. **Open:** nobody has heard the music of the trailer yet, it was only measured.
+
 ## Done: 0.27.0, one voice and a fair heart
 
 1. **One voice** ([voice.md](voice.md); `MineVoice`): tips, plates, words and medals go through one place with ranks and one line. A tour of

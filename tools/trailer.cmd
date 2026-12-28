@@ -10,7 +10,7 @@ call "%~dp0_godot.cmd" || exit /b 1
 if not exist "%~f1" mkdir "%~f1"
 set "WORDS=en"
 if not "%~2"=="" set "WORDS=%~2"
-for %%S in (hook dig blast cut mole kiln vault living heart1 heart3 heart5 heart6 haul yard title) do (
+for %%S in (hook mole start cut eel crab vault living heart1 heart3 heart5 heart6 haul home title) do (
   echo %%S
   "%GODOT_BIN%" --path . --resolution 1920x1080 --write-movie "%~f1\shot_%%S.avi" --fixed-fps 60 -- --trailer=%%S --language=%WORDS% || exit /b 1
 )

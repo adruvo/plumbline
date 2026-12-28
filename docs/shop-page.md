@@ -132,11 +132,11 @@ what `tools\steam_check.cmd` proved with the own app id.
 
 | File | What it shows |
 | --- | --- |
-| `1_corners` | the cable around four corners, the miner at its end |
-| `2_hearts` | the Listening heart in its chamber |
-| `3_kiln` | the Kiln, a salamander on the cable |
+| `1_corners` | the cable around every corner he dug, the miner on his way back |
+| `2_mole` | the mole hauls at the line |
+| `3_yard` | home, the yard of a rich miner |
 | `4_vault` | the Magnet Vault |
-| `5_living` | the Living Rock |
-| `6_heart` | the heavy heart on the cable |
-| `7_beast` | the mole hauls at the line |
-| `8_yard` | home, the yard of a rich miner |
+| `5_eel` | the black pool and the eel |
+| `6_hearts` | the Listening heart in its chamber |
+| `7_living` | the Living Rock |
+| `8_heart_home` | the heavy heart hangs over the yard at night |
