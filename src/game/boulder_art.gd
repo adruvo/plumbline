@@ -6,6 +6,9 @@ extends RefCounted
 ## From where the light comes, up and a little left.
 const LIGHT: Vector2 = Vector2(-0.45, -0.89)
 
+const GAS: Array[Color] = [Color("16240f"), Color("465c22"), Color("b8d94a"), Color("f2ffc0")]
+const SIZES: PackedFloat32Array = [4.4, 3.3, 2.7, 2.2, 1.7, 1.7]
+
 
 ## A block with a flat top face and a ring of side faces. corners: how many sides it has.
 static func block(
@@ -92,3 +95,25 @@ static func gem(atlas: TileAtlas, cell: int, colors: Array, center: Vector2i, ra
 				tone = 3
 			var glow: float = [0.22, 0.5, 0.75, 1.0][tone]
 			atlas.px(cell, x, y, Color(str(colors[tone])), 0.95, glow)
+
+
+## Gas that is shut in the rock, as round bubbles: what looked like threads was read as writing.
+static func bubbles(atlas: TileAtlas, cell: int, variant: int) -> void:
+	for bubble: int in 6:
+		var turn: float = float(bubble) * 2.4 + float(variant) * 1.3
+		var at: Vector2 = Vector2(13.5, 13.5) + Vector2.from_angle(turn) * (2.5 + bubble * 1.75)
+		var wide: float = SIZES[bubble]
+		for y: int in range(floori(at.y - wide) - 1, ceili(at.y + wide) + 2):
+			for x: int in range(floori(at.x - wide) - 1, ceili(at.x + wide) + 2):
+				var from: Vector2 = Vector2(x, y) - at
+				var far: float = from.length() / wide
+				if far > 1.25:
+					continue
+				var shine: float = -from.dot(Vector2(0.5, 0.86)) / wide
+				# A thin bright skin round something dim: a bubble. Full and shining it was a gem.
+				var level: int = 0
+				if far <= 1.0:
+					level = 2 if far > 0.68 else 1
+				if shine > 0.32 and far > 0.3 and far < 0.66:
+					level = 3
+				atlas.px(cell, x, y, GAS[level], 0.2 + float(level) * 0.15, float(level) * 0.3)

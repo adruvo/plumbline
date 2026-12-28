@@ -361,6 +361,13 @@ static func roles(color_image: Image) -> ImageTexture:
 		var mean: Color = _mean(color_image, Tiles.HUMUS * TileAtlas.VARIANTS)
 		mean.a = FEATURE if cell >= TileAtlas.CHEST_CELL else CALM
 		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
+	for piece: int in GrownTiles.COUNT:
+		var cell: int = TileAtlas.GROWN_FIRST + piece
+		var kind: int = Tiles.HOTROCK if piece < GrownTiles.EMBER_CELLS else Tiles.NERVE
+		kind = Tiles.EMBER if piece >= GrownTiles.COALS_FIRST else kind
+		var mean: Color = _mean(color_image, kind * TileAtlas.VARIANTS)
+		mean.a = role_of(kind)
+		image.set_pixel(cell % TileAtlas.COLUMNS, cell / TileAtlas.COLUMNS, mean)
 	return ImageTexture.create_from_image(image)
 
 

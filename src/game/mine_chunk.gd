@@ -11,7 +11,6 @@ const HOSTS: Dictionary[int, int] = {
 	Tiles.GAS: Tiles.SHALE,
 	Tiles.RELIC: Tiles.STONE,
 	Tiles.CRYSTAL: Tiles.HARDROCK,
-	Tiles.HOTROCK: Tiles.BASALT,
 	Tiles.VENT: Tiles.BASALT,
 	Tiles.MAGMA: Tiles.BASALT,
 	Tiles.GLAND: Tiles.BONE,
@@ -44,7 +43,7 @@ func _draw() -> void:
 				continue
 			var host: int = _host(x, y)
 			if host == 0:
-				_tile(rect, kind * TileAtlas.VARIANTS + variant)
+				_draw_rock(x, y, kind, rect)
 			else:
 				_tile(rect, host * TileAtlas.VARIANTS + variant)
 			if kind != Tiles.BOULDER:
@@ -54,6 +53,34 @@ func _draw() -> void:
 			var health: float = sim.tile_health(x, y) if MineWorld.in_grid(x, y) else 1.0
 			if health < 1.0:
 				_tile(rect, TileAtlas.CRACK_FIRST + clampi(int((1.0 - health) * 3.0), 0, 2))
+
+
+## A tile that is its own rock. Glowing rock shows how far its patch goes at each of its corners.
+func _draw_rock(x: int, y: int, kind: int, rect: Rect2) -> void:
+	var piece: int = TileAtlas.GROWN_FIRST + GrownTiles.at(x, y)
+	if kind == Tiles.NERVE:
+		_tile(rect, piece + GrownTiles.EMBER_CELLS)
+		return
+	if kind == Tiles.EMBER:
+		_tile(rect, piece + GrownTiles.COALS_FIRST)
+		return
+	if kind != Tiles.HOTROCK:
+		_tile(rect, kind * TileAtlas.VARIANTS + TileAtlas.variant_at(x, y))
+		return
+	var half: float = float(GrownTiles.HALF)
+	for corner: int in 4:
+		var way: Vector2i = Vector2i(1 if corner % 2 == 1 else -1, 1 if corner > 1 else -1)
+		var shape: int = GrownTiles.corner_of(
+			_glows(x + way.x, y), _glows(x, y + way.y), _glows(x + way.x, y + way.y)
+		)
+		var part: Rect2 = Rect2(half * float(corner % 2), half * float(corner / 2), half, half)
+		var source: Rect2 = TileAtlas.region(piece + shape * GrownTiles.TILES)
+		_piece(rect, source, part, rect.size.x / float(TileAtlas.CELL))
+
+
+func _glows(x: int, y: int) -> bool:
+	var kind: int = _kind(x, y)
+	return kind == Tiles.HOTROCK or kind == Tiles.MAGMA
 
 
 ## An open cell: a picture on the back wall now and then, the shadow of the rock around it

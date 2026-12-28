@@ -6,7 +6,7 @@ extends RefCounted
 
 const CELL: int = 28
 const COLUMNS: int = 16
-const ROWS: int = 25
+const ROWS: int = 29
 const VARIANTS: int = 4
 ## Cell index of the first variant of each group.
 ## Rock behind the tunnels: dirt, shale, the Ember Hall, the Kiln, the Vault, living rock.
@@ -33,6 +33,8 @@ const GEMS: PackedInt32Array = [0, 1, 2, 9, 10, 7, 8]
 const GEM_FIRST: int = SCREE_CELL + 1
 const CHEST_CELL: int = GEM_FIRST + 7 * VARIANTS
 const SAC_CELL: int = CHEST_CELL + 1
+## Rock whose drawing runs on over many tiles, see GrownTiles.
+const GROWN_FIRST: int = SAC_CELL + 1
 ## Stones of a heap of gravel that lie across the border of its tile, the same on every
 ## variant, so a heap has no grid. The rest of the stones lie inside.
 const SCREE_RIM: Array[Vector3] = [
@@ -50,6 +52,7 @@ var normal_image: Image
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _height: PackedFloat32Array = PackedFloat32Array()
 var _glow: PackedFloat32Array = PackedFloat32Array()
+var _grown: GrownTiles = GrownTiles.new()
 
 
 func _init() -> void:
@@ -84,6 +87,10 @@ func _init() -> void:
 	_begin()
 	LivingTiles.sac(self, SAC_CELL)
 	_finish(SAC_CELL)
+	for piece: int in GrownTiles.COUNT:
+		_begin()
+		_grown.paint(self, GROWN_FIRST + piece, piece)
+		_finish(GROWN_FIRST + piece)
 	TileOverlays.paint(self)
 	BackDecor.paint(self)
 
@@ -215,8 +222,6 @@ func paint_rock(cell: int, kind: int, variant: int) -> void:
 					level = _facet_level(x, y, variant, small)
 				Tiles.BASALT:
 					level = _column_level(x, y, variant, small)
-				Tiles.EMBER:
-					level *= 0.8
 			_height[y * CELL + x] = level
 			_dot(cell, x, y, ramp_color(kind, level * 0.9))
 
@@ -288,20 +293,18 @@ func _paint_kind(kind: int, variant: int) -> void:
 			_paint_scree(cell, variant)
 		Tiles.GAS:
 			paint_rock(cell, Tiles.SHALE, variant)
-			_paint_cracks(cell, Color("b8d94a"), 4, 0.9)
+			BoulderArt.bubbles(self, cell, variant)
 		Tiles.RELIC:
 			paint_rock(cell, Tiles.STONE, variant)
 			_paint_chest(cell)
 		Tiles.EMBER:
-			paint_rock(cell, kind, variant)
-			_paint_cracks(cell, Color("ff7a2a"), 5, 1.0)
+			_grown.paint(self, cell, GrownTiles.COALS_FIRST + variant * 2)
 		Tiles.SEAL:
 			paint_seal(cell, variant, Tiles.SEAL, Color("8ae8cd"))
 		Tiles.GATE:
 			paint_seal(cell, variant, Tiles.GATE, Color("ff9a3d"))
 		Tiles.HOTROCK:
-			paint_rock(cell, Tiles.BASALT, variant)
-			_paint_embers(cell)
+			_grown.paint(self, cell, variant * 2)
 		Tiles.SLAG:
 			paint_rock(cell, kind, variant)
 			for bubble: int in 4:
@@ -417,16 +420,6 @@ func _paint_chest(cell: int) -> void:
 
 
 ## Seams of glowing rock between dark plates, hottest along the noise contours.
-func _paint_embers(cell: int) -> void:
-	var field: PackedFloat32Array = lattice(Tiles.HOTROCK, 4)
-	for y: int in CELL:
-		for x: int in CELL:
-			var gap: float = absf(sample(field, 4, x, y) - 0.5)
-			if gap < 0.13:
-				var level: float = 1.0 - gap / 0.13
-				px(cell, x, y, ramp_color(Tiles.HOTROCK, 0.2 + level * 0.8), 0.15, level)
-
-
 ## A mineral crust around a dark throat.
 func _paint_vent(cell: int) -> void:
 	for y: int in CELL:

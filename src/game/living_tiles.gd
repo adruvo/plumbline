@@ -35,14 +35,17 @@ static func level(kind: int, x: int, y: int, variant: int, big: float, small: fl
 		Tiles.GILL:
 			return _scale(x, y, small)
 		Tiles.NERVE:
-			if absf(big - 0.5) < 0.05:
-				return 0.92
-			return 0.6 if absf(big - 0.5) < 0.09 else 0.24 + small * 0.24
+			return nerve_bed(small)
 		Tiles.COMB:
 			return _wax(x, y, variant, small)
 		Tiles.WOUND:
 			return _strand(x, y, variant, small)
 	return 0.25 + big * 0.35 + small * 0.25
+
+
+## The soft ground the nerves lie in, see GrownTiles.
+static func nerve_bed(small: float) -> float:
+	return 0.2 + small * 0.3
 
 
 ## Round scales in rows, each row half a scale over from the one above it.
