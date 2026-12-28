@@ -2,6 +2,21 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.31.0, hearts six and seven are journeys
+
+1. **The Burning mine** (`JourneyForge`, `HeartKiln`): he digs a channel through clay, pulls the lever and the lava runs into a mould; lava that freezes on the
+   way, a chain of moulds of which two of five are cracked, the Foundry with one pour for two moulds. The heart has lava behind it and he breaks plates beside the
+   way to lead it off.
+2. **The Living mine** (`JourneyEar`, `HeartHearing`): the mine knocks a row of beats and he knocks it back; three drums, a small heart that falters, the Ear.
+   Every beat is seen on a strip as well as heard. The heart beats out of time and stops three times to knock with him.
+3. **Sixteen new things** that the places ask for afterwards (`JourneySecond`, 37 kinds in all). New action for a bot that knows the answers, in a mine it
+   finishes: Burning 5.5 to 6.1 minutes, Living 4.8 to 5.6.
+4. **The picture looks where it matters**: down along the channel at a lever, over the whole place where he has to see all of it.
+5. **Numbers**, eight careful careers of seven hearts: 83 minutes in the middle, purse at the end 3500 to 13600. Of 64 tries for the hearts two to seven 4 were
+   lost. Six careers of careful, careless and greedy bots: 98 minutes, 10 of 46 lost. Together 13 of 100.
+6. **Open:** hardest for a careful hand is still too easy (6 of 100). One careful bot (career 24) wound its cable round a pillar under the first winch of an Iron
+   mine and never came out of it; a person pulls and is free. No person has played it.
+
 ## Done: 0.30.1, no word outside its card
 
 1. **The page of a round** ("This round is different"): "Take this one" fell out below its card, and the HUD and the slips of the board could be read
