@@ -56,6 +56,12 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Keep the GodotSteam archive (its checksum is checked on every use)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godotsteam
+          key: godotsteam-4.24-d4358888
+
       - name: Fetch plugins
         run: |
           sh tools/fetch_godotsteam.sh
@@ -143,6 +149,13 @@ jobs:
           version: ${{ env.GODOT_VERSION }}
           use-dotnet: false
           include-templates: true
+
+      - name: Keep the GodotSteam archive (its checksum is checked on every use)
+        if: steps.key.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godotsteam
+          key: godotsteam-4.24-d4358888
 
       - name: Fetch plugins
         if: steps.key.outputs.ready == 'true'

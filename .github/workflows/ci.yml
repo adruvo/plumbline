@@ -47,6 +47,12 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Keep the GodotSteam archive (its checksum is checked on every use)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godotsteam
+          key: godotsteam-4.24-d4358888
+
       - name: Fetch GodotSteam binaries (not in git, see docs/steam-integration.md)
         run: sh tools/fetch_godotsteam.sh
 
@@ -138,6 +144,12 @@ jobs:
 
       - name: Install virtual display
         run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
+
+      - name: Keep the GodotSteam archive (its checksum is checked on every use)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godotsteam
+          key: godotsteam-4.24-d4358888
 
       - name: Fetch GodotSteam binaries (not in git, see docs/steam-integration.md)
         run: sh tools/fetch_godotsteam.sh

@@ -15,11 +15,20 @@ fi
 
 GS_TMP="$(mktemp -d)"
 trap 'rm -rf "$GS_TMP"' EXIT
-echo "Downloading GodotSteam $GS_VERSION ..."
-# The server drops a long HTTP/2 transfer now and then, which plain --retry does not repeat.
-curl -fsSL --http1.1 --retry 5 --retry-delay 5 --retry-all-errors -o "$GS_TMP/godotsteam.zip" "$GS_URL"
-echo "$GS_SHA256  $GS_TMP/godotsteam.zip" | sha256sum -c -
-unzip -q "$GS_TMP/godotsteam.zip" "addons/godotsteam/win64/*" "addons/godotsteam/linux64/*" -d "$GS_TMP"
+# The archive is kept here, and the workflows keep this folder: codeberg.org is not always up.
+GS_KEEP="${GS_CACHE:-${HOME:-/tmp}/.cache/godotsteam}"
+GS_ZIP="$GS_KEEP/godotsteam-$GS_VERSION.zip"
+mkdir -p "$GS_KEEP"
+if [ -f "$GS_ZIP" ] && echo "$GS_SHA256  $GS_ZIP" | sha256sum -c - >/dev/null 2>&1; then
+	echo "GodotSteam $GS_VERSION comes from $GS_KEEP"
+else
+	echo "Downloading GodotSteam $GS_VERSION ..."
+	# The server drops a long HTTP/2 transfer now and then, which plain --retry does not repeat.
+	curl -fsSL --http1.1 --retry 5 --retry-delay 5 --retry-all-errors -o "$GS_TMP/godotsteam.zip" "$GS_URL"
+	echo "$GS_SHA256  $GS_TMP/godotsteam.zip" | sha256sum -c -
+	mv "$GS_TMP/godotsteam.zip" "$GS_ZIP"
+fi
+unzip -q "$GS_ZIP" "addons/godotsteam/win64/*" "addons/godotsteam/linux64/*" -d "$GS_TMP"
 mkdir -p "$GS_DIR/win64" "$GS_DIR/linux64"
 cp "$GS_TMP"/addons/godotsteam/win64/* "$GS_DIR/win64/"
 cp "$GS_TMP"/addons/godotsteam/linux64/* "$GS_DIR/linux64/"
