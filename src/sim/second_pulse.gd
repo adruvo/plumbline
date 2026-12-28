@@ -44,7 +44,7 @@ func update(sim: MineSim, way: Journey) -> bool:
 func goal(sim: MineSim, way: Journey) -> Vector2i:
 	var poles: JourneyPoles = way as JourneyPoles
 	if poles.lane_at(number, sim.cell) == lane:
-		return sim.cell
+		return _here(sim, way)
 	return end_of(way, not low)
 
 

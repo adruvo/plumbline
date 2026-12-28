@@ -271,8 +271,11 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `JourneyScales`, `JourneyStones`, `HeartWeighed` | The Faulted mine: he weighs ore, stones and the halves of the heart |
 | `JourneyLocks`, `HeartTowing` | The Drowned mine: wheels, tubs, buoys and a barge; its heart swims ahead of him |
 | `JourneyPoles`, `JourneyLanes`, `JourneyCrane` | The Iron mine: his pole, the lanes and the clamps, how the bot finds a way through them, the crane that takes the heart |
-| `JourneySecond`, `Second...` | What a place asks for once its first half is solved, one class for each kind (21): goal and keys for the bot, save, and the next one |
+| `JourneyForge`, `JourneyChannel`, `LavaFlow` | The Burning mine: pots, moulds and the chain, where a channel belongs, and lava that runs drop by drop and is stone where it stops |
+| `JourneyEar`, `BeatRow` | The Living mine: drums, the rows of beats and how far off an answer may be |
+| `JourneySecond`, `Second...` | What a place asks for once its first half is solved, one class for each kind (37): goal and keys for the bot, save, and the next one |
 | `HeartLeaning`, `HeartSnags` | The Clinging heart of a journey: he leans away from the wall that draws it. Three times on the way up a heart takes hold of the rock |
+| `HeartKiln`, `HeartHearing` | The Waking and the Listening heart of a journey: plates that lead the lava off, and rows he gives back |
 | `OutfitRules` | What money buys for one mine; prices in `OutfitTable` |
 | `GreatWinch` | Which hearts hang in the yard and what they open; a mine knows it as `MineSim.gifts` |
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
@@ -347,9 +350,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `YardFolk`, `FolkArt`, `FolkRig` | Who lives there (`FolkRig` paints every person on the bones of the miner: a large head with a face, a silhouette of their own): the keeper, the dog, smith, porter, scholar, children, hens, cat, crow, fireflies and butterflies. They sleep, shelter and cheer |
 | `YardWeather`, `YardSound` | Rain, wind, mist and snow over the yard; birds, crickets and rain to hear, fading on the way down |
 | `HeartArt` | The heart in four frames of a beat, small for the mine and large for the ending |
-| `JourneyView`, `JourneyThings`, `JourneyFeedback`, `JourneyFeedbackDeep`, `JourneyLocksPlay`, `JourneyPolesPlay`, `JourneySecondPlay`, `JourneyThirdPlay`, `JourneyFourthPlay`, `JourneyHallPlay`, `JourneySecondFeedback` | The places of a journey: the great pictures, what moves in them, what is heard and said (`JourneySounds`) |
+| `JourneyView`, `JourneyThings`, `JourneyFeedback`, `JourneyFeedbackDeep`, `JourneyFeedbackLate`, `JourneyLocksPlay`, `JourneyPolesPlay`, `JourneySecondPlay`, `JourneyThirdPlay`, `JourneyFourthPlay`, `JourneyHallPlay`, `JourneyForgePlay`, `JourneyBurningPlay`, `JourneyEarPlay`, `JourneyLivingPlay`, `JourneyHeartPlay`, `JourneySecondFeedback` | The places of a journey: the great pictures, what moves in them, what is heard and said (`JourneySounds`) |
 | `PixelSign` | Every arrow, ring, frame and dashed line of the mines, painted in whole pixels: nobody draws one with lines |
-| `JourneyArt`, `JourneySwingArt`, `JourneyScalesArt`, `JourneyLocksArt`, `JourneyPolesArt`, `JourneySecondArt` | Their pictures, painted off the main thread and taken up one texture a frame |
+| `JourneyArt`, `JourneySwingArt`, `JourneyScalesArt`, `JourneyLocksArt`, `JourneyPolesArt`, `JourneyForgeArt`, `JourneyEarArt`, `JourneySecondArt` | Their pictures, painted off the main thread and taken up one texture a frame |
 | `OutfitScreen` | The page with the outfit before a mine |
 | `DeepLook`, `ChamberLook` | The colors of the Kiln, the Vault and the Living Rock (rock, hollow, rim, unseen rock) and of the seven chambers (skin, wall, vessels, light). Pure data; `deep_look_test.gd` keeps them apart |
 | `HeartRoom`, `HeartRoomArt`, `HeartLandmarkArt` | The chamber of the heart behind the miner: the great thing of its nature (ribs, a pendulum, a fault, a shell, a magnet, falls of lava, mushrooms), the vessels to the walls, broken cables and helmets of those before. Dark until somebody looks in, dead when the heart is gone. Painted once on a worker thread when layer 5 begins; until then the room stays dark, nobody waits for it |

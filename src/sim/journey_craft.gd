@@ -39,8 +39,15 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 	bot.reel = false
 	if sim.cell == goal:
 		bot.move = way.presses(sim)
+		bot.reel = way.second != null and way.second.reels(sim, way)
 		return true
 	return bot.walk_to(sim, goal)
+
+
+## What it costs him more to dig this clay, in ticks: only a channel of lava minds.
+static func toll(sim: MineSim, cell: Vector2i) -> int:
+	var forge: JourneyForge = sim.journey as JourneyForge
+	return forge.toll(cell) if forge != null else 0
 
 
 ## What he does with the keys in every tick, also between two cells: he swings, or he keeps the beam

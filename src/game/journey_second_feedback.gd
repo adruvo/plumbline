@@ -36,6 +36,37 @@ const HITS: Dictionary[int, StringName] = {
 	JourneySecond.Kind.VOLLEY: &"swap",
 	JourneySecond.Kind.TOWERS: &"seat",
 	JourneySecond.Kind.CRATES: &"seat",
+	JourneySecond.Kind.SLAG: &"mould",
+	JourneySecond.Kind.LADLE: &"cast",
+	JourneySecond.Kind.BELLOWS: &"mould",
+	JourneySecond.Kind.EBB: &"rock_land",
+	JourneySecond.Kind.ANVIL: &"hammer",
+	JourneySecond.Kind.QUENCH: &"hiss",
+	JourneySecond.Kind.PLUG: &"rock_land",
+	JourneySecond.Kind.LIFT: &"seat",
+	JourneySecond.Kind.NERVES: &"drum",
+	JourneySecond.Kind.MEND: &"level",
+	JourneySecond.Kind.FALSE_BEAT: &"level",
+	JourneySecond.Kind.BLIND: &"swallow",
+}
+## Where one of these has a sound of its own for what happens, by kind and event.
+const OWN: Dictionary[Vector2i, StringName] = {
+	Vector2i(JourneySecond.Kind.SLAG, Journey.Second.COMES): &"mould",
+	Vector2i(JourneySecond.Kind.LADLE, Journey.Second.COMES): &"mould",
+	Vector2i(JourneySecond.Kind.LADLE, Journey.Second.MISSES): &"hiss",
+	Vector2i(JourneySecond.Kind.BELLOWS, Journey.Second.SHOOTS): &"blow",
+	Vector2i(JourneySecond.Kind.EBB, Journey.Second.WARNS): &"surge",
+	Vector2i(JourneySecond.Kind.EBB, Journey.Second.LAYS): &"hiss",
+	Vector2i(JourneySecond.Kind.ANVIL, Journey.Second.MISSES): &"hiss",
+	Vector2i(JourneySecond.Kind.ANVIL, Journey.Second.TURNS): &"clang",
+	Vector2i(JourneySecond.Kind.LIFT, Journey.Second.COMES): &"hiss",
+	Vector2i(JourneySecond.Kind.PLUG, Journey.Second.SHOOTS): &"pour",
+	Vector2i(JourneySecond.Kind.STILL, Journey.Second.COMES): &"eyes",
+	Vector2i(JourneySecond.Kind.ECHO, Journey.Second.COMES): &"echo",
+	Vector2i(JourneySecond.Kind.VALVES, Journey.Second.COMES): &"thump",
+	Vector2i(JourneySecond.Kind.NERVES, Journey.Second.MISSES): &"garble",
+	Vector2i(JourneySecond.Kind.FALSE_BEAT, Journey.Second.COMES): &"thump",
+	Vector2i(JourneySecond.Kind.FALSE_BEAT, Journey.Second.TURNS): &"thump",
 }
 
 
@@ -61,6 +92,10 @@ static func handle(value: int, center: Vector2, to: MineFeedback) -> void:
 			if second.kind() == JourneySecond.Kind.PEARLS:
 				Audio.play_sfx_pitched(&"splash", 1.6, -10.0)
 			elif (
+				second.kind() == JourneySecond.Kind.EBB or second.kind() == JourneySecond.Kind.PLUG
+			):
+				Audio.play_sfx_pitched(&"surge", 1.0, -4.0)
+			elif (
 				second.kind() == JourneySecond.Kind.DIVE
 				or second.kind() == JourneySecond.Kind.FLOOD
 			):
@@ -75,7 +110,8 @@ static func handle(value: int, center: Vector2, to: MineFeedback) -> void:
 		Journey.Second.MISSES when second.kind() == JourneySecond.Kind.CANNON:
 			to.say(center, second.key() + "_FAILS", BRASS)
 	var sound: Array = SOUNDS[what]
-	var called: StringName = sound[0]
+	var usual: StringName = sound[0]
+	var called: StringName = OWN.get(Vector2i(second.kind(), what), usual)
 	var pitch: float = sound[1]
 	var loud: float = sound[2]
 	Audio.play_sfx_pitched(called, pitch, loud)

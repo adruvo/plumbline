@@ -1374,3 +1374,88 @@ JOURNEY_SNAG_FREE,Free,Voľné
 JOURNEY_SECOND_CRATES,Crates on the tide,Debny na prílive
 JOURNEY_SECOND_CRATES_TEXT,Brake when the water stands at the bright hole. The crate drifts in,Zabrzdi keď je voda pri svietiacej diere. Debna do nej vpláva
 JOURNEY_SECOND_CRATES_FAILS,Wrong height,Zlá výška
+HEART_KILN_RULE,"Lava climbs after it. Break the thin plates beside you and it runs off there. While the heart flares do not pull.","Stúpa za ním láva. Prelom tenké platne vedľa seba a láva odtečie. Kým srdce vzplanie neťahaj."
+HEART_HEARING_RULE,"It hears you move on its beat: stand still then. When it stops knock its row back left and right.","Počuje ťa keď sa hýbeš na jeho úder: vtedy stoj. Keď zastane zopakuj jeho údery vľavo a vpravo."
+ROOM_MOULD,The Moulds,Formy
+ROOM_MOULD_TEXT,Dig a channel for the lava and pull the lever,Vykop láve kanál a potiahni páku
+ROOM_COLD,The Cold Way,Studená cesta
+ROOM_COLD_TEXT,Lava that runs too far turns to stone,Láva ktorá tečie priďaleko skamenie
+ROOM_CHAIN,The Chain,Reťaz
+ROOM_CHAIN_TEXT,Pour when a whole mould comes under the hole,"Lej, keď je pod otvorom celá forma"
+ROOM_SMELTER,The Foundry,Zlievareň
+ROOM_SMELTER_TEXT,One pour and two moulds,Jedno liatie a dve formy
+ROOM_TIMPANI,The Drum,Bubon
+ROOM_TIMPANI_TEXT,Listen to the row and knock it back,Vypočuj si údery a zopakuj ich
+ROOM_TRIO,The Choir,Chór
+ROOM_TRIO_TEXT,Three drums and one row,Tri bubny a jeden rad úderov
+ROOM_PACE,The Faltering Heart,Slabnúce srdce
+ROOM_PACE_TEXT,Knock with it on every beat,Udieraj s ním na každý úder
+ROOM_EAR,The Ear,Ucho
+ROOM_EAR_TEXT,Three lids and the last one is silent,Tri viečka a posledné mlčí
+JOURNEY_TASK_BURNING_PLACE,Fill the moulds,Naplň formy
+JOURNEY_TASK_BURNING_HALL,Cast both pieces,Odlej oba kusy
+JOURNEY_TASK_LIVING_PLACE,Knock it back,Zopakuj údery
+JOURNEY_TASK_LIVING_HALL,Open the lids,Otvor viečka
+JOURNEY_OPEN_BURNING,Up! The lava comes,Hore! Ide láva
+JOURNEY_OPEN_LIVING,It lets you by,Pustilo ťa ďalej
+JOURNEY_FORGE_OPEN,The plug is out,Zátka je vonku
+JOURNEY_FORGE_OPEN_SUB,The lava is gone and the chamber lies open,Láva je preč a komora je otvorená
+JOURNEY_EAR_OPEN,The Ear is open,Ucho je otvorené
+JOURNEY_EAR_OPEN_SUB,The heart knows you now,Srdce ťa už pozná
+JOURNEY_BURNS,Hot,Páli
+JOURNEY_SPILLS,Beside the mould,Vedľa formy
+JOURNEY_GARBLED,Not like that,Takto nie
+JOURNEY_FLARE,Do not pull,Neťahaj
+JOURNEY_HEARD,It heard you,Počulo ťa
+TIP_JOURNEY_BURNING,The lava that comes up once a place is open leaves ore on the floor. Wait above it.,"Láva, ktorá vystúpi po otvorení miesta, nechá na podlahe rudu. Počkaj nad ňou."
+TIP_JOURNEY_LIVING,Every beat is a light on the strip beside you. Nothing here needs sound.,Každý úder je svetlo na páse vedľa teba. Zvuk tu nepotrebuješ.
+JOURNEY_SECOND_SLAG,Slag in the pot,Troska v hrnci
+JOURNEY_SECOND_SLAG_TEXT,The lever moves the plate now. Bright pieces to the mould and dark ones to the heap,Páka teraz obracia platňu. Žeravé kusy do formy a tmavé na haldu
+JOURNEY_SECOND_SLAG_FAILS,Wrong side,Zlá strana
+JOURNEY_SECOND_LADLE,The roof drips,Zo stropu kvapká
+JOURNEY_SECOND_LADLE_TEXT,Catch three drops and carry them to the mould,Zachyť tri kvapky a zanes ich do formy
+JOURNEY_SECOND_LADLE_FAILS,Missed,Vedľa
+JOURNEY_SECOND_BELLOWS,The bellows,Mechy
+JOURNEY_SECOND_BELLOWS_TEXT,Pump with the lever and keep the fire inside the frame,Pumpuj pákou a drž oheň v rámčeku
+JOURNEY_SECOND_BELLOWS_FAILS,Too hot,Priveľa
+JOURNEY_SECOND_EBB,The lava comes up,Láva stúpa
+JOURNEY_SECOND_EBB_TEXT,Climb out of its way. Take what it leaves before it comes again,"Vylez pred ňou. Vezmi, čo tu nechá, skôr než príde znova"
+JOURNEY_SECOND_EBB_FAILS,It took one back,Jeden si vzala späť
+JOURNEY_SECOND_ANVIL,The long anvil,Dlhá nákova
+JOURNEY_SECOND_ANVIL_TEXT,Hang over the glowing spot and strike down before it is dark,"Zaves sa nad žeravé miesto a udri dolu, kým nevyhasne"
+JOURNEY_SECOND_ANVIL_FAILS,Too cold,Vychladlo
+JOURNEY_SECOND_QUENCH,The color of iron,Farba železa
+JOURNEY_SECOND_QUENCH_TEXT,Pull the lever when the piece on the chain looks like the one in the frame,"Potiahni páku, keď je kus na reťazi rovnaký ako ten v rámčeku"
+JOURNEY_SECOND_QUENCH_FAILS,It cracked,Prasklo to
+JOURNEY_SECOND_PLUG,The third pour,Tretie liatie
+JOURNEY_SECOND_PLUG_TEXT,Get onto the plug. It drifts to the side you stand on,"Vylez na zátku. Pláva na tú stranu, na ktorej stojíš"
+JOURNEY_SECOND_PLUG_FAILS,It sinks,Klesá
+JOURNEY_SECOND_STILL,The eyes,Oči
+JOURNEY_SECOND_STILL_TEXT,Gather the pearls. When the eyes open do not move,"Zbieraj perly. Keď sa oči otvoria, nehýb sa"
+JOURNEY_SECOND_STILL_FAILS,Seen,Videli ťa
+JOURNEY_SECOND_ECHO,The echo,Ozvena
+JOURNEY_SECOND_ECHO_TEXT,Every ring stops as far away as the thing is. Go where the rings meet,"Každý kruh zastane tak ďaleko, ako je tá vec. Choď tam, kde sa kruhy stretnú"
+JOURNEY_SECOND_ECHO_FAILS,Not here,Tu nie
+JOURNEY_SECOND_VALVES,Two valves,Dve chlopne
+JOURNEY_SECOND_VALVES_TEXT,They open one after the other. Go through while the ring lasts,"Otvárajú sa jedna po druhej. Prejdi, kým trvá kruh"
+JOURNEY_SECOND_VALVES_FAILS,Squeezed,Privrela ťa
+JOURNEY_SECOND_NERVES,Sparks on the nerves,Iskry na nervoch
+JOURNEY_SECOND_NERVES_TEXT,Strike each drum when its spark is there,"Udri na bubon, keď k nemu dobehne iskra"
+JOURNEY_SECOND_NERVES_FAILS,Wrong drum,Zlý bubon
+JOURNEY_SECOND_FALSE_BEAT,One beats wrong,Jedno bije zle
+JOURNEY_SECOND_FALSE_BEAT_TEXT,Three of the hearts beat together. Hold the fourth,Tri srdcia bijú naraz. Podrž to štvrté
+JOURNEY_SECOND_FALSE_BEAT_FAILS,That one was right,To bilo dobre
+JOURNEY_SECOND_BLIND,The blind one,Slepý tvor
+JOURNEY_SECOND_BLIND_TEXT,It crawls to where it heard your last step. Lead it over the open mouth,"Lezie tam, kde počul tvoj posledný krok. Zaveď ho cez otvorené ústa"
+JOURNEY_SECOND_BLIND_FAILS,It has you,Dostal ťa
+JOURNEY_SECOND_SILENCE,The silent row,Tichý rad
+JOURNEY_SECOND_SILENCE_TEXT,Knock both rows once more from memory. This time it does not help you,Zopakuj oba rady naspamäť. Tentoraz ti nepomôže
+JOURNEY_SECOND_SILENCE_FAILS,Listen once more,Vypočuj si to znova
+JOURNEY_SECOND_MEND,The heart errs,Srdce sa mýli
+JOURNEY_SECOND_MEND_TEXT,One beat comes from the wrong side. Strike the right drum just when it comes,Jeden úder znie z nesprávnej strany. Udri na ten správny bubon presne vtedy
+JOURNEY_SECOND_MEND_FAILS,That was not it,To nebol on
+JOURNEY_SNAG_BURNING,Break the plates,Prelom platne
+JOURNEY_SNAG_LIVING,Knock it back,Zopakuj údery
+JOURNEY_SECOND_LIFT,Out of the moulds,Von z foriem
+JOURNEY_SECOND_LIFT_TEXT,Pull with the winch while the piece is dark. When it glows let go,"Ťahaj navijakom, kým je kus tmavý. Keď žiari, pusti"
+JOURNEY_SECOND_LIFT_FAILS,It was still soft,Ešte bolo mäkké

@@ -432,6 +432,8 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 			return -1
 		var work: int = ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
 		price += work / STRAIGHT if digs_straight else work
+		if kind == Tiles.CLAY:
+			price += JourneyCraft.toll(sim, Vector2i(x, y))
 		if kind == Tiles.GAS and not sim.gear.gas_proof:
 			price += int(600.0 * fear)
 	if Tiles.falls(sim.world.tile(x, y - 1)):

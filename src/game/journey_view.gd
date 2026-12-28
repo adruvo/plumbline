@@ -4,6 +4,18 @@ extends Node2D
 ## front of it is JourneyThings. Knows where the miner is drawn while he swings or stands on the
 ## beam. Changes no rule.
 
+const LOW: float = 2.6
+const LOW_CHAIN: float = 3.2
+const ASIDE: Vector2 = Vector2(2.5, 1.0)
+const LOOKS: float = 2.2
+## What has to be seen as a whole: the picture stands over the middle of the place.
+const WHOLE: Array[int] = [
+	JourneySecond.Kind.STILL,
+	JourneySecond.Kind.ECHO,
+	JourneySecond.Kind.FALSE_BEAT,
+	JourneySecond.Kind.BLIND
+]
+const SEEN: Vector2 = Vector2(6.0, 3.0)
 const CELL: float = 16.0
 const ART: float = MinerPainter.ART
 ## Seconds until a place is all lit after he came in, and its light before that.
@@ -21,6 +33,8 @@ var clock: float = 0.0
 ## Light of every place, 0 .. 1.
 var shown: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 
+## Where the picture looks from him, in tiles: at the lever it shows where the lava runs.
+var ahead: Vector2 = Vector2.ZERO
 var _off: Vector2 = Vector2.ZERO
 
 
@@ -40,6 +54,7 @@ func bind(mine: MineSim, whole: MineView) -> void:
 	sim = mine
 	view = whole
 	_off = Vector2.ZERO
+	ahead = Vector2.ZERO
 	JourneyArt.prepare(sim.journey.kind())
 	for number: int in shown.size():
 		var middle: Vector2i = Vector2i(-1, -1)
@@ -58,6 +73,7 @@ func advance(now: float) -> void:
 	if sim.journey.kind() == NatureTable.PLAIN or not JourneyArt.is_ready():
 		return
 	_off = _off.lerp(_wanted(), minf(delta * EASE, 1.0))
+	ahead = ahead.lerp(_looks(), minf(delta * LOOKS, 1.0))
 	var here: int = sim.journey.place_at(sim.cell)
 	for number: int in sim.journey.count():
 		if number == here:
@@ -77,6 +93,21 @@ func is_near(number: int) -> bool:
 ## What the swing and the beam add to where the miner stands, in tiles.
 func offset() -> Vector2:
 	return _off
+
+
+func _looks() -> Vector2:
+	var number: int = sim.journey.place_at(sim.cell)
+	var second: JourneySecond = sim.journey.second
+	if number >= 0 and second != null and second.number == number and second.kind() in WHOLE:
+		var area: Rect2i = sim.journey.area(number)
+		var way: Vector2 = Vector2(area.position) + Vector2(area.size) * 0.5 - Vector2(sim.cell)
+		return ((way - Vector2(0.5, 0.5)) * 0.8).clamp(-SEEN, SEEN)
+	var forge: JourneyForge = sim.journey as JourneyForge
+	if forge == null or number < 0 or forge.is_done(number) or sim.cell != forge.stand(number):
+		return Vector2.ZERO
+	if second == null:
+		return Vector2(0.0, LOW_CHAIN if number == JourneyForge.CHAIN else LOW)
+	return Vector2(ASIDE.x * float(signi(Journey.SHAFT - sim.cell.x)), ASIDE.y)
 
 
 func _wanted() -> Vector2:

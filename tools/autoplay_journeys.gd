@@ -18,7 +18,7 @@ func _halls_and_hearts(part: String) -> void:
 	if not part.begins_with("journeys"):
 		return
 	var which: String = part.trim_prefix("journeys").trim_prefix("_")
-	for nature: int in range(NatureTable.HOLLOW, NatureTable.IRON + 1):
+	for nature: int in range(NatureTable.HOLLOW, NatureTable.COUNT):
 		if which.is_empty() or which == str(nature):
 			await _journey_of(nature)
 

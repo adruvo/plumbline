@@ -37,6 +37,16 @@ enum Sign {
 	TUG,
 	SECOND,
 	SNAG,
+	POURS,
+	COOLS,
+	BURNS,
+	FILLS,
+	CASTS,
+	SPILLS,
+	DRUMS,
+	KNOCKS,
+	ANSWERS,
+	GARBLED,
 }
 
 ## What the second half of a place says with SECOND: this, and a number times SECOND_STEP.
@@ -90,6 +100,10 @@ static func of(nature: int) -> Journey:
 			return JourneyLocks.new()
 		NatureTable.IRON:
 			return JourneyPoles.new()
+		NatureTable.BURNING:
+			return JourneyForge.new()
+		NatureTable.LIVING:
+			return JourneyEar.new()
 	return Journey.new()
 
 

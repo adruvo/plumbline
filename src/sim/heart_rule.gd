@@ -26,9 +26,11 @@ static func of(sim: MineSim) -> HeartRule:
 			var leans: bool = sim.journey.kind() == NatureTable.IRON
 			return HeartLeaning.new() if leans else HeartClinging.new()
 		NatureTable.BURNING:
-			return HeartWaking.new()
+			var casts: bool = sim.journey.kind() == NatureTable.BURNING
+			return HeartKiln.new() if casts else HeartWaking.new()
 		NatureTable.LIVING:
-			return HeartListening.new()
+			var knocks: bool = sim.journey.kind() == NatureTable.LIVING
+			return HeartHearing.new() if knocks else HeartListening.new()
 	return HeartRule.new()
 
 

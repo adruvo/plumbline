@@ -313,7 +313,7 @@ func update_view(delta: float, screen_size: Vector2) -> void:
 	_light.update(delta)
 	moments.advance(delta)
 	var miner: Vector2 = miner_position()
-	_follow(miner if ride == NO_RIDE else ride, delta, screen_size)
+	_follow(miner + journey.ahead if ride == NO_RIDE else ride, delta, screen_size)
 	var lamp: Vector2 = (miner + Vector2(sim.facing) * 0.2) * CELL
 	var reach: float = JobRules.lamp(sim)
 	if ride != NO_RIDE:

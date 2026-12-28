@@ -8,6 +8,8 @@ const BALLAST: float = 0.72
 const NEAR: int = 50
 const NAIL_AT: float = 0.55
 const LAVA_NEAR: float = 7.0
+## Rows of the lava under him from which on he leads it off.
+const LED_FROM: float = 8.0
 const HURRY: float = 0.85
 ## Ticks until he has seen that it is going to tug.
 const SEES: int = 24
@@ -60,6 +62,10 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 		bot.reel = true
 	elif rule is HeartListening:
 		bot.reel = HeartListening.next_beat(sim) > MineCable.reel_ticks(sim) + 2
+	elif rule is HeartKiln:
+		_brings_up_the_hot_one(bot, sim, rule as HeartKiln)
+	elif rule is HeartHearing:
+		_answers(bot, sim, rule as HeartHearing)
 	elif rule is HeartWaking:
 		bot.reel = not rests(bot, sim)
 		bot.reel = bot.reel or (rule.lava_row() - float(sim.cell.y) < 3.0 and sim.tension < HURRY)
@@ -68,6 +74,39 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 	else:
 		return false
 	return true
+
+
+## He rests while it flares and breaks the plates when the lava is near enough to be led off.
+static func _brings_up_the_hot_one(bot: MineBot, sim: MineSim, heart: HeartKiln) -> void:
+	var sees: bool = not _slips(bot, sim.ticks - heart.clock)
+	var flares: bool = heart.burns() or heart.clock >= HeartKiln.EVERY - HeartKiln.BURNS - 18
+	bot.reel = not rests(bot, sim) and not (sees and flares)
+	if heart.holds > 0:
+		# It takes him a moment to see on which side the next one is.
+		var finds: bool = heart.broken > 0 or sim.ticks % SEES == 0
+		var errs: bool = _slips(bot, sim.ticks / SEES)
+		bot.reel = false
+		bot.move = Vector2i(-heart.side if errs else heart.side, 0) if finds else Vector2i.ZERO
+		return
+	var near: bool = heart.lava_row() - float(sim.cell.y) < LED_FROM
+	if near and heart.is_at_plate(sim) and not _slips(bot, heart.plate):
+		bot.reel = false
+		bot.move = Vector2i(heart.side, 0)
+
+
+## He stands still before it beats, and gives its row back.
+static func _answers(bot: MineBot, sim: MineSim, heart: HeartHearing) -> void:
+	if heart.asks:
+		bot.reel = false
+		var side: int = heart.row.answer()
+		var errs: bool = _slips(bot, sim.rng.get_seed() + heart.past * 97 + heart.tries * 13)
+		if side >= 0 and errs and heart.row.knocked.size() == heart.past:
+			side = 1 - side
+		bot.move = Vector2i.ZERO if side < 0 else Vector2i(-1 if side == 0 else 1, 0)
+		return
+	var sees: bool = not _slips(bot, sim.ticks + heart.left)
+	var still: bool = heart.hears > 0 or heart.left <= MineCable.reel_ticks(sim) + 2
+	bot.reel = not rests(bot, sim) and not (sees and still)
 
 
 ## Rock beside him that he can dig away.

@@ -34,8 +34,12 @@ static func draw(on: Node2D, sim: MineSim, at: Vector2, clock: float) -> void:
 			_draw_grip(on, sim, at)
 		NatureTable.BURNING:
 			_draw_lava(on, sim, clock)
+			JourneyHeartPlay.draw_kiln(on, sim, at)
 		NatureTable.LIVING:
-			_draw_next_beat(on, sim, at)
+			if sim.heart is HeartHearing:
+				JourneyHeartPlay.draw_hearing(on, sim, at)
+			else:
+				_draw_next_beat(on, sim, at)
 
 
 ## A mark on the cable where it would hang still: brass while it does, red while he is past it.

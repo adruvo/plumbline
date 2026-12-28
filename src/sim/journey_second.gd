@@ -27,6 +27,22 @@ enum Kind {
 	VOLLEY,
 	TOWERS,
 	CRATES,
+	SLAG,
+	LADLE,
+	BELLOWS,
+	EBB,
+	ANVIL,
+	QUENCH,
+	PLUG,
+	STILL,
+	ECHO,
+	VALVES,
+	NERVES,
+	FALSE_BEAT,
+	BLIND,
+	SILENCE,
+	MEND,
+	LIFT,
 }
 
 const IDS: PackedStringArray = [
@@ -52,6 +68,22 @@ const IDS: PackedStringArray = [
 	"volley",
 	"towers",
 	"crates",
+	"slag",
+	"ladle",
+	"bellows",
+	"ebb",
+	"anvil",
+	"quench",
+	"plug",
+	"still",
+	"echo",
+	"valves",
+	"nerves",
+	"false_beat",
+	"blind",
+	"silence",
+	"mend",
+	"lift",
 ]
 const SECOND: float = 1.0 / float(Loadout.TICKS_PER_SECOND)
 
@@ -62,7 +94,11 @@ static func of(kind_of_it: int) -> JourneySecond:
 	var made: JourneySecond = _of_faulted(kind_of_it)
 	if made == null:
 		made = _of_drowned(kind_of_it)
-	return made if made != null else _of_iron(kind_of_it)
+	if made == null:
+		made = _of_iron(kind_of_it)
+	if made == null:
+		made = _of_burning(kind_of_it)
+	return made if made != null else _of_living(kind_of_it)
 
 
 static func _of_faulted(kind_of_it: int) -> JourneySecond:
@@ -122,6 +158,48 @@ static func _of_iron(kind_of_it: int) -> JourneySecond:
 	return null
 
 
+static func _of_burning(kind_of_it: int) -> JourneySecond:
+	match kind_of_it:
+		Kind.SLAG:
+			return SecondSlag.new()
+		Kind.LADLE:
+			return SecondLadle.new()
+		Kind.BELLOWS:
+			return SecondBellows.new()
+		Kind.EBB:
+			return SecondEbb.new()
+		Kind.ANVIL:
+			return SecondAnvil.new()
+		Kind.QUENCH:
+			return SecondQuench.new()
+		Kind.PLUG:
+			return SecondPlug.new()
+		Kind.LIFT:
+			return SecondLift.new()
+	return null
+
+
+static func _of_living(kind_of_it: int) -> JourneySecond:
+	match kind_of_it:
+		Kind.STILL:
+			return SecondStill.new()
+		Kind.ECHO:
+			return SecondEcho.new()
+		Kind.VALVES:
+			return SecondValves.new()
+		Kind.NERVES:
+			return SecondNerves.new()
+		Kind.FALSE_BEAT:
+			return SecondFalseBeat.new()
+		Kind.BLIND:
+			return SecondBlind.new()
+		Kind.SILENCE:
+			return SecondSilence.new()
+		Kind.MEND:
+			return SecondMend.new()
+	return null
+
+
 func kind() -> int:
 	return Kind.NONE
 
@@ -162,6 +240,16 @@ func goal(_sim: MineSim, _way: Journey) -> Vector2i:
 
 func press(_sim: MineSim, _way: Journey) -> Vector2i:
 	return Vector2i.ZERO
+
+
+## Where the bot waits: right here, or in the middle of the place when he comes back to it.
+func _here(sim: MineSim, way: Journey) -> Vector2i:
+	return sim.cell if way.place_at(sim.cell) == number else way.area(number).get_center()
+
+
+## The bot pulls with the winch at the goal, for whoever asks for that.
+func reels(_sim: MineSim, _way: Journey) -> bool:
+	return false
 
 
 ## Have and need, for the panel.

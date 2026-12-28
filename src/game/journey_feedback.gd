@@ -7,6 +7,11 @@ const OCHRE: Color = Color("d8a864")
 const BRASS: Color = Color("ffd070")
 ## Pitch of the gongs, the high pair first.
 const TONES: PackedFloat32Array = [1.5, 1.2, 1.0]
+## What a heart says that does not go on, where it is not that it holds on to the rock.
+const SNAGS: Dictionary[int, String] = {
+	NatureTable.BURNING: "JOURNEY_SNAG_BURNING",
+	NatureTable.LIVING: "JOURNEY_SNAG_LIVING",
+}
 
 
 static func handle(at: Vector2i, value: int, to: MineFeedback) -> void:
@@ -15,7 +20,8 @@ static func handle(at: Vector2i, value: int, to: MineFeedback) -> void:
 	var number: int = value / Journey.STEP
 	if sign == Journey.Sign.SNAG:
 		Audio.play_sfx_pitched(&"clang", 0.7 if number == 1 else 1.4, -4.0)
-		to.say(center, "JOURNEY_SNAG" if number == 1 else "JOURNEY_SNAG_FREE", BRASS)
+		var asks: String = SNAGS.get(to.sim.journey.kind(), "JOURNEY_SNAG")
+		to.say(center, asks if number == 1 else "JOURNEY_SNAG_FREE", BRASS)
 		return
 	if sign == Journey.Sign.SECOND:
 		JourneySecondFeedback.handle(number, center, to)
@@ -25,6 +31,8 @@ static func handle(at: Vector2i, value: int, to: MineFeedback) -> void:
 			_swing(sign, number, center, to)
 		NatureTable.FAULTED:
 			_scales(sign, number, center, to)
+		NatureTable.BURNING, NatureTable.LIVING:
+			JourneyFeedbackLate.handle(sign, number, center, to)
 		_:
 			JourneyFeedbackDeep.handle(sign, number, center, to)
 

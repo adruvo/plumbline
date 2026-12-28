@@ -73,6 +73,10 @@ static func journey_key(heart: int) -> String:
 			return "HEART_TOWING_RULE"
 		NatureTable.IRON:
 			return "HEART_LEANING_RULE"
+		NatureTable.BURNING:
+			return "HEART_KILN_RULE"
+		NatureTable.LIVING:
+			return "HEART_HEARING_RULE"
 	return rule_key(heart)
 
 

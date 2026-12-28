@@ -48,6 +48,12 @@ static func stamp(sim: MineSim, room: int, corner: Vector2i, layer: int) -> void
 					sim.world.set_tile(at.x, at.y, RoomTable.GOOD_ORE[layer - 1])
 				"b":
 					sim.world.set_tile(at.x, at.y, RoomTable.BEST_ORE[layer - 1])
+				":", "+", "*":
+					sim.world.set_tile(at.x, at.y, Tiles.CLAY)
+				"%":
+					sim.world.set_tile(at.x, at.y, Tiles.STONE)
+				"&", "=", "m", "n", "h", "8":
+					sim.world.set_tile(at.x, at.y, Tiles.BEDROCK)
 				"c", "d", "g", "1", "2", "3", "4", "5", "6", "7", "k", "u", "o":
 					sim.world.set_tile(at.x, at.y, Tiles.BEDROCK)
 				_:

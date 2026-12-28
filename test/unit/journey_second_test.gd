@@ -219,7 +219,7 @@ func test_the_men_at_the_winch_pull_him_up_once() -> void:
 
 
 func test_there_is_a_way_into_every_place_of_every_mine() -> void:
-	for nature: int in range(NatureTable.HOLLOW, NatureTable.IRON + 1):
+	for nature: int in range(NatureTable.HOLLOW, NatureTable.COUNT):
 		for world_seed: int in range(1, 41):
 			var profile: Profile = Profile.new()
 			profile.hearts = 1

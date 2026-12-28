@@ -47,6 +47,10 @@ func ring(pair: int, side: int) -> void:
 	_glow[Vector2i(pair, side)] = 1.0
 
 
+func glow_of(pair: int, side: int) -> float:
+	return _glow.get(Vector2i(pair, side), 0.0)
+
+
 func clock() -> float:
 	return _clock
 
@@ -92,6 +96,10 @@ func _draw() -> void:
 			JourneyLocksPlay.draw(self, way as JourneyLocks, number)
 		elif way is JourneyPoles:
 			JourneyPolesPlay.draw(self, way as JourneyPoles, number)
+		elif way is JourneyForge:
+			JourneyForgePlay.draw(self, way as JourneyForge, number)
+		elif way is JourneyEar:
+			JourneyEarPlay.draw(self, way as JourneyEar, number)
 		if way.second != null and way.second.number == number:
 			JourneySecondPlay.draw(self, way.second, place.light_of(number))
 	if way is JourneyScales:

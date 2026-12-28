@@ -147,7 +147,15 @@ const LANES: int = 83
 const LANES_THREE: int = 84
 const LANES_TURN: int = 85
 const CRANE: int = 86
-const COUNT: int = 87
+const MOULD: int = 87
+const COLD: int = 88
+const CHAIN: int = 89
+const SMELTER: int = 90
+const TIMPANI: int = 91
+const TRIO: int = 92
+const PACE: int = 93
+const EAR: int = 94
+const COUNT: int = 95
 ## Rooms laid out late whose water is real.
 const WET: PackedInt32Array = [LAKE, POOL, PUDDLE, TARN]
 
@@ -238,7 +246,15 @@ const IDS: PackedStringArray = [
 	"lanes",
 	"lanes_three",
 	"lanes_turn",
-	"crane"
+	"crane",
+	"mould",
+	"cold",
+	"chain",
+	"smelter",
+	"timpani",
+	"trio",
+	"pace",
+	"ear"
 ]
 
 const SHAPES: Array[Array] = [
@@ -346,6 +362,14 @@ const SHAPES: Array[Array] = [
 	JourneyShapes.LANES_THREE,
 	JourneyShapes.LANES_TURN,
 	JourneyShapes.CRANE,
+	JourneyShapesDeep.MOULD,
+	JourneyShapesDeep.COLD,
+	JourneyShapesDeep.CHAIN,
+	JourneyShapesDeep.SMELTER,
+	JourneyShapesDeep.TIMPANI,
+	JourneyShapesDeep.TRIO,
+	JourneyShapesDeep.PACE,
+	JourneyShapesDeep.EAR,
 ]
 ## Tile of every mark that is the same in all layers.
 const MARKS: Dictionary[String, int] = {

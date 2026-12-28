@@ -53,6 +53,10 @@ static func _paint_places(nature: int) -> Array[Image]:
 			return JourneyLocksArt.paint()
 		NatureTable.IRON:
 			return JourneyPolesArt.paint()
+		NatureTable.BURNING:
+			return JourneyForgeArt.paint()
+		NatureTable.LIVING:
+			return JourneyEarArt.paint()
 	return []
 
 

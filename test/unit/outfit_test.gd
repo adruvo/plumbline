@@ -74,6 +74,8 @@ func test_a_mine_without_places_needs_no_guide() -> void:
 	profile.money = 40000
 	var sim: MineSim = _mine(NatureTable.BURNING, profile)
 	assert_bool(OutfitRules.is_offered(sim)).is_true()
+	# A mine out of an older save: every kind of mine has places now.
+	sim.journey = Journey.new()
 	assert_bool(OutfitRules.sells(sim, OutfitTable.GUIDE)).is_false()
 	assert_bool(OutfitRules.buy(sim, profile, OutfitTable.GUIDE)).is_false()
 

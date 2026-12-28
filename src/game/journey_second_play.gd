@@ -12,6 +12,12 @@ const AIR: Color = Color(0.75, 0.97, 1.0)
 
 static func draw(on: JourneyThings, second: JourneySecond, tint: Color) -> void:
 	var way: Journey = on.place.sim.journey
+	if way is JourneyForge:
+		JourneyBurningPlay.draw(on, second, tint)
+		return
+	if way is JourneyEar:
+		JourneyLivingPlay.draw(on, second, tint)
+		return
 	match second.kind():
 		JourneySecond.Kind.THIEVES:
 			_draw_rats(on, second as SecondThieves, way, tint)
