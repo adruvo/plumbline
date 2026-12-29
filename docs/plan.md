@@ -2,6 +2,32 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.32.0, no mine is a dead end
+
+1. **Every mine can be finished**, and a check says so (`WayCheck`, `tools\balance.cmd ways`): from every winch to the next one, to every place and
+   to the heart, with the poorest kit a bot had there and with the twist that takes most from it. 9000 mines of all
+   kinds with all hearts, the endless rounds, the daily and the weekly dig: none is shut. Two weekly digs, both after the year 2040, are
+   tight: 69 and 74 m counted along the tiles for a cable of 72 m.
+   It found walls across the way from a place to the next winch, a weekly dig whose cable was too short, plates
+   whose only gap led into the wall of a room (`PlateGap`), and the worst of all:
+   **with "Sticks for a drill" a drill of the fourth level did not open the gate of the next hall, and no stick does**. At a door the drill
+   bites as it always did now.
+2. **Another try is not the same way twice** (`JourneyTries`): places he solved in a mine he lost are still open in the next of its kind.
+3. **The changes of the endless rounds are in the mines** (`TwistRules.at_winch`): one from the third winch on, one under every winch in a kind
+   of mine he knows.
+4. **The Hollow mine asks for more**: lamps in the air, a lantern to keep in step with, a ball to bring to rest, the loose pendulum
+   (`JourneySecond`, 41 kinds in all). 6 to 7 minutes of new action (2.8 before).
+5. **Nobody is kept in one place for good**: a second half asks for less after a minute and a half.
+6. **The dial warns in time** (`MineHeart.edge`): the mark stands where one more pull of this heart would part the cable.
+7. **Signs and words**: the map of a mine shows a room as one dark chamber, its walls looked like letters. On a phone pages keep off the rim, no
+   tip lies over the row he has to knock back, a banner hangs beside the miner, and the key of the Foundry stands clear of the dials.
+8. **Numbers**, six careers each: careful 102 minutes in the middle, 5 of 56 hearts lost; mixed 113 minutes, 16 of 65. They are lost to the
+   strain, to beasts, to acid and to falling rock. Longest time without news: careful under 4 to 11.6 minutes, mixed 5.8 to 10.3. Purse at the
+   end 5900 to 17200, over 15000 in 2 of 12.
+9. **Bench** against 0.29.0, six runs each in turns: mean 4.1 ms (3.9), p95 6.8 (6.4), worst 16.0 (16.1). The worst frame of both is the same
+   blast, where the rock is drawn anew.
+10. **Open:** time without news over six minutes in 2 of 6 careful careers and over eight in 4 of 6 mixed ones. No person has played it.
+
 ## Done: 0.31.0, hearts six and seven are journeys
 
 1. **The Burning mine** (`JourneyForge`, `HeartKiln`): he digs a channel through clay, pulls the lever and the lava runs into a mould; lava that freezes on the
@@ -48,7 +74,9 @@ The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 8. **Numbers**, eight careful careers of seven hearts: 84 minutes in the middle, heart on the cable 7.8 percent, purse at the end 3900 to 24800, 10000 in the
    middle, longest time without news 3.4 to 12.0. Of 77 tries for the hearts two to seven 13 were lost
    (17 of 100). Careful, careless and greedy bots mixed: 114 minutes, 38 of 103 tries lost, purse 3900 to 26600, longest gap 3.3 to 25.4.
-9. **Open:** hearts six and seven, Hollow has no second things yet, gaps over six minutes where a mine is lost or has no places. No person has played it.
+9. **Bench** against 0.29.0, six runs each in turns: mean 4.1 ms (3.9), p95 6.8 (6.4), worst 16.0 (16.1). The worst frame of both is the same
+   blast, where the rock is drawn anew.
+10. **Open:** hearts six and seven, Hollow has no second things yet, gaps over six minutes where a mine is lost or has no places. No person has played it.
 
 ## Done: 0.29.0, hearts two and three are journeys
 
