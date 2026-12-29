@@ -41,6 +41,13 @@ const BALL: Vector2 = Vector2(1.7, 1.0)
 const JERK: float = 0.34
 const BREATH: float = 0.08
 const AGAIN: int = 150
+## What each gulf and the Clock ask for once their walls are broken and their gongs have struck.
+const SECONDS: PackedInt32Array = [
+	JourneySecond.Kind.LAMPS,
+	JourneySecond.Kind.IN_STEP,
+	JourneySecond.Kind.CALM,
+	JourneySecond.Kind.ONE_SIDE
+]
 
 var swings: bool = false
 var at: float = 0.0
@@ -78,14 +85,35 @@ func lay(sim: MineSim) -> void:
 			cracks[MineWorld.index(cell.x, cell.y)] = HITS
 
 
+func after(number: int) -> int:
+	return SECONDS[number]
+
+
 func update(sim: MineSim) -> void:
-	_swing_ball(sim)
+	_come_back(sim)
 	bells.update()
 	if not is_done(JourneyBob.PLACE):
 		_swing_bob(sim)
 	if strokes > 0 and not is_done(ROWS.size()) and sim.ticks - last > FORGET:
 		strokes -= 1
 		last = sim.ticks
+	swing_on(sim)
+
+
+## He may leave a gulf in the middle of what it asks for and come back to it.
+func _come_back(sim: MineSim) -> void:
+	var number: int = place_at(sim.cell)
+	if number < 0 or is_done(number) or sim.cable_cut:
+		return
+	if pair < PAIRS if is_hall(number) else _walls_of(number) > 0:
+		return
+	second = null
+	solve(sim, number)
+
+
+## The swing itself.
+func swing_on(sim: MineSim) -> void:
+	_swing_ball(sim)
 	if not _hangs(sim):
 		swings = false
 		speed = 0.0
@@ -119,7 +147,7 @@ func _pulls_at(cell: Vector2i) -> bool:
 	var number: int = place_at(cell)
 	if number < 0 or is_done(number):
 		return false
-	if is_hall(number):
+	if is_hall(number) or _asks_more(number):
 		return true
 	var row: int = cell.y - places[number].y
 	if number == JourneyBob.PLACE and bob.is_level(row):
@@ -137,6 +165,11 @@ func _pulls_at(cell: Vector2i) -> bool:
 			):
 				return true
 	return false
+
+
+## Its walls are gone, and there is something else to do in it.
+func _asks_more(number: int) -> bool:
+	return second != null and second.number == number
 
 
 ## The side of the wall the iron ball is to break next.
@@ -160,7 +193,7 @@ func _move(sim: MineSim) -> void:
 	var second: float = 1.0 / float(Loadout.TICKS_PER_SECOND)
 	speed -= PULL / length_at(sim.cell) * (at - float(SHAFT) - 0.5) * second
 	speed += PUSH * float(wish.x) * second
-	if sim.ticks % SWAY_TICKS == 0 and absf(speed) < SWAY:
+	if second == null and sim.ticks % SWAY_TICKS == 0 and absf(speed) < SWAY:
 		speed += SWAY * (1.0 if speed > 0.0 or (speed == 0.0 and sim.ticks % 2 == 0) else -1.0)
 	speed *= 1.0 - DRAG * second
 	_meet_bob(sim)
@@ -225,6 +258,12 @@ func _strike(sim: MineSim, wall: Vector2i) -> void:
 	var hard: float = absf(speed)
 	var key: int = MineWorld.index(wall.x, wall.y)
 	var number: int = place_at(wall)
+	if _asks_more(number):
+		if hard >= SOFT and mark_at(number, wall) == "g":
+			(second as SecondSwing).strikes(sim, 1 if speed > 0.0 else -1, wall)
+			tell(sim, wall, Sign.GONG)
+			speed *= -RING
+			return
 	if cracks.has(key):
 		if number == JourneyBells.PLACE and bells.is_shut(wall.y - places[number].y):
 			tell(sim, wall, Sign.PLATE)
@@ -289,7 +328,7 @@ func _crack(sim: MineSim, wall: Vector2i, back: float) -> void:
 	speed *= THROUGH if back > 0.0 else 1.0
 	var number: int = place_at(wall)
 	if number >= 0 and _walls_of(number) == 0:
-		finish(sim, number)
+		solve(sim, number)
 
 
 func _walls_of(number: int) -> int:
@@ -320,12 +359,18 @@ func _ring(sim: MineSim, on: int, wall: Vector2i) -> void:
 	if pair < PAIRS:
 		tell(sim, wall, Sign.PAIR, pair)
 		return
-	var doors: Array[Vector2i] = marked(ROWS.size(), "d")
-	for cell: Vector2i in doors:
-		JourneyGround.open(sim, cell)
-	JourneyGround.settle(sim, doors)
-	ball = PERIOD * 3 / 4
-	finish(sim, ROWS.size())
+	solve(sim, ROWS.size())
+
+
+func let_through(sim: MineSim, number: int) -> void:
+	if is_hall(number):
+		var doors: Array[Vector2i] = marked(number, "d")
+		for cell: Vector2i in doors:
+			JourneyGround.open(sim, cell)
+		JourneyGround.settle(sim, doors)
+		if ball < 0:
+			ball = PERIOD * 3 / 4
+	finish(sim, number)
 
 
 ## Where the great pendulum is, in tiles.
@@ -350,6 +395,29 @@ func _swing_ball(sim: MineSim) -> void:
 		MineHeart.jerk(sim, JERK)
 	else:
 		sim.air = maxf(sim.air - float(sim.gear.air_ticks) * BREATH, 1.0)
+
+
+## The great pendulum is still over him, or he is in its way.
+func ball_waits(sim: MineSim) -> bool:
+	return ball >= 0 and area(ROWS.size()).has_point(sim.cell) and _over_ball(sim) > -BALL.y
+
+
+## Right over him it goes by before he would be past it.
+func ball_is_near(sim: MineSim) -> bool:
+	var over: float = _over_ball(sim)
+	if ball < 0 or over < BALL.y or over > BALL.y + 1.5:
+		return false
+	var takes: int = roundi((BALL.y * 2.0 + 2.0) * float(MineCable.reel_ticks(sim)))
+	for ahead: int in range(0, takes, 8):
+		var off: float = WIDE * sin(TAU * float(ball + ahead) / float(PERIOD))
+		if absf(off + float(SHAFT - sim.cell.x)) <= BALL.x:
+			return true
+	return false
+
+
+## Rows from the lowest point of the great pendulum down to him.
+func _over_ball(sim: MineSim) -> float:
+	return float(sim.cell.y) + 0.5 - float(places[ROWS.size()].y) - BALL_LINE
 
 
 ## He is moved by the swing and not by his feet.

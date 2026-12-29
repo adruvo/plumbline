@@ -25,6 +25,8 @@ const BUTTON_HEIGHT: float = 88.0
 const FOCUS_MARGIN: float = 12.0
 ## Room kept over and under a page, so no title touches the edge of the screen.
 const AIR: int = 14
+## Room kept beside a page on a phone: not every phone has a notch that keeps words off the rim.
+const SIDE: float = 18.0
 ## How often the zoom may grow again for one size of the page.
 const MAX_RAISES: int = 4
 
@@ -35,6 +37,7 @@ var _sized_for: Vector2 = Vector2.ZERO
 var _raises: int = 0
 ## AIR for a centred page; a page that fills the phone has it as margins.
 var _air: float = 0.0
+var _side: float = 0.0
 
 
 func _init() -> void:
@@ -53,6 +56,7 @@ static func active() -> bool:
 static func frame(screen: Control, fill: bool = false) -> Container:
 	var page: PhonePage = PhonePage.new()
 	page.allow(MAX_ZOOM if active() else 1.0)
+	page._side = SIDE if active() else 0.0
 	SafeArea.keep(page)
 	screen.add_child(page)
 	var fills: bool = fill and active()
@@ -150,7 +154,7 @@ func _sort() -> void:
 		if child is Control and (child as Control).visible:
 			var need: Vector2 = (child as Control).get_combined_minimum_size()
 			if need.x > 0.0:
-				fits = minf(fits, size.x / need.x)
+				fits = minf(fits, size.x / (need.x + 2.0 * _side))
 			if need.y > 0.0:
 				fits = minf(fits, size.y / (need.y + 2.0 * _air))
 	fits = maxf(fits, MIN_ZOOM)
@@ -162,7 +166,9 @@ func _sort() -> void:
 	for child: Node in get_children():
 		if child is Control:
 			var control: Control = child
-			fit_child_in_rect(control, Rect2(Vector2.ZERO, room()))
+			fit_child_in_rect(
+				control, Rect2(Vector2.ZERO, room()).grow_individual(-_side, 0, -_side, 0)
+			)
 			control.position *= _zoom
 			control.scale = Vector2(_zoom, _zoom)
 

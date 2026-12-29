@@ -17,5 +17,10 @@ func rest(sim: MineSim) -> float:
 	return REST if hangs_free(sim) <= HeartTable.CALM_LENGTH else HeartTable.SWING_REST
 
 
+func looms(sim: MineSim) -> float:
+	var way: JourneySwing = sim.journey as JourneySwing
+	return JourneySwing.JERK if way != null and way.ball_waits(sim) else 0.0
+
+
 func beat(_sim: MineSim) -> void:
 	pass

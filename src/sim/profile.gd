@@ -27,6 +27,12 @@ var hearts: int = 0
 var best_endless: int = 0
 ## Times the Old Drum came up, see DrumRules.
 var drums: int = 0
+## One bit for each kind of round he has had, see TwistRules.HAD.
+var twists: int = 0
+## One bit for each kind of mine with a heart of its own he was down in, by NatureTable.
+var mines_seen: int = 0
+## Three bits for each of them: the places that are still open there, see JourneyTries.
+var places_open: int = 0
 ## Metre his last endless descent ended at and what lies there, see EndlessRules.leave_pack.
 var pack: Vector2i = Vector2i.ZERO
 ## The same for his last blackout in any other mine, see StakeRules.
@@ -109,6 +115,9 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.hearts = maxi(Loose.whole(data.get("hearts", 0)), 0)
 	profile.best_endless = maxi(Loose.whole(data.get("best_endless", 0)), 0)
 	profile.drums = maxi(Loose.whole(data.get("drums", 0)), 0)
+	profile.twists = maxi(Loose.whole(data.get("twists", 0)), 0)
+	profile.mines_seen = maxi(Loose.whole(data.get("mines_seen", 0)), 0)
+	profile.places_open = maxi(Loose.whole(data.get("places_open", 0)), 0)
 	profile.pack = Loose.pair(data.get("pack", []))
 	profile.lost_pack = Loose.pair(data.get("lost_pack", []))
 	profile.shifts_open = clampi(Loose.whole(data.get("shifts_open", 0)), 0, ShiftTable.LAST)
@@ -202,6 +211,9 @@ func to_dict() -> Dictionary:
 		"hearts": hearts,
 		"best_endless": best_endless,
 		"drums": drums,
+		"twists": twists,
+		"mines_seen": mines_seen,
+		"places_open": places_open,
 		"pack": [pack.x, pack.y],
 		"lost_pack": [lost_pack.x, lost_pack.y],
 		"shifts_open": shifts_open,

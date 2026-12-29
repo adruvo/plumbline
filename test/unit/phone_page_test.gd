@@ -62,7 +62,8 @@ func test_a_phone_draws_a_small_page_at_the_full_zoom() -> void:
 	await _settle()
 	assert_float(page.zoom()).is_equal_approx(PhonePage.MAX_ZOOM, 0.001)
 	assert_float(center.scale.x).is_equal_approx(PhonePage.MAX_ZOOM, 0.001)
-	assert_vector(center.size).is_equal_approx(page.size / PhonePage.MAX_ZOOM, Vector2.ONE)
+	var inner: Vector2 = page.size / PhonePage.MAX_ZOOM - Vector2(2.0 * PhonePage.SIDE, 0.0)
+	assert_vector(center.size).is_equal_approx(inner, Vector2.ONE)
 	# The panel lies in the middle of the screen, drawn larger.
 	var drawn: Rect2 = panel.get_global_rect()
 	assert_float(drawn.size.x).is_equal_approx(600.0 * PhonePage.MAX_ZOOM, 0.5)
@@ -75,7 +76,7 @@ func test_a_big_page_is_drawn_only_as_large_as_fits() -> void:
 	var center: Container = PhonePage.frame(screen)
 	var page: PhonePage = center.get_parent()
 	var panel: Control = Control.new()
-	panel.custom_minimum_size = Vector2(2000.0, 860.0)
+	panel.custom_minimum_size = Vector2(2000.0 - 2.0 * PhonePage.SIDE, 860.0)
 	center.add_child(panel)
 	await _settle()
 	assert_float(page.zoom()).is_equal_approx(1.2, 0.001)
@@ -179,3 +180,29 @@ func test_wrapped_words_do_not_keep_the_page_small() -> void:
 	await _settle()
 	await _settle()
 	assert_float(page.zoom()).is_equal_approx(PhonePage.MAX_ZOOM, 0.001)
+
+
+## On a small phone the words do not fit between the dials and the purse: the plate hangs under
+## them, and never over the miner in the middle.
+func test_a_narrow_slot_puts_the_banner_beside_the_miner() -> void:
+	Mobile.pretend_phone(true)
+	var banner: HudBanner = auto_free(HudBanner.new())
+	var dials: Control = auto_free(Control.new())
+	dials.size = Vector2(1100.0, 100.0)
+	add_child(dials)
+	banner.left = dials
+	banner.size = Vector2(1400.0, 1080.0)
+	add_child(banner)
+	Juice.reduced_motion = true
+	for on_the_left: bool in [true, false]:
+		banner.on_the_left = on_the_left
+		banner.announce(
+			"Two towers", "A plate holds only on the other sign, choose from two", Color.WHITE
+		)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var plate: Rect2 = banner.covers()
+		assert_float(plate.position.y).is_greater(100.0)
+		var beside: bool = plate.end.x <= 640.0 if on_the_left else plate.position.x >= 760.0
+		assert_bool(beside).is_true()
+	Juice.reduced_motion = false

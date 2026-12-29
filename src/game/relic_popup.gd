@@ -20,6 +20,8 @@ var picked: int = 0
 ## What both of them cost, 0 when that is not for sale, and the money to pay with.
 var both_price: int = 0
 var purse: int = 0
+## What is different counts until the next winch, not until the bottom of a round.
+var in_mine: bool = false
 ## Seconds in which the cards do not listen yet.
 var deaf: float = 0.0
 ## Seconds the card waits for the light of its chest.
@@ -163,16 +165,22 @@ func _build_choice(center: Container) -> void:
 	ground.set_expand_margin_all(8.0)
 	plate.add_theme_stylebox_override("panel", ground)
 	column.add_child(plate)
-	Parts.label(plate, &"DimLabel", "TWIST_HINT" if _is_twist() else "RELIC_HINT")
+	Parts.label(plate, &"DimLabel", _hint_key())
 
 
 func _is_twist() -> bool:
 	return TwistTable.is_valid(relics[0])
 
 
+func _hint_key() -> String:
+	if _is_twist():
+		return "TWIST_HINT_MINE" if in_mine else "TWIST_HINT"
+	return "RELIC_HINT"
+
+
 func _choose_key() -> String:
 	if _is_twist():
-		return "TWIST_CHOOSE"
+		return "TWIST_CHOOSE_MINE" if in_mine else "TWIST_CHOOSE"
 	return "PATENT_CHOOSE" if PatentTable.is_valid(relics[0]) else "RELIC_CHOOSE"
 
 

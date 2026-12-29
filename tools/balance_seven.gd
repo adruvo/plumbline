@@ -61,6 +61,7 @@ func _init() -> void:
 			print("   blackout: %s" % end)
 		var gap: float = career.longest_gap(EARLY)
 		print("   longest gap %.1f, before %s" % [gap, career.gap_end])
+		print("   gaps: %s" % ", ".join(career.gaps(4.0, EARLY)))
 	print(
 		(
 			"middle %.0f minutes, heart on the cable %.1f %%, a heart lost in %d of %d careers"
@@ -68,6 +69,7 @@ func _init() -> void:
 		)
 	)
 	_print_own(careers)
+	_print_kits(careers)
 	_print_tries(careers)
 	quit(0)
 
@@ -89,6 +91,16 @@ func _print_own(careers: Array[TimelineCareer]) -> void:
 				% [NatureTable.IDS[nature], sums[0], sums[1] / many, sums[2] / many, sums[3] / many]
 			)
 		)
+
+
+## The least of each part anybody had in a mine that is a journey: the kit of WayCheck.
+func _print_kits(careers: Array[TimelineCareer]) -> void:
+	var least: Dictionary[int, Vector2i] = {}
+	for career: TimelineCareer in careers:
+		for row: int in career.poorest:
+			var had: Vector2i = least.get(row, career.poorest[row])
+			least[row] = had.min(career.poorest[row])
+	print("poorest cable and drill below each winch of a journey: %s" % least)
 
 
 ## Of every heart, first to seventh: how often it was hooked, how often it was lost, and why.

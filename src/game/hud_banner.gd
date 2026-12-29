@@ -4,7 +4,7 @@ extends Control
 ## two chains between the instruments and the purse, hangs there for a moment and is pulled up
 ## again. It never leaves that slot, so nothing of the mine is hidden under it: long words are
 ## written smaller. Only where the slot is too narrow for words, with the largest text on a small
-## screen, it hangs under the instruments.
+## screen, it hangs under the instruments, in the half of the picture he is not in.
 
 const SECONDS: float = 2.8
 ## Sizes of the title and the line over it, and how small they may get.
@@ -16,6 +16,10 @@ const PHONE: float = 1.3
 const GAP: float = 22.0
 ## A slot narrower than this holds no words.
 const NARROW: float = 380.0
+## Share of the width it may take under the instruments: he is in the middle or on the other side.
+const HALF: float = 0.45
+## Where it hangs between them, from the top.
+const HIGH: float = 4.0
 const DROP: float = 0.34
 const CHAIN: Array[Color] = [Color("14161a"), Color("7d8791"), Color("3d434c")]
 const RED: Color = Color(2.1, 0.62, 0.5)
@@ -23,6 +27,8 @@ const RED: Color = Color(2.1, 0.62, 0.5)
 ## The panels at the left and the right of the slot.
 var left: Control
 var right: Control
+## Where it hangs when it has to hang under them: he is on the other side.
+var on_the_left: bool = false
 
 var _plate: PanelContainer
 var _title: Label
@@ -31,7 +37,7 @@ var _tween: Tween
 ## The slot the words were fitted to: the HUD may be laid out only after they were given.
 var _fitted: Vector2 = Vector2.ZERO
 ## Where it hangs, from the top.
-var _top: float = 4.0
+var _top: float = HIGH
 ## 0 the plate is out of the picture, 1 it hangs in its place.
 var _down: float = 0.0:
 	set(value):
@@ -55,6 +61,13 @@ func _init() -> void:
 	_title = _line(lines, &"BannerLabel")
 	# The words know their new size a moment after they are written: no plate of the old one.
 	_plate.minimum_size_changed.connect(_settle)
+
+
+func _ready() -> void:
+	# The goal under the purse may come or grow while the plate hangs beside it.
+	for panel: Control in [left, right]:
+		if panel != null:
+			panel.resized.connect(_settle)
 
 
 func announce(title_text: String, sub: String, color: Color) -> void:
@@ -120,13 +133,14 @@ func _slot() -> Vector2:
 		free.x = maxf(left.get_global_rect().end.x - from + GAP, 0.0)
 	if right != null and right.is_visible_in_tree():
 		free.y = minf(right.get_global_rect().position.x - from - GAP, size.x)
-	_top = 4.0
+	_top = HIGH
 	if free.y - free.x >= NARROW or size.x < NARROW:
 		return free
 	for panel: Control in [left, right]:
 		if panel != null and panel.is_visible_in_tree():
 			_top = maxf(_top, panel.get_global_rect().end.y - get_global_rect().position.y + GAP)
-	return Vector2(0.0, size.x)
+	var half: float = size.x * HALF
+	return Vector2(0.0, half) if on_the_left else Vector2(size.x - half, size.x)
 
 
 static func sizes_of(given: Vector2i) -> Vector2i:
@@ -191,9 +205,11 @@ func _line(parent: Control, variation: StringName) -> Label:
 	return label
 
 
-## The two chains the plate hangs on, up to the edge of the screen.
+## The two chains the plate hangs on, up to the edge of the screen or of the instruments.
 func _draw() -> void:
 	var top: float = -get_global_rect().position.y
+	if _top > HIGH:
+		top = _top - GAP + 14.0
 	for side: float in [0.16, 0.84]:
 		var x: float = roundf(_plate.position.x + _plate.size.x * side)
 		var y: float = _plate.position.y - 2.0

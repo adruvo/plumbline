@@ -355,3 +355,17 @@ func test_the_late_sounds_are_part_of_the_mine() -> void:
 	for id: StringName in JourneySoundsDeep.layers():
 		assert_bool(JourneySounds.layers().has(id)).is_false()
 	assert_int(JourneyShapesDeep.EAR.size()).is_equal(RoomTable.size(RoomTable.EAR).y)
+
+
+## On a phone a tip lay over the row of beats he has to answer.
+func test_no_tip_lies_over_the_row_of_beats() -> void:
+	var sim: MineSim = _mine(NatureTable.LIVING, 0)
+	var ear: JourneyEar = sim.journey
+	_press(sim, Vector2i.ZERO, 2)
+	assert_bool(ear.has_the_word).is_false()
+	_hang(sim, ear.stand(0))
+	_press(sim, Vector2i.ZERO, 2)
+	assert_bool(ear.has_the_word).is_true()
+	_hang(sim, ear.stand(0) + Vector2i(3, 0))
+	_press(sim, Vector2i.ZERO, 2)
+	assert_bool(ear.has_the_word).is_false()

@@ -88,6 +88,11 @@ func _journey_place(sim: MineSim, number: int, label: String) -> void:
 	var thought: int = -1
 	var from: int = game.sim.ticks
 	while game.sim.ticks - from < PATIENCE * (3 if hall else 1):
+		# Up at a winch the rock below may change: the mine waits until he chose.
+		if game.overlay() is RelicPopup:
+			_release_all()
+			await _wait(0.5)
+			await _take_relic(game.overlay() as RelicPopup)
 		var tick: int = game.sim.ticks - from
 		# With the buttons, as a person: the game itself steps the mine.
 		if tick != thought:

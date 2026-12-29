@@ -11,15 +11,19 @@ const LAVA_NEAR: float = 7.0
 ## Rows of the lava under him from which on he leads it off.
 const LED_FROM: float = 8.0
 const HURRY: float = 0.85
+## Share of the pulls the careful one is late for, see MineBot.slips.
+const SURE: float = 0.12
 ## Ticks until he has seen that it is going to tug.
 const SEES: int = 24
 
 
-## Heavy heart: pull until the limit, rest until most of it is gone.
+## Heavy heart: pull until the limit or to the mark on the dial, rest until most of it is gone.
 static func rests(bot: MineBot, sim: MineSim) -> bool:
-	if sim.tension > bot.strain_limit:
+	# Who slips more often also looks at the mark later.
+	var most: float = minf(bot.strain_limit, MineHeart.edge(sim) + maxf(bot.slips - SURE, 0.0))
+	if sim.tension > most:
 		bot.resting = true
-	elif sim.tension < bot.strain_limit * 0.35:
+	elif sim.tension < most * 0.35:
 		bot.resting = false
 	return bot.resting
 
@@ -37,7 +41,9 @@ static func act(bot: MineBot, sim: MineSim) -> bool:
 	if rule is HeartSwinging:
 		var long: bool = HeartSwinging.hangs_free(sim) > HeartTable.CALM_LENGTH
 		bot.piton = long and rests(bot, sim) and sim.pitons_left > 0 and sim.move_left == 0
-		bot.reel = not rests(bot, sim)
+		var way: JourneySwing = sim.journey as JourneySwing
+		var dares: bool = way == null or _slips(bot, sim.cell.y) or not way.ball_is_near(sim)
+		bot.reel = not rests(bot, sim) and dares
 	elif rule is HeartClinging:
 		bot.reel = not rests(bot, sim)
 		if not bot.reel and HeartClinging.walls(sim) > 0:

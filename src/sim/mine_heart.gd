@@ -6,13 +6,16 @@ extends RefCounted
 ## sinks back. Under that load a cable saws through any rock it bends around, so the way
 ## gets straighter while it holds. Static functions on a MineSim.
 
-## The winch takes this many times longer per tile.
 ## Rows over the heart from which he is told that his cable is too short for it.
 const CLOSE: int = 24
+## The winch takes this many times longer per tile.
 const SLOW: float = 5.0
 ## Extra bite of a loaded cable at every bend.
 const SAW: int = 3
 const STRAIN_WARN: float = 0.7
+## He is warned sooner where one more pull would part the cable, but never before this.
+const WARN_LEAST: float = 0.34
+const WARN_ROOM: float = 0.06
 ## Strain left when a sheath held the last strand.
 const AFTER_SHEATH: float = 0.5
 const BONUS: int = 8000
@@ -82,8 +85,7 @@ static func pull(sim: MineSim) -> float:
 	return share * weight(sim) * (sim.heart.pull(sim) + HunterPack.strain(sim))
 
 
-## Every further heart is stronger than the one before; but one that sank
-## back is tired from it.
+## Every further heart is stronger than the one before; but one that sank back is tired from it.
 static func weight(sim: MineSim) -> float:
 	var lost: int = sim.tally.get("heart_lost", 0)
 	var much: float = HeartTable.WEIGHT[clampi(sim.gifts.size(), 0, HeartTable.COUNT - 1)]
@@ -105,9 +107,17 @@ static func jerk(sim: MineSim, strain: float) -> void:
 	_judge(sim, before)
 
 
+## Strain from which one more pull of this heart that he does not stand parts the cable: there the
+## mark on the dial is, and there he is warned.
+static func edge(sim: MineSim) -> float:
+	var left: float = 1.0 - WARN_ROOM - sim.heart.looms(sim) * weight(sim)
+	return clampf(left, WARN_LEAST, STRAIN_WARN)
+
+
 static func _judge(sim: MineSim, before: float) -> void:
 	sim.peak("tension_peak", int(minf(sim.tension, 1.0) * 100.0))
-	if before < STRAIN_WARN and sim.tension >= STRAIN_WARN:
+	var warns: float = edge(sim)
+	if before < warns and sim.tension >= warns:
 		sim.emit(MineSim.Ev.STRAIN_WARN, sim.cell)
 	if sim.tension < 1.0:
 		return

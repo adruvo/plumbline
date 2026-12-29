@@ -214,3 +214,16 @@ func test_the_sound_has_a_limiter() -> void:
 	var limiter: AudioEffectHardLimiter = AudioServer.get_bus_effect(bus, 0)
 	assert_float(limiter.ceiling_db).is_less_equal(-0.5)
 	assert_bool(AudioServer.is_bus_effect_enabled(bus, 0)).is_true()
+
+
+func test_no_tip_over_what_a_place_shows_but_a_banner_may_explain_it() -> void:
+	_go_down()
+	_sim.journey.has_the_word = true
+	_voice.tip("TIP_ORE")
+	_voice.banner("Title", "The next thing to do", Color.WHITE)
+	VoiceBench.wait(_voice, 1.0)
+	assert_str(_hud.tip_text()).is_empty()
+	assert_str(_hud.banner_text()).is_equal("Title")
+	_sim.journey.has_the_word = false
+	VoiceBench.wait(_voice, 6.0)
+	assert_str(_hud.tip_text()).is_not_empty()

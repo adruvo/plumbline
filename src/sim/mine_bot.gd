@@ -196,6 +196,7 @@ func decide(sim: MineSim) -> void:
 			_follow_or_plan(sim, true)
 	else:
 		_follow_or_plan(sim, false)
+		dynamite = dynamite or BotCraft.blasts(self, sim)
 		if move == Vector2i.ZERO and not _path_is_fresh(sim):
 			_returning = true
 			reel = true
@@ -274,10 +275,7 @@ func _next_is_valid(sim: MineSim) -> bool:
 	if absi(delta.x) + absi(delta.y) != 1 or sim.rock_at(next):
 		return false
 	var kind: int = sim.world.tile(next.x, next.y)
-	return (
-		kind == Tiles.EMPTY
-		or Tiles.hit_damage(kind, sim.gear.drill_power + JobRules.edge(sim, kind)) > 0
-	)
+	return kind == Tiles.EMPTY or BotCraft.work(sim, kind) > 0
 
 
 func _plan(sim: MineSim, to_surface: bool) -> void:
@@ -285,7 +283,8 @@ func _plan(sim: MineSim, to_surface: bool) -> void:
 	var rows: Vector2i = MineWorld.range_below(sim.anchor)
 	var top: int = rows.x
 	var bottom: int = rows.y
-	var low: Vector2i = Vector2i(1, top)
+	# He may have climbed the shaft over the winch: the way back begins there.
+	var low: Vector2i = Vector2i(1, mini(top, sim.cell.y))
 	var high: Vector2i = Vector2i(MineWorld.WIDTH - 2, bottom)
 	if not to_surface:
 		low = Vector2i(maxi(sim.cell.x - WINDOW_X, 1), maxi(sim.cell.y - WINDOW_UP, top))
@@ -427,10 +426,9 @@ func _price(sim: MineSim, x: int, y: int) -> int:
 	var kind: int = sim.world.tile(x, y)
 	var price: int = sim.gear.walk_ticks + JobCraft.toll(sim, x)
 	if kind != Tiles.EMPTY:
-		var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + JobRules.edge(sim, kind))
-		if hit <= 0 or Tiles.hp(kind) <= 0:
+		var work: int = BotCraft.work(sim, kind)
+		if work < 0:
 			return -1
-		var work: int = ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
 		price += work / STRAIGHT if digs_straight else work
 		if kind == Tiles.CLAY:
 			price += JourneyCraft.toll(sim, Vector2i(x, y))

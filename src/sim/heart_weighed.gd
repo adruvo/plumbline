@@ -22,5 +22,9 @@ func rest(_sim: MineSim) -> float:
 	return 0.0
 
 
+func looms(_sim: MineSim) -> float:
+	return 0.0
+
+
 func beat(_sim: MineSim) -> void:
 	pass

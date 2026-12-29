@@ -133,9 +133,9 @@ static func snap(sim: MineSim) -> void:
 
 
 ## What the bit of the smith adds to his drill on this kind of rock: the doors between the layers
-## want a drill of his own.
+## want a drill of his own, and all of it.
 static func edge(sim: MineSim, kind: int) -> int:
-	return 0 if LateRoom.KEPT.has(kind) else sim.board.edge
+	return TwistRules.door_bite(sim) if LateRoom.KEPT.has(kind) else sim.board.edge
 
 
 ## The miner broke a tile himself.

@@ -90,6 +90,7 @@ func strike() -> int:
 
 func update(sim: MineSim) -> void:
 	var number: int = place_at(sim.cell)
+	has_the_word = false
 	if wish == Vector2i.ZERO:
 		_was_pressed = false
 	if number < 0 or is_done(number) or second != null or sim.cable_cut:
@@ -98,6 +99,7 @@ func update(sim: MineSim) -> void:
 		row.again()
 		_side = -1
 		return
+	has_the_word = true
 	sim.count(OWN)
 	if number == PACE:
 		_keep_pace(sim)

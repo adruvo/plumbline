@@ -208,10 +208,12 @@ func _refresh_cable(sim: MineSim) -> void:
 		cable.face = HudDial.Face.STRAIN
 		cable.word.text = "GAUGE_STRAIN"
 		cable.value = sim.tension
-		cable.alarm = sim.tension > MineHeart.STRAIN_WARN
+		cable.mark = MineHeart.edge(sim)
+		cable.alarm = sim.tension > cable.mark
 		cable.color = Palette.gold().lerp(Palette.negative(), sim.tension)
 		_show(cable.number, &"cable", Phrase.percent(sim.tension))
 		return
+	cable.mark = -1.0
 	if sim.cable_cut:
 		cable.value = 0.0
 		cable.alarm = true

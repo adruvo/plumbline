@@ -40,7 +40,9 @@ func update(sim: MineSim, way: Journey) -> bool:
 		BeatRow.Out.WRONG:
 			ear.row.again()
 			_tell(sim, sim.cell, Journey.Second.FAILS)
-	return is_done
+	# Who cannot keep all of it in his head is let by after a part, and then the time counts no more.
+	ear.row.strict = patience() > 0.5
+	return is_done or ear.row.knocked.size() >= Journey.eased(sim, ear.row.many())
 
 
 func leads(sim: MineSim, way: Journey, _reel: bool) -> bool:

@@ -29,11 +29,15 @@ him back a few steps and never to the start, and the save knows where he was. Th
 
 | Mine | First place | Second place | Third place | Last hall |
 |---|---|---|---|---|
+| **Hollow** | *Lamps in the air* light up when he turns round right at one; past it is too far | *The lantern* swings by itself, and he swings in step with it: how fast is how much cable he has out | *The ball will not rest*: it runs into him and he takes its swing away | *The pendulum is loose*: the gongs count only on the side where it is not |
 | **Faulted** | *Rats* come down the chains for the ore: he stands in their way. *The toad* is as heavy as he is: when it lands in one pan he is in the other, and sometimes it only stretches | *Two holes*: the pan he stands on stops losing sand, and both have to run empty together. *Three hooks*: a weight does more the further out it hangs | *The small scales*: the same stones in two equal halves. *It drips*: sacks of three weights against water that does not wait | *The false weight*: one of eight is heavier, the small scales tell him which |
 | **Drowned** | *The stoppers* lie at the bottom, and his breath is short. *The long dive*: gas lies on the water and he breathes from bubbles | *Something in the water* leaps at who stands at a wheel. *The wandering ring*: the water has to stay in it | *Bells in the tide* ring only while the water stands at them. *Crates* drift into their hole when he brakes the tide at the right height | *The flood*: every wheel empties its own lock now, and none may run over |
 | **Iron** | *Lanes are guns* for balls he can only hold with the other pole. *The rolling ball* is drawn and driven along the floor by his pole | *Iron crabs* follow him under a lane of the other sign. *The walls spit iron*: his own sign flies past him | *The spark* jumps before the lanes turn. *Two towers* of plates that hold only on the other sign | *Iron from above*: the magnet has to be there before it lands |
 | **Burning** | *Slag*: the pot tips by itself, and the lever turns a plate: what glows into the mould, what is dark onto the heap. *The roof drips*: he is the ladle and carries three drops at a time | *The bellows*: the fire has to stay in a frame that moves. *The lava comes up* and goes again, and he takes what it left before the next time | *The long anvil*: over the glowing spot, and down before it is dark. *The color of iron*: into the water when the piece looks like the one in the frame | *Out of the moulds*: he draws both pieces out with the winch, and lets go when one glows. *The third pour*: up on the plug |
 | **Living** | *The eyes* open on a beat, and who moves then is seen. *The echo*: every ring stops as far from him as the thing is, so it lies where the rings meet | *Two valves* open one after the other. *Sparks on the nerves*: strike the drum when its spark is there | *One beats wrong* of four small hearts. *The blind one* crawls to where it heard his last step, and he leads it over the open mouth | *The heart errs*: one beat of the row comes from the wrong side, he strikes the right drum just then. *The silent row* |
+
+Nobody is kept in one place for good: after a minute and a half in the same half it asks for less, and after four for next to
+nothing (`JourneySecond.patience`).
 
 On the way up the Floating and the Clinging heart take hold of the rock three times (`HeartSnags`). They pull faster then, and let go
 after a few pulls he stood well: held down for the one, leaned to the other wall for the other.
@@ -43,9 +47,11 @@ heart stops and four plates have to go, left or right.
 When the heart flares he must not pull. The Listening heart (`HeartHearing`) beats out of time, and who moves on a beat is heard; three times it
 stops and knocks a row left and right, and he knocks it back.
 
-**No place may be shut.** Rooms of the mine are built before the journey, and until 0.30.0 a wall of one could lie across the way into a
-place: in 0.29.0 16 of 100 Hollow and 17 of 100 Faulted mines could not be finished. `JourneyGround.open_ways` keeps a way under every winch that a drill can take, also
-in a mine from an older save, and a test digs into every place of 160 mines.
+**No place may be shut.** Rooms of the mine are built before the journey, and a wall of one, or one together with a broken plate, can lie
+across the way into a place or from its floor to the next winch. `JourneyGround.open_ways` keeps both open, also in a mine from an older
+save. `WayCheck` asks it of every kind of mine: from every winch to the next one, to every place and to the heart, through rock his drill
+bites and on no more cable than the poorest bot had there. `journey_ways_test.gd` does it for a few mines, `tools\balance.cmd ways 500` for
+thousands.
 
 ## Money for one mine
 
@@ -56,8 +62,22 @@ map, the right stones shine, and each place asks an eighth less; only where ther
 
 ## The changes of the endless rounds
 
-From 0.32.0 each of these mines has one of them from its third layer on: Hollow the thin cable, Faulted the counterweight, Drowned the air
-from below, Iron the pairs, Burning the sticks, Living the lamp out. The falling roof is for whoever goes back into a common mine.
+At the winch of the third layer of such a mine two of them are laid out, as at the start of an endless round, and the one he takes counts
+until the next winch (`TwistRules.at_winch`). One he never had comes first, and of these the one the mine is known for
+(`TwistTable.OF_MINE`); what would make a mine impossible is never offered there (`TwistTable.NEVER`). Who has to go down into a kind of
+mine again finds two under every winch but the last: the same mine is not the same twice.
+
+## Another try is not the same way twice
+
+Who loses a mine or leaves it finds the places he solved there open in the next mine of that kind (`JourneyTries`, `Profile.places_open`):
+nothing is in the way, and he is soon where he failed. The last hall always waits. Once the heart is up all of them are shut again for
+who comes back.
+
+## The dial warns in time
+
+The mark on the dial of the strain stands where one more pull of this heart, with nothing done about it, would part the cable
+(`MineHeart.edge`, `HeartRule.looms`): at 70 percent for the heavy heart, lower for one that tugs, leans or listens. The warning, the red
+of the dial and the bots go by the same mark. The rule itself did not get softer.
 
 ## How it is measured
 

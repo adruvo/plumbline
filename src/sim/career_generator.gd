@@ -84,6 +84,10 @@ func _dig_lake(row: int) -> void:
 ## Rock no drill bites, with one gap in it, away from the shaft.
 func _lay_plate(row: int) -> void:
 	var gap: int = MineWorld.SHAFT_X + (3 if rng.chance(0.5) else -7)
+	if not PlateGap.leads_on(world, gap, GAP, row):
+		gap = MineWorld.SHAFT_X * 2 - gap - GAP + 1
+		if not PlateGap.leads_on(world, gap, GAP, row):
+			return
 	for x: int in range(1, MineWorld.WIDTH - 1):
 		if x < gap or x >= gap + GAP:
 			_tools.set_if_soft(x, row, Tiles.BEDROCK)

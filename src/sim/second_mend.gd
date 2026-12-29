@@ -56,7 +56,7 @@ func update(sim: MineSim, way: Journey) -> bool:
 	if time > ear.row.time_of(BEATS - 1) + REST:
 		clock = 0
 		rounds += 1
-	return mended >= MANY
+	return mended >= Journey.eased(sim, MANY)
 
 
 func _judge(sim: MineSim, ear: JourneyEar, struck: int, time: int) -> void:

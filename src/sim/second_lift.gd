@@ -72,7 +72,7 @@ func leads(sim: MineSim, way: Journey, reel: bool) -> bool:
 	pulled += 1
 	if pulled % SAYS == 0:
 		_tell(sim, sim.cell, Journey.Second.RUNS)
-	if pulled >= LONG:
+	if pulled >= Journey.eased(sim, LONG):
 		out += 1
 		pulled = 0
 		left = DARK.y

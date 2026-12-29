@@ -43,8 +43,15 @@ enum Kind {
 	SILENCE,
 	MEND,
 	LIFT,
+	LAMPS,
+	IN_STEP,
+	CALM,
+	ONE_SIDE,
 }
 
+## Ticks in it from which on it asks for less, and those until it asks for next to nothing.
+const PATIENT: int = 60 * 90
+const TIRES: int = 60 * 150
 const IDS: PackedStringArray = [
 	"none",
 	"thieves",
@@ -84,9 +91,15 @@ const IDS: PackedStringArray = [
 	"silence",
 	"mend",
 	"lift",
+	"lamps",
+	"in_step",
+	"calm",
+	"one_side",
 ]
 const SECOND: float = 1.0 / float(Loadout.TICKS_PER_SECOND)
 
+## Ticks he has been at it.
+var spent: int = 0
 var number: int = 0
 
 
@@ -98,7 +111,22 @@ static func of(kind_of_it: int) -> JourneySecond:
 		made = _of_iron(kind_of_it)
 	if made == null:
 		made = _of_burning(kind_of_it)
-	return made if made != null else _of_living(kind_of_it)
+	if made == null:
+		made = _of_living(kind_of_it)
+	return made if made != null else _of_hollow(kind_of_it)
+
+
+static func _of_hollow(kind_of_it: int) -> JourneySecond:
+	match kind_of_it:
+		Kind.LAMPS:
+			return SecondLamps.new()
+		Kind.IN_STEP:
+			return SecondInStep.new()
+		Kind.CALM:
+			return SecondCalm.new()
+		Kind.ONE_SIDE:
+			return SecondOneSide.new()
+	return null
 
 
 static func _of_faulted(kind_of_it: int) -> JourneySecond:
@@ -198,6 +226,12 @@ static func _of_living(kind_of_it: int) -> JourneySecond:
 		Kind.MEND:
 			return SecondMend.new()
 	return null
+
+
+## Share of what it asks for that is left after the time he has spent in it. Nobody is kept in one
+## place for good.
+func patience() -> float:
+	return clampf(1.0 - float(spent - PATIENT) / float(TIRES), 0.0, 1.0)
 
 
 func kind() -> int:

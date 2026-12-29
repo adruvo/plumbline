@@ -224,7 +224,11 @@ never used, used well and badly, and prints the money of a minute. See `docs/rig
 minutes to the heart and blackouts.
 `tools\balance.cmd hearts [mines] [heart]` brings up every heart from the last winch, with a bot that knows its plan and
 with one that plays the heavy heart everywhere. `tools\balance.cmd seven [careers]` plays careers up to the seventh heart
-and prints when each came up and the longest time without anything new in the first three hours.
+and prints when each came up, every time without anything new in the first three hours, how often each heart was lost and
+why, and the poorest cable and drill somebody got on with.
+`tools\balance.cmd ways [mines] [first seed]` counts the mines that cannot be finished with that kit (`tools/way_check.gd`): all
+seven kinds with every number of hearts, endless rounds, the daily and the weekly dig. After any change to a generator, a room or a
+place run it with 300 or more.
 `tools\balance.cmd rounds [mines]` plays the Old Drum with and without the plans of the hearts, and one round of the endless mine
 with each twist and with none.
 `tools\balance.cmd relics [mines] [cable, -1 mixed] ["9,22"]` plays the same mines with every relic and

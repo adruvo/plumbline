@@ -23,6 +23,8 @@ enum Piece {
 	PLATE_BLUE,
 	PLATE_RED,
 	CRATE,
+	LAMP,
+	LAMP_LIT,
 }
 
 const FUR: PackedColorArray = [
@@ -39,6 +41,9 @@ const TOAD_SKIN: PackedColorArray = [
 ]
 const PEARL: PackedColorArray = [
 	Color("38283c"), Color("745468"), Color("b08c98"), Color("dcc0c0"), Color("fff4ec")
+]
+const FLAME: PackedColorArray = [
+	Color("7a3410"), Color("c8641c"), Color("f4a030"), Color("ffd870"), Color("fff8d8")
 ]
 
 
@@ -63,6 +68,8 @@ static func paint() -> Array[Image]:
 		_plate(JourneyPolesArt.BLUE_IRON, true),
 		_plate(HeartLandmarkArt.POLE, false),
 		_crate(),
+		_lamp(false),
+		_lamp(true),
 	]
 
 
@@ -290,5 +297,28 @@ static func _crate() -> Image:
 		canvas.rect(band, 3, 4, 28, HeartLandmarkArt.IRON[3])
 	for step: int in 18:
 		canvas.rect(10 + step, 7 + step, 2, 3, CORK[4])
+	canvas.outline()
+	return canvas.image
+
+
+## A miner's lamp of brass with a glass in a cage.
+static func _lamp(lit: bool) -> Image:
+	var canvas: PixelCanvas = PixelCanvas.new(26, 38, 37)
+	canvas.rect(11, 2, 4, 4, HeartLandmarkArt.BRASS[2])
+	for y: int in range(6, 12):
+		var half: int = 3 + (y - 6)
+		for x: int in range(13 - half, 13 + half):
+			var tone: float = 0.85 - float(x - 5) * 0.045
+			canvas.dot(x, y, PixelCanvas.blend(HeartLandmarkArt.BRASS, tone, x, y))
+	for y: int in range(12, 29):
+		for x: int in range(6, 20):
+			var far: float = Vector2(float(x) - 12.5, (float(y) - 21.0) * 0.8).length()
+			var tone: float = 1.05 - far * 0.09 if lit else 0.34 - far * 0.03
+			canvas.dot(
+				x, y, PixelCanvas.blend(JourneySwingArt.GLASS if not lit else FLAME, tone, x, y)
+			)
+	for bar: int in [6, 12, 19]:
+		canvas.rect(bar, 12, 1, 17, HeartLandmarkArt.BRASS[1])
+	canvas.board(4, 29, 18, 6, HeartLandmarkArt.BRASS)
 	canvas.outline()
 	return canvas.image

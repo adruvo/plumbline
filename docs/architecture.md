@@ -243,6 +243,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `Tiles`, `UpgradeTable`, `RelicTable`, `CableTable` | Data: tile kinds with hit points and armor, ore values, 17 upgrade lines, 30 relics, 6 cable types |
 | `RoomTable`, `ContractTable`, `ShiftTable`, `DemoRules` | Data: room shapes and contents, contract goals and kits, the eight shifts and the prices of deeper starts, what the demo holds |
 | `MineWorld`, `MineGenerator`, `VaultGenerator`, `DeepGenerator` | The tile grid with its rooms, items and water; building it from a seed. Layers 4 and 5 have their own generators and random numbers, so a change there leaves the upper layers and the contracts alone |
+| `PlateGap` | Whether the gap in a plate leads on, or into the wall of a room: asked before a plate is laid, by `CareerGenerator` and `NatureGenerator` |
 | `NatureTable`, `NatureGenerator` | The seven natures of a mine. The generator goes over a finished mine, adds the newer rooms and nests and then the nature, with its own random numbers and only on plain ground, so old seeds keep their shape |
 | `BedTable`, `MineBeds`, `TopsoilGenerator`, `LivingGenerator`, `CurioTable` | The beds of ground over the Kiln and in the Living Rock: what they are made of, where they lie in a mine (worked out of its seed and `MineWorld.bed_plan`; the plan is saved, so a mine of 0.17.0 keeps its thin beds), laid into a finished mine together with the eight rooms near the surface and the small finds. Never in a contract |
 | `VerbGenerator`, `RoomSpot` | The last pass over a finished mine: bunkers for the runner, drums for the tuning hammer; and the search for free ground both passes use |
@@ -274,13 +275,14 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `JourneyPoles`, `JourneyLanes`, `JourneyCrane` | The Iron mine: his pole, the lanes and the clamps, how the bot finds a way through them, the crane that takes the heart |
 | `JourneyForge`, `JourneyChannel`, `LavaFlow` | The Burning mine: pots, moulds and the chain, where a channel belongs, and lava that runs drop by drop and is stone where it stops |
 | `JourneyEar`, `BeatRow` | The Living mine: drums, the rows of beats and how far off an answer may be |
-| `JourneySecond`, `Second...` | What a place asks for once its first half is solved, one class for each kind (37): goal and keys for the bot, save, and the next one |
+| `JourneySecond`, `Second...` | What a place asks for once its first half is solved, one class for each kind (41): goal and keys for the bot, save, and the next one |
 | `HeartLeaning`, `HeartSnags` | The Clinging heart of a journey: he leans away from the wall that draws it. Three times on the way up a heart takes hold of the rock |
 | `HeartKiln`, `HeartHearing` | The Waking and the Listening heart of a journey: plates that lead the lava off, and rows he gives back |
+| `JourneyTries` | Another try at such a mine: the places he solved in it are still open |
 | `OutfitRules` | What money buys for one mine; prices in `OutfitTable` |
 | `GreatWinch` | Which hearts hang in the yard and what they open; a mine knows it as `MineSim.gifts` |
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
-| `TwistRules`, `TwistTable` | What is different in a round under the heart: laid out where it begins, carried like a relic, gone with the round |
+| `TwistRules`, `TwistTable` | What is different in a round under the heart: laid out where it begins, carried like a relic, gone with the round; in a mine with a heart of its own from one winch to the next |
 | `DrumRules`, `DrumGenerator` | The Old Drum: walls of cable that unwind, a band of every layer, a heart that turns into the next one on its way up |
 | `PatentRules`, `PatentTable`, `PerkRules` | Which patents hang in a hall, who may take or change one; their records; what every relic and patent does in the mine, asked for in one place |
 | `RelicShelf` | Which closed relics a miner has opened, and what an order opens |

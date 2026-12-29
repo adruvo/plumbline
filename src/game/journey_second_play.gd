@@ -43,6 +43,10 @@ static func draw(on: JourneyThings, second: JourneySecond, tint: Color) -> void:
 			JourneyThirdPlay.draw_roller(on, second as SecondRolling, way as JourneyPoles, tint)
 		JourneySecond.Kind.ODD_ONE, JourneySecond.Kind.FLOOD, JourneySecond.Kind.INGOTS:
 			JourneyHallPlay.draw(on, second, tint)
+		JourneySecond.Kind.LAMPS, JourneySecond.Kind.IN_STEP:
+			JourneyFifthPlay.draw(on, second, tint)
+		JourneySecond.Kind.CALM, JourneySecond.Kind.ONE_SIDE:
+			JourneyFifthPlay.draw(on, second, tint)
 		_:
 			JourneyFourthPlay.draw(on, second, tint)
 

@@ -2,10 +2,13 @@ extends GdUnitTestSuite
 ## The second halves of the places: JourneySecond with SecondThieves, SecondHoles, SecondSmallPans,
 ## SecondOddOne, SecondDive, SecondEel, SecondTideBells, SecondFlood, SecondCannon, SecondLure,
 ## SecondPulse and SecondIngots, the third things SecondToad, SecondLever, SecondDrip, SecondPearls,
-## SecondMark, SecondRolling, SecondVolley and SecondTowers, and HeartLeaning and HeartTowing with
+## SecondMark, SecondRolling, SecondVolley and SecondTowers, those of the gulfs, SecondLamps,
+## SecondInStep, SecondCalm and SecondOneSide on SecondSwing, and HeartLeaning and HeartTowing with
 ## HeartSnags on the way up.
 
-const MINES: PackedInt32Array = [NatureTable.FAULTED, NatureTable.DROWNED, NatureTable.IRON]
+const MINES: PackedInt32Array = [
+	NatureTable.HOLLOW, NatureTable.FAULTED, NatureTable.DROWNED, NatureTable.IRON
+]
 
 
 func _mine(nature: int, number: int, world_seed: int = 4) -> MineSim:
@@ -87,6 +90,11 @@ static func _is_open(way: Journey, number: int) -> bool:
 	return way.is_done(number) or (scales != null and way.is_hall(number) and scales.is_balanced)
 
 
+func test_the_gulfs_have_second_halves() -> void:
+	for number: int in 4:
+		_solve(NatureTable.HOLLOW, number)
+
+
 func test_the_scales_have_second_halves() -> void:
 	for number: int in 4:
 		_solve(NatureTable.FAULTED, number)
@@ -100,6 +108,19 @@ func test_the_locks_have_second_halves() -> void:
 func test_the_poles_have_second_halves() -> void:
 	for number: int in 4:
 		_solve(NatureTable.IRON, number)
+
+
+## Who cannot do it is let through all the same, later.
+func test_a_half_that_will_not_come_right_asks_for_less() -> void:
+	var sim: MineSim = _mine(NatureTable.HOLLOW, 0)
+	sim.journey.second = SecondLamps.new()
+	assert_int(Journey.eased(sim, 9)).is_equal(9)
+	sim.journey.second.spent = JourneySecond.PATIENT + JourneySecond.TIRES / 2
+	assert_int(Journey.eased(sim, 9)).is_equal(5)
+	var again: Journey = Journey.restored(sim.journey.save())
+	assert_int(again.second.spent).is_equal(sim.journey.second.spent)
+	sim.journey.second.spent = 1000000
+	assert_int(Journey.eased(sim, 9)).is_equal(1)
 
 
 func test_every_kind_has_a_class_and_words() -> void:
@@ -202,7 +223,6 @@ func test_the_heart_holds_on_three_times_on_the_way_up() -> void:
 	assert_int(again.past).is_equal(HeartSnags.MANY)
 
 
-## Rock no drill bites must not shut a place: from every winch there is a way to the next one.
 func test_the_men_at_the_winch_pull_him_up_once() -> void:
 	var sim: MineSim = _mine(NatureTable.DROWNED, 1)
 	sim.cargo[0] = 3
@@ -211,43 +231,10 @@ func test_the_men_at_the_winch_pull_him_up_once() -> void:
 	assert_int(sim.state).is_equal(MineSim.State.PLAYING)
 	assert_that(sim.cell).is_equal(sim.anchor)
 	assert_int(sim.cargo[0]).is_equal(0)
+	# At the winch two changes of the mine are laid out, and nothing moves until he took one.
+	sim.offer.clear()
 	sim.cell = sim.anchor + Vector2i(0, 9)
 	MineCable.restring(sim, sim.anchor)
 	sim.air = 0.001
 	sim.step(Vector2i.ZERO, false, false, false)
 	assert_int(sim.state).is_equal(MineSim.State.LOST)
-
-
-func test_there_is_a_way_into_every_place_of_every_mine() -> void:
-	for nature: int in range(NatureTable.HOLLOW, NatureTable.COUNT):
-		for world_seed: int in range(1, 41):
-			var profile: Profile = Profile.new()
-			profile.hearts = 1
-			var world: MineWorld = MineWorld.generate_career(world_seed, nature)
-			var sim: MineSim = MineSim.new(world_seed, profile.levels, world)
-			GreatWinch.open(profile, sim)
-			for number: int in sim.journey.count():
-				var from: Vector2i = MineWorld.LANDING
-				if number > 0:
-					from = MineWorld.STATIONS[number - 1]
-				var mouth: Vector2i = Vector2i(Journey.SHAFT, sim.journey.area(number).position.y)
-				if not _can_dig(world, from, mouth):
-					fail("mine %d of nature %d: place %d is shut" % [world_seed, nature, number])
-
-
-static func _can_dig(world: MineWorld, from: Vector2i, to: Vector2i) -> bool:
-	var seen: Dictionary[Vector2i, bool] = {from: true}
-	var open: Array[Vector2i] = [from]
-	while not open.is_empty():
-		var cell: Vector2i = open.pop_back()
-		if cell == to:
-			return true
-		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var next: Vector2i = cell + step
-			var inside: bool = next.x > 0 and next.x < MineWorld.WIDTH - 1 and next.y >= from.y
-			if not inside or next.y > to.y or seen.has(next):
-				continue
-			if world.tile(next.x, next.y) != Tiles.BEDROCK:
-				seen[next] = true
-				open.append(next)
-	return false

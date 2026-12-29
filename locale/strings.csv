@@ -1206,6 +1206,9 @@ GAME_LUMP_HAND,Near enough: you roll it to the winch,"Je dosť blízko: k navija
 SHOP_HEARTS,Hearts,Srdcia
 TWIST_CHOOSE,This round is different. How?,Toto kolo je iné. V čom?
 TWIST_HINT,Until you fall through the bottom of this round.,"Kým neprepadneš cez dno tohto kola."
+TWIST_CHOOSE_MINE,The rock below is different. How?,Skala pod tebou je iná. V čom?
+TWIST_HINT_MINE,Until you reach the next winch.,"Kým neprídeš k ďalšiemu navijaku."
+TWIST_TAKEN_MINE,Until the next winch,Po ďalší navijak
 TWIST_DEEPAIR,Air from below,Vzduch zdola
 TWIST_DEEPAIR_TEXT,A winch fills only half the tank. Every new metre down gives air. Go down fast.,Navijak naplní len pol nádrže. Každý nový meter dole pridá vzduch. Choď rýchlo dole.
 TWIST_COUNTERWEIGHT,Counterweight,Protizávažie
@@ -1490,3 +1493,17 @@ INPUT_UP,Up,Hore
 INPUT_DOWN,Down,Dolu
 INPUT_MOUSE,Mouse {number},Myš {number}
 INPUT_STICK,{stick} {way},{stick} {way}
+JOURNEY_SECOND_LAMPS,Lamps in the air,Lampy vo vzduchu
+JOURNEY_SECOND_LAMPS_TEXT,Turn round right at the bright lamp. Do not swing past it,Otoč sa presne pri svietiacej lampe. Neprehúpni sa cez ňu
+JOURNEY_SECOND_LAMPS_FAILS,Too far,Priďaleko
+JOURNEY_SECOND_IN_STEP,In step,V rytme
+JOURNEY_SECOND_IN_STEP_TEXT,Swing along with the lantern. On a long cable you swing slower,Hojdaj sa spolu s lampášom. Na dlhom lane sa hojdáš pomalšie
+JOURNEY_SECOND_IN_STEP_FAILS,Out of step,Mimo rytmu
+JOURNEY_SECOND_CALM,Bring it to rest,Upokoj guľu
+JOURNEY_SECOND_CALM_TEXT,Hang still and let the ball run into you. Then lose the swing it gave you,Vis pokojne a nechaj guľu naraziť do teba. Potom spomaľ sám seba
+JOURNEY_SECOND_CALM_FAILS,It swings again,Zase sa hojdá
+JOURNEY_SECOND_ONE_SIDE,Against the pendulum,Proti kyvadlu
+JOURNEY_SECOND_ONE_SIDE_TEXT,A gong counts only on the side where the pendulum is not,Gong platí len na strane kde práve nie je kyvadlo
+JOURNEY_SECOND_ONE_SIDE_FAILS,Wrong side,Zlá strana
+JOURNEY_STILL_OPEN,Still open,Stále otvorené
+TIP_JOURNEY_STILL_OPEN,What you solved in such a mine stays open until its heart is up.,"Čo si v takej bani vyriešil, ostane otvorené, kým nevytiahneš jej srdce."

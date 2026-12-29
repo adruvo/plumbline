@@ -12,8 +12,11 @@ static func handle(kind: int, center: Vector2, value: int, to: MineFeedback) -> 
 		MineSim.Ev.TWIST:
 			Audio.play_sfx(&"station")
 			to.view.fx.burst(center, Palette.lamp(), 30, 95.0, -0.1, 0.9)
+			var kept: String = "TWIST_TAKEN"
+			if not EndlessRules.runs(to.sim):
+				kept = "TWIST_TAKEN_MINE"
 			var name_of_it: String = root.tr(RelicTable.name_key(value))
-			to.voice.banner(name_of_it, root.tr("TWIST_TAKEN"), Palette.lamp())
+			to.voice.banner(name_of_it, root.tr(kept), Palette.lamp())
 			to.voice.rule(root.tr(RelicTable.text_key(value)))
 		MineSim.Ev.LIGHT:
 			Audio.play_sfx(&"taut")

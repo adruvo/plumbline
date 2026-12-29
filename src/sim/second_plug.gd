@@ -78,7 +78,7 @@ func update(sim: MineSim, way: Journey) -> bool:
 		clock = 0
 		_tell(sim, way.places[number] + Vector2i(12 + roundi(spout), 1), Journey.Second.SHOOTS)
 	if runs() and absf(at - spout) < WIDE:
-		up = maxi(up - FALLS, 0)
+		up = maxi(up - roundi(FALLS * patience()), 0)
 		climb = 0
 		clock = RUNS
 		LavaFlow.burn(sim)
