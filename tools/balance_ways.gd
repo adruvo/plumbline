@@ -1,8 +1,10 @@
 extends SceneTree
 ## Counts the mines that cannot be finished, see WayCheck: every nature with every number of hearts
 ## in the yard, the endless rounds, the daily and the weekly dig.
-## Run: tools\balance.cmd ways [mines of each kind] [first seed]
+## Run: tools\balance.cmd ways [mines of each kind] [first seed] [only]
+## only: the start of a kind, as in: ways 1565 2970 weekly, all weeks of thirty years.
 
+var _only: String = ""
 var _lines: PackedStringArray = PackedStringArray()
 var _mutex: Mutex = Mutex.new()
 
@@ -11,6 +13,7 @@ func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var many: int = maxi(args[1].to_int(), 1) if args.size() > 1 else 100
 	var first: int = args[2].to_int() if args.size() > 2 else 1
+	_only = args[3] if args.size() > 3 else ""
 	for nature: int in NatureTable.COUNT:
 		_count(
 			"%s, hearts 0 to 6" % NatureTable.IDS[nature],
@@ -44,6 +47,8 @@ func _hearts(nature: int, at: int) -> int:
 
 
 func _count(what: String, many: int, make: Callable, ask: Callable = WayCheck.shut) -> void:
+	if not what.begins_with(_only):
+		return
 	_lines.clear()
 	BalancePool.run(_look.bind(make, ask), many)
 	print("%s: %d mines, %d cannot be finished" % [what, many, _lines.size()])
