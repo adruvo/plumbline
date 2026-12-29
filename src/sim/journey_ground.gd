@@ -7,6 +7,8 @@ const SHAFT: int = MineWorld.SHAFT_X
 const HALF: int = DeepGenerator.CHAMBER_HALF
 const LOOT: int = 4
 const WAY: int = 5
+## Armor of what no drill bites.
+const HARD: int = 99
 const HARSH: PackedInt32Array = [Tiles.HOTROCK, Tiles.MAGMA, Tiles.VENT, Tiles.PULSE]
 
 
@@ -133,14 +135,56 @@ static func settle(sim: MineSim, cells: Array[Vector2i]) -> void:
 		MineDig.loosen_above(sim, cell)
 
 
-## A room of the mine may have its walls right over a place: nobody would ever get in. Under every
-## winch there is a way straight down that a drill can take.
+## A room of the mine may have its walls right over a place, or together with a broken plate close
+## the way on under it: nobody would ever get through. Under every winch there is a way straight
+## down to the place that a drill can take, and under the place one to the next winch.
 static func open_ways(sim: MineSim, way: Journey) -> void:
 	for number: int in way.count():
-		if way.is_done(number):
-			continue
-		var top: int = MineWorld.LANDING.y if number == 0 else MineWorld.STATIONS[number - 1].y
-		for y: int in range(top + 1, way.area(number).position.y):
-			for x: int in range(SHAFT - 1, SHAFT + 2):
-				if sim.world.tile(x, y) == Tiles.BEDROCK:
-					sim.world.set_tile(x, y, MineGenerator.plain(MineWorld.layer_of(y) - 1))
+		var area: Rect2i = way.area(number)
+		if not way.is_done(number):
+			var top: int = MineWorld.LANDING.y if number == 0 else MineWorld.STATIONS[number - 1].y
+			_soften(sim, top + 1, area.position.y)
+		if number < MineWorld.STATIONS.size():
+			var winch: Vector2i = MineWorld.STATIONS[number]
+			if winch.y > sim.anchor.y and not _leads_up(sim, winch, way, number):
+				_soften(sim, area.end.y, winch.y)
+
+
+## What no drill bites becomes plain rock in the middle of these rows.
+static func _soften(sim: MineSim, from: int, to: int) -> void:
+	for y: int in range(from, to):
+		for x: int in range(SHAFT - 1, SHAFT + 2):
+			var cell: Vector2i = Vector2i(x, y)
+			if not _drills(sim, cell):
+				sim.vents.erase(cell)
+				sim.pulses.erase(cell)
+				sim.world.set_tile(x, y, MineGenerator.plain(MineWorld.layer_of(y) - 1))
+
+
+static func _drills(sim: MineSim, cell: Vector2i) -> bool:
+	return Tiles.armor(sim.world.tile(cell.x, cell.y)) < HARD
+
+
+## Whether one can dig from the winch up to the floor of the place over it.
+static func _leads_up(sim: MineSim, winch: Vector2i, way: Journey, number: int) -> bool:
+	var area: Rect2i = way.area(number)
+	var doors: Array[Vector2i] = way.marked(number, "d")
+	var under: Dictionary[int, bool] = {}
+	for door: Vector2i in doors:
+		under[door.x] = true
+	if doors.is_empty():
+		under[SHAFT] = true
+	var seen: Dictionary[Vector2i, bool] = {winch: true}
+	var open_ones: Array[Vector2i] = [winch]
+	while not open_ones.is_empty():
+		var cell: Vector2i = open_ones.pop_back()
+		if cell.y == area.end.y and under.has(cell.x):
+			return true
+		for step: Vector2i in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]:
+			var next: Vector2i = cell + step
+			if seen.has(next) or next.y < area.end.y or next.y > winch.y:
+				continue
+			seen[next] = true
+			if MineWorld.in_grid(next.x, next.y) and _drills(sim, next):
+				open_ones.append(next)
+	return false

@@ -36,6 +36,8 @@ const HITS: Dictionary[int, StringName] = {
 	JourneySecond.Kind.VOLLEY: &"swap",
 	JourneySecond.Kind.TOWERS: &"seat",
 	JourneySecond.Kind.CRATES: &"seat",
+	JourneySecond.Kind.IN_STEP: &"seat",
+	JourneySecond.Kind.ONE_SIDE: &"gong",
 	JourneySecond.Kind.SLAG: &"mould",
 	JourneySecond.Kind.LADLE: &"cast",
 	JourneySecond.Kind.BELLOWS: &"mould",

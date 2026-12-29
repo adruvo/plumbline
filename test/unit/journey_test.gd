@@ -147,8 +147,12 @@ func test_three_pairs_of_gongs_open_the_floor_of_the_clock() -> void:
 		_hang(sim, 3, way.goal(sim))
 		assert_int(way.pair).is_equal(pair)
 		_swing(sim, 90.0, func() -> bool: return way.pair > pair)
-	assert_bool(way.is_done(3)).is_true()
+	# The floor opens after what the clock asks for then.
+	assert_int(way.second.kind()).is_equal(JourneySecond.Kind.ONE_SIDE)
+	assert_bool(way.is_done(3)).is_false()
 	assert_int(way.ball).is_greater_equal(0)
+	way.let_through(sim, 3)
+	assert_bool(way.is_done(3)).is_true()
 	for cell: Vector2i in JourneyGround.marked(RoomTable.CLOCK, way.places[3], "d"):
 		assert_bool(sim.world.is_solid(cell.x, cell.y)).is_false()
 

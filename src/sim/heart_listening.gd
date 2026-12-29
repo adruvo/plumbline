@@ -18,6 +18,10 @@ func rest(_sim: MineSim) -> float:
 	return HeartTable.SOFT_REST
 
 
+func looms(_sim: MineSim) -> float:
+	return HeartTable.CAUGHT
+
+
 func beat(sim: MineSim) -> void:
 	if sim.move_left > 0:
 		sim.count("caught")

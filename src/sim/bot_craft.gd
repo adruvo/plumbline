@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Bends since the last piton after which a piton makes the way home noticeably faster.
 const PIN_BENDS: int = 5
+## What a tile costs him that only a stick opens, in ticks.
+const STICK_WORK: int = 401
 ## Cable left at which the Pulley has to let out more.
 const PULLEY_FROM: float = 12.0
 const AIRPIN_FROM: float = 0.8
@@ -93,6 +95,30 @@ static func wants_a_blast(bot: MineBot, sim: MineSim) -> bool:
 	return false
 
 
+## Ticks to get through a tile, -1 when he cannot. With sticks for a drill he blasts what it does
+## not bite.
+static func work(sim: MineSim, kind: int) -> int:
+	if Tiles.hp(kind) <= 0:
+		return -1
+	var hit: int = Tiles.hit_damage(kind, sim.gear.drill_power + JobRules.edge(sim, kind))
+	if hit > 0:
+		return ceili(float(Tiles.hp(kind)) / float(hit)) * MineSim.HIT_TICKS
+	var has_sticks: bool = sim.gear.has_relic(TwistTable.POWDER)
+	return STICK_WORK if has_sticks and not MineHazards.BLAST_PROOF.has(kind) else -1
+
+
+## The next cell of his way is one of those, and he has a stick for it.
+static func blasts(bot: MineBot, sim: MineSim) -> bool:
+	if bot.move == Vector2i.ZERO or not sim.gear.has_relic(TwistTable.POWDER):
+		return false
+	var next: Vector2i = sim.cell + bot.move
+	var kind: int = sim.world.tile(next.x, next.y)
+	if kind == Tiles.EMPTY or work(sim, kind) != STICK_WORK:
+		return false
+	bot.move = Vector2i.ZERO
+	return sim.dynamite_left > 0 and sim.bombs.is_empty()
+
+
 ## Ticks the drill needs for the rock a shaped charge would open under the miner, 0 when
 ## something below should rather stay closed.
 static func _work_below(sim: MineSim) -> int:
@@ -158,7 +184,7 @@ static func is_at_the_door(sim: MineSim) -> bool:
 	if rows <= 0 or rows > DOOR_ROWS or sim.cable_left() < float(rows) + 3.0:
 		return false
 	var door: int = sim.world.tile(sim.cell.x, hall - 1)
-	if Tiles.hp(door) > 0 and Tiles.hit_damage(door, sim.gear.drill_power) <= 0:
+	if Tiles.hp(door) > 0 and work(sim, door) <= 0:
 		return false
 	return (
 		sim.air_fraction() > DOOR_AIR

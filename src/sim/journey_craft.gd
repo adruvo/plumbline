@@ -63,13 +63,15 @@ static func steers(bot: MineBot, sim: MineSim) -> bool:
 	var swing: JourneySwing = sim.journey as JourneySwing
 	if swing == null or not swing.swings or bot.is_returning() or bot.must_go(sim):
 		return false
-	var goal: Vector2i = swing.goal(sim)
+	var goal: Vector2i = swing.aim(sim)
 	if goal.x < 0 or absi(sim.cell.y - goal.y) > SLIDES:
 		return false
 	bot.keep_busy(sim)
 	bot.reel = false
 	bot.move = Vector2i.RIGHT if swing.speed >= 0.0 else Vector2i.LEFT
-	if swing.place_at(sim.cell) == JourneyBob.PLACE:
+	if swing.second != null:
+		bot.move = swing.presses(sim)
+	elif swing.place_at(sim.cell) == JourneyBob.PLACE:
 		bot.move = Vector2i(swing.bob.lean(swing.speed, swing.bob_side()), 0)
 	var step: int = signi(goal.y - sim.cell.y)
 	if step != 0 and sim.move_left == 0 and not sim.world.is_solid(sim.cell.x, sim.cell.y + step):
@@ -89,7 +91,7 @@ static func _goal(sim: MineSim) -> Vector2i:
 	var number: int = scales.place_at(sim.cell) if scales != null else -1
 	if scales != null and scales.next_place(sim) == JourneyStones.PLACE:
 		return goal
-	if scales != null and sim.cargo_count() < ORE and sim.haul.item == 0:
+	if scales != null and sim.cargo_count() < ORE and sim.haul.item != RoomTable.Item.HALF:
 		var weighs: bool = number >= 0 and (sim.cargo_count() > 0 or scales.halves != Vector2i.ZERO)
 		var level: bool = number >= 0 and goal.x == MineWorld.SHAFT_X
 		return goal if weighs or level else none

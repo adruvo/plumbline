@@ -23,6 +23,11 @@ static func handle(at: Vector2i, value: int, to: MineFeedback) -> void:
 		var asks: String = SNAGS.get(to.sim.journey.kind(), "JOURNEY_SNAG")
 		to.say(center, asks if number == 1 else "JOURNEY_SNAG_FREE", BRASS)
 		return
+	if sign == Journey.Sign.STILL_OPEN:
+		Audio.play_sfx(&"order")
+		to.say(center, "JOURNEY_STILL_OPEN", BRASS)
+		to.voice.tip("TIP_JOURNEY_STILL_OPEN")
+		return
 	if sign == Journey.Sign.SECOND:
 		JourneySecondFeedback.handle(number, center, to)
 		return
@@ -68,7 +73,7 @@ static func _swing(sign: int, number: int, center: Vector2, to: MineFeedback) ->
 			to.view.debris.sparks(center, 8, out, BRASS)
 		Journey.Sign.GONG, Journey.Sign.PAIR:
 			var pair: int = way.pair - (1 if sign == Journey.Sign.PAIR else 0)
-			_ring(pair, center, to)
+			_ring(mini(pair, JourneySwing.PAIRS - 1), center, to)
 			if sign == Journey.Sign.PAIR:
 				to.light_up(BRASS, 0.25)
 				to.view.moments.wave(center, BRASS, 1.3, 1.6)

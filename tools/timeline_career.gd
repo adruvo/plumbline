@@ -74,14 +74,21 @@ var tries: Array[Dictionary] = []
 ## Where and how every mine ended that ended in the dark.
 var ends: PackedStringArray = PackedStringArray()
 
+## The cable and the drill of the trip in which he got from one winch to the next, or up with the
+## heart: the least there was by the row of the winch it began at, only in mines that are journeys.
+var poorest: Dictionary[int, Vector2i] = {}
+
 var _cut: String = ""
 var _trip: Vector2i = Vector2i(-1, -1)
 var _last: int = JobTable.NONE
 var _slip: JobSlip
+var _from: int = 0
+var _kit: Vector2i = Vector2i.ZERO
 
 
 func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	var before: Vector2i = Vector2i(total_ticks, hanging)
+	_from = sim.anchor.y
 	super(sim, bot, budget)
 	var own: int = sim.tally.get("journey_ticks", 0)
 	mines.append(
@@ -113,10 +120,34 @@ func _on_lost(sim: MineSim) -> void:
 	last["why"] = "%s at row %d" % [why.strip_edges(), sim.cell.y]
 
 
+## A trip that got him further says that its kit was enough.
+func _note_kit(sim: MineSim) -> void:
+	if sim.anchor.y > _from or sim.state == MineSim.State.WON:
+		if sim.tally.has(Journey.EXPEDITION):
+			var had: Vector2i = poorest.get(_from, _kit)
+			poorest[_from] = had.min(_kit)
+		_from = sim.anchor.y
+	if sim.at_base():
+		_kit = Vector2i(profile.level(UpgradeTable.CABLE), profile.level(UpgradeTable.DRILL))
+
+
 static func _zeros() -> PackedInt32Array:
 	var list: PackedInt32Array = PackedInt32Array()
 	list.resize(JobTable.COUNT)
 	return list
+
+
+## Every time without anything new that is longer than this: how long, when it ended and with what.
+func gaps(least: float, until: float = INF) -> PackedStringArray:
+	var all: PackedStringArray = PackedStringArray()
+	var before: float = 0.0
+	for name: String in seen:
+		if seen[name] > until:
+			break
+		if seen[name] - before > least:
+			all.append("%.1f at %.0f before %s" % [seen[name] - before, seen[name], name])
+		before = seen[name]
+	return all
 
 
 ## The longest time without anything new before this minute. gap_end tells what ended it.
@@ -159,6 +190,8 @@ func _on_event(sim: MineSim, event: Vector4i) -> void:
 			for id: StringName in UpgradeTable.IDS:
 				if profile.level(id) > 0:
 					_meet("part %s" % id, sim)
+		MineSim.Ev.TWIST:
+			_meet("twist %s" % TwistTable.LIST[event.w - TwistTable.FIRST]["id"], sim)
 		MineSim.Ev.JOURNEY:
 			_meet("journey %s" % Journey.Sign.keys()[event.w % Journey.STEP], sim)
 			if event.w == Journey.Sign.SECOND and sim.journey.second != null:
@@ -199,6 +232,7 @@ func _on_job(sim: MineSim, sign: int) -> void:
 
 
 func _watch(sim: MineSim) -> void:
+	_note_kit(sim)
 	hanging += 1 if sim.carries_heart else 0
 	if sim.ticks == 1:
 		_meet("mine %s" % NatureTable.IDS[natures[natures.size() - 1]], sim)

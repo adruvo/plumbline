@@ -157,4 +157,5 @@ static func arrive(sim: MineSim, comes_in: bool = false) -> void:
 			sim.rigging.behind = true
 			sim.log.close()
 		sim.emit(MineSim.Ev.SURFACE, sim.cell, sim.dives)
+	TwistRules.at_winch(sim)
 	RigFinds.at_winch(sim, winch_near(sim))

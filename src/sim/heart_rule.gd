@@ -62,6 +62,11 @@ func beat(sim: MineSim) -> void:
 		MineHeart.jerk(sim, CableTable.HAUL_KICK[sim.gear.cable])
 
 
+## What the next pull of the heart strains when he does nothing against it.
+func looms(sim: MineSim) -> float:
+	return 0.0 if sim.fork.steady > 0 else CableTable.HAUL_KICK[sim.gear.cable]
+
+
 ## He set a piton with it on the cable.
 func nail(_sim: MineSim) -> void:
 	pass

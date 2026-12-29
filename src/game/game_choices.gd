@@ -233,6 +233,7 @@ func _show_relics(relics: PackedInt32Array) -> void:
 	if relics.size() > 1 and game.counts():
 		popup.both_price = PaidHelp.both_price(game.sim)
 		popup.purse = game.profile.money
+	popup.in_mine = not EndlessRules.runs(game.sim)
 	popup.wait = MineMoments.chest_wait()
 	popup.deaf = 0.0 if DevTools.force_automated else DEAF + popup.wait
 	popup.closed.connect(_on_relic_closed.bind(popup))

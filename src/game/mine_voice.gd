@@ -374,6 +374,9 @@ func _may_speak(note: Note, others_talk: bool) -> bool:
 		return _tip == null or note.way != Way.TIP or _is_read(_tip)
 	if others_talk or _now < _free_at or (_tip != null and not _is_read(_tip)):
 		return false
+	# A tip would lie over what the place shows him, on a phone.
+	if note.way == Way.TIP and sim.journey.has_the_word:
+		return false
 	if note.keeps:
 		return _has_time_for(note)
 	return not sim.carries_heart or note.rank == Rank.RULE

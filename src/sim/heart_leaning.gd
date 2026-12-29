@@ -59,6 +59,10 @@ func rest(_sim: MineSim) -> float:
 	return REST
 
 
+func looms(_sim: MineSim) -> float:
+	return DRAG
+
+
 func beat(_sim: MineSim) -> void:
 	pass
 

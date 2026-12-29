@@ -67,6 +67,9 @@ static func open(profile: Profile, sim: MineSim) -> void:
 	sim.gifts = gifts(profile)
 	if profile.drums > 0:
 		sim.tally[DrumRules.UP] = 1
+	if profile.twists > 0:
+		sim.tally[TwistRules.HAD] = profile.twists
+	JourneyTries.begin(sim, profile)
 	Journey.begin(sim)
 	if not sim.gifts.has(HeartTable.Gift.HEIRLOOM) or not sim.offer.is_empty():
 		return
@@ -88,6 +91,8 @@ static func close(profile: Profile, sim: MineSim) -> void:
 		if RelicTable.is_found(sim.relics[at]) and kept.size() < HEIRLOOMS:
 			kept.append(sim.relics[at])
 	profile.heirlooms = kept
+	JourneyTries.close(sim, profile)
+	profile.twists |= Loose.whole(sim.tally.get(TwistRules.HAD, 0))
 	if sim.world.nature == profile.wish and sim.state == MineSim.State.WON:
 		profile.wish = -1
 

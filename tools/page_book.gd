@@ -120,13 +120,18 @@ func _add_finds() -> void:
 		all.append(three)
 	for relics: PackedInt32Array in all:
 		_add("find %s" % ",".join(Array(relics).map(str)), _find.bind(relics))
+	for twist: int in TwistTable.COUNT:
+		var one: int = TwistTable.FIRST + twist
+		var two: int = TwistTable.FIRST + (twist + 1) % TwistTable.COUNT
+		_add("mine %d,%d" % [one, two], _find.bind(PackedInt32Array([one, two]), true))
 	for relic: int in RelicTable.COUNT:
 		_add("single %d" % relic, _find.bind(PackedInt32Array([relic])))
 
 
-static func _find(relics: PackedInt32Array) -> Control:
+static func _find(relics: PackedInt32Array, in_mine: bool = false) -> Control:
 	var popup: RelicPopup = RelicPopup.new()
 	popup.relics = relics
+	popup.in_mine = in_mine
 	if relics.size() == 2 and RelicTable.is_found(relics[0]):
 		popup.both_price = 1250
 		popup.purse = PURSE

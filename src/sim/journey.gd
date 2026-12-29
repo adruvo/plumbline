@@ -47,6 +47,7 @@ enum Sign {
 	KNOCKS,
 	ANSWERS,
 	GARBLED,
+	STILL_OPEN,
 }
 
 ## What the second half of a place says with SECOND: this, and a number times SECOND_STEP.
@@ -80,6 +81,8 @@ const EXPEDITION: String = "expedition"
 
 ## What he presses in this tick.
 var wish: Vector2i = Vector2i.ZERO
+## He reads what the place shows him: no tip may lie over it, see MineVoice.
+var has_the_word: bool = false
 ## Corners of the places from top to bottom, the last hall at the end, and which are done.
 var places: Array[Vector2i] = []
 var done: PackedInt32Array = PackedInt32Array()
@@ -119,6 +122,7 @@ static func begin(sim: MineSim) -> void:
 		JourneyGround.seal(sim)
 		sim.journey.lay(sim)
 		JourneyGround.open_ways(sim, sim.journey)
+		JourneyTries.open_up(sim, sim.journey)
 		_set_down(sim)
 
 
@@ -162,6 +166,8 @@ func tick(sim: MineSim) -> void:
 	var number: int = place_at(sim.cell)
 	if number >= 0 and not is_done(number):
 		sim.count(THERE)
+	elif sim.tally.has(JourneyTries.OPEN):
+		JourneyTries.greets(sim, number)
 	if second == null or number != second.number or sim.cable_cut:
 		if second != null:
 			second.leaves(sim, self)
@@ -169,6 +175,7 @@ func tick(sim: MineSim) -> void:
 		return
 	# Every tick of it is his own doing, and no tick is counted twice.
 	var own: int = sim.tally.get(OWN, 0)
+	second.spent += 1
 	var is_over: bool = second.update(sim, self)
 	sim.tally[OWN] = own + 1
 	if is_over:
@@ -338,9 +345,13 @@ func task_key(sim: MineSim) -> String:
 	return "JOURNEY_TASK_%s_%s" % [NatureTable.IDS[kind()].to_upper(), "HALL" if hall else "PLACE"]
 
 
-## Somebody who has been here before is with him: an eighth less to do.
+## What is asked of him: an eighth less with somebody who has been here before, and less and less
+## in a second half that will not come right.
 static func eased(sim: MineSim, many: int) -> int:
-	return many - many / 8 if OutfitRules.has(sim, OutfitTable.GUIDE) else many
+	var left: int = many - many / 8 if OutfitRules.has(sim, OutfitTable.GUIDE) else many
+	if sim.journey.second != null:
+		left = ceili(float(left) * sim.journey.second.patience())
+	return maxi(left, 1)
 
 
 static func tell(sim: MineSim, at: Vector2i, sign: Sign, number: int = 0) -> void:
@@ -359,7 +370,12 @@ func save() -> Dictionary:
 		corners.append([place.x, place.y])
 	var data: Dictionary = {"kind": NatureTable.IDS[kind()], "places": corners, "done": Array(done)}
 	if second != null:
-		data["second"] = {"kind": second.kind(), "number": second.number, "is": second.save()}
+		data["second"] = {
+			"kind": second.kind(),
+			"number": second.number,
+			"spent": second.spent,
+			"is": second.save()
+		}
 	return data
 
 
@@ -380,6 +396,7 @@ static func restored(data: Dictionary) -> Journey:
 		made.second = JourneySecond.of(Loose.whole(half.get("kind", 0)))
 		if made.second != null:
 			made.second.number = number
+			made.second.spent = maxi(Loose.whole(half.get("spent", 0)), 0)
 			made.second.restore(Loose.dict(half.get("is", {})))
 	return made
 

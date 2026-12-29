@@ -45,7 +45,11 @@ func tick(sim: MineSim) -> void:
 	Journey.tell(sim, sim.cell, Journey.Sign.TUG)
 	snags.pulled(sim, _holds)
 	if not _holds:
-		MineHeart.jerk(sim, TUG * (1.0 - 0.5 * ballast(sim)))
+		MineHeart.jerk(sim, looms(sim))
+
+
+func looms(sim: MineSim) -> float:
+	return TUG * (1.0 - 0.5 * ballast(sim))
 
 
 func save() -> Array:
