@@ -58,7 +58,7 @@ var _panel: HBoxContainer
 var _room: WorkshopView
 var _money: Label
 var _detail_name: Label
-var _detail_text: Label
+var _detail_text: ShopWords
 var _now: PartDemo
 var _next: PartDemo
 var _now_text: Label
@@ -338,16 +338,12 @@ func _build_detail(column: VBoxContainer) -> void:
 	_detail_name.theme_type_variation = &"AccentLabel"
 	_detail_name.uppercase = true
 	words.add_child(_detail_name)
-	_detail_text = Label.new()
-	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_text = ShopWords.create(not words.vertical)
 	words.add_child(_detail_text)
 	if words.vertical:
 		_detail_name.add_theme_font_size_override("font_size", 40)
-		_detail_text.add_theme_font_size_override("font_size", 30)
-		_detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	else:
 		_detail_name.add_theme_font_size_override("font_size", 34)
-		ShopCard.two_lines(_detail_text)
 
 
 func _demo(row: HBoxContainer) -> PartDemo:
@@ -460,19 +456,14 @@ func _show_detail(id: StringName) -> void:
 	_detail_name.text = UpgradeTable.name_key(id)
 	if _now != null:
 		_play(id)
-	var words: PackedStringArray = PackedStringArray([tr(UpgradeTable.text_key(id))])
-	if id == _advice.id:
-		# First why this one: it is what the last trip asked for.
-		words.insert(0, tr(_advice.text_key()))
+	# First why this one: it is what the last trip asked for.
+	var reason: String = tr(_advice.text_key()) if id == _advice.id else ""
+	var missing: String = ""
 	var price: int = profile.next_cost(id)
 	if price > profile.money and not profile.is_maxed(id):
 		# Says how far away it is, so a player who cannot buy yet knows what one more dive is for.
-		words.append(Phrase.count("SHOP_MISSING", price - profile.money))
-	_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var told: String = words[0]
-	for more: int in range(1, words.size()):
-		told = Phrase.next(told, words[more])
-	_detail_text.text = told
+		missing = Phrase.count("SHOP_MISSING", price - profile.money)
+	_detail_text.tell(reason, tr(UpgradeTable.text_key(id)), missing)
 
 
 ## The part at work now, and beside it what the next level changes.

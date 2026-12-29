@@ -14,7 +14,6 @@ const BAR: Vector2 = Vector2(88.0, 10.0)
 const TITLE: int = 31
 const TITLE_PHONE: int = 34
 const TITLE_LEAST: int = 20
-const WORDS_PHONE: float = 78.0
 const HOVER: Color = Color(1.16, 1.14, 1.1)
 
 var id: StringName = &""
@@ -38,17 +37,6 @@ static func create(part: StringName) -> ShopCard:
 	card.theme_type_variation = &"CardButton"
 	card._build()
 	return card
-
-
-## Words about a part on a phone: two lines, and room for both from the start, so no card moves
-## when the words change.
-static func two_lines(words: Label) -> void:
-	words.add_theme_font_size_override("font_size", 28)
-	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.max_lines_visible = 2
-	words.custom_minimum_size.y = WORDS_PHONE
-	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 func _build() -> void:
@@ -148,7 +136,8 @@ func fill(profile: Profile, change: String, advice: ShopAdvice) -> void:
 	_change.self_modulate.a = 0.0 if _tag.visible else 1.0
 	if _tag.visible:
 		_tag_text.text = advice.tag_key()
-		_fit(_tag_text, advice.tag_key(), 29 if PhonePage.active() else 25, CARD.x - 40.0)
+		var board: Vector2 = CARD_PHONE if PhonePage.active() else CARD
+		_fit(_tag_text, advice.tag_key(), 29 if PhonePage.active() else 25, board.x - 40.0)
 		var kind: MaterialBox.Kind = (
 			MaterialBox.Kind.ENAMEL if advice.buy else MaterialBox.Kind.BRASS
 		)

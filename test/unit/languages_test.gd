@@ -228,3 +228,21 @@ func test_korean_lines_break_between_words() -> void:
 	# Every syllable stands on a whole pixel of its own then: one part in a hundred.
 	assert_float(wide).is_equal_approx(bare, bare * 0.015)
 	assert_float(Phrase.reading_length(words)).is_equal_approx(Phrase.reading_length(plain), 0.01)
+
+
+## Two lines on a phone: first the reason goes, then the letters get smaller, nothing is cut.
+func test_words_about_a_part_find_room_on_a_phone() -> void:
+	var words: ShopWords = auto_free(ShopWords.create(true))
+	add_child(words)
+	words.size = Vector2(620.0, ShopWords.ROOM)
+	var fact: String = "How far you can walk from the winch. Each level stands more heat."
+	words.tell("", fact, "")
+	assert_int(words.get_theme_font_size(&"font_size")).is_equal(ShopWords.TALL)
+	words.tell("Worth more to you than anything else today.", fact, "")
+	assert_str(words.text).is_equal(fact)
+	words.tell("", fact, "You need 38 more coins for that.")
+	assert_str(words.text).contains(fact)
+	assert_str(words.text).contains("38")
+	assert_int(words.get_line_count()).is_less_equal(ShopWords.LINES)
+	words.tell("", fact, "You need 38 more coins for that. %s" % fact)
+	assert_str(words.text).is_equal(fact)
