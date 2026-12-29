@@ -4,8 +4,8 @@ extends RefCounted
 ## starts in the Ember Hall with a lent kit. The cable and the shift change from week to
 ## week. The daily dig has the first two layers. Static.
 
-## A cable with less than this share of the usual length.
-const SHORT: float = 0.9
+## Nobody digs the shortest way there is: the cable of a week is longer than its way by this share.
+const SPARE: float = 0.15
 const SECONDS_PER_DAY: int = 86400
 ## 1970-01-01 was a Thursday: three days later the first whole week began.
 const FIRST_MONDAY: int = -3
@@ -62,10 +62,10 @@ static func daily_board(date: String) -> String:
 
 static func start(week: int) -> MineSim:
 	var world: MineWorld = MineWorld.generate_charted(world_seed(week), nature(week))
-	var levels: Dictionary = UpgradeTable.WEEKLY_LEVELS.duplicate()
-	# A short cable comes a size longer, else it ends above the next winch.
-	if CableTable.LENGTH[cable(week)] < SHORT:
-		levels[UpgradeTable.CABLE] += 1
-	var sim: MineSim = MineSim.new(world_seed(week), levels, world, cable(week), shift(week))
+	var sim: MineSim = MineSim.new(
+		world_seed(week), UpgradeTable.WEEKLY_LEVELS, world, cable(week), shift(week)
+	)
 	sim.begin_at_station()
+	var needed: float = ceilf(CableWay.longest(sim) * (1.0 + SPARE))
+	sim.spare_cable = maxf(needed - MineCable.limit(sim), 0.0)
 	return sim

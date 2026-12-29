@@ -46,10 +46,12 @@ static func lay(sim: MineSim, profile: Profile) -> bool:
 		return false
 	var size: Vector2i = RoomTable.size(RoomTable.LAST_LAMP)
 	var reach: int = maxi(sim.anchor.y, 0) + int(MineCable.limit(sim)) - SPARE
-	var low: int = maxi(mini(pack.x, reach), 9)
+	# Never over the winch he begins at.
+	var top: int = maxi(sim.anchor.y, 0)
+	var low: int = maxi(mini(pack.x, reach), top + 9)
 	var rng: SimRng = SimRng.new(sim.world.seed_value ^ 0x1A57)
 	for near: int in [NEAR_END, NEAR_END * 3]:
-		var rows: Vector2i = Vector2i(maxi(low - near, 4), low)
+		var rows: Vector2i = Vector2i(maxi(low - near, top + 4), low)
 		var at: Vector2i = LateRoom.spot(sim, size, rng, rows, GAPS, near)
 		if at.x >= 0:
 			LateRoom.build(sim, RoomTable.LAST_LAMP, at, MineWorld.layer_of(at.y))

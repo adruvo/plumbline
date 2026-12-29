@@ -36,6 +36,7 @@ static func begin(sim: MineSim, profile: Profile) -> void:
 	next(sim)
 	if made >= TaleTable.OPENINGS:
 		RigLodes.open(sim, profile.deepest_layer)
+	JourneyTries.go_on(sim)
 
 
 ## A mine that was begun before there were any tales goes on with them from the next trip.

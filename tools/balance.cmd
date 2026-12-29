@@ -10,7 +10,7 @@ rem   tools\balance.cmd dives [careers] [cable] [bot]   money, depth and time of
 rem   tools\balance.cmd timeline [careers] [taste 0 judgement 1 blind 2 richest 3 never]  the minute of every new thing
 rem   tools\balance.cmd hearts [mines]                       each heart with its own plan and with the common one
 rem   tools\balance.cmd seven [careers]                      careers until all seven hearts hang
-rem   tools\balance.cmd ways [mines of each kind] [first seed]   mines that cannot be finished
+rem   tools\balance.cmd ways [mines of each kind] [first seed] [only]   mines that cannot be finished
 rem   tools\balance.cmd rounds [mines]                       the Old Drum, and an endless round with each twist
 rem   tools\balance.cmd patents [careers] [cables 012345]   minutes to the heart with each of the eight sets
 setlocal

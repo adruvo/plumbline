@@ -16,6 +16,9 @@ const MEND_FROM: int = 3
 const RELIC_SHARE: float = 0.6
 ## What it keeps when it buys the outfit of a mine.
 const KEEPS: int = 1500
+## A person who hangs about for so many ticks pulls and goes home: a bot could wait for ever where
+## nothing takes his air.
+const HANGS_ABOUT: int = 2700
 
 var profile: Profile = Profile.new()
 var total_ticks: int = 0
@@ -176,6 +179,7 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 	var used: int = 0
 	var last_cargo: int = 0
 	var still: int = 0
+	var goes_home: bool = false
 	while sim.state == MineSim.State.PLAYING and used < budget and not has_enough():
 		if sim.empty_dives >= GIVE_UP_DIVES:
 			abandoned += 1
@@ -183,6 +187,11 @@ func play_descent(sim: MineSim, bot: MineBot, budget: int) -> void:
 		bot.decide(sim)
 		if not sim.offer.is_empty():
 			_open_chest(sim)
+		goes_home = not sim.at_base() and (goes_home or still > HANGS_ABOUT)
+		if goes_home:
+			bot.move = Vector2i.ZERO
+			bot.reel = true
+			bot.piton = false
 		last_cargo = sim.cargo_value()
 		sim.step(bot.move, bot.reel, bot.piton, bot.dynamite)
 		used += 1

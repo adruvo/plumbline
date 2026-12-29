@@ -110,7 +110,10 @@ func test_a_cable_that_ends_too_early_is_found() -> void:
 	assert_str(", ".join(WayCheck.shut(sim, true))).contains("of cable away")
 
 
-func test_a_short_cable_of_the_week_comes_a_size_longer() -> void:
-	for week: int in CableTable.COUNT:
-		var gear: Loadout = WeeklyRules.start(week).gear
-		assert_float(gear.cable_length).is_greater(65.0)
+func test_a_week_has_as_much_cable_as_its_way_needs() -> void:
+	# The last two had the way of a longer cable than theirs.
+	for week: int in [0, 1, 2, 3, 4, 5, 3705, 3789]:
+		var sim: MineSim = WeeklyRules.start(week)
+		assert_float(MineCable.limit(sim)).is_greater(65.0)
+		assert_float(MineCable.limit(sim)).is_greater_equal(CableWay.longest(sim) * 1.15)
+		assert_array(Array(WayCheck.shut(sim, true))).is_empty()

@@ -336,8 +336,33 @@ func test_only_the_chunks_near_the_screen_are_shown() -> void:
 	for chunk: Node in view._rock.get_children():
 		var node: MineChunk = chunk
 		shown += 1 if node.visible else 0
-	assert_int(shown).is_between(16, 60)
-	assert_int(view._rock.get_child_count()).is_greater(150)
+	# In blocks of eight by eight tiles.
+	var block: int = 64 / (MineChunk.SIZE * MineChunk.SIZE)
+	assert_int(shown / block).is_between(16, 60)
+	assert_int(view._rock.get_child_count() / block).is_greater(150)
+
+
+func test_a_blast_is_painted_at_once_and_a_far_room_bit_by_bit() -> void:
+	var sheet: RockSheet = auto_free(RockSheet.new())
+	add_child(sheet)
+	sheet.bind(MineSim.new(3, {}), null, PackedByteArray())
+	var camera: Vector2 = Vector2(MineWorld.WIDTH * 0.5, 20.0) * MineView.CELL
+	for frame: int in 40:
+		sheet.follow(camera, 600.0)
+	for y: int in range(19, 22):
+		for x: int in range(14, 17):
+			sheet.redraw_around(Vector2i(x, y))
+	sheet.follow(camera, 600.0)
+	assert_int(sheet._changed.size()).is_equal(0)
+	for x: int in MineWorld.WIDTH:
+		for y: int in range(10, 18):
+			sheet.redraw_around(Vector2i(x, y))
+	var before: int = sheet._changed.size()
+	sheet.follow(camera, 600.0)
+	assert_int(before - sheet._changed.size()).is_equal(RockSheet.AGAIN_PER_FRAME)
+	for frame: int in 8:
+		sheet.follow(camera, 600.0)
+	assert_int(sheet._changed.size()).is_equal(0)
 
 
 func test_back_wall_pictures_hang_only_where_they_fit() -> void:

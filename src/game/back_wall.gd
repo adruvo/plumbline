@@ -8,6 +8,8 @@ extends Node2D
 const DEPTH: float = 0.12
 ## Art pixels per world unit: the layer moves in whole art pixels and never shimmers.
 const ART: float = 28.0 / 16.0
+## Color its tiles are drawn with, by which the shader knows them.
+const MARK: Color = Color(2.0, 1.0, 1.0)
 ## Cells painted past every side of the screen.
 const AHEAD: int = 4
 
@@ -33,7 +35,8 @@ func follow(camera: Vector2, visible_size: Vector2) -> void:
 	if moved != shift:
 		shift = moved
 		position = moved
-		set_instance_shader_parameter(&"moved_by", moved)
+		if material != null:
+			(material as ShaderMaterial).set_shader_parameter("moved_by", moved)
 	var first: Vector2i = cell_at(view_rect.position)
 	var last: Vector2i = cell_at(view_rect.end)
 	var wanted: Rect2i = Rect2i(first, last - first + Vector2i.ONE)
@@ -73,4 +76,4 @@ func _draw() -> void:
 					source.position + Vector2(0.0, art_cut), source.size - Vector2(0, art_cut)
 				)
 				rect = Rect2(rect.position + Vector2(0.0, top_cut), rect.size - Vector2(0, top_cut))
-			draw_texture_rect_region(atlas, rect, source)
+			draw_texture_rect_region(atlas, rect, source, MARK)
