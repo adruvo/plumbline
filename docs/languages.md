@@ -19,7 +19,7 @@ full: then its code goes from `Languages.NAMES` into `Languages.READY`.
   everything. There every language has its own name in its own letters.
 - **Letters** (`WorldFonts`): Big Shoulders and Outfit first, behind them two fonts for each other script, one for titles and one for
   text, the script in use first, because Chinese and Japanese draw the same sign in two ways. Each is cut to the characters in use,
-  stands in the line height of the house font and has its optical size, so a page does not move.
+  stands in the line height of the house font and has its optical size, so a page does not move. Tips are heavier: there the letters are drawn on by `HEAVIER`.
 
   | Script | Titles | Text |
   |---|---|---|

@@ -98,6 +98,11 @@ func test_the_language_in_use_draws_its_own_signs() -> void:
 	var theme: Theme = ThemeBuilder.build()
 	var spoken: FontVariation = WorldFonts.speaking(theme.get_font("font", "HeaderLabel"), "zh_CN")
 	assert_str(spoken.fallbacks[0].resource_path).contains("zh_titles")
+	var tips: Font = ThemeDB.get_project_theme().get_font(&"font", &"TipLabel")
+	var heavier: FontVariation = tips.fallbacks[0]
+	assert_str(heavier.base_font.resource_path).contains("ja_words")
+	assert_bool(tips.has_char("掘".unicode_at(0))).is_true()
+	assert_float(tips.get_height(30)).is_equal_approx(words.get_height(30), 0.6)
 
 
 func test_capitals_follow_the_language() -> void:
