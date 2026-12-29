@@ -2,6 +2,17 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.35.0, words and pages of the third audit
+
+1. **The rule of a place** hangs as long as it takes to read, stays in the panel under the purse until the place is solved, comes again after two
+   failures and stands in the pause. Larger letters, written as a sentence.
+2. **Patents are a page** with both cards, like the relics. Nothing rises under the bubble of the keeper.
+3. **Tips** ask for their reason again before they speak. In a journey the goal is the next place. No layer says its name in the middle of a place.
+4. **The page of the kit** names the keys by where the focus is.
+5. **All texts read once** in English and Slovak: about 180 changed. One name for one thing (orders are *objednávka*, contracts *zákazka*), American
+   spelling, commas, full stops after rules.
+6. **Words two fifths longer** are checked on every page, on the rising words and on the touch buttons.
+
 ## Done: 0.34.0, a second try begins where he stopped
 
 1. **The second try** (`JourneyTries.go_on`): he does not dig the way he knows again. He begins at the winch under the last place he solved, first
@@ -72,17 +83,6 @@ Open: the translation, and somebody who reads each language. Report of mistakes:
    lost. Six careers of careful, careless and greedy bots: 98 minutes, 10 of 46 lost. Together 13 of 100.
 6. **Open:** hardest for a careful hand is still too easy (6 of 100). One careful bot (career 24) wound its cable round a pillar under the first winch of an Iron
    mine and never came out of it; a person pulls and is free. No person has played it.
-
-## Done: words and pages of the third audit
-
-1. **The rule of a place** hangs as long as it takes to read, stays in the panel under the purse until the place is solved, comes again after two
-   failures and stands in the pause. Larger letters, written as a sentence.
-2. **Patents are a page** with both cards, like the relics. Nothing rises under the bubble of the keeper.
-3. **Tips** ask for their reason again before they speak. In a journey the goal is the next place. No layer says its name in the middle of a place.
-4. **The page of the kit** names the keys by where the focus is.
-5. **All texts read once** in English and Slovak: about 180 changed. One name for one thing (orders are *objednávka*, contracts *zákazka*), American
-   spelling, commas, full stops after rules.
-6. **Words two fifths longer** are checked on every page, on the rising words and on the touch buttons.
 
 ## Done: 0.30.1, no word outside its card
 
