@@ -1,13 +1,13 @@
 class_name PageWords
 extends RefCounted
 ## The words of the game for the checks of the pages: every key of locale/strings.csv, and a
-## language that does not exist in which every text is a third longer. German, French or Russian
+## language that does not exist in which every text is two fifths longer. German, French or Russian
 ## need that much more room than English, so what holds these words will hold theirs.
 
 const TABLE: String = "res://locale/strings.csv"
 ## Some texts of every length in the languages that are not translated yet.
 const TRIAL: String = "res://tools/fonts/trial.csv"
-const MORE: float = 1.35
+const MORE: float = 1.4
 ## Locale of the long words. Esperanto: the game will never be sold in it.
 const LONG: String = "eo"
 
@@ -36,7 +36,7 @@ static func keys(start: String) -> PackedStringArray:
 	return found
 
 
-## Switches the game to words a third longer than the longer of its two languages.
+## Switches the game to words two fifths longer than the longer of its two languages.
 static func use_long() -> void:
 	if _long == null:
 		_long = Translation.new()
@@ -101,7 +101,7 @@ static func _read_trial(locale: String) -> Translation:
 	return made
 
 
-## The same text a third longer: with more words of its own, or one word that is longer. What is
+## The same text two fifths longer: with more words of its own, or one word that is longer. What is
 ## filled in later, like {count} or %d, comes only once.
 static func stretch(text: String) -> String:
 	var want: int = ceili(float(text.length()) * MORE)

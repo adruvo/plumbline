@@ -29,6 +29,9 @@ class Leaf:
 ## Money of somebody who has played for two hours.
 const PURSE: int = 26840
 
+## The mines with places, by kind: to dig one takes longer than to look at ten pages.
+static var _mines: Dictionary[int, MineSim] = {}
+
 var _leaves: Array[Leaf] = []
 
 
@@ -112,6 +115,8 @@ func _add_finds() -> void:
 	for hall: int in PatentTable.COUNT / 2:
 		var first: int = PatentTable.FIRST + hall * 2
 		all.append(PackedInt32Array([first, first + 1]))
+		for side: int in 3:
+			_add("patent %d,%d" % [hall, side], _patent.bind(hall, side))
 	for twist: int in TwistTable.COUNT:
 		var three: PackedInt32Array = PackedInt32Array()
 		for next: int in 3:
@@ -126,6 +131,21 @@ func _add_finds() -> void:
 		_add("mine %d,%d" % [one, two], _find.bind(PackedInt32Array([one, two]), true))
 	for relic: int in RelicTable.COUNT:
 		_add("single %d" % relic, _find.bind(PackedInt32Array([relic])))
+
+
+## The two machines of a hall: side 0 and 1 walked up to with nothing, 2 with the first one taken.
+static func _patent(hall: int, side: int) -> Control:
+	var sim: MineSim = MineSim.new(7)
+	sim.goal_layer = DemoRules.LAST_LAYER
+	sim.tales.open = true
+	sim.begin_at_station(hall + 1)
+	if side == 2:
+		PatentRules.take(sim, PatentTable.of(hall, 0))
+	sim.offer_pick = side % 2
+	var popup: RelicPopup = RelicPopup.new()
+	popup.relics = PackedInt32Array([PatentTable.of(hall, 0), PatentTable.of(hall, 1)])
+	popup.ask_for_patent(sim)
+	return popup
 
 
 static func _find(relics: PackedInt32Array, in_mine: bool = false) -> Control:
@@ -284,6 +304,9 @@ func _add_menu() -> void:
 	)
 	for order: int in OrderTable.COUNT:
 		_add("pause %d" % order, _pause.bind(order))
+	for nature: int in range(1, NatureTable.COUNT):
+		for at: int in places(nature).size():
+			_add("place pause %d,%d" % [nature, at], _place_pause.bind(nature, at))
 
 
 ## The choice of the settings at each of the fourteen names, those that are still to come too.
@@ -300,7 +323,7 @@ static func _languages() -> Control:
 
 
 ## A pause late in a mine: many relics, and what is asked of him.
-static func _pause(order: int) -> Control:
+static func _pause(order: int) -> PauseMenu:
 	var menu: PauseMenu = PauseMenu.new()
 	menu.can_give_up = true
 	menu.cable = order % CableTable.COUNT
@@ -309,6 +332,60 @@ static func _pause(order: int) -> Control:
 	menu.task = "%s. %s" % [title, menu.tr(OrderTable.text_key(order))]
 	for at: int in 8:
 		menu.relics.append((order * 3 + at) % RelicTable.COUNT)
+	return menu
+
+
+## Everything that is asked in the places of this kind of mine, as (place, second half), and the
+## heart on the cable at the end as (-1, 0).
+static func places(nature: int) -> Array[Vector2i]:
+	var sim: MineSim = _mine_of(nature)
+	var all: Array[Vector2i] = []
+	for number: int in sim.journey.count():
+		all.append(Vector2i(number, 0))
+		var kind: int = sim.journey.after(number)
+		while kind > 0 and all.size() < 40:
+			all.append(Vector2i(number, kind))
+			var second: JourneySecond = JourneySecond.of(kind)
+			second.number = number
+			kind = second.next()
+	all.append(Vector2i(-1, 0))
+	return all
+
+
+static func _mine_of(nature: int) -> MineSim:
+	if _mines.has(nature):
+		return _mines[nature]
+	var whose: Profile = old_hand()
+	whose.hearts = maxi(whose.hearts, 1)
+	var sim: MineSim = MineSim.new(7, whose.levels, MineWorld.generate_career(7, nature))
+	GreatWinch.open(whose, sim)
+	sim.offer.clear()
+	_mines[nature] = sim
+	return sim
+
+
+## A mine of this kind, the same every time, with the miner where he is asked for that.
+static func in_place(nature: int, at: int) -> MineSim:
+	var sim: MineSim = _mine_of(nature)
+	var asked: Vector2i = places(nature)[at]
+	sim.journey.done.fill(0)
+	sim.journey.second = null
+	sim.carries_heart = asked.x < 0
+	if sim.carries_heart:
+		return sim
+	sim.cell = sim.journey.places[asked.x] + sim.journey.area(asked.x).size / 2
+	if asked.y > 0:
+		sim.journey.second = JourneySecond.of(asked.y)
+		sim.journey.second.number = asked.x
+		sim.journey.second.begin(sim, sim.journey)
+	return sim
+
+
+static func _place_pause(nature: int, at: int) -> Control:
+	var menu: PauseMenu = _pause(at % OrderTable.COUNT)
+	var rule: PackedStringArray = PlaceRule.for_pause(in_place(nature, at))
+	menu.place = rule[0]
+	menu.rule = rule[1]
 	return menu
 
 
@@ -329,9 +406,22 @@ func _add_hud() -> void:
 	var keeper: Leaf = _add("keeper", _keeper)
 	for key: String in PageWords.keys("KEEPER_"):
 		keeper.steps.append(_speak.bind(key))
+	var asks: Leaf = _add("hud places", _hud)
+	for nature: int in range(1, NatureTable.COUNT):
+		for at: int in places(nature).size():
+			asks.steps.append(_stand.bind(nature, at))
+		asks.steps.append(_on_the_way.bind(nature))
+	var hall: Leaf = _add("hud patents", _hud)
+	hall.steps.append(
+		func(page: GameHud) -> void:
+			page.sim.tales.open = true
+			page.sim.goal_layer = DemoRules.LAST_LAYER
+			page.sim.begin_at_station(1)
+			page.refresh(0.1)
+	)
 	var plates: Leaf = _add("hud plates", _hud)
-	for key: String in PageWords.keys("ROOM_"):
-		if not key.ends_with("_TEXT"):
+	for key: String in PageWords.keys("ROOM_") + PageWords.keys("JOURNEY_SECOND_"):
+		if not key.ends_with("_TEXT") and not key.ends_with("_FAILS"):
 			plates.steps.append(
 				func(page: GameHud) -> void:
 					page.show_banner(_filled(page.tr(key)), _filled(page.tr("%s_TEXT" % key)))
@@ -371,6 +461,24 @@ static func _hud() -> Control:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.ready.connect(hud.refresh.bind(0.1))
 	return hud
+
+
+## In a place with its plate up, what it asks for in the panel, and a tip at the foot.
+static func _stand(hud: GameHud, nature: int, at: int) -> void:
+	hud.sim = in_place(nature, at)
+	var name_of_it: String = PlaceRule.name_key(hud.sim)
+	hud.fold_banner()
+	if not name_of_it.is_empty():
+		hud.show_banner(hud.tr(name_of_it), hud.tr(PlaceRule.text_key(hud.sim)))
+	hud.refresh(0.1)
+
+
+static func _on_the_way(hud: GameHud, nature: int) -> void:
+	hud.sim = in_place(nature, 0)
+	hud.sim.cell.y = hud.sim.journey.places[0].y - 9
+	hud.sim.order = nature
+	hud.fold_banner()
+	hud.refresh(0.1)
 
 
 static func _tip(hud: GameHud, key: String) -> void:

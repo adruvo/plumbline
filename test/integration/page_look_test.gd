@@ -42,7 +42,7 @@ func test_every_page_holds_its_words_on_a_phone(timeout: int = 180000) -> void:
 
 
 ## German, French and Russian need about a third more room.
-func test_every_page_holds_words_a_third_longer(timeout: int = 180000) -> void:
+func test_every_page_holds_words_two_fifths_longer(timeout: int = 180000) -> void:
 	assert_int(timeout).is_greater(0)
 	PageWords.use_long()
 	assert_str(tr("RELIC_TAKE")).is_not_equal("RELIC_TAKE")

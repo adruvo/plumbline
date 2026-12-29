@@ -33,8 +33,12 @@ func _patent_hall(hall: int) -> void:
 	await _shot("patent_hall_%d" % hall)
 	var way: Vector2i = Vector2i.LEFT if hall % 2 == 0 else Vector2i.RIGHT
 	await _walk(game, way, PatentRules.SIDE)
-	await _wait(0.5)
-	_check(PatentRules.taken(game.sim, hall) >= 0, "whoever walks up to it has it")
+	await _wait(0.8)
+	_check(game.overlay() is RelicPopup, "whoever walks up to a machine is asked")
+	await _shot("patent_hall_%d_page" % hall)
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	_check(PatentRules.taken(game.sim, hall) >= 0, "and has the one he takes")
 	await _shot("patent_hall_%d_taken" % hall)
 	await _leave_to_menu()
 

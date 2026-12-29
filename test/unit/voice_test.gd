@@ -28,6 +28,8 @@ func before_test() -> void:
 
 func _go_down(rows: int = 4) -> void:
 	RigBench.go(_sim, Vector2i.DOWN, rows)
+	# Something in the bag: a tip about ore has its reason.
+	_sim.cargo[0] = 1
 	assert_bool(_sim.at_base()).is_false()
 
 
@@ -76,6 +78,7 @@ func test_danger_goes_before_rules_and_stands_beside_a_tip() -> void:
 	assert_array(Array(_view.fx.texts())).contains([tr("GAME_STRAIN")])
 	assert_str(_hud.tip_text()).is_not_empty()
 	_voice.tip("TIP_HARD")
+	_sim.air = float(_sim.gear.air_ticks) * 0.2
 	_voice.tip("TIP_AIR")
 	for frame: int in 80:
 		_voice.update(VoiceBench.FRAME)
@@ -191,6 +194,7 @@ func test_the_keeper_and_the_tips_take_turns() -> void:
 	assert_bool(_voice.is_free()).is_true()
 	_voice.hear("The pump stopped last night.", 5.0)
 	assert_int(_voice.count()).is_equal(1)
+	_sim.cargo[0] = 1
 	_voice.tip("TIP_ORE")
 	_voice.update(0.1, true)
 	assert_str(_hud.tip_text()).is_empty()

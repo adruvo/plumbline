@@ -47,6 +47,9 @@ heart stops and four plates have to go, left or right.
 When the heart flares he must not pull. The Listening heart (`HeartHearing`) beats out of time, and who moves on a beat is heard; three times it
 stops and knocks a row left and right, and he knocks it back.
 
+**What he has to do is always to be read.** Name and rule of the place, or of its second half, stand in the panel under the purse until it is
+solved; between the places the panel names the next one and the meters to it, at the end the heart. Never what to buy. See [voice.md](voice.md).
+
 **No place may be shut.** Rooms of the mine are built before the journey, and a wall of one, or one together with a broken plate, can lie
 across the way into a place or from its floor to the next winch. `JourneyGround.open_ways` keeps both open, also in a mine from an older
 save. `WayCheck` asks it of every kind of mine: from every winch to the next one, to every place and to the heart, through rock his drill

@@ -17,6 +17,13 @@ and one tip in six was gone before anybody could read it.
 
 - A tip has the foot of the screen for the time it takes to read, 3 to 6 seconds, and goes after 7. Only after **3 seconds
   on the screen** it counts as told (`Profile.hints_seen`). One that went sooner comes again with the next occasion.
+- **A tip asks for its reason again** just before it speaks and while it is on the screen (`TipReasons`): no word about a chest
+  that is off the cable, none about air when the tank is full, and at the winch nothing that was meant for below. A new tip
+  that is about something that passes gets its line there.
+- **A nameplate hangs as long as it takes to read** (`HudBanner.time_for`), 2.8 to 8 seconds. Danger may take the place of a long
+  one after its first 3.4 seconds. In the middle of a place no layer and no hall says its name; the layer does it behind it.
+- **The rule of a place** (`PlaceRule`) stands in the panel under the purse until the place is solved, is said again on the
+  plate after every second failure, and stands in the pause.
 - Tips that would have no next occasion (`KEEPS`: the irons, a found tool, a map) wait for the winch, or for 14 quiet seconds
   below with air to spare. After 40 seconds they take the next free moment.
 - Never more than **8 messages in any minute**, toasts of the mine included. The last places are kept for danger.
@@ -37,6 +44,6 @@ wall in front of him, a third of his cable is out, and the next press would tie 
 
 ## Tests
 
-`voice_test.gd`: told after three seconds, no tip cut short, the order of ranks, the winch, the heart, the third time, eight a
+`place_rule_test.gd`: the rule in panel, pause and plate, the time of a plate, tips without a reason. `voice_test.gd`: told after three seconds, no tip cut short, the order of ranks, the winch, the heart, the third time, eight a
 minute, no text on the miner, the limiter. `layer_test.gd`: nobody but the voice calls the screen.
 `--autoplay=first_en --minutes=30 --strip --no-shots` plays half an hour, counts (`VoiceCount`) and fails when a rule is broken.

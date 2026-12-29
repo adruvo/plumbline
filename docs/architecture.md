@@ -401,7 +401,9 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `ShopWords` | What is told about a part; on a phone two lines that every language has to fit |
 | `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark. The two tools that are found lie on a shelf of their own |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls`, `MouseHand` | Overlays, touch input, and digging with nothing but a mouse. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
-| `PatentView` | The two machines of a hall on their chains and the plates over them |
+| `PatentView` | The two machines of a hall on their chains |
+| `PlaceRule`, `TipReasons` | What a place asks for, for panel, pause and plate, and when it is said again; whether the reason of a tip is still there |
+| `FoldedWords` | Lines of words that are drawn by hand: rising words, the plates of the touch buttons |
 | `PauseMenu` | Resume, settings, menu, giving up; beside them the cable, shift and relics of this mine and the controls of the device in hand |
 | `TouchKey`, `TouchArt` | One thing to touch (wheel, drum, tool lid) and its painted pictures |
 | `MenuWorld` | The live mine behind the main menu: it opens on the yard of the player with the miner hanging in the shaft on the cable from the wheel, then the camera goes down with him. A day of the yard takes five minutes there |

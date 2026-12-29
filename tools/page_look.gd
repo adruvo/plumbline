@@ -114,7 +114,9 @@ func _check(part: Control, frames: Array[Frame], light: float) -> void:
 		if text.strip_edges().is_empty():
 			return
 		area = _area_of_words(label)
-		_check_cut(label, text)
+		# The counter of the depth draws drums, its text itself is never seen.
+		if not label is DepthCounter:
+			_check_cut(label, text)
 		_check_signs(label.get_theme_font(&"font"), text)
 	elif part is Button and not (part as Button).text.is_empty():
 		var button: Button = part

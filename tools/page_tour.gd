@@ -1,6 +1,7 @@
 extends Node
-## Opens every page of PageBook at every size, in every language and with words a third longer, and
-## says what PageLook finds wrong. With a folder it also saves pictures (then not headless).
+## Opens every page of PageBook at every size, in every language and with words two fifths
+## longer, and says what PageLook finds wrong. With a folder it also saves pictures (then not
+## headless).
 ##
 ##   godot --headless --path . res://tools/page_tour.tscn -- [--size=1920x1080]
 ##       [--lang=en, sk, long, a language of the trial like pt_BR, or trial for all of them]

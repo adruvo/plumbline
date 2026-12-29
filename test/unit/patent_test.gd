@@ -41,6 +41,15 @@ func _go(sim: MineSim, way: Vector2i, tiles: int) -> Array[int]:
 	return seen
 
 
+## Walks to a machine and takes the one he stands at.
+func _fetch(sim: MineSim, way: Vector2i, tiles: int) -> Array[int]:
+	var seen: Array[int] = _go(sim, way, tiles)
+	sim.step(Vector2i.ZERO, false, false, false)
+	for event: Vector4i in sim.events:
+		seen.append(event.x)
+	return seen
+
+
 func test_who_walks_up_to_a_machine_has_it_and_may_change_his_mind() -> void:
 	var sim: MineSim = _sim()
 	var bare: float = sim.gear.cable_length
@@ -48,12 +57,12 @@ func test_who_walks_up_to_a_machine_has_it_and_may_change_his_mind() -> void:
 	assert_bool(sim.world.is_solid(PatentRules.place(0, 1).x, HALL.y)).is_false()
 	assert_bool(PatentRules.can_take(sim, 0)).is_true()
 	assert_bool(PatentRules.can_take(sim, 1)).is_false()
-	var seen: Array[int] = _go(sim, Vector2i.LEFT, PatentRules.SIDE)
-	assert_array(seen).contains([MineSim.Ev.PATENT])
+	var seen: Array[int] = _fetch(sim, Vector2i.LEFT, PatentRules.SIDE)
+	assert_array(seen).contains([MineSim.Ev.OFFER, MineSim.Ev.PATENT])
 	assert_int(PatentRules.taken(sim, 0)).is_equal(PatentTable.LONGDRUM)
 	assert_float(sim.gear.cable_length).is_equal(bare + 25.0)
 	assert_int(sim.gear.bag_size).is_less_equal(PatentTable.DRUM_BAG)
-	_go(sim, Vector2i.RIGHT, PatentRules.SIDE * 2)
+	_fetch(sim, Vector2i.RIGHT, PatentRules.SIDE * 2)
 	assert_array(Array(sim.relics)).is_equal([PatentTable.TWINHOOK])
 	assert_float(sim.gear.cable_length).is_equal(bare)
 	# Three trips later it is bolted on.
@@ -63,7 +72,7 @@ func test_who_walks_up_to_a_machine_has_it_and_may_change_his_mind() -> void:
 		_go(sim, Vector2i.DOWN, 4)
 		_go(sim, Vector2i.UP, 4)
 	assert_int(PatentRules.trials_left(sim, 0)).is_equal(0)
-	_go(sim, Vector2i.LEFT, PatentRules.SIDE)
+	_fetch(sim, Vector2i.LEFT, PatentRules.SIDE)
 	assert_array(Array(sim.relics)).is_equal([PatentTable.TWINHOOK])
 
 
@@ -174,9 +183,38 @@ func test_the_bot_goes_to_one_of_them_and_judges_by_its_kit() -> void:
 	assert_float(short).is_less(PatentCraft.lean(_sim([], {"cable": 5, "bag": 5}), 0))
 
 
-func test_the_plate_says_how_long_he_may_still_change_it() -> void:
+func test_who_walks_up_to_a_machine_is_asked_which_of_the_two_he_wants() -> void:
 	var sim: MineSim = _sim()
-	var free: String = PatentView.state_of(sim, 0, PatentTable.LONGDRUM)
+	_go(sim, Vector2i.LEFT, PatentRules.SIDE - 1)
+	assert_array(Array(sim.offer)).is_empty()
+	_go(sim, Vector2i.LEFT, 1)
+	assert_array(Array(sim.offer)).is_equal([PatentTable.LONGDRUM, PatentTable.TWINHOOK])
+	assert_int(sim.offer_pick).is_equal(0)
+	assert_array(Array(sim.relics)).is_empty()
+	var page: RelicPopup = auto_free(RelicPopup.new())
+	page.relics = sim.offer.duplicate()
+	page.ask_for_patent(sim)
+	assert_int(page.first).is_equal(0)
+	assert_int(page.own).is_equal(-1)
+	# He takes the other one: nothing else is asked, although halls further down have more.
+	sim.offer_pick = 1
+	sim.step(Vector2i.ZERO, false, false, false)
+	assert_array(Array(sim.relics)).is_equal([PatentTable.TWINHOOK])
+	assert_array(Array(sim.offer)).is_empty()
+	page.ask_for_patent(sim)
+	assert_int(page.own).is_equal(PatentTable.TWINHOOK)
+	assert_str(page.hint).contains(str(PatentRules.TRIALS))
+
+
+func test_the_page_keeps_what_he_has_when_he_steps_back() -> void:
+	var sim: MineSim = _sim()
 	PatentRules.take(sim, PatentTable.LONGDRUM)
-	assert_str(PatentView.state_of(sim, 0, PatentTable.TWINHOOK)).is_equal(free)
-	assert_str(PatentView.state_of(sim, 0, PatentTable.LONGDRUM)).contains(str(PatentRules.TRIALS))
+	sim.offer_pick = 1
+	var page: RelicPopup = auto_free(RelicPopup.new())
+	page.relics = PackedInt32Array([PatentTable.LONGDRUM, PatentTable.TWINHOOK])
+	page.ask_for_patent(sim)
+	add_child(page)
+	await get_tree().process_frame
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(page.card(1))
+	page.close()
+	assert_int(page.picked).is_equal(0)
