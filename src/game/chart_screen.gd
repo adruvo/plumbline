@@ -187,7 +187,7 @@ func _build_card(at: int) -> Button:
 		button.pressed.connect(_on_phone_pressed.bind(at))
 		button.focus_entered.connect(_on_focus.bind(at))
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 12 if phone else 24)
 	var map: ChartMap = ChartMap.new()
 	if phone:
 		map.dot = MAP_DOT_PHONE
@@ -209,7 +209,6 @@ func _build_card(at: int) -> Button:
 			var heart: Label = _paragraph(box, "", MaterialBox.INK_RED)
 			heart.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			heart.text = heart_text(chart.nature)
-			heart.add_theme_font_size_override("font_size", 23)
 	var signature: ChartSignature = ChartSignature.new()
 	if phone:
 		signature.gap = 8

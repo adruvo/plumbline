@@ -191,6 +191,7 @@ func tip_text() -> String:
 
 ## Big words across the top: a new layer, a cut cable.
 func show_banner(title: String, sub: String, color: Color = Palette.TEXT) -> void:
+	_banner.on_the_left = sim.cell.x > MineWorld.SHAFT_X
 	_banner.announce(title, sub, color)
 
 

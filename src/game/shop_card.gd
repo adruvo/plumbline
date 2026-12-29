@@ -40,15 +40,13 @@ static func create(part: StringName) -> ShopCard:
 	return card
 
 
-## Words about a part on a phone: two lines, and room for both from the start, so no card moves
+## Words about a part on a phone: room for two lines from the start, so no card moves
 ## when the words change.
 static func two_lines(words: Label) -> void:
 	words.add_theme_font_size_override("font_size", 28)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.max_lines_visible = 2
 	words.custom_minimum_size.y = WORDS_PHONE
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 func _build() -> void:

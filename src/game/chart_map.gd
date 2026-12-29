@@ -1,7 +1,8 @@
 class_name ChartMap
 extends Control
 ## The cross-section of a mine as an old survey drawing, one dot per tile: where it is open,
-## wet, hot, magnetic or alive. Ore, chests and rooms are not on it.
+## wet, hot, magnetic or alive. Ore and chests are not on it, and a room is one dark chamber: its
+## walls and floors drawn dot by dot looked like letters.
 
 const DOT: float = 3.0
 const PAPER: Color = Color("2a211c")
@@ -73,7 +74,15 @@ static func draw_world(world: MineWorld) -> Image:
 	for key: int in world.water:
 		var at: Vector2i = MineWorld.cell_of(key)
 		image.set_pixel(at.x, at.y, WATER)
+	for room: Vector4i in world.rooms:
+		_draw_room(image, Rect2i(Vector2i(room.y, room.z), RoomTable.size(room.x)))
 	return image
+
+
+## Dark, with the corners rounded off.
+static func _draw_room(image: Image, area: Rect2i) -> void:
+	image.fill_rect(area.grow_individual(-1, 0, -1, 0), OPEN)
+	image.fill_rect(area.grow_individual(0, -1, 0, -1), OPEN)
 
 
 func _draw() -> void:

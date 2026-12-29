@@ -7,6 +7,8 @@ extends Node2D
 const LOW: float = 2.6
 const LOW_CHAIN: float = 3.2
 const ASIDE: Vector2 = Vector2(2.5, 1.0)
+## A piece comes out of its mould over his head: on a phone it may not stand under the dials.
+const OVER: float = -1.6
 const LOOKS: float = 2.2
 ## What has to be seen as a whole: the picture stands over the middle of the place.
 const WHOLE: Array[int] = [
@@ -103,6 +105,9 @@ func _looks() -> Vector2:
 		var way: Vector2 = Vector2(area.position) + Vector2(area.size) * 0.5 - Vector2(sim.cell)
 		return ((way - Vector2(0.5, 0.5)) * 0.8).clamp(-SEEN, SEEN)
 	var forge: JourneyForge = sim.journey as JourneyForge
+	var lift: SecondLift = second as SecondLift
+	if lift != null and number == lift.number and sim.cell == lift.stand(forge):
+		return Vector2(0.0, OVER)
 	if forge == null or number < 0 or forge.is_done(number) or sim.cell != forge.stand(number):
 		return Vector2.ZERO
 	if second == null:

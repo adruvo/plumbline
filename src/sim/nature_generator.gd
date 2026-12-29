@@ -126,6 +126,9 @@ func _fault() -> void:
 	for row: int in PLATES:
 		var gap: int = rng.range_int(4, 9) if left else rng.range_int(WIDTH - 13, WIDTH - 8)
 		left = not left
+		gap = _free_gap(gap, row)
+		if gap < 0:
+			continue
 		var layer: int = MineWorld.layer_of(row) - 1
 		for x: int in range(1, WIDTH - 1):
 			if x >= gap and x < gap + PLATE_GAP:
@@ -135,6 +138,19 @@ func _fault() -> void:
 		# The way to the gap pays.
 		for piece: int in 2:
 			_tools.set_if_soft(gap + piece * 3, row + 2, RoomTable.GOOD_ORE[layer])
+
+
+## The nearest place for the gap that no room shuts, -1 for none.
+func _free_gap(wanted: int, row: int) -> int:
+	for away: int in WIDTH:
+		for gap: int in [wanted - away, wanted + away]:
+			if (
+				gap >= 1
+				and gap + PLATE_GAP < WIDTH
+				and PlateGap.leads_on(world, gap, PLATE_GAP, row, 2)
+			):
+				return gap
+	return -1
 
 
 func _drown() -> void:

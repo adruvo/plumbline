@@ -257,7 +257,21 @@ func test_the_chart_is_drawn_from_the_real_mine() -> void:
 	var hot: int = 0
 	for y: int in range(30, 58):
 		for x: int in MineWorld.WIDTH:
-			if Tiles.is_hot(world.tile(x, y)):
+			if _in_a_room(world, Vector2i(x, y)):
+				# A dark chamber, whatever stands in it.
+				assert_float(image.get_pixel(x, y).r).is_less(0.45)
+			elif Tiles.is_hot(world.tile(x, y)):
 				hot += 1
 				assert_float(image.get_pixel(x, y).r).is_greater(0.8)
 	assert_int(hot).is_greater(5)
+
+
+static func _in_a_room(world: MineWorld, cell: Vector2i) -> bool:
+	for room: Vector4i in world.rooms:
+		var area: Rect2i = Rect2i(Vector2i(room.y, room.z), RoomTable.size(room.x))
+		if area.has_point(cell):
+			# Its corners are rounded off.
+			var aside: bool = cell.x == area.position.x or cell.x == area.end.x - 1
+			var ends: bool = cell.y == area.position.y or cell.y == area.end.y - 1
+			return not (aside and ends)
+	return false
