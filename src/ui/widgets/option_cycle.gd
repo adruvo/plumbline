@@ -13,6 +13,8 @@ const ARROW_PHONE: Vector2 = Vector2(104.0, 88.0)
 var index: int = 0
 
 var _options: PackedStringArray = PackedStringArray()
+## The language each option is written in, empty for the one in use.
+var _tongues: PackedStringArray = PackedStringArray()
 var _label: Label
 var _previous: Button
 var _next: Button
@@ -35,6 +37,11 @@ func _init() -> void:
 func set_options(options: PackedStringArray, current: int) -> void:
 	_options = options
 	index = clampi(current, 0, maxi(options.size() - 1, 0))
+	_refresh()
+
+
+func speak(tongues: PackedStringArray) -> void:
+	_tongues = tongues
 	_refresh()
 
 
@@ -80,3 +87,7 @@ func _arrow(text: String, direction: int) -> Button:
 
 func _refresh() -> void:
 	_label.text = _options[index] if index < _options.size() else ""
+	if index < _tongues.size():
+		_label.remove_theme_font_override(&"font")
+		var font: Font = _label.get_theme_font(&"font")
+		_label.add_theme_font_override(&"font", WorldFonts.speaking(font, _tongues[index]))

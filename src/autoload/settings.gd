@@ -27,6 +27,7 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 var data: SettingsData = SettingsData.new()
 
 var _path: String = DEFAULT_PATH
+var _platform_language: String = ""
 var _default_bindings: Dictionary[StringName, Array] = {}
 
 
@@ -185,7 +186,14 @@ func set_playtest_log(on: bool) -> void:
 
 ## Language in use right now ("en", "sk").
 func current_language() -> String:
-	return data.resolve_language(OS.get_locale(), GameConfig.SUPPORTED_LOCALES)
+	return data.resolve_language(OS.get_locale(), GameConfig.SUPPORTED_LOCALES, _platform_language)
+
+
+## The platform starts after the settings and may know better what the player reads.
+func hear_platform(language: String) -> void:
+	if language != _platform_language:
+		_platform_language = language
+		_apply_language()
 
 
 ## Replaces the binding of one device kind (keyboard or gamepad) for an action and keeps
@@ -301,7 +309,9 @@ func _apply_ui_scale() -> void:
 
 
 func _apply_language() -> void:
-	TranslationServer.set_locale(current_language())
+	var language: String = current_language()
+	WorldFonts.apply(language)
+	TranslationServer.set_locale(language)
 
 
 func _apply_bindings() -> void:

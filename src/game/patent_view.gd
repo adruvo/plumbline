@@ -120,8 +120,7 @@ static func _line(
 static func state_of(sim: MineSim, hall: int, patent: int) -> String:
 	if not sim.relics.has(patent):
 		return TranslationServer.translate(&"PATENT_WALK")
-	var left: Dictionary = {"count": PatentRules.trials_left(sim, hall)}
-	return String(TranslationServer.translate(&"PATENT_TRIAL")).format(left)
+	return Phrase.count("PATENT_TRIAL", PatentRules.trials_left(sim, hall))
 
 
 ## He has it: said once, over the hall, with a burst of its lamp.

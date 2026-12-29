@@ -203,7 +203,9 @@ func _say_the_last() -> void:
 		_shelf_words.text = tr("LEDGER_SHELF_NONE")
 		return
 	var last: int = profile.curios[profile.curios.size() - 1]
-	_shelf_words.text = "%s. %s." % [tr(CurioTable.name_key(last)), tr(CurioTable.text_key(last))]
+	_shelf_words.text = tr("LEDGER_SHELF_WORDS").format(
+		{"name": tr(CurioTable.name_key(last)), "text": tr(CurioTable.text_key(last))}
+	)
 
 
 ## A filled seal, or an empty ring with a dot, so the two differ by shape and not by color.

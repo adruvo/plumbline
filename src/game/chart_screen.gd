@@ -327,7 +327,7 @@ func heart_text(nature: int) -> String:
 	var rule: String = HeartTable.rule_key(nature)
 	if profile.hearts > 0:
 		rule = HeartTable.journey_key(nature)
-	return "%s. %s" % [tr(HeartTable.name_key(nature)), tr(rule)]
+	return Phrase.stop(tr(HeartTable.name_key(nature)), tr(rule))
 
 
 func _build_order(box: VBoxContainer, chart: Chart) -> void:

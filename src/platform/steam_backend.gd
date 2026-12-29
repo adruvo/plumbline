@@ -102,6 +102,12 @@ func player_id() -> String:
 	return str(_steam_id)
 
 
+func game_language() -> String:
+	if not _ready:
+		return ""
+	return str(_steam.call("getCurrentGameLanguage"))
+
+
 func player_name() -> String:
 	if not _ready:
 		return ""

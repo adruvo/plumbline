@@ -2,7 +2,8 @@ extends Node
 ## Opens every page of PageBook at every size, in every language and with words a third longer, and
 ## says what PageLook finds wrong. With a folder it also saves pictures (then not headless).
 ##
-##   godot --headless --path . res://tools/page_tour.tscn -- [--size=1920x1080] [--lang=sk]
+##   godot --headless --path . res://tools/page_tour.tscn -- [--size=1920x1080]
+##       [--lang=en, sk, long, a language of the trial like pt_BR, or trial for all of them]
 ##       [--only=find] [--shots=E:/somewhere]
 
 ## Name of a size, its units and whether it is a phone. A window of 1280x720, 1920x1080 or
@@ -43,14 +44,20 @@ func _run() -> void:
 	for kind: Array in ROOMS:
 		if not size.is_empty() and kind[0] != size:
 			continue
-		for words: String in TONGUES:
-			if tongue.is_empty() or tongue == words:
-				await _look_at(kind, words, only)
+		for words: String in _tongues(tongue):
+			await _look_at(kind, words, only)
 	for line: String in _told:
 		print("%3d x %s" % [_told[line], line])
 	print("Looked at %d pages, %d of them wrong" % [_looked, _wrong])
 	PageWords.drop_long()
+	PageWords.drop_trials()
 	get_tree().quit(1 if _wrong > 0 else 0)
+
+
+static func _tongues(asked: String) -> PackedStringArray:
+	if asked == "trial":
+		return PageWords.trial_languages()
+	return TONGUES if asked.is_empty() else PackedStringArray([asked])
 
 
 func _look_at(kind: Array, words: String, only: String) -> void:
@@ -60,6 +67,8 @@ func _look_at(kind: Array, words: String, only: String) -> void:
 	Mobile.pretend_phone(is_phone)
 	if words == "long":
 		PageWords.use_long()
+	elif words in PageWords.trial_languages():
+		PageWords.use_trial(words)
 	else:
 		TranslationServer.set_locale(words)
 	_room = SubViewport.new()

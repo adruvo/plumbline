@@ -175,7 +175,8 @@ are stored as `InputEvent` objects in the config file, only for actions the play
   its box. A page that does not fit a desktop is drawn smaller (`PhonePage`). `page_look_test` checks all pages.
 - `ui_accept` and `ui_cancel` are overridden in `project.godot` to add gamepad A and B.
   Godot's defaults have no gamepad button for them.
-- Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code.
+- Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code. Numbers, units, joined texts and
+  capitals go through `Phrase`, the fourteen languages and their fonts are in [languages.md](languages.md).
 - Pieces that several screens share (dim, label, button, purse) are in `Parts`.
 - On a phone the instruments, the purse, tips and toasts are larger (`HandScale`, the `PHONE_`
   numbers in `GameHud`), and a long tip breaks into two lines. The row of dials has to stay above
@@ -394,6 +395,8 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `LedgerScreen`, `CreditsScreen` | The seals of each cable, the natures and the achievements (rows built a few per frame, so opening it does not stop a frame); who made the game and the licenses |
 | `FeatKeeper` | Keeps new achievements in the profile with a toast, and sends them to the platform when it may be written to |
 | `HazardMarks` | With the color-safe setting, a sign over every hazard so none is told by color alone |
+| `Languages`, `Phrase`, `WorldFonts` | The languages, their own names and the first choice; plural forms, units and joins; the fonts for Cyrillic, Chinese, Japanese and Korean |
+| `ShopWords` | What is told about a part; on a phone two lines that every language has to fit |
 | `ShopCard`, `ShelfBox` | One part on the wall of the winch house, and the board it hangs on: five groups, each lit or dark. The two tools that are found lie on a shelf of their own |
 | `ShopScreen`, `RelicPopup`, `RunEndScreen`, `TouchControls`, `MouseHand` | Overlays, touch input, and digging with nothing but a mouse. Under the shop cards two `PartDemo` pictures show the selected part now and after the purchase (not on a phone). The wall has a column per group |
 | `PatentView` | The two machines of a hall on their chains and the plates over them |

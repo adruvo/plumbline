@@ -2,6 +2,18 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.33.0, the ground for fourteen languages
+
+Nothing new to read yet: the texts are translated once, after the audit. What is ready is in [languages.md](languages.md): fonts for four more scripts (OFL,
+cut to the signs in use), plural forms, units, capitals and joins without pieces, the first choice of language (Steam, then the system), 60 words of the
+glossary, a trial of 50 texts in twelve languages on every page at ten sizes. The trial found the shop on a phone too small for eleven of
+them: the plate on a card is measured by the phone's card now, and the words below fit themselves into two lines. It also found an older
+fault: with reduced motion a nameplate whose title folds stayed one line high at some widths, in any language.
+
+The package grows by 5.1 MB, of which 4 MB are the engine's data for line breaks. Whole texts will add about 1 MB of letters.
+
+Open: the translation, and somebody who reads each language. Report of mistakes: the page of the game in the store.
+
 ## Done: 0.31.0, hearts six and seven are journeys
 
 1. **The Burning mine** (`JourneyForge`, `HeartKiln`): he digs a channel through clay, pulls the lever and the lava runs into a mould; lava that freezes on the

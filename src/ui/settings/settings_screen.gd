@@ -6,8 +6,6 @@ extends Control
 signal closed
 
 const UI_SCALES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.25, 1.5]
-const LANGUAGE_CODES: PackedStringArray = ["", "en", "sk"]
-const LANGUAGE_NAMES: PackedStringArray = ["SETTINGS_LANGUAGE_SYSTEM", "English", "Slovenčina"]
 const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
@@ -141,8 +139,7 @@ func _build_rows() -> void:
 	)
 
 	_later(_section.bind("SETTINGS_ACCESSIBILITY"))
-	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
-	_later(_cycle.bind("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language))
+	_later(_languages)
 	_later(
 		_switch.bind("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	)
@@ -222,7 +219,7 @@ func _reset_row() -> void:
 static func _scale_names() -> PackedStringArray:
 	var scales: PackedStringArray = PackedStringArray()
 	for scale_option: float in UI_SCALES:
-		scales.append("%d%%" % roundi(scale_option * 100.0))
+		scales.append(Phrase.percent(scale_option))
 	return scales
 
 
@@ -234,8 +231,7 @@ func _build_first_rows() -> void:
 	intro.text = "FIRST_TEXT"
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rows.add_child(intro)
-	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
-	_first_control = _cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
+	_first_control = _languages()
 	if not Mobile.is_phone():
 		_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
 	_cycle("SETTINGS_UI_SCALE", _scale_names(), _nearest_scale(data.ui_scale), _on_ui_scale)
@@ -292,7 +288,7 @@ func _slider(title: String, value: float, setter: Callable) -> HSlider:
 	percent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	percent.size_flags_vertical = Control.SIZE_FILL
 	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	percent.text = "%d%%" % roundi(value * 100.0)
+	percent.text = Phrase.percent(value)
 	holder.add_child(percent)
 	slider.value_changed.connect(_on_slider_changed.bind(percent, setter))
 	_row(title, holder)
@@ -300,7 +296,7 @@ func _slider(title: String, value: float, setter: Callable) -> HSlider:
 
 
 func _on_slider_changed(value: float, percent: Label, setter: Callable) -> void:
-	percent.text = "%d%%" % roundi(value * 100.0)
+	percent.text = Phrase.percent(value)
 	setter.call(value)
 	Audio.play_ui(&"ui_hover")
 
@@ -320,6 +316,19 @@ func _cycle(
 	cycle.set_options(options, current)
 	cycle.selected.connect(handler)
 	_row(title, cycle)
+	return cycle
+
+
+## Every language by its own name, in the letters of that language.
+func _languages() -> OptionCycle:
+	var names: PackedStringArray = ["SETTINGS_LANGUAGE_SYSTEM"]
+	for code: String in GameConfig.SUPPORTED_LOCALES:
+		names.append(Languages.NAMES[code])
+	var chosen: int = GameConfig.SUPPORTED_LOCALES.find(Settings.data.language) + 1
+	var cycle: OptionCycle = _cycle("SETTINGS_LANGUAGE", names, chosen, _on_language)
+	var tongues: PackedStringArray = [Settings.current_language()]
+	tongues.append_array(GameConfig.SUPPORTED_LOCALES)
+	cycle.speak(tongues)
 	return cycle
 
 
@@ -367,7 +376,7 @@ func _on_ui_scale(index: int) -> void:
 
 
 func _on_language(index: int) -> void:
-	Settings.set_language(LANGUAGE_CODES[index])
+	Settings.set_language("" if index == 0 else GameConfig.SUPPORTED_LOCALES[index - 1])
 	_refresh_bindings()
 	_say_where_the_log_is()
 

@@ -126,14 +126,13 @@ func clear_bindings() -> void:
 	input_bindings = {}
 
 
-## Language to use: the stored one when supported, else the system one, else the first.
-func resolve_language(system_locale: String, supported: PackedStringArray) -> String:
+## Language to use: the stored one when supported, else what Steam or the system speaks.
+func resolve_language(
+	system_locale: String, supported: PackedStringArray, steam: String = ""
+) -> String:
 	if supported.has(language):
 		return language
-	var short: String = system_locale.substr(0, 2).to_lower()
-	if supported.has(short):
-		return short
-	return supported[0] if not supported.is_empty() else "en"
+	return Languages.first_choice(steam, system_locale, supported)
 
 
 static func _events(value: Variant) -> Array:

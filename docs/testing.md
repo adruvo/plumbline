@@ -181,7 +181,7 @@ an eye on hundreds of pictures misses four pixels.
 `tools\pages.cmd` opens every page of the game with the longest things it can hold (`tools/page_book.gd`: all relics, changes, patents, orders, jobs,
 contracts, ends, tips) and looks at each (`tools/page_look.gd`): a word or picture outside its card, its panel or the screen, a text that is cut, a text
 over another one, a panel over a text, something to be read through an open page. It does that at ten sizes (1280x720, 1920x1080 and 2560x1440 are the same
-size in units), in English, in Slovak and in a language that does not exist, in which every text is 35 percent longer. `--shots=` saves pictures.
+size in units), in English, in Slovak and in a language that does not exist, in which every text is 35 percent longer. `--lang=trial` does it in the twelve languages to come with the texts of `tools/fonts/trial.csv`, `--lang=ja` in one of them. A sign that is in none of our fonts is a fault too. `--shots=` saves pictures.
 `page_look_test.gd` does it in CI with the largest text, on a phone and with the long words.
 **A new page or card goes into `PageBook` in the same change.** A card is a button with a box in it: put the box in with `Parts.into_card`, a button alone
 does not grow with it.

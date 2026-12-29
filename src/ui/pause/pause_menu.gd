@@ -118,7 +118,7 @@ func _build_side(sides: HBoxContainer) -> void:
 		var relic: int = relics[at]
 		_thing(rows, Emblem.relic(relic), RelicTable.name_key(relic), Palette.ACCENT)
 	if relics.size() > MAX_RELICS:
-		var more: String = tr("PAUSE_MORE").format({"count": relics.size() - MAX_RELICS})
+		var more: String = Phrase.count("PAUSE_MORE", relics.size() - MAX_RELICS)
 		var label: Label = Parts.label(rows, &"DimLabel", more)
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var box: VBoxContainer = VBoxContainer.new()

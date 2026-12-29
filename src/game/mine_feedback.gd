@@ -376,5 +376,5 @@ func _say_taut(center: Vector2) -> void:
 	if missing <= 0:
 		say(center, "GAME_TAUT", MineActors.ROPE_TAUT)
 		return
-	var words: String = tree.root.tr("GAME_HEART_SHORT") % missing
+	var words: String = tree.root.tr("GAME_HEART_SHORT").format({"count": missing})
 	say(center, "GAME_HEART_SHORT", MineActors.ROPE_TAUT, words)

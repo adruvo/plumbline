@@ -17,7 +17,7 @@ var depth: int = 0:
 	set(new_depth):
 		if new_depth != depth:
 			depth = new_depth
-			text = "%d m" % depth
+			text = Phrase.metres(depth)
 
 var _shown: float = 0.0
 var _windows: Array[DrumWindow] = []
@@ -75,7 +75,7 @@ func _draw() -> void:
 	draw_style_box(_box, Rect2(Vector2.ZERO, size))
 	var font: Font = get_theme_font(&"font")
 	var at: Vector2 = Vector2(size.x - RIM - UNIT_WIDTH, DRUM.y + RIM - 12.0)
-	draw_string(font, at, "m", HORIZONTAL_ALIGNMENT_CENTER, UNIT_WIDTH, 46, CREAM)
+	draw_string(font, at, tr("UNIT_METRE_SIGN"), HORIZONTAL_ALIGNMENT_CENTER, UNIT_WIDTH, 46, CREAM)
 
 
 ## One drum behind its window.

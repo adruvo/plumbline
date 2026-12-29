@@ -39,7 +39,7 @@ func introduce() -> void:
 		_first_tip()
 	if game.weekly:
 		var rule: String = game.tr(ShiftTable.name_key(game.sim.shift))
-		var about: String = "%s, %s" % [game.tr(CableTable.name_key(game.sim.cable)), rule]
+		var about: String = Phrase.list(game.tr(CableTable.name_key(game.sim.cable)), rule)
 		voice.banner(game.tr("MENU_WEEKLY"), about, Palette.lamp())
 		voice.rule(game.tr("TIP_WEEKLY"))
 	elif game.counts() and game.profile.descents == 0 and game.sim.max_depth == 0:
@@ -219,7 +219,7 @@ func task() -> String:
 		return ""
 	var title: String = game.tr(OrderTable.name_key(game.sim.order))
 	title = game.tr("ORDER_TITLE").format({"name": title})
-	return "%s. %s" % [title, game.tr(OrderTable.text_key(game.sim.order))]
+	return Phrase.stop(title, game.tr(OrderTable.text_key(game.sim.order)))
 
 
 func on_order_lost(order: int) -> void:

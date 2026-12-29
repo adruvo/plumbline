@@ -1,0 +1,62 @@
+en,sk,cs,pl,de,fr,es,pt_BR,it,ru,tr,zh_CN,ja,ko,why
+cable,lano,lano,lina,Seil,câble,cable,cabo,cavo,трос,halat,缆绳,ケーブル,케이블,"Load-bearing rope of a winch. ru трос, not верёвка (hemp only) nor кабель (electric)"
+winch,navijak,naviják,kołowrót,Winde,treuil,torno,guincho,argano,лебёдка,vinç,绞车,ウインチ,윈치,"The old mining word where there is one (es torno, zh 绞车). es not cabrestante: that is a ship"
+winch house,strojovňa,strojovna,maszynownia,Windenhaus,salle du treuil,casa del torno,casa do guincho,sala dell'argano,лебёдочная,vinç dairesi,绞车房,巻上機室,권양기실,The shop. Title of the page: at most 16 letters
+piton,skoba,skoba,hak,Felshaken,piton,clavija,grampo,chiodo,крюк,sikke,岩钉,ハーケン,하켄,The word of climbers in each language
+bend,ohyb,ohyb,zagięcie,Knick,coude,codo,dobra,piega,перегиб,kıvrım,弯折,曲がり,꺾임,"Where the cable lies on a corner, not a curve"
+strain,napätie,napětí,napięcie,Belastung,tension,tensión,tensão,tensione,нагрузка,gerilim,受力,負担,부하,On the dial: the shortest form
+cut (cable),pretrhnuté,přetržené,zerwana,gerissen,rompu,roto,rompido,spezzato,обрыв,koptu,断裂,切断,끊어짐,"One word, it stands alone on a dial"
+slack,voľné lano,volné lano,luz,Schlaff,mou,holgura,folga,lasco,слабина,boşluk,松弛,たるみ,늘어짐,
+air,vzduch,vzduch,powietrze,Luft,air,aire,ar,aria,воздух,hava,空气,空気,공기,Not oxygen
+blackout,bezvedomie,bezvědomí,omdlenie,Ohnmacht,évanouissement,desmayo,desmaio,svenimento,обморок,baygınlık,昏迷,失神,기절,He faints and is pulled up. He never dies
+bag,vak,vak,worek,Sack,sac,saco,saco,sacca,мешок,çanta,袋子,袋,자루,
+ore,ruda,ruda,ruda,Erz,minerai,mineral,minério,minerale,руда,cevher,矿石,鉱石,광석,
+rock,skala,skála,skała,Fels,roche,roca,rocha,roccia,порода,kaya,岩石,岩,암석,
+coin,minca,mince,moneta,Münze,pièce,moneda,moeda,moneta,монета,sikke,硬币,コイン,동전,"zh counts 枚, ja 枚, ko 개"
+drill,vrták,vrták,wiertło,Bohrer,foret,broca,broca,punta,бур,matkap,钻头,ドリル,드릴,
+lamp,lampa,lampa,lampa,Lampe,lampe,lámpara,lanterna,lampada,фонарь,lamba,灯,ランプ,램프,
+dynamite,dynamit,dynamit,dynamit,Dynamit,dynamite,dinamita,dinamite,dinamite,динамит,dinamit,炸药,ダイナマイト,다이너마이트,
+runner,bežec,běžec,goniec,Läufer,coursier,mandadero,corredor,staffetta,бегунок,taşıyıcı,滑钩,荷送りフック,운반 고리,"A hook that carries the bag up. zh, ja, ko say what it is: a running person would puzzle"
+tuning hammer,ladiace kladivko,ladicí kladívko,młotek stroikowy,Stimmhammer,marteau diapason,martillo afinador,martelo afinador,martello accordatore,молот-камертон,akort çekici,音叉锤,音叉ハンマー,소리굽쇠 망치,Fork and hammer in one: it strikes the cable
+patent,patent,patent,patent,Patent,brevet,patente,patente,brevetto,патент,patent,专利,特許,특허,
+relic,relikvia,relikvie,relikt,Relikt,relique,reliquia,relíquia,reliquia,реликвия,yadigâr,遗物,遺物,유물,"A found thing with a story. pl relikt, not relikwia (church)"
+heirloom,dedičstvo,dědictví,pamiątka rodowa,Erbstück,héritage,herencia,herança,cimelio,наследство,aile yadigârı,传家宝,形見,가보,
+curio (shelf),drobnosť,drobnost,osobliwość,Fundstück,curiosité,curiosidad,curiosidade,curiosità,диковинка,tuhaflık,小玩意,珍品,진기한 물건,
+chest,truhlica,truhla,skrzynia,Truhe,coffre,cofre,baú,cassa,сундук,sandık,箱子,宝箱,상자,
+mine,baňa,důl,kopalnia,Mine,mine,mina,mina,miniera,шахта,maden,矿井,鉱山,광산,"de Mine, not Bergwerk: shorter in titles"
+shaft,šachta,šachta,szyb,Schacht,puits,pozo,poço,pozzo,ствол,kuyu,竖井,坑道,갱도,
+trip (one dive),cesta,cesta,zjazd,Fahrt,descente,bajada,descida,discesa,спуск,iniş,下井,潜行,하강,
+upgrade,vylepšenie,vylepšení,ulepszenie,Verbesserung,amélioration,mejora,melhoria,miglioria,улучшение,geliştirme,升级,強化,강화,
+contract,zákazka,zakázka,zlecenie,Auftrag,contrat,encargo,contrato,contratto,контракт,sözleşme,委托,契約,계약,
+order (slip),zákazka,zakázka,zamówienie,Bestellung,commande,pedido,encomenda,ordine,заказ,sipariş,订单,注文,주문,A line on the chart of a mine. Not a command
+job (board),práca,práce,robota,Arbeit,travail,trabajo,serviço,lavoro,работа,iş,活儿,仕事,일거리,
+shift,zmena,směna,zmiana,Schicht,équipe,turno,turno,turno,смена,vardiya,班次,シフト,교대조,"The working shift is the difficulty. fr équipe or poste, never décalage"
+seal,pečať,pečeť,pieczęć,Siegel,sceau,sello,selo,sigillo,печать,mühür,印章,印,인장,Stamp in the ledger. Not the animal
+ledger,záznamník,záznamník,księga,Kassenbuch,registre,registro,livro-razão,registro,журнал,defter,账本,帳簿,장부,
+weekly dig,týždenná šachta,týdenní šachta,szyb tygodnia,Wochenschacht,puits de la semaine,pozo semanal,poço semanal,pozzo settimanale,шахта недели,haftanın kuyusu,每周矿井,週替わりの坑道,주간 갱도,
+heart,srdce,srdce,serce,Herz,cœur,corazón,coração,cuore,сердце,kalp,心脏,心臓,심장,"A real beating heart of the mine, not a symbol. zh 心脏, not 心"
+The Heavy Heart,Ťažké srdce,Těžké srdce,Ciężkie Serce,Das Schwere Herz,Le Cœur lourd,El Corazón Pesado,O Coração Pesado,Il Cuore Pesante,Тяжёлое сердце,Ağır Kalp,沉重之心,重い心臓,무거운 심장,The seven names are one family: the same pattern for all
+The Swinging Heart,Kývavé srdce,Kývavé srdce,Rozkołysane Serce,Das Pendelnde Herz,Le Cœur pendulaire,El Corazón Oscilante,O Coração Oscilante,Il Cuore Oscillante,Качающееся сердце,Salınan Kalp,摇摆之心,揺れる心臓,흔들리는 심장,It hangs and swings like a pendulum
+The Broken Heart,Zlomené srdce,Zlomené srdce,Pęknięte Serce,Das Zerbrochene Herz,Le Cœur brisé,El Corazón Roto,O Coração Partido,Il Cuore Spezzato,Разбитое сердце,Kırık Kalp,破碎之心,割れた心臓,부서진 심장,Both meanings are wanted where the language has them
+The Floating Heart,Plávajúce srdce,Plovoucí srdce,Pływające Serce,Das Schwimmende Herz,Le Cœur flottant,El Corazón Flotante,O Coração Flutuante,Il Cuore Galleggiante,Плавучее сердце,Yüzen Kalp,漂浮之心,浮かぶ心臓,떠오르는 심장,"It pulls up, in water"
+The Clinging Heart,Lipnúce srdce,Lnoucí srdce,Lgnące Serce,Das Haftende Herz,Le Cœur agrippé,El Corazón Aferrado,O Coração Grudado,Il Cuore Avvinghiato,Липнущее сердце,Tutunan Kalp,吸附之心,貼りつく心臓,달라붙는 심장,A magnet: it sticks to the wall
+The Waking Heart,Prebudené srdce,Probuzené srdce,Budzące się Serce,Das Erwachende Herz,Le Cœur qui s'éveille,El Corazón que Despierta,O Coração Desperto,Il Cuore che si Desta,Пробуждённое сердце,Uyanan Kalp,苏醒之心,目覚める心臓,깨어나는 심장,
+The Listening Heart,Načúvajúce srdce,Naslouchající srdce,Nasłuchujące Serce,Das Lauschende Herz,Le Cœur aux aguets,El Corazón que Escucha,O Coração que Escuta,Il Cuore in Ascolto,Слушающее сердце,Dinleyen Kalp,倾听之心,耳を澄ます心臓,귀 기울이는 심장,
+Topsoil,Ornica,Ornice,Gleba,Mutterboden,Terre arable,Mantillo,Solo,Terriccio,Почва,Üst toprak,表土层,表土,겉흙,Layer 1
+Shale Deeps,Bridlicové hlbiny,Břidlicové hlubiny,Łupkowe głębie,Schiefertiefen,Fonds de schiste,Honduras de pizarra,Profundezas de xisto,Abissi di scisto,Сланцевые глубины,Şist derinlikleri,页岩深处,頁岩の深み,셰일 심부,Layer 2
+Ember Hall,Žeravá sieň,Žhavá síň,Sala Żaru,Gluthalle,Salle des braises,Sala de las brasas,Salão das brasas,Sala delle braci,Зал углей,Kor salonu,余烬大厅,熾火の広間,잉걸불 전당,Layer 3. The five halls share one word for hall
+Iron Hall,Železná sieň,Železná síň,Żelazna sala,Eisenhalle,Salle de fer,Sala de hierro,Salão de ferro,Sala di ferro,Железный зал,Demir salon,铁之大厅,鉄の広間,철의 전당,Layer 4
+Living Hall,Živá sieň,Živá síň,Żywa sala,Lebende Halle,Salle vivante,Sala viva,Salão vivo,Sala viva,Живой зал,Canlı salon,活体大厅,生きた広間,살아 있는 전당,"Layer 5. Alive, not a living room"
+Splice line,Pletené lano,Splétané lano,Lina pleciona,Spleißseil,Câble épissé,Cable empalmado,Cabo trançado,Cavo impiombato,Плетёный трос,Örgü halat,编织缆,編み綱,엮은 케이블,The first cable. Each cable is named by what it is made of
+Spring line,Pružné lano,Pružné lano,Lina sprężynowa,Federseil,Câble ressort,Cable de resorte,Cabo de mola,Cavo a molla,Пружинный трос,Yaylı halat,弹簧缆,ばねの綱,용수철 케이블,"A spring, not the season"
+Anchor chain,Kotvová reťaz,Kotevní řetěz,Łańcuch kotwiczny,Ankerkette,Chaîne d'ancre,Cadena de ancla,Corrente de âncora,Catena d'ancora,Якорная цепь,Çapa zinciri,锚链,錨の鎖,닻 사슬,
+Hemp rope,Konopné lano,Konopné lano,Lina konopna,Hanfseil,Câble de chanvre,Cable de cáñamo,Cabo de cânhamo,Cavo di canapa,Пеньковый трос,Kenevir halat,麻缆,麻の綱,삼 케이블,
+Root line,Koreňové lano,Kořenové lano,Lina z korzenia,Wurzelseil,Câble racine,Cable de raíz,Cabo de raiz,Cavo di radice,Корневой трос,Kök halat,根缆,根の綱,뿌리 케이블,
+Glass line,Sklené lano,Skleněné lano,Szklana lina,Glasseil,Câble de verre,Cable de vidrio,Cabo de vidro,Cavo di vetro,Стеклянный трос,Cam halat,玻璃缆,ガラスの綱,유리 케이블,
+gas,plyn,plyn,gaz,Gas,grisou,gas,gás,gas,газ,gaz,瓦斯,ガス,가스,fr grisou and zh 瓦斯 are what miners say
+magnet rock,magnetická skala,magnetická skála,skała magnetyczna,Magnetfels,roche aimantée,roca imantada,rocha magnética,roccia magnetica,магнитная порода,mıknatıslı kaya,磁石岩,磁石岩,자석 바위,
+lava,láva,láva,lawa,Lava,lave,lava,lava,lava,лава,lav,熔岩,溶岩,용암,
+hunter,lovec,lovec,łowca,Jäger,chasseur,cazador,caçador,cacciatore,охотник,avcı,猎手,狩人,사냥꾼,The beasts below
+yard,dvor,dvůr,podwórze,Hof,cour,patio,pátio,cortile,двор,avlu,院子,庭,마당,"His home by the winch, not the unit"
+keeper (old miner),starý baník,starý horník,stary górnik,der alte Bergmann,le vieux mineur,el viejo minero,o velho mineiro,il vecchio minatore,старый шахтёр,yaşlı madenci,老矿工,老鉱夫,늙은 광부,Never a goalkeeper or a warden
+player is addressed,ty,ty,ty,du,tu,tú,você,tu,ты,sen,你,plain form,"해라 (tips), 하게 (keeper)",Informal everywhere: one man talks to one miner. ja and ko leave the pronoun out

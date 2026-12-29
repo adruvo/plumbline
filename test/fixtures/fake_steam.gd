@@ -62,6 +62,10 @@ func getSteamID() -> int:
 	return STEAM_ID
 
 
+func getCurrentGameLanguage() -> String:
+	return "polish"
+
+
 func getPersonaName() -> String:
 	return "Fake Player"
 

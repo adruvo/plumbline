@@ -128,11 +128,14 @@ func test_font_license_is_shipped() -> void:
 
 func test_csv_has_en_and_sk_for_every_key() -> void:
 	var rows: Array[PackedStringArray] = _csv_rows()
-	assert_array(Array(rows[0])).is_equal(["keys", "en", "sk"])
+	assert_array(Array(rows[0])).is_equal(["keys", "en", "sk", "?plural"])
 	var seen: Dictionary[String, bool] = {}
 	for index: int in range(1, rows.size()):
 		var row: PackedStringArray = rows[index]
-		assert_int(row.size()).is_equal(3)
+		if row[0].is_empty():
+			# One more form of a text with a number: languages_test.gd counts them.
+			continue
+		assert_int(row.size()).is_greater_equal(3)
 		assert_str(row[1]).override_failure_message("missing en for " + row[0]).is_not_empty()
 		assert_str(row[2]).override_failure_message("missing sk for " + row[0]).is_not_empty()
 		assert_bool(seen.has(row[0])).override_failure_message("duplicate " + row[0]).is_false()

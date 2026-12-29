@@ -142,7 +142,7 @@ func _fit() -> void:
 	var room: float = free.y - free.x - _plate.get_theme_stylebox("panel").get_minimum_size().x
 	for label: Label in [_title, _sub]:
 		var sizes: Vector2i = sizes_of(TITLE if label == _title else SUB)
-		var words: String = label.text.to_upper()
+		var words: String = Phrase.upper(label.text)
 		var font: Font = label.get_theme_font("font")
 		# Measured once: every size that is tried would have to be drawn letter by letter.
 		var wide: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, sizes.x).x

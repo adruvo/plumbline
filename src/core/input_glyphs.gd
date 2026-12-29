@@ -13,6 +13,14 @@ const STICK_DEADZONE: float = 0.5
 const PHONE_KEYS: Array[Key] = [KEY_BACK, KEY_MENU, KEY_VOLUMEDOWN, KEY_VOLUMEUP, KEY_VOLUMEMUTE]
 ## The left stick, for the moves shown as one key.
 const STICK: String = "LS"
+## Keys with a name that is a word. The others are letters or signs of the keyboard.
+const KEY_WORDS: Dictionary[Key, String] = {
+	KEY_SPACE: "INPUT_SPACE",
+	KEY_LEFT: "INPUT_LEFT",
+	KEY_RIGHT: "INPUT_RIGHT",
+	KEY_UP: "INPUT_UP",
+	KEY_DOWN: "INPUT_DOWN",
+}
 const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A",
 	JOY_BUTTON_B: "B",
@@ -90,6 +98,8 @@ static func event_text(event: InputEvent, family: Family = Family.XBOX) -> Strin
 	if event is InputEventKey:
 		var key: InputEventKey = event
 		var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+		if KEY_WORDS.has(code):
+			return TranslationServer.translate(KEY_WORDS[code])
 		return OS.get_keycode_string(code)
 	if event is InputEventJoypadButton:
 		var button: InputEventJoypadButton = event
@@ -109,12 +119,18 @@ static func event_text(event: InputEvent, family: Family = Family.XBOX) -> Strin
 			return ["RT", "R2", "ZR"][family]
 		var horizontal: bool = motion.axis == JOY_AXIS_LEFT_X or motion.axis == JOY_AXIS_RIGHT_X
 		if horizontal:
-			return stick + (" Left" if motion.axis_value < 0.0 else " Right")
-		return stick + (" Up" if motion.axis_value < 0.0 else " Down")
+			return _stick(stick, "INPUT_LEFT" if motion.axis_value < 0.0 else "INPUT_RIGHT")
+		return _stick(stick, "INPUT_UP" if motion.axis_value < 0.0 else "INPUT_DOWN")
 	if event is InputEventMouseButton:
 		var mouse: InputEventMouseButton = event
-		return "Mouse %d" % mouse.button_index
+		var word: String = TranslationServer.translate("INPUT_MOUSE")
+		return word.format({"number": mouse.button_index})
 	return ""
+
+
+static func _stick(stick: String, way: String) -> String:
+	var pattern: String = TranslationServer.translate("INPUT_STICK")
+	return pattern.format({"stick": stick, "way": TranslationServer.translate(way)})
 
 
 ## True when the action is bound to a direction of the left stick.

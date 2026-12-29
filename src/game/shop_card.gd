@@ -115,7 +115,7 @@ func _build_tag() -> void:
 ## A long name is set smaller, in Slovak three of the ten are, and never cut: a board grows with
 ## what is still longer.
 func _fit(label: Label, key: String, tallest: int, room: float) -> void:
-	var words: String = tr(key).to_upper()
+	var words: String = Phrase.upper(tr(key))
 	var font: Font = label.get_theme_font(&"font")
 	var tall: int = tallest
 	while tall > TITLE_LEAST:

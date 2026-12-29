@@ -5,12 +5,15 @@ extends RefCounted
 ## need that much more room than English, so what holds these words will hold theirs.
 
 const TABLE: String = "res://locale/strings.csv"
+## Some texts of every length in the languages that are not translated yet.
+const TRIAL: String = "res://tools/fonts/trial.csv"
 const MORE: float = 1.35
 ## Locale of the long words. Esperanto: the game will never be sold in it.
 const LONG: String = "eo"
 
 static var _rows: Array[PackedStringArray] = []
 static var _long: Translation
+static var _trials: Dictionary[String, Translation] = {}
 
 
 ## Every row of the table: the key, English, Slovak.
@@ -39,9 +42,11 @@ static func use_long() -> void:
 		_long = Translation.new()
 		_long.locale = LONG
 		for row: PackedStringArray in rows():
-			_long.add_message(
-				row[0], stretch(row[1] if row[1].length() > row[2].length() else row[2])
-			)
+			var words: String = stretch(row[1] if row[1].length() > row[2].length() else row[2])
+			if row.size() > 3 and not row[3].is_empty():
+				_long.add_plural_message(row[0], PackedStringArray([words, words]))
+			else:
+				_long.add_message(row[0], words)
 		TranslationServer.add_translation(_long)
 	TranslationServer.set_locale(LONG)
 
@@ -50,6 +55,50 @@ static func drop_long() -> void:
 	if _long != null:
 		TranslationServer.remove_translation(_long)
 		_long = null
+
+
+## The languages of the trial, without English and Slovak.
+static func trial_languages() -> PackedStringArray:
+	var file: FileAccess = FileAccess.open(TRIAL, FileAccess.READ)
+	return file.get_csv_line().slice(1)
+
+
+## Switches the game to a language of the trial. What is not in it stays English.
+static func use_trial(locale: String) -> void:
+	if not _trials.has(locale):
+		_trials[locale] = _read_trial(locale)
+		TranslationServer.add_translation(_trials[locale])
+	WorldFonts.apply(locale)
+	TranslationServer.set_locale(locale)
+
+
+static func drop_trials() -> void:
+	for locale: String in _trials:
+		TranslationServer.remove_translation(_trials[locale])
+	_trials.clear()
+
+
+static func _read_trial(locale: String) -> Translation:
+	var made: Translation = Translation.new()
+	made.locale = locale
+	var file: FileAccess = FileAccess.open(TRIAL, FileAccess.READ)
+	var column: int = file.get_csv_line().find(locale)
+	var forms: Dictionary[String, PackedStringArray] = {}
+	while not file.eof_reached():
+		var row: PackedStringArray = file.get_csv_line()
+		if row.size() <= column or row[column].is_empty():
+			continue
+		# "KEY#1" is the second form of a text with a number.
+		var key: String = row[0].get_slice("#", 0)
+		if key == row[0]:
+			made.add_message(key, row[column])
+		else:
+			var so_far: PackedStringArray = forms.get(key, PackedStringArray())
+			so_far.append(row[column])
+			forms[key] = so_far
+	for key: String in forms:
+		made.add_plural_message(key, forms[key])
+	return made
 
 
 ## The same text a third longer: with more words of its own, or one word that is longer. What is

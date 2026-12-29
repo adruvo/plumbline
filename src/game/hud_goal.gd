@@ -112,10 +112,10 @@ func refresh(mine: MineSim, whose: Profile, everybodys: bool) -> void:
 			what = tr(CableTable.name_key(goal.cable))
 		GoalRules.Kind.HEART:
 			what = tr("GAME_GOAL_HEART")
-			progress = "%d m" % goal.have
+			progress = Phrase.metres(goal.have)
 		GoalRules.Kind.DEPTH:
 			what = tr("GAME_GOAL_DEPTH").format({"depth": goal.need})
-			progress = "%d m" % goal.have
+			progress = Phrase.metres(goal.have)
 	_show(_name, tr(title).format({"name": what}))
 	_show(_cost, progress)
 	_bar.visible = goal.kind != GoalRules.Kind.BUY

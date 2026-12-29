@@ -267,6 +267,7 @@ func _add_menu() -> void:
 	_add("menu", func() -> Control: return MENU.instantiate(), SLOW)
 	_add("credits", CreditsScreen.new)
 	_add("licences", LicencesScreen.new, 6)
+	_add("languages", _languages)
 	_add("settings", func() -> Control: return SETTINGS.instantiate(), 8)
 	_add(
 		"first settings",
@@ -278,6 +279,19 @@ func _add_menu() -> void:
 	)
 	for order: int in OrderTable.COUNT:
 		_add("pause %d" % order, _pause.bind(order))
+
+
+## The choice of the settings at each of the fourteen names, those that are still to come too.
+static func _languages() -> Control:
+	var page: GridContainer = GridContainer.new()
+	page.columns = 2
+	var tongues: PackedStringArray = PackedStringArray(Languages.NAMES.keys())
+	for at: int in tongues.size():
+		var choice: OptionCycle = OptionCycle.new()
+		choice.set_options(PackedStringArray(Languages.NAMES.values()), at)
+		choice.speak(tongues)
+		page.add_child(choice)
+	return page
 
 
 ## A pause late in a mine: many relics, and what is asked of him.

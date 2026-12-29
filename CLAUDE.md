@@ -17,6 +17,8 @@ is in `docs/plan.md`.
   `Platform.entitlements` / `Platform.iap` / `Platform.backend`.
 - No paid random rewards. No `ISteamMicroTxn` (needs an own server).
 - UI text is a translation key from `locale/strings.csv` with both `en` and `sk` filled.
+  Never `to_upper()`, a unit, a plural or a sentence out of pieces by hand: `Phrase` does it (`docs/languages.md`).
+  After a change of texts run `python tools/fonts/build_fonts.py`.
 - Every screen must work with keyboard, gamepad, mouse and touch: set a first focus, keep
   focus states visible, open modals with `UiOverlay.open` and close with `UiOverlay.close`.
 - Never use the em dash or en dash characters anywhere. Plain hyphen only.

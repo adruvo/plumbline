@@ -1,4 +1,4 @@
-keys,en,sk
+keys,en,sk,?plural
 GAME_TITLE,PLUMBLINE,PLUMBLINE
 GAME_TAGLINE,Dig deep. Mind the cable.,Kop hlboko. Daj pozor na lano.
 MENU_PLAY,Descend,Do bane
@@ -74,7 +74,9 @@ PAUSE_TO_MENU_TEXT,Your descent is saved. You can continue it later.,Zostup sa u
 PAUSE_TO_MENU_CONFIRM,Save and leave,Uložiť a odísť
 PAUSE_MINE,This mine,Táto baňa
 PAUSE_RELICS_NONE,No relics yet. Chests in the rooms hold them.,Zatiaľ žiadne relikvie. Nájdeš ich v truhliciach v miestnostiach.
-PAUSE_MORE,+{count} more,+{count} ďalšie
+PAUSE_MORE,+{count} more,+{count} ďalšia,PAUSE_MORE
+,+{count} more,+{count} ďalšie,
+,,+{count} ďalších,
 GAME_DEPTH,Depth,Hĺbka
 GAME_RECORD,Record {depth} m,Rekord {depth} m
 GAME_CABLE,Cable,Lano
@@ -178,7 +180,9 @@ END_WIN_TITLE,The heart is up,Srdce je hore
 END_WIN_TEXT,The client pays {bonus} for the heart.,Zákazník platí za srdce {bonus}.
 END_WIN_MORE,"Your gear stays with you, and under the heart the mine has no bottom.",Výbava ti ostáva. A pod srdcom je baňa bezodná.
 END_LOSS_TITLE,Blackout,Bezvedomie
-END_LOSS_STAKE,"Your pack stayed down there, and {count} coins with it. In the next mine your lamp burns beside it: fetch it and all of it is yours again. Upgrades are safe.","Vak ostal dole a s ním {count} mincí. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú."
+END_LOSS_STAKE,"Your pack stayed down there, and {count} coin with it. In the next mine your lamp burns beside it: fetch it and all of it is yours again. Upgrades are safe.","Vak ostal dole a s ním {count} minca. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú.",END_LOSS_STAKE
+,"Your pack stayed down there, and {count} coins with it. In the next mine your lamp burns beside it: fetch it and all of it is yours again. Upgrades are safe.","Vak ostal dole a s ním {count} mince. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú.",
+,,"Vak ostal dole a s ním {count} mincí. V ďalšej bani pri ňom svieti tvoja lampa: vyzdvihni ho a všetko máš späť. Vylepšenia ti ostávajú.",
 END_LOSS_TEXT,What you carried is lost. Sold ore and upgrades are safe.,Ruda z vaku prepadla. Predaná ruda aj vylepšenia ti ostávajú.
 END_DAILY_TITLE,Daily dig finished,Denná šachta dokončená
 END_DEPTH,Depth,Hĺbka
@@ -589,7 +593,7 @@ MENU_LEDGER,Ledger,Záznamník
 MENU_CREDITS,Credits,Autori
 HINT_SCROLL,Scroll,Posúvať
 TOAST_FEAT,Achievement,Úspech
-TOAST_ACHIEVEMENT,Achievement: %s,Úspech: %s
+TOAST_ACHIEVEMENT,Achievement: {name},Úspech: {name}
 LEDGER_TITLE,Ledger,Záznamník
 LEDGER_SUB,{done} of {all} achievements,{done} z {all} úspechov
 LEDGER_SEALS,Seals,Pečate
@@ -605,7 +609,9 @@ CREDITS_CODE_TEXT,"Adruvo. Every picture and every sound is made in code, no ima
 CREDITS_ENGINE,Engine,Engine
 CREDITS_ENGINE_TEXT,"Godot Engine, MIT license. Copyright (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur.","Godot Engine, licencia MIT. Copyright (c) 2014-dnes prispievatelia Godot Engine, (c) 2007-2014 Juan Linietsky, Ariel Manzur."
 CREDITS_FONTS,Fonts,Písma
-CREDITS_FONTS_TEXT,"Big Shoulders, The Big Shoulders Project Authors. Outfit, The Outfit Project Authors. Both under the SIL Open Font License 1.1.","Big Shoulders, autori projektu Big Shoulders. Outfit, autori projektu Outfit. Obe pod licenciou SIL Open Font License 1.1."
+CREDITS_FONTS_TEXT,"Big Shoulders and Outfit, with Sofia Sans Extra Condensed, Onest, Noto Sans, Rounded M+ and Gothic A1 for other scripts. By their project authors, all under the SIL Open Font License 1.1.","Big Shoulders a Outfit, pre iné písma Sofia Sans Extra Condensed, Onest, Noto Sans, Rounded M+ a Gothic A1. Od autorov týchto projektov, všetky pod licenciou SIL Open Font License 1.1."
+CREDITS_LANGUAGES,Translations,Preklady
+CREDITS_LANGUAGES_TEXT,"English and Slovak are our own. Every other language was translated by a machine. If a line sounds wrong, tell us on the page of the game in the store: the next version has it right.","Angličtina a slovenčina sú naše. Všetky ostatné jazyky preložil stroj. Ak niektorá veta znie zle, napíš nám na stránke hry v obchode: v ďalšej verzii bude správne."
 CREDITS_TOOLS,Libraries,Knižnice
 CREDITS_TOOLS_TEXT,"GodotSteam, MIT license, GP Garcia, Chris Ridenour and contributors. FreeType, HarfBuzz and the other libraries inside Godot under their own licenses.","GodotSteam, licencia MIT, GP Garcia, Chris Ridenour a prispievatelia. FreeType, HarfBuzz a ďalšie knižnice v Godote pod vlastnými licenciami."
 LICENCES_TITLE,Licences,Licencie
@@ -694,7 +700,9 @@ NEXT_ENDLESS,Go deeper than {have} m under the heart.,Dostaň sa pod srdcom hlb�
 NEXT_DAILY,A new daily mine comes tomorrow. The weekly dig waits in the menu.,Zajtra príde nová denná baňa. Týždenná ťa čaká v menu.
 NEXT_WEEKLY,The same mine stays all week: beat your best score.,Tá istá baňa ostáva celý týždeň: prekonaj svoje skóre.
 GAME_GOAL_SELL,Sell the ore to buy: {name},Predaj rudu a kúpiš: {name}
-SHOP_MISSING,{count} more coins needed.,Ešte ti chýba: {count}.
+SHOP_MISSING,{count} more coin needed.,Chýba ti ešte {count} minca.,SHOP_MISSING
+,{count} more coins needed.,Chýbajú ti ešte {count} mince.,
+,,Chýba ti ešte {count} mincí.,
 GAUGE_AIR,Air,Vzduch
 GAUGE_CABLE,Cable left,Zostáva lana
 GAUGE_STRETCH,Stretched,Natiahnuté
@@ -1153,7 +1161,9 @@ PATENT_FUSELINE,Fuse line,Zápalné lano
 PATENT_FUSELINE_TEXT,"One stick goes off at every piton. The ore lands in your bag, the cable is spared. Two more sticks.","Jeden dynamit vybuchne pri každej skobe. Ruda skončí vo vaku, lano vydrží. Dva kusy navyše."
 PATENT_CHOOSE,The hall you passed: two patents. Take one.,Sieň nad tebou: dva patenty. Vezmi si jeden.
 PATENT_WALK,Walk up to it to take it,Príď k nemu a máš ho
-PATENT_TRIAL,Yours. Change it for {count} more trips,Tvoj. Vymeniť sa dá ešte na {count} cesty
+PATENT_TRIAL,Yours. Change it for {count} more trip,Tvoj. Vymeniť sa dá ešte na {count} cestu,PATENT_TRIAL
+,Yours. Change it for {count} more trips,Tvoj. Vymeniť sa dá ešte na {count} cesty,
+,,Tvoj. Vymeniť sa dá ešte na {count} ciest,
 TIP_PATENT,"The patent is yours in this mine. For three trips you can still take the other one instead.","Patent je v tejto bani tvoj. Ešte tri cesty si ho môžeš vymeniť za druhý."
 GAME_HEART_BROKEN,It broke in two. Tie a line to each half.,Rozlomilo sa. Priviaž lano ku každej polovici.
 GAME_HEART_HALF,One half is home. The other still lies there.,Jedna polovica je hore. Druhá tam ešte leží.
@@ -1335,7 +1345,7 @@ JOURNEY_SECOND_PULSE_FAILS,Too late,Neskoro
 JOURNEY_LEAN_LEFT,Lean left,Nakloň sa doľava
 JOURNEY_LEAN_RIGHT,Lean right,Nakloň sa doprava
 HEART_LEANING_RULE,The walls draw it by turns. Lean to the other side when the ring shows one.,Steny ho striedavo priťahujú. Keď kruh ukáže stenu nakloň sa na druhú stranu.
-GAME_HEART_SHORT,Too short by %d: tie or dig a straighter way down,Chýba %d: vykop alebo uviaž rovnejšiu cestu dolu
+GAME_HEART_SHORT,Too short by {count}: tie or dig a straighter way down,Chýba {count}: vykop alebo uviaž rovnejšiu cestu dolu
 JOURNEY_SECOND_ODD_ONE,The false weight,Falošné závažie
 JOURNEY_SECOND_ODD_ONE_TEXT,One of eight is heavier. Find it on the small scales and throw it down the shaft,Jedno z ôsmich je ťažšie. Nájdi ho na malých váhach a zhoď ho do šachty
 JOURNEY_SECOND_ODD_ONE_FAILS,That one was good,To bolo dobré
@@ -1459,3 +1469,24 @@ JOURNEY_SNAG_LIVING,Knock it back,Zopakuj údery
 JOURNEY_SECOND_LIFT,Out of the moulds,Von z foriem
 JOURNEY_SECOND_LIFT_TEXT,Pull with the winch while the piece is dark. When it glows let go,"Ťahaj navijakom, kým je kus tmavý. Keď žiari, pusti"
 JOURNEY_SECOND_LIFT_FAILS,It was still soft,Ešte bolo mäkké
+UNIT_NONE,%d,%d
+UNIT_METRES,%d m,%d m
+UNIT_METRES_FINE,%s m,%s m
+UNIT_METRE_SIGN,m,m
+UNIT_SECONDS,%d s,%d s
+UNIT_SPEED,%d m/s,%d m/s
+UNIT_PERCENT,%d%%,%d %%
+UNIT_TIMES,%dx,%dx
+NUMBER_POINT,.,","
+JOIN_NAMED,{a}: {b},{a}: {b}
+JOIN_NEXT,{a} {b},{a} {b}
+JOIN_STOP,{a}. {b},{a}. {b}
+JOIN_LIST,"{a}, {b}","{a}, {b}"
+LEDGER_SHELF_WORDS,{name}. {text}.,{name}. {text}.
+INPUT_SPACE,Space,Medzerník
+INPUT_LEFT,Left,Vľavo
+INPUT_RIGHT,Right,Vpravo
+INPUT_UP,Up,Hore
+INPUT_DOWN,Down,Dolu
+INPUT_MOUSE,Mouse {number},Myš {number}
+INPUT_STICK,{stick} {way},{stick} {way}

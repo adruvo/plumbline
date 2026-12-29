@@ -194,7 +194,7 @@ func _tell(id: StringName) -> void:
 	var words: String = tr(HomeTable.text_key(id))
 	var missing: int = HomeTable.price(id) - profile.money
 	if not profile.home.has(id) and Homestead.is_offered(profile, id) and missing > 0:
-		words += " " + tr("SHOP_MISSING").format({"count": missing})
+		words = Phrase.next(words, Phrase.count("SHOP_MISSING", missing))
 	_words.text = words
 
 

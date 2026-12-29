@@ -139,6 +139,7 @@ func test_resolve_language() -> void:
 	var data: SettingsData = SettingsData.new()
 	assert_str(data.resolve_language("sk_SK", supported)).is_equal("sk")
 	assert_str(data.resolve_language("de_DE", supported)).is_equal("en")
+	assert_str(data.resolve_language("de_DE", supported, "english")).is_equal("en")
 	data.language = "sk"
 	assert_str(data.resolve_language("en_US", supported)).is_equal("sk")
 	data.language = "xx"

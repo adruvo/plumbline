@@ -227,7 +227,7 @@ func _show_options() -> void:
 	var pay: int = roundi((ShiftTable.pay(shift) - 1.0) * 100.0)
 	var rule: String = tr(ShiftTable.text_key(shift))
 	if pay > 0:
-		rule = "%s  %s" % [rule, tr("SHIFT_PAY").format({"percent": pay})]
+		rule = Phrase.next(rule, tr("SHIFT_PAY").format({"percent": pay}))
 	_set_text(_shift_button, "%s\n%s" % [tr(ShiftTable.name_key(shift)), rule])
 	var from: String = ShiftTable.start_key(start)
 	from = "GAME_LANDING" if is_journey and start == 0 else from

@@ -39,6 +39,11 @@ func player_id() -> String:
 	return ""
 
 
+## The language the platform runs the game in, in its own words, "" when it does not say.
+func game_language() -> String:
+	return ""
+
+
 func player_name() -> String:
 	return ""
 

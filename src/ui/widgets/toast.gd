@@ -150,7 +150,7 @@ func show_message(text: String) -> void:
 
 ## An achievement: the same queue, on a plate of its own.
 func show_feat(id: String) -> void:
-	var text: String = TranslationServer.translate("TOAST_ACHIEVEMENT") % tr(id)
+	var text: String = tr("TOAST_ACHIEVEMENT").format({"name": tr(id)})
 	_feats[text] = id
 	show_message(text)
 

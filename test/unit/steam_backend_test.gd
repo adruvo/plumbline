@@ -61,6 +61,11 @@ func _on_store_items(items: Array[StoreItem]) -> void:
 	_store_items = items
 
 
+func test_tells_the_language_of_steam() -> void:
+	assert_str(_backend().game_language()).is_empty()
+	assert_str(_ready_backend().game_language()).is_equal("polish")
+
+
 func test_initialize_succeeds_and_loads_inventory() -> void:
 	_steam.items = {100: 2}
 	var backend: SteamBackend = _backend()

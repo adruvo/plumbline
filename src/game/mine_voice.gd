@@ -419,7 +419,7 @@ func _count() -> void:
 
 ## How long this tip has the foot of the screen for itself.
 static func reading_time(text: String) -> float:
-	return clampf(float(text.length()) * LETTER, TOLD, LONGEST)
+	return clampf(Phrase.reading_length(text) * LETTER, TOLD, LONGEST)
 
 
 func _is_read(note: Note) -> bool:

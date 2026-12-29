@@ -95,7 +95,7 @@ func refresh(sim: MineSim, best: int, mode: String, words: bool) -> void:
 	heat.visible = sim.deepest_layer >= 3 or sim.heat > 0.01
 	heat.value = sim.heat
 	heat.alarm = sim.heat > MineCable.WARM
-	_show(heat.number, &"heat", "%d%%" % roundi(sim.heat * 100.0))
+	_show(heat.number, &"heat", Phrase.percent(sim.heat))
 	_refresh_strands(sim)
 	air.word.visible = words
 	cable.word.visible = words or cable.word.text != "GAUGE_CABLE"
@@ -197,7 +197,7 @@ func _refresh_air(sim: MineSim) -> void:
 	air.mark = home
 	air.alarm = (left < 0.3 or left < home * 1.15) and not sim.at_base()
 	air.color = AIR_COLOR.lerp(Palette.negative(), clampf((0.35 - left) / 0.12, 0.0, 1.0))
-	_show(air.number, &"air", "%d s" % ceili(sim.air / float(Loadout.TICKS_PER_SECOND)))
+	_show(air.number, &"air", Phrase.seconds(ceili(sim.air / float(Loadout.TICKS_PER_SECOND))))
 
 
 func _refresh_cable(sim: MineSim) -> void:
@@ -210,7 +210,7 @@ func _refresh_cable(sim: MineSim) -> void:
 		cable.value = sim.tension
 		cable.alarm = sim.tension > MineHeart.STRAIN_WARN
 		cable.color = Palette.gold().lerp(Palette.negative(), sim.tension)
-		_show(cable.number, &"cable", "%d%%" % roundi(sim.tension * 100.0))
+		_show(cable.number, &"cable", Phrase.percent(sim.tension))
 		return
 	if sim.cable_cut:
 		cable.value = 0.0
@@ -226,7 +226,7 @@ func _refresh_cable(sim: MineSim) -> void:
 		cable.alarm = true
 		cable.color = Palette.negative()
 		var over: int = ceili(sim.cable_used() - MineCable.limit(sim))
-		_show(cable.number, &"cable", "+%d m" % over)
+		_show(cable.number, &"cable", "+" + Phrase.metres(over))
 		return
 	var left: float = sim.cable_left() / MineCable.limit(sim)
 	cable.value = left
@@ -235,7 +235,7 @@ func _refresh_cable(sim: MineSim) -> void:
 	cable.color = MineActors.cable_color(sim.cable).lerp(
 		Palette.negative(), clampf((0.25 - left) / 0.15, 0.0, 1.0)
 	)
-	_show(cable.number, &"cable", "%d m" % floori(sim.cable_left()))
+	_show(cable.number, &"cable", Phrase.metres(floori(sim.cable_left())))
 
 
 func _refresh_bag(sim: MineSim) -> void:
@@ -261,4 +261,4 @@ func _refresh_strands(sim: MineSim) -> void:
 	fray.word.text = "GAUGE_FRAY"
 	fray.value = sim.fray
 	fray.alarm = sim.fray > MineCable.FRAY_WARN
-	_show(fray.number, &"fray", "%d%%" % roundi(sim.fray * 100.0))
+	_show(fray.number, &"fray", Phrase.percent(sim.fray))

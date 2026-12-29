@@ -230,15 +230,15 @@ func _build_texts(column: VBoxContainer) -> void:
 				var cable: String = tr(CableTable.name_key(seal.x))
 				var shift: String = tr(ShiftTable.name_key(seal.y)) if seal.y > 0 else ""
 				var key: String = "END_SEAL_SHIFT" if seal.y > 0 else "END_SEAL"
-				more += " " + tr(key).format({"cable": cable, "shift": shift})
-			text.text = "%s %s" % [tr("END_WIN_TEXT").format({"bonus": bonus}), more]
+				more = Phrase.next(more, tr(key).format({"cable": cable, "shift": shift}))
+			text.text = Phrase.next(tr("END_WIN_TEXT").format({"bonus": bonus}), more)
 		Mode.LOSS:
 			text.text = tr("END_LOSS_TEXT")
 			if stake > 0:
-				text.text = tr("END_LOSS_STAKE").format({"count": stake})
+				text.text = Phrase.count("END_LOSS_STAKE", stake)
 		Mode.DEMO:
 			var paid: String = tr("END_WIN_TEXT").format({"bonus": bonus})
-			text.text = "%s %s" % [paid, tr("DEMO_SAVE")]
+			text.text = Phrase.next(paid, tr("DEMO_SAVE"))
 		Mode.DAILY:
 			text.text = tr("TIP_DAILY")
 		Mode.WEEKLY:
@@ -247,9 +247,9 @@ func _build_texts(column: VBoxContainer) -> void:
 			text.text = tr("END_ENDLESS_TEXT").format({"round": round_number})
 		Mode.CONTRACT_DONE:
 			var paid: String = tr("CONTRACT_DONE_TEXT").format({"bonus": bonus})
-			text.text = "%s: %s" % [tr(subject), paid]
+			text.text = Phrase.named(tr(subject), paid)
 		Mode.CONTRACT_FAILED:
-			text.text = "%s: %s" % [tr(subject), tr("CONTRACT_FAILED_TEXT")]
+			text.text = Phrase.named(tr(subject), tr("CONTRACT_FAILED_TEXT"))
 	column.add_child(text)
 	if mode == Mode.DEMO:
 		column.add_child(DemoOutlook.new())
@@ -262,7 +262,9 @@ func _build_stats(column: VBoxContainer) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	column.add_child(row)
-	_count(_stat(row, "END_DEPTH", "%d m" % depth, Palette.TEXT), "%d m", depth, 0.15)
+	_count(
+		_stat(row, "END_DEPTH", Phrase.metres(depth), Palette.TEXT), tr("UNIT_METRES"), depth, 0.15
+	)
 	_count(_stat(row, "END_BANKED", str(banked), Palette.gold()), "%d", banked, 0.4)
 	_count(_stat(row, "END_SCORE", str(score), Palette.ACCENT), "%d", score, 0.65)
 
@@ -361,7 +363,7 @@ func _on_board(board: String, entries: Array[LeaderboardEntry], success: bool) -
 		var points: Label = Label.new()
 		points.theme_type_variation = &"NumberLabel"
 		points.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		points.text = "%d m" % entry.score if mode == Mode.ENDLESS else str(entry.score)
+		points.text = Phrase.metres(entry.score) if mode == Mode.ENDLESS else str(entry.score)
 		row.add_child(points)
 
 

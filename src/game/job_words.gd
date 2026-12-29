@@ -12,10 +12,8 @@ static func progress(sim: MineSim, slip: JobSlip) -> String:
 		return _tr("JOB_IS_DONE")
 	match slip.kind:
 		JobTable.Kind.PLUMB:
-			return (
-				"%d / %d m"
-				% [mini(sim.cell.y, slip.spot.y) + 1 + sim.depth_offset, metres(sim, slip)]
-			)
+			var row: int = mini(sim.cell.y, slip.spot.y) + 1 + sim.depth_offset
+			return "%d / %s" % [row, Phrase.metres(metres(sim, slip))]
 		JobTable.Kind.DARK:
 			return "%d / %d" % [mini(JobRules.brought(sim), slip.need), slip.need]
 		JobTable.Kind.STAR:
@@ -96,7 +94,7 @@ static func where(sim: MineSim, slip: JobSlip) -> String:
 		return ""
 	var gap: int = slip.spot.x - sim.anchor.x
 	if gap == 0:
-		return "%d m" % metres(sim, slip)
+		return Phrase.metres(metres(sim, slip))
 	return _tr("JOB_LEFT" if gap < 0 else "JOB_RIGHT").format({"depth": metres(sim, slip)})
 
 

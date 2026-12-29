@@ -74,11 +74,11 @@ static func into_card(card: Button, box: Container, margin: float) -> void:
 ## room of its longest word instead.
 static func whole_words(text: Label) -> void:
 	var words: String = text.atr(text.text)
-	words = words.to_upper() if text.uppercase else words
+	words = Phrase.upper(words) if text.uppercase else words
 	var font: Font = text.get_theme_font(&"font")
 	var size: int = text.get_theme_font_size(&"font_size")
 	var wide: float = 0.0
-	for word: String in words.replace("\n", " ").split(" ", false):
+	for word: String in Phrase.pieces(words):
 		wide = maxf(wide, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x)
 	text.custom_minimum_size.x = maxf(text.custom_minimum_size.x, ceilf(wide) + 1.0)
 

@@ -115,12 +115,14 @@ func _check(part: Control, frames: Array[Frame], light: float) -> void:
 			return
 		area = _area_of_words(label)
 		_check_cut(label, text)
+		_check_signs(label.get_theme_font(&"font"), text)
 	elif part is Button and not (part as Button).text.is_empty():
 		var button: Button = part
 		text = button.atr(button.text)
 		var need: Vector2 = button.get_minimum_size()
 		if need.x > button.size.x + 1.0 or need.y > button.size.y + 1.0:
 			_found.append('"%s" is cut on its button' % text)
+		_check_signs(button.get_theme_font(&"font"), text)
 		area = area.grow_individual(-8.0, -area.size.y * 0.25, -8.0, -area.size.y * 0.25)
 	elif not (part is TextureRect or part is PanelContainer or part is BaseButton):
 		return
@@ -178,16 +180,24 @@ func _check_cut(label: Label, text: String) -> void:
 		_found.append('"%s" has lines that are not shown' % text)
 		return
 	var wraps: bool = label.autowrap_mode != TextServer.AUTOWRAP_OFF
-	var pieces: PackedStringArray = (
-		text.replace("\n", " ").split(" ") if wraps else text.split("\n")
-	)
+	var pieces: PackedStringArray = Phrase.pieces(text) if wraps else text.split("\n")
 	var font: Font = label.get_theme_font(&"font")
 	var size: int = label.get_theme_font_size(&"font_size")
 	for piece: String in pieces:
-		var shown: String = piece.to_upper() if label.uppercase else piece
+		var shown: String = Phrase.upper(piece) if label.uppercase else piece
 		var wide: float = font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
 		if wide > label.size.x + 1.5:
 			_found.append('"%s" is cut, %d of %d' % [piece, roundi(label.size.x), roundi(wide)])
+			return
+
+
+## A sign in none of our fonts: here the system lends one of its own, on another machine it
+## is a box.
+func _check_signs(font: Font, text: String) -> void:
+	for at: int in text.length():
+		var code: int = text.unicode_at(at)
+		if code > 32 and not font.has_char(code):
+			_found.append('"%s" has %s (%x), which is in no font' % [text, text[at], code])
 			return
 
 

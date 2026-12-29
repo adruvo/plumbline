@@ -138,6 +138,6 @@ func _on_curio(cell: Vector2i, center: Vector2, to: MineFeedback) -> void:
 	var here: int = to.sim.tally.get(CurioTable.TALLY + CurioTable.IDS[curio], 0)
 	var words: String = tr(CurioTable.name_key(curio))
 	if is_new and here == 1:
-		words = "%s: %s" % [tr("GAME_CURIO_NEW"), words]
+		words = Phrase.named(tr("GAME_CURIO_NEW"), words)
 	to.say(center, CurioTable.name_key(curio), Palette.lamp(), words)
 	to.voice.tip("TIP_CURIO")

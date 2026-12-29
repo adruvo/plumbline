@@ -6,6 +6,11 @@ extends RefCounted
 const FILES: Dictionary[String, String] = {
 	"Outfit": "res://assets/fonts/OFL.txt",
 	"Big Shoulders": "res://assets/fonts/OFL-BigShoulders.txt",
+	"Sofia Sans Extra Condensed": "res://assets/fonts/world/OFL-SofiaSans.txt",
+	"Onest": "res://assets/fonts/world/OFL-Onest.txt",
+	"Noto Sans SC, Noto Sans JP, Noto Sans KR": "res://assets/fonts/world/OFL-NotoSans.txt",
+	"Rounded M+": "res://assets/fonts/world/OFL-RoundedMplus.txt",
+	"Gothic A1": "res://assets/fonts/world/OFL-GothicA1.txt",
 	"GodotSteam": "res://addons/godotsteam/license.md",
 	"Godot Google Play Billing": "res://addons/google_play_billing/LICENSE",
 }

@@ -13,6 +13,7 @@ const BLOCKS: PackedStringArray = [
 	"CREDITS_CODE",
 	"CREDITS_ENGINE",
 	"CREDITS_FONTS",
+	"CREDITS_LANGUAGES",
 	"CREDITS_TOOLS",
 	"CREDITS_THANKS",
 ]
@@ -51,6 +52,8 @@ func _ready() -> void:
 	var title: Label = Parts.label(list, &"TitleLabel", "GAME_TITLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for block: String in BLOCKS:
+		if block == "CREDITS_LANGUAGES" and not Languages.has_machine_work():
+			continue
 		var box: VBoxContainer = VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
 		list.add_child(box)

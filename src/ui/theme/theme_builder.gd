@@ -3,9 +3,9 @@ extends RefCounted
 ## Builds the UI theme in code. tools/build_theme.gd saves the result to main_theme.tres,
 ## which the project uses as its default theme. Edit here, rebuild, commit both.
 
-const FONT_PATH: String = "res://assets/fonts/Outfit-Variable.ttf"
+const FONT_PATH: String = WorldFonts.WORDS
 ## Display face for titles, buttons and numbers: tall, condensed, industrial.
-const DISPLAY_FONT_PATH: String = "res://assets/fonts/BigShoulders-Variable.ttf"
+const DISPLAY_FONT_PATH: String = WorldFonts.TITLES
 const FONT_SIZE: int = 30
 const FONT_SIZE_SMALL: int = 26
 const FONT_SIZE_BUTTON: int = 38

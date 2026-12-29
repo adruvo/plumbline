@@ -129,6 +129,7 @@ pause={
 
 locale/translations=PackedStringArray("res://locale/strings.en.translation", "res://locale/strings.sk.translation")
 locale/fallback="en"
+locale/include_text_server_data=true
 
 [rendering]
 

@@ -23,6 +23,7 @@ func _ready() -> void:
 	else:
 		local_boards = NullBackend.new(BOARDS_PATH)
 		local_boards.initialize()
+	Settings.hear_platform(backend.game_language())
 	iap = _create_iap()
 	entitlements = Entitlements.new(
 		backend,

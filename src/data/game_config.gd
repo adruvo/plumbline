@@ -39,7 +39,7 @@ const LEADERBOARD_WEEKLY: String = "weekly_seed"
 const STAT_ORE: String = "stat_ore"
 const STAT_RUNS: String = "stat_runs"
 
-const SUPPORTED_LOCALES: PackedStringArray = ["en", "sk"]
+const SUPPORTED_LOCALES: PackedStringArray = Languages.READY
 
 
 ## False for a Steam backend that still runs on the shared test app.

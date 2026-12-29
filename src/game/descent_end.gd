@@ -148,7 +148,7 @@ func finish_weekly(screen: RunEndScreen) -> void:
 	game.stop()
 	screen.mode = RunEndScreen.Mode.WEEKLY
 	game.profile.seeded += 1
-	var depth: String = "%d m" % game.sim.max_depth
+	var depth: String = Phrase.metres(game.sim.max_depth)
 	_list_attempt(screen, WeeklyRules.board(game.week), game.sim.score(), depth)
 	if Platform.backend != Platform.local_boards:
 		_submit(screen.board_name)

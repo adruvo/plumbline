@@ -126,7 +126,7 @@ func _begin(words: String, sim: MineSim) -> void:
 	_words.text = words
 	_age = 0.0
 	_side = 0.0
-	_seconds = WAIT + SECONDS + LETTER * float(words.length())
+	_seconds = WAIT + SECONDS + LETTER * Phrase.reading_length(words)
 	_mouth = HEAD if sim.at_surface() else Vector2(sim.anchor) + TUBE
 	Audio.play_sfx_pitched(TaleSounds.voice_name(_talked), 1.0, -9.0)
 	_talked += 1

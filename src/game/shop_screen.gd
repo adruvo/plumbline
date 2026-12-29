@@ -17,16 +17,16 @@ signal cable_requested
 signal closed
 
 const UNITS: Dictionary[StringName, String] = {
-	&"cable": "%d m",
-	&"drill": "%dx",
-	&"tank": "%d s",
-	&"bag": "%d",
-	&"lamp": "%.1f m",
-	&"winch": "%d m/s",
-	&"pitons": "%d",
-	&"dynamite": "%d",
-	&"runner": "%dx",
-	&"fork": "%d m",
+	&"cable": "UNIT_METRES",
+	&"drill": "UNIT_TIMES",
+	&"tank": "UNIT_SECONDS",
+	&"bag": "UNIT_NONE",
+	&"lamp": "UNIT_METRES_FINE",
+	&"winch": "UNIT_SPEED",
+	&"pitons": "UNIT_NONE",
+	&"dynamite": "UNIT_NONE",
+	&"runner": "UNIT_TIMES",
+	&"fork": "UNIT_METRES",
 }
 ## Size of the moving pictures of the part, now and one level on.
 const DEMO: Vector2 = Vector2(344.0, 236.0)
@@ -434,6 +434,8 @@ static func change_text(now: String, next: String) -> String:
 	var unit: int = now.rfind(" ")
 	if unit > 0 and next.ends_with(now.substr(unit)):
 		now = now.substr(0, unit)
+	elif Phrase.is_dense(now.unicode_at(now.length() - 1)) and now.right(1) == next.right(1):
+		now = now.left(-1)
 	return "%s > %s" % [now, next]
 
 
@@ -450,10 +452,7 @@ func _stat_text(id: StringName, level: int) -> String:
 	var stat: float = UpgradeTable.value(id, level)
 	if id == UpgradeTable.CABLE:
 		stat *= CableTable.LENGTH[profile.cable]
-	var pattern: String = UNITS[id]
-	if pattern.contains("%.1f"):
-		return pattern % stat
-	return pattern % roundi(stat)
+	return Phrase.amount(UNITS[id], stat)
 
 
 func _show_detail(id: StringName) -> void:
@@ -468,9 +467,12 @@ func _show_detail(id: StringName) -> void:
 	var price: int = profile.next_cost(id)
 	if price > profile.money and not profile.is_maxed(id):
 		# Says how far away it is, so a player who cannot buy yet knows what one more dive is for.
-		words.append(tr("SHOP_MISSING").format({"count": price - profile.money}))
+		words.append(Phrase.count("SHOP_MISSING", price - profile.money))
 	_detail_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_detail_text.text = " ".join(words)
+	var told: String = words[0]
+	for more: int in range(1, words.size()):
+		told = Phrase.next(told, words[more])
+	_detail_text.text = told
 
 
 ## The part at work now, and beside it what the next level changes.
