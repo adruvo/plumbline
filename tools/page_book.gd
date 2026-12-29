@@ -316,11 +316,14 @@ static func _filled(words: String) -> String:
 func _add_hud() -> void:
 	var hud: Leaf = _add("hud tips", _hud)
 	for key: String in PageWords.keys("TIP_"):
-		hud.steps.append(
-			func(page: GameHud) -> void:
-				page.show_tip(_filled(page.tr(key)))
-				page.refresh(0.0)
-		)
+		hud.steps.append(_tip.bind(key))
+	var rules: Leaf = _add("hud rules", _hud)
+	for key: String in PageWords.keys("HEART_"):
+		if key.ends_with("_RULE"):
+			rules.steps.append(_tip.bind(key))
+	var keeper: Leaf = _add("keeper", _keeper)
+	for key: String in PageWords.keys("KEEPER_"):
+		keeper.steps.append(_speak.bind(key))
 	var plates: Leaf = _add("hud plates", _hud)
 	for key: String in PageWords.keys("ROOM_"):
 		if not key.ends_with("_TEXT"):
@@ -363,6 +366,28 @@ static func _hud() -> Control:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.ready.connect(hud.refresh.bind(0.1))
 	return hud
+
+
+static func _tip(hud: GameHud, key: String) -> void:
+	hud.show_tip(_filled(hud.tr(key)))
+	hud.refresh(0.0)
+
+
+## The bubble of the old keeper in a corner of an empty screen.
+static func _keeper() -> Control:
+	var page: Control = Control.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_child(KeeperSays.new())
+	return page
+
+
+static func _speak(page: Control, key: String) -> void:
+	var bubble: KeeperSays = page.get_child(0)
+	var words: Label = bubble.get_child(0)
+	words.text = _filled(page.tr(key))
+	bubble.position = Vector2(60.0, 60.0)
+	bubble.visible = true
+	bubble.reset_size()
 
 
 ## Two slips of the board with this job and the next one.
