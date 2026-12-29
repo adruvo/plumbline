@@ -68,6 +68,11 @@ static func list(first: String, second: String) -> String:
 	return _tr("JOIN_LIST").format({"a": first, "b": second})
 
 
+## Ends with a full stop in one of the languages: written like a sentence and not like a sign.
+static func is_sentence(text: String) -> bool:
+	return not text.is_empty() and ".!?\u3002\uff01\uff1f".contains(text.right(1))
+
+
 ## How many letters a text counts for, when time to read it is given by the letter.
 static func reading_length(text: String) -> float:
 	var length: float = 0.0

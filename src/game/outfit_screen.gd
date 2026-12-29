@@ -17,6 +17,7 @@ var sim: MineSim
 
 var _money: Label
 var _go: Button
+var _hints: HintBar
 var _cards: Array[Button] = []
 var _states: Array[HBoxContainer] = []
 
@@ -70,6 +71,7 @@ func refresh() -> void:
 	_money.text = str(profile.money)
 	for piece: int in OutfitTable.COUNT:
 		_fill(piece)
+	_explain_keys()
 
 
 func refuse(piece: int) -> void:
@@ -157,12 +159,25 @@ func _fill(piece: int) -> void:
 func _build_foot(column: VBoxContainer) -> void:
 	var foot: HBoxContainer = HBoxContainer.new()
 	column.add_child(foot)
-	var hints: HintBar = HintBar.new()
-	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_TAKE", "OUTFIT_GO"])
-	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(hints)
+	_hints = HintBar.new()
+	_hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_hints)
 	_go = Parts.button(foot, "OUTFIT_GO", true)
 	_go.name = "Go"
 	_go.custom_minimum_size = Vector2(300.0, 80.0)
 	PhonePage.touch(_go)
 	_go.pressed.connect(close)
+	_go.focus_entered.connect(_explain_keys)
+	for offered: Button in _cards:
+		offered.focus_entered.connect(_explain_keys)
+	_explain_keys()
+
+
+## What the keys do where the focus is: on the button there is nothing to take, and what is packed
+## already cannot be taken twice.
+func _explain_keys() -> void:
+	var piece: int = _cards.find(get_viewport().gui_get_focus_owner())
+	if piece < 0 or OutfitRules.has(sim, piece):
+		_hints.set_hints([&"ui_accept" if piece < 0 else &"ui_cancel"], ["OUTFIT_GO"])
+	else:
+		_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_TAKE", "OUTFIT_GO"])

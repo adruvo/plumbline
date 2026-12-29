@@ -1,8 +1,8 @@
 class_name PatentRules
 extends RefCounted
-## The two patents of every hall: who walks up to one has it. The first trips are a trial, then it
-## is bolted on. Who took the lift past a hall picks one of its two at the start, on the cards of a
-## chest. Static functions on a MineSim.
+## The two patents of every hall: who walks up to one of the machines is asked which of the two he
+## wants. The first trips are a trial, then it is bolted on. Who took the lift past a hall picks one
+## of its two at the start. Static functions on a MineSim.
 
 ## Columns from the winch to the chain one hangs on: past the workbench and the brass tube.
 const SIDE: int = 6
@@ -92,7 +92,26 @@ static func enter(sim: MineSim) -> void:
 		return
 	for side: int in 2:
 		if sim.cell.x == place(hall, side).x:
-			take(sim, PatentTable.of(hall, side))
+			_ask(sim, hall, side)
+
+
+## Both are laid out as in a chest, the one he stands at first. The one he has is no news, and who
+## may have both gets the second one without a question.
+static func _ask(sim: MineSim, hall: int, side: int) -> void:
+	var patent: int = PatentTable.of(hall, side)
+	if sim.relics.has(patent) or not sim.offer.is_empty():
+		return
+	if taken(sim, hall) >= 0 and takes_both(sim, hall):
+		take(sim, patent)
+		return
+	_lay_out(sim, hall)
+	sim.offer_pick = side
+
+
+static func _lay_out(sim: MineSim, hall: int) -> void:
+	sim.offer = PackedInt32Array([PatentTable.of(hall, 0), PatentTable.of(hall, 1)])
+	sim.offer_pick = 0
+	sim.emit(MineSim.Ev.OFFER, sim.cell, sim.offer[0])
 
 
 static func take(sim: MineSim, patent: int) -> void:
@@ -112,8 +131,6 @@ static func lay_out_skipped(sim: MineSim) -> bool:
 		return false
 	for hall: int in sim.stations - 1:
 		if taken(sim, hall) < 0:
-			sim.offer = PackedInt32Array([PatentTable.of(hall, 0), PatentTable.of(hall, 1)])
-			sim.offer_pick = 0
-			sim.emit(MineSim.Ev.OFFER, sim.cell, sim.offer[0])
+			_lay_out(sim, hall)
 			return true
 	return false

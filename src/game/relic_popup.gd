@@ -22,6 +22,13 @@ var both_price: int = 0
 var purse: int = 0
 ## What is different counts until the next winch, not until the bottom of a round.
 var in_mine: bool = false
+## The card that is looked at first.
+var first: int = 0
+## The machines hang in the hall he stands in.
+var is_here: bool = false
+## The patent of this hall he has already, -1 for none, and what is said under the two of them.
+var own: int = -1
+var hint: String = ""
 ## Seconds in which the cards do not listen yet.
 var deaf: float = 0.0
 ## Seconds the card waits for the light of its chest.
@@ -46,7 +53,7 @@ func _ready() -> void:
 	for title: Label in _titles:
 		Parts.whole_words(title)
 	_panel.add_to_group(Toast.AVOID)
-	UiOverlay.focus(_buttons[0])
+	UiOverlay.focus(_buttons[first])
 	if wait > 0.0:
 		# The mine stays in sight until the chest has had its moment.
 		modulate.a = 0.0
@@ -65,12 +72,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()
-	if relics.size() > 1:
+	if relics.has(own):
+		pick(relics.find(own))
+	elif relics.size() > 1:
 		# A chest with two relics stays open until one of them is taken.
-		_buttons[0].grab_focus()
+		_buttons[first].grab_focus()
 		Audio.play_ui(&"ui_back")
 	else:
 		close()
+
+
+## The two machines of the hall he stands in: the one he walked up to comes first, and the one he
+## has can be kept.
+func ask_for_patent(sim: MineSim) -> void:
+	var hall: int = PatentTable.hall_of(relics[0])
+	hint = tr("RELIC_HINT")
+	if PatentRules.hall_at(sim.cell) != hall:
+		return
+	is_here = true
+	first = clampi(sim.offer_pick, 0, relics.size() - 1)
+	own = PatentRules.taken(sim, hall)
+	hint = Phrase.count("PATENT_TRIAL", PatentRules.trials_left(sim, hall))
+	if PatentRules.takes_both(sim, hall):
+		hint = tr("PATENT_BOTH")
 
 
 func close() -> void:
@@ -140,7 +164,7 @@ func _build_choice(center: Container) -> void:
 		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(gap)
-		var take: Label = Parts.label(box, &"AccentLabel", "RELIC_TAKE")
+		var take: Label = Parts.label(box, &"AccentLabel", _take_key(relics[at]))
 		take.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		Parts.into_card(button, box, CARD_MARGIN)
 	Parts.level(_heads)
@@ -165,7 +189,9 @@ func _build_choice(center: Container) -> void:
 	ground.set_expand_margin_all(8.0)
 	plate.add_theme_stylebox_override("panel", ground)
 	column.add_child(plate)
-	Parts.label(plate, &"DimLabel", _hint_key())
+	var under: Label = Parts.label(plate, &"DimLabel", _hint_key() if hint.is_empty() else hint)
+	if not hint.is_empty():
+		under.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
 
 func _is_twist() -> bool:
@@ -181,7 +207,17 @@ func _hint_key() -> String:
 func _choose_key() -> String:
 	if _is_twist():
 		return "TWIST_CHOOSE_MINE" if in_mine else "TWIST_CHOOSE"
-	return "PATENT_CHOOSE" if PatentTable.is_valid(relics[0]) else "RELIC_CHOOSE"
+	if not PatentTable.is_valid(relics[0]):
+		return "RELIC_CHOOSE"
+	if own >= 0:
+		return "PATENT_CHANGE"
+	return "PATENT_CHOOSE_HERE" if is_here else "PATENT_CHOOSE"
+
+
+func _take_key(relic: int) -> String:
+	if not PatentTable.is_valid(relic):
+		return "RELIC_TAKE"
+	return "PATENT_KEEP" if relic == own else "PATENT_TAKE"
 
 
 ## Both relics for money, next to what is in the purse.

@@ -1,11 +1,15 @@
 class_name HudGoal
 extends PanelContainer
-## The panel under the purse: the contract, the job from the board, the order of the mine, or what
-## to save for next. Only shows what the sim and the profile say.
+## The panel under the purse: the contract, the place he is in with its rule, the job from the
+## board, the way to the next place, the order of the mine, or what to save for next. Only shows
+## what the sim and the profile say.
 
 ## How wide the name may get on one line.
 const WIDEST: float = 400.0
 const WIDEST_PHONE: float = 280.0
+## The rule of a place is read while he plays: larger letters, on a phone larger still.
+const RULE: Vector2i = Vector2i(30, 38)
+const RULE_WIDEST: Vector2 = Vector2(420.0, 400.0)
 
 var sim: MineSim
 var profile: Profile
@@ -18,6 +22,8 @@ var _bar: GaugeBar
 var _cost: Label
 var _coin: HudIcon
 var _limit: Label
+## What a place asks for, for as long as he has not solved it.
+var _rule: Label
 var _is_dark: bool = false
 
 
@@ -44,6 +50,11 @@ func _ready() -> void:
 	_cost.add_theme_color_override("font_color", Palette.gold())
 	_limit = _label(box)
 	_limit.visible = false
+	_rule = _label(box)
+	_rule.add_theme_color_override("font_color", Palette.TEXT)
+	_rule.add_theme_font_size_override("font_size", RULE.y if Mobile.is_phone() else RULE.x)
+	_rule.add_theme_constant_override("line_spacing", -4)
+	_rule.visible = false
 
 
 func _label(parent: Control) -> Label:
@@ -62,13 +73,18 @@ func go_dark() -> void:
 
 
 func _show(label: Label, text: String) -> void:
+	if label == _cost:
+		var line: Control = _cost.get_parent()
+		line.visible = not text.is_empty()
+		_cost.text = text
+		return
 	if label.text == text:
 		return
 	label.text = text
-	if label != _name:
-		return
 	# A long name goes on in a second line rather than under the instruments at the left.
 	var most: float = WIDEST_PHONE if Mobile.is_phone() else WIDEST
+	if _rule.visible:
+		most = RULE_WIDEST.y if Mobile.is_phone() else RULE_WIDEST.x
 	var font: Font = label.get_theme_font(&"font")
 	var size: int = label.get_theme_font_size(&"font_size")
 	var folds: bool = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x > most
@@ -83,14 +99,17 @@ func refresh(mine: MineSim, whose: Profile, everybodys: bool) -> void:
 	daily = everybodys
 	if _is_dark:
 		return
+	_rule.visible = false
 	if contract >= 0:
 		_refresh_contract()
 		return
 	if (
 		_refresh_heart()
-		or _refresh_journey()
+		or _refresh_place()
 		or _refresh_job()
 		or _refresh_haul()
+		or _refresh_patents()
+		or _refresh_way()
 		or _refresh_order()
 	):
 		return
@@ -155,19 +174,65 @@ func _refresh_heart() -> bool:
 	return true
 
 
-## The place he is in: what it wants, and how far that is.
-func _refresh_journey() -> bool:
+## The place he is in: what it wants, how far that is, and its rule until it is solved.
+func _refresh_place() -> bool:
 	var done: Vector2i = sim.journey.shows(sim)
-	if done.y == 0:
+	var rule: String = PlaceRule.text_key(sim)
+	if done.y == 0 and rule.is_empty():
 		return false
 	visible = true
-	_show(_name, tr(sim.journey.task_key(sim)))
-	_show(_cost, "%d / %d" % [done.x, done.y])
+	var title: String = PlaceRule.name_key(sim)
+	_rule.visible = not rule.is_empty()
+	_show(_name, tr(sim.journey.task_key(sim) if title.is_empty() else title))
+	_show(_cost, "%d / %d" % [done.x, done.y] if done.y > 0 else "")
 	_coin.visible = false
 	_limit.visible = false
-	_bar.visible = true
-	_bar.value = float(done.x) / float(done.y)
+	_bar.visible = done.y > 0
+	_bar.value = float(done.x) / float(maxi(done.y, 1))
 	_bar.color = Palette.lamp()
+	if _rule.visible:
+		_show(_rule, tr(rule))
+	return true
+
+
+## Two machines hang in this hall and he has none of them.
+func _refresh_patents() -> bool:
+	var hall: int = PatentRules.hall_at(sim.cell)
+	if hall < 0 or not PatentRules.can_take(sim, hall) or PatentRules.taken(sim, hall) >= 0:
+		return false
+	visible = true
+	_show(_name, tr("GAME_GOAL_PATENT"))
+	_show(_cost, "")
+	_coin.visible = false
+	_limit.visible = false
+	_bar.visible = false
+	return true
+
+
+## In a mine with a heart of its own the next place counts, then the heart: never what to buy. The
+## order of the mine stands under it.
+func _refresh_way() -> bool:
+	if sim.journey.places.is_empty():
+		return false
+	var number: int = PlaceRule.next(sim)
+	var title: String = tr("GAME_NEXT_GOAL").format({"name": tr("GAME_GOAL_HEART")})
+	if number >= 0:
+		var place: String = tr(RoomTable.name_key(sim.journey.rooms()[number]))
+		title = tr("JOURNEY_NEXT").format({"name": place})
+	var left: int = PlaceRule.rows_to_next(sim)
+	visible = true
+	_show(_name, title)
+	_show(_cost, Phrase.metres(left))
+	_coin.visible = false
+	_bar.visible = true
+	_bar.value = float(sim.cell.y) / float(maxi(sim.cell.y + left, 1))
+	_bar.color = Palette.lamp()
+	_limit.visible = OrderRules.status(sim) == OrderRules.Status.OPEN
+	if _limit.visible:
+		var done: Vector2i = OrderRules.progress(sim)
+		var order: String = tr("ORDER_TITLE").format({"name": tr(OrderTable.name_key(sim.order))})
+		_show(_limit, Phrase.next(order, "%d / %d" % [done.x, done.y]))
+		_warn_limit(false)
 	return true
 
 

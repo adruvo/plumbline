@@ -238,7 +238,8 @@ static func take_offer(sim: MineSim, pick: int) -> void:
 			TwistRules.take(sim, relic)
 		elif PatentTable.is_valid(relic):
 			PatentRules.take(sim, relic)
-			PatentRules.lay_out_skipped(sim)
+			if PatentTable.hall_of(relic) != PatentRules.hall_at(sim.cell):
+				PatentRules.lay_out_skipped(sim)
 		else:
 			grant_relic(sim, relic)
 			if sim.dives == 0 and sim.at_base():

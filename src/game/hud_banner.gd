@@ -7,9 +7,13 @@ extends Control
 ## screen, it hangs under the instruments, in the half of the picture he is not in.
 
 const SECONDS: float = 2.8
+## A rule stays for as long as it takes to read: a start, and more for every letter.
+const START: float = 0.8
+const LETTER: float = 0.055
+const LONGEST: float = 8.0
 ## Sizes of the title and the line over it, and how small they may get.
 const TITLE: Vector2i = Vector2i(58, 34)
-const SUB: Vector2i = Vector2i(27, 20)
+const SUB: Vector2i = Vector2i(34, 30)
 ## A phone is read from farther away.
 const PHONE: float = 1.3
 ## Room kept to the panels at both sides and over the plate.
@@ -75,6 +79,8 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 	_title.add_theme_color_override("font_color", color)
 	_sub.text = sub
 	_sub.visible = not sub.is_empty()
+	# A rule is a sentence and is written like one, a few words are written like a sign.
+	_sub.uppercase = not Phrase.is_sentence(sub)
 	# Bad news is red enamel.
 	_plate.self_modulate = RED if color == Palette.negative() else Color.WHITE
 	visible = true
@@ -87,8 +93,14 @@ func announce(title_text: String, sub: String, color: Color) -> void:
 		_tween.tween_property(self, "_down", 1.0, DROP).set_trans(Tween.TRANS_BACK).set_ease(
 			Tween.EASE_OUT
 		)
-	_tween.tween_interval(SECONDS)
+	_tween.tween_interval(time_for(title_text, sub))
 	_leave()
+
+
+## Seconds a plate with these words hangs.
+static func time_for(title_text: String, sub: String) -> float:
+	var letters: float = Phrase.reading_length(title_text) + Phrase.reading_length(sub)
+	return clampf(START + LETTER * letters, SECONDS, LONGEST)
 
 
 ## Up before its time.
@@ -156,7 +168,7 @@ func _fit() -> void:
 	var room: float = free.y - free.x - _plate.get_theme_stylebox("panel").get_minimum_size().x
 	for label: Label in [_title, _sub]:
 		var sizes: Vector2i = sizes_of(TITLE if label == _title else SUB)
-		var words: String = Phrase.upper(label.text)
+		var words: String = Phrase.upper(label.text) if label.uppercase else label.text
 		var font: Font = label.get_theme_font("font")
 		# Measured once: every size that is tried would have to be drawn letter by letter.
 		var wide: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, sizes.x).x
@@ -165,7 +177,11 @@ func _fit() -> void:
 		wide *= float(tall) / float(sizes.x)
 		var folds: bool = wide > room
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if folds else TextServer.AUTOWRAP_OFF
-		label.custom_minimum_size.x = room if folds else 0.0
+		var line: float = room
+		if label == _sub:
+			# Lines about as long as each other: no single word under a full one.
+			line = minf(wide / ceilf(wide / room) * 1.2, room)
+		label.custom_minimum_size.x = line if folds else 0.0
 	_plate.reset_size()
 
 

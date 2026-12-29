@@ -60,10 +60,12 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 			var item: int = event.w
 			feedback.say(center, RoomTable.item_key(item), Palette.lamp())
 			var tips: Dictionary[int, String] = {
-				RoomTable.Item.CHEST: "TIP_CHEST", RoomTable.Item.BELL: "TIP_BELL"
+				RoomTable.Item.CHEST: "TIP_CHEST",
+				RoomTable.Item.BELL: "TIP_BELL",
+				RoomTable.Item.MAN: "TIP_MAN"
 			}
-			var hint: String = tips.get(item, "TIP_MAN")
-			feedback.voice.tip(hint, &"action_primary")
+			if tips.has(item):
+				feedback.voice.tip(tips[item], &"action_primary")
 			view.actors.cheer(0.9)
 		MineSim.Ev.HAUL_HOME:
 			_yard_due = true

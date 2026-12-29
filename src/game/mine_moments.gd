@@ -125,7 +125,7 @@ func handle(event: Vector4i, feedback: MineFeedback) -> void:
 				feedback.arrive(1)
 			_enter_hall(event.z, feedback)
 		MineSim.Ev.RELIC, MineSim.Ev.OFFER:
-			if _chest_age > CHEST_SECONDS:
+			if _chest_age > CHEST_SECONDS and not PatentTable.is_valid(event.w):
 				var holds: PackedInt32Array = PackedInt32Array([event.w])
 				chest(center, holds if event.x == MineSim.Ev.RELIC else sim.offer)
 		MineSim.Ev.HEART_TAKEN:
@@ -159,7 +159,7 @@ func _enter_hall(row: int, feedback: MineFeedback) -> void:
 		var title: String = hall[0]
 		var from: int = hall[1]
 		var to: int = hall[2]
-		if row <= from or row >= to or _halls_shown.has(title):
+		if row <= from or row >= to or _halls_shown.has(title) or PlaceRule.here(sim) >= 0:
 			continue
 		_halls_shown.append(title)
 		var layer: int = hall[3]

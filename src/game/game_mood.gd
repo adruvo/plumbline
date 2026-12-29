@@ -102,6 +102,14 @@ func keeper_talks() -> bool:
 	return _keeper.is_talking()
 
 
+## The bubble of the old man, no word may lie under it.
+func keeper_area() -> Array[Rect2]:
+	var area: Array[Rect2] = []
+	if _keeper.visible:
+		area.append(_keeper.get_global_rect())
+	return area
+
+
 func update(delta: float, playing: bool) -> void:
 	_update_winch(playing)
 	_update_loops(delta)

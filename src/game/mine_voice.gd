@@ -56,21 +56,6 @@ const DANGER_TIPS: Array[String] = [
 	"TIP_WARDEN",
 	"TIP_HUNTER_LINE"
 ]
-## What comes once and would not come again: it waits for a winch or a quiet moment.
-const KEEPS: Array[String] = [
-	"TIP_RIG_HITCH",
-	"TIP_RUNNER",
-	"TIP_FORK",
-	"TIP_MAP",
-	"TIP_PATENT",
-	"TIP_LANDING",
-	"TIP_STATION",
-	"TIP_CURIO",
-	"TIP_CANARY",
-	"TIP_CLOCK",
-	"TIP_GARDENER",
-	"TIP_ORDER"
-]
 ## How the game is played at all: even the keeper lets this be read before he begins.
 const FIRST: Array[String] = ["TIP_START", "TIP_START_TOUCH", "TIP_DAILY"]
 const DANGER_WORDS: Array[String] = [
@@ -134,7 +119,7 @@ func tip(id: String, action: StringName = &"") -> void:
 	note.id = id
 	note.action = action
 	note.rank = Rank.DANGER if DANGER_TIPS.has(id) else Rank.RULE
-	note.keeps = KEEPS.has(id)
+	note.keeps = TipReasons.KEEPS.has(id)
 	_ask(note)
 
 
@@ -282,12 +267,12 @@ func update(delta: float, others_talk: bool = false) -> void:
 	_hold_tip(delta)
 	if _loud != null:
 		_loud.age += delta
-		if _loud.age >= (BANNER_SECONDS if _loud.way == Way.BANNER else WORD_SECONDS):
+		if _loud.age >= (_loud.hangs + 0.6 if _loud.way == Way.BANNER else WORD_SECONDS):
 			_end_loud()
 	for at: int in range(_waiting.size() - 1, -1, -1):
 		var note: Note = _waiting[at]
 		note.age += delta
-		if not note.keeps and note.age > _patience(note):
+		if (not note.keeps and note.age > _patience(note)) or not _is_true(note):
 			_waiting.remove_at(at)
 	var next: int = _pick(others_talk)
 	if next >= 0:
@@ -335,6 +320,7 @@ func _ask(note: Note) -> void:
 	if note.way == Way.WORD and note.rank == Rank.NEWS and _is_speaking():
 		# A word belongs to its moment: it does not queue behind a line that is being read.
 		return
+	note.below = not sim.at_base()
 	if _waiting.size() >= MAX_WAITING:
 		_waiting.remove_at(0)
 	_waiting.append(note)
@@ -367,8 +353,13 @@ func _pick(others_talk: bool) -> int:
 
 
 func _may_speak(note: Note, others_talk: bool) -> bool:
-	if not _has_room(note.rank) or _loud != null:
+	if not _has_room(note.rank):
 		return false
+	if _loud != null:
+		# A long rule may be cut short for danger, but never before a plate had its usual time.
+		var long: bool = _loud.way == Way.BANNER and _loud.age >= BANNER_SECONDS
+		if not long or note.rank != Rank.DANGER:
+			return false
 	if note.rank == Rank.DANGER:
 		# Beside a tip that is still being read a warning may stand, another tip may not.
 		return _tip == null or note.way != Way.TIP or _is_read(_tip)
@@ -399,17 +390,20 @@ func _speak(note: Note) -> void:
 		_end_tip()
 		if note.text.is_empty():
 			note.text = MinerHands.with_key(TranslationServer.translate(note.id), note.action)
-		note.below = not sim.at_base()
 		_tip = note
 		hud.show_tip(note.text)
 		return
 	if _tip != null and _is_read(_tip):
 		_end_tip()
+	if _loud != null:
+		_end_loud()
+		hud.fold_banner()
 	_loud = note
 	if not note.id.is_empty():
 		var times: int = profile.words_said.get(note.id, 0)
 		profile.words_said[note.id] = times + 1
 	if note.way == Way.BANNER:
+		note.hangs = HudBanner.time_for(note.text, note.sub)
 		hud.show_banner(note.text, note.sub, note.color)
 	else:
 		fx.float_text(note.at, note.text, note.color, true)
@@ -436,8 +430,13 @@ func _hold_tip(delta: float) -> void:
 	_tip.age += delta
 	if before < TOLD and _tip.age >= TOLD:
 		_note_told(_tip)
-	if _tip.age >= TIP_SECONDS or (_tip.below and sim.at_base() and _is_read(_tip)):
+	if _tip.age >= TIP_SECONDS or (_is_read(_tip) and not _is_true(_tip)):
 		_end_tip()
+
+
+## Its reason is still there, see TipReasons.
+func _is_true(note: Note) -> bool:
+	return note.way != Way.TIP or TipReasons.still_there(note.id, sim, note.below)
 
 
 func _note_told(note: Note) -> void:
@@ -482,7 +481,9 @@ class Note:
 	var keeps: bool = false
 	## A tip that comes three times, or until he has done it.
 	var lesson: bool = false
-	## Said below: up at the winch it is old news.
+	## Asked for below: up at the winch it is old news.
 	var below: bool = false
+	## Seconds a plate hangs.
+	var hangs: float = HudBanner.SECONDS
 	## Seconds it has waited, then seconds it has been on the screen.
 	var age: float = 0.0

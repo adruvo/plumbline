@@ -31,6 +31,8 @@ static func handle(at: Vector2i, value: int, to: MineFeedback) -> void:
 	if sign == Journey.Sign.SECOND:
 		JourneySecondFeedback.handle(number, center, to)
 		return
+	if PlaceRule.FAILS.has(sign):
+		to.place.failed(to)
 	match to.sim.journey.kind():
 		NatureTable.HOLLOW:
 			_swing(sign, number, center, to)

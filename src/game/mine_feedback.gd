@@ -27,9 +27,13 @@ var flash: float = 0.0
 var flash_color: Color = Color.WHITE
 ## Ore dug in this descent, for stats.
 var ore_dug: int = 0
+## Says the rule of a place again when he keeps failing at it.
+var place: PlaceRule = PlaceRule.new()
 
 var _last_clang_tick: int = -100
 var _still_until: int = 0
+## A layer that has not said its name yet.
+var _owed: int = 0
 var _cable: CableFeedback = CableFeedback.new()
 var _deep: DeepFeedback = DeepFeedback.new()
 var _rig: RigFeedback = RigFeedback.new()
@@ -57,6 +61,8 @@ func handle(event: Vector4i) -> void:
 			say(center, "GAME_BAG_FULL", Palette.gold())
 			voice.tip("TIP_BAG")
 		MineSim.Ev.STEP:
+			if _owed > 0:
+				_on_layer(_owed)
 			view.fx.burst(
 				center + Vector2(0.0, 7.0), Color(0.5, 0.42, 0.36, 0.5), 2, 14.0, -0.1, 0.4
 			)
@@ -349,7 +355,12 @@ func _on_sold(center: Vector2, value: int) -> void:
 
 
 func _on_layer(layer: int) -> void:
+	_owed = 0
 	if layer < 2:
+		return
+	if PlaceRule.here(sim) >= 0:
+		# In the middle of a place its own words count. The layer says its name behind it.
+		_owed = layer
 		return
 	arrive(layer)
 	if layer == 2:

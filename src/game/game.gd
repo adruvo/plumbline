@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 	view.side_margins = MineView.margins_of(view.covered, _world.size, SafeArea.insets(hud))
 	view.update_view(delta, _world.size)
 	view.fx.keep_out = hud.banner_area()
-	view.fx.panels = view.covered
+	view.fx.panels = view.covered + _mood.keeper_area()
 	hud.refresh(delta)
 	_touch.refresh(sim, hud.prompt_label())
 	_update_prompt()
@@ -263,7 +263,7 @@ func open_pause() -> void:
 	_mood.hush()
 	_pause_menu = PauseMenu.new()
 	_pause_menu.can_give_up = sim.state == MineSim.State.PLAYING and not sim.at_base()
-	_pause_menu.task = _choices.task()
+	_choices.explain(_pause_menu)
 	_pause_menu.cable = sim.cable
 	_pause_menu.shift = sim.shift
 	_pause_menu.relics = sim.relics

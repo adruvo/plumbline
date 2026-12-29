@@ -7,6 +7,9 @@ extends Control
 enum Look { PAD, DRUM, LID }
 
 const LABEL_SIZE: int = 26
+const SMALL_LABEL: int = 19
+## The plate of a word may be so much wider than its button.
+const PLATE_WIDE: float = 1.2
 ## Fingers are wider than they look: this much around a button still counts.
 const REACH: float = 1.16
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -154,14 +157,32 @@ func _draw_caption() -> void:
 		return
 	var text: String = tr(caption)
 	var font: Font = get_theme_font(&"font", &"Button")
-	var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
-	var plate: Vector2 = Vector2(wide + 24.0, 38.0)
+	var tall: int = label_size(font, text, size.x)
+	var lines: PackedStringArray = FoldedWords.of(text, font, tall, plate_room(size.x))
+	var wide: float = FoldedWords.width(lines, font, tall)
+	var line: float = float(tall) + 3.0
+	var plate: Vector2 = Vector2(wide + 24.0, 38.0 + line * float(lines.size() - 1))
 	var at: Vector2 = Vector2((size.x - plate.x) * 0.5, size.y - plate.y - size.y * 0.02)
 	draw_rect(Rect2(at, plate), Color(0.04, 0.03, 0.03, 0.88))
 	draw_rect(Rect2(at, Vector2(plate.x, 2.0)), TouchArt.BRASS[1])
-	var base: Vector2 = at + Vector2(12.0, 28.0)
 	var color: Color = Palette.lamp() if held else Palette.TEXT
-	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+	for row: int in lines.size():
+		var base: Vector2 = at + Vector2(12.0, 28.0 + line * float(row))
+		draw_string(font, base, lines[row], HORIZONTAL_ALIGNMENT_CENTER, wide, tall, color)
+
+
+## What the words of a button may take on their plate.
+static func plate_room(side: float) -> float:
+	return side * PLATE_WIDE - 24.0
+
+
+## A long word is written smaller, so that its plate stays on its button. What is still too long
+## goes on in a second line.
+static func label_size(font: Font, text: String, side: float) -> int:
+	var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+	return clampi(
+		floori(float(LABEL_SIZE) * plate_room(side) / maxf(wide, 1.0)), SMALL_LABEL, LABEL_SIZE
+	)
 
 
 func _draw_count() -> void:

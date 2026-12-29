@@ -211,6 +211,14 @@ func _bought(shop: ShopScreen) -> void:
 	Save.save_soon()
 
 
+## What the pause says about where he is and what he is asked to do.
+func explain(menu: PauseMenu) -> void:
+	menu.task = task()
+	var rule: PackedStringArray = PlaceRule.for_pause(game.sim)
+	menu.place = rule[0]
+	menu.rule = rule[1]
+
+
 ## The order or the contract of this mine in one line, empty when there is none.
 func task() -> String:
 	if game.contract >= 0:
@@ -234,7 +242,10 @@ func _show_relics(relics: PackedInt32Array) -> void:
 		popup.both_price = PaidHelp.both_price(game.sim)
 		popup.purse = game.profile.money
 	popup.in_mine = not EndlessRules.runs(game.sim)
-	popup.wait = MineMoments.chest_wait()
+	if PatentTable.is_valid(relics[0]):
+		popup.ask_for_patent(game.sim)
+	else:
+		popup.wait = MineMoments.chest_wait()
 	popup.deaf = 0.0 if DevTools.force_automated else DEAF + popup.wait
 	popup.closed.connect(_on_relic_closed.bind(popup))
 	game.open_overlay(popup)

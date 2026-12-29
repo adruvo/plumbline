@@ -22,6 +22,8 @@ const SEEK_SECONDS: float = 1.2
 ## Font size of a rising number; a warning in words is smaller, it is read, not glanced at.
 const NUMBER_SIZE: int = 34
 const WORDS_SIZE: int = 20
+## Words wider than this at their size go on in a second line.
+const WORDS_WIDE: float = 300.0
 ## The dark rim round them, and the letters that are drawn ahead: + - . / 0 to 9, and those
 ## with the alphabet for words.
 const RIM: int = 8
@@ -48,6 +50,8 @@ var _next: int = 0
 var _alive: int = 0
 
 var _text: PackedStringArray = PackedStringArray()
+## The same text as it is drawn, line by line.
+var _text_lines: Array[PackedStringArray] = []
 var _text_position: PackedVector2Array = PackedVector2Array()
 var _text_color: PackedColorArray = PackedColorArray()
 var _text_life: PackedFloat32Array = PackedFloat32Array()
@@ -79,6 +83,7 @@ func _init() -> void:
 	_size.resize(MAX_PARTICLES)
 	_weight.resize(MAX_PARTICLES)
 	_text.resize(MAX_TEXTS)
+	_text_lines.resize(MAX_TEXTS)
 	_text_position.resize(MAX_TEXTS)
 	_text_color.resize(MAX_TEXTS)
 	_text_life.resize(MAX_TEXTS)
@@ -216,6 +221,9 @@ func float_text(at: Vector2, text: String, color: Color, once: bool = false) -> 
 		_next_text = (_next_text + 1) % MAX_TEXTS
 	_text[slot] = text
 	_text_size[slot] = WORDS_SIZE if once else NUMBER_SIZE
+	_text_lines[slot] = (
+		FoldedWords.of(text, _font, WORDS_SIZE, WORDS_WIDE) if once else PackedStringArray([text])
+	)
 	_text_position[slot] = _free_line(at, slot) if once else at
 	_text_color[slot] = color
 	_text_life[slot] = 1.0
@@ -414,24 +422,22 @@ func _draw() -> void:
 		color.a = clampf(life * 2.5, 0.0, 1.0)
 		var pop: float = 1.0 + maxf(life - 0.85, 0.0) * 4.0
 		var font_size: int = _text_size[slot]
-		var width: float = (
-			_font.get_string_size(_text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		)
+		var lines: PackedStringArray = _text_lines[slot]
+		var widths: PackedFloat32Array = PackedFloat32Array()
+		var width: float = 0.0
+		for line: String in lines:
+			var wide: float = _font.get_string_size(line, 0, -1, font_size).x
+			widths.append(wide)
+			width = maxf(width, wide)
 		# The node is scaled by the world zoom, so text is drawn small and crisp via transform.
-		var text_size: Vector2 = Vector2(width, float(font_size)) * 0.25 * pop
+		var text_size: Vector2 = Vector2(width, float(font_size * lines.size())) * 0.25 * pop
 		var at: Vector2 = on_screen(_text_position[slot], text_size)
 		at = _apart(at, text_size, to_screen, bottom)
 		draw_set_transform(at, 0.0, Vector2(0.25, 0.25) * pop)
-		var origin: Vector2 = Vector2(-width * 0.5, 0.0)
-		draw_string_outline(
-			_font,
-			origin,
-			_text[slot],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			font_size,
-			RIM,
-			Color(0, 0, 0, color.a)
-		)
-		draw_string(_font, origin, _text[slot], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+		var rim: Color = Color(0, 0, 0, color.a)
+		for row: int in lines.size():
+			var up: float = float(font_size * (lines.size() - 1 - row))
+			var origin: Vector2 = Vector2(-widths[row] * 0.5, -up)
+			draw_string_outline(_font, origin, lines[row], 0, -1, font_size, RIM, rim)
+			draw_string(_font, origin, lines[row], 0, -1, font_size, color)
 	draw_set_transform(Vector2.ZERO)

@@ -25,6 +25,9 @@ const CONTROLS: Array[Array] = [
 var can_give_up: bool = false
 ## What the player is asked to do in this mine, ready to read. Empty for nothing.
 var task: String = ""
+## The place he is in, or the heart on his cable, and its rule. Empty for nothing.
+var place: String = ""
+var rule: String = ""
 ## The mine being dug, for the card beside the buttons. cable below 0 leaves the card out.
 var cable: int = -1
 var shift: int = 0
@@ -59,11 +62,11 @@ func _ready() -> void:
 	title.text = "PAUSE_TITLE"
 	title.uppercase = true
 	column.add_child(title)
+	if not rule.is_empty():
+		_tell(column, &"AccentLabel", place).uppercase = true
+		_tell(column, &"", rule)
 	if not task.is_empty():
-		var about: Label = Parts.label(column, &"DimLabel", task)
-		about.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		about.custom_minimum_size = Vector2(540.0, 0.0)
+		_tell(column, &"DimLabel", task)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_RESUME"])
 	var gap: Control = Control.new()
@@ -90,6 +93,15 @@ func _ready() -> void:
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.2, 0.94)
 	_accepts_input = true
+
+
+## A text that is ready to read, in as many lines as it needs.
+func _tell(column: VBoxContainer, variation: StringName, words: String) -> Label:
+	var about: Label = Parts.label(column, variation, words)
+	about.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.custom_minimum_size = Vector2(540.0, 0.0)
+	return about
 
 
 ## The list of controls, for tests. Hidden on touch, where the screen shows them.

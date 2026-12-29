@@ -6,15 +6,18 @@ everybody needs, and what makes one mine different from the next hangs in the ha
 ## The rule
 
 - In each of the three halls two machines hang on the wall, one to the left of the winch and one to the right.
-  **Whoever walks up to one has it.** No menu, no price.
-- A patent is for this mine only. The one across the hall can be had instead by walking over to it.
+  **Whoever walks up to one is asked which of the two he wants**, on one page with both cards (`RelicPopup`), the one he
+  stands at first. No price. Until 0.33.0 he simply had it, and what the two do stood on plates in the rock, cut at the
+  edge of the screen and under the dials.
+- A patent is for this mine only. Whoever walks over to the other machine is asked again, and can keep what he has
+  (Escape does that). The panel under the purse says that two patents hang here as long as he has none.
 - **Three trips are a trial.** After that it is bolted on.
 - A miner who takes the lift past a hall picks one of its two at the start, on the two cards of a chest.
 - Endless mines keep the patents. Contracts, the daily and the weekly dig have none: their kit is fixed.
 
 | Hall | Left | Right |
 |---|---|---|
-| Ember | **Long drum**: 25 m more cable, but no more than 10 pieces in the bag | **Twin hook**: a bag twice the size, but every bend slows the winch twice |
+| Ember | **Long drum**: 25 m more cable, but no more than 10 pieces in the bag | **Twin hook**: a bag twice the size, but every bend slows the winch twice as much |
 | Iron | **Rivet gun**: nine more pitons, but a quarter less air | **Plumb drill**: twice the bite with one bend at most, half with more than three |
 | Living | **Breather line**: the whole cable gives air, but a cut is a blackout | **Fuse line**: one stick goes off at every piton, its ore lands in the bag, the cable is spared |
 

@@ -109,6 +109,7 @@ static func handle(value: int, center: Vector2, to: MineFeedback) -> void:
 		Journey.Second.FAILS:
 			to.hurt(center, BRASS)
 			to.say(center, second.key() + "_FAILS", Palette.negative())
+			to.place.failed(to)
 		Journey.Second.MISSES when second.kind() == JourneySecond.Kind.CANNON:
 			to.say(center, second.key() + "_FAILS", BRASS)
 	var sound: Array = SOUNDS[what]
