@@ -4,7 +4,13 @@ extends Node2D
 ## MineView gives it the shader that lights them.
 
 ## Chunks painted for the first time in one frame, at most.
-const PER_FRAME: int = 10
+const PER_FRAME: int = 40
+## The same for a row that is still below the screen, and how many rows of chunks are kept ahead.
+const AHEAD_PER_FRAME: int = 8
+const AHEAD: int = 2
+## Chunks painted again in one frame, at most: all of a blast. A room that is laid out far from him
+## in the dark takes a few frames more.
+const AGAIN_PER_FRAME: int = 6
 
 var sim: MineSim
 
@@ -12,6 +18,8 @@ var _chunks: Dictionary[Vector2i, MineChunk] = {}
 var _shown_rows: Vector2i = Vector2i(1, 0)
 ## Chunks that should be on screen and wait for their turn to be painted, nearest first.
 var _to_show: Array[Vector2i] = []
+## Chunks on screen whose tiles have changed.
+var _changed: Dictionary[Vector2i, bool] = {}
 
 
 ## Shows a (new) mine. Every chunk is drawn anew when the camera comes near, see follow.
@@ -27,6 +35,7 @@ func bind(mine: MineSim, atlas: ImageTexture, hosts: PackedByteArray) -> void:
 		chunk.visible = false
 		chunk.queue_redraw()
 	_shown_rows = Vector2i(1, 0)
+	_changed.clear()
 
 
 ## The same chunks serve every mine: all mines have the same size.
@@ -60,8 +69,10 @@ func open_lift(open: bool) -> void:
 ## painted when it is first shown, so a new mine shows a few per frame, nearest first.
 func follow(camera: Vector2, height: float) -> void:
 	var span: float = MineView.CELL * float(MineChunk.SIZE)
+	_paint_changed(camera / span)
 	var rows: Vector2i = Vector2i(
-		floori((camera.y - height * 0.5) / span) - 1, floori((camera.y + height * 0.5) / span) + 1
+		floori((camera.y - height * 0.5) / span) - AHEAD,
+		floori((camera.y + height * 0.5) / span) + AHEAD
 	)
 	if rows != _shown_rows:
 		_shown_rows = rows
@@ -72,18 +83,30 @@ func follow(camera: Vector2, height: float) -> void:
 				_chunks[key].visible = false
 			elif not _chunks[key].visible:
 				_to_show.append(key)
-		var middle: Vector2 = camera / span
-		_to_show.sort_custom(
-			func(a: Vector2i, b: Vector2i) -> bool:
-				return (
-					Vector2(a).distance_squared_to(middle) < Vector2(b).distance_squared_to(middle)
-				)
-		)
-	# A row that is still below the screen has time: two of it a frame.
-	var most: int = PER_FRAME if _to_show.size() > PER_FRAME else 2
+		_sort_by_distance(_to_show, camera / span)
+	var most: int = PER_FRAME if _to_show.size() > PER_FRAME else AHEAD_PER_FRAME
 	for key: Vector2i in _to_show.slice(0, most):
 		_chunks[key].visible = true
 	_to_show = _to_show.slice(most)
+
+
+func _paint_changed(middle: Vector2) -> void:
+	if _changed.is_empty():
+		return
+	var keys: Array[Vector2i] = _changed.keys()
+	if keys.size() > AGAIN_PER_FRAME:
+		_sort_by_distance(keys, middle)
+		keys.resize(AGAIN_PER_FRAME)
+	for key: Vector2i in keys:
+		_chunks[key].queue_redraw()
+		_changed.erase(key)
+
+
+static func _sort_by_distance(keys: Array[Vector2i], middle: Vector2) -> void:
+	keys.sort_custom(
+		func(a: Vector2i, b: Vector2i) -> bool:
+			return Vector2(a).distance_squared_to(middle) < Vector2(b).distance_squared_to(middle)
+	)
 
 
 ## A tile changed: its picture and the edges of the ones beside it.
@@ -95,5 +118,9 @@ func redraw_around(cell: Vector2i) -> void:
 		var key: Vector2i = Vector2i(
 			floori(float(at.x) / float(MineChunk.SIZE)), floori(float(at.y) / float(MineChunk.SIZE))
 		)
-		if _chunks.has(key):
+		if not _chunks.has(key):
+			continue
+		if _chunks[key].visible:
+			_changed[key] = true
+		else:
 			_chunks[key].queue_redraw()

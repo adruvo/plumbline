@@ -5,7 +5,8 @@ extends Node2D
 
 ## Pictures on the wall stay behind the ore and the dangers: darker and a little cool.
 const DECOR_TINT: Color = Color(0.56, 0.58, 0.64)
-const SIZE: int = 8
+## Small, so that a blast does not paint much rock that has not changed.
+const SIZE: int = 4
 ## The rock around things that are painted into it.
 const HOSTS: Dictionary[int, int] = {
 	Tiles.GAS: Tiles.SHALE,
