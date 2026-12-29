@@ -128,3 +128,27 @@ func test_the_keys_of_a_phone_go_while_the_game_is_paused() -> void:
 	var menu: PauseMenu = runner.find_child("PauseMenu", true, false)
 	menu.resumed.emit()
 	assert_float(keys.modulate.a).is_equal(1.0)
+
+
+## Without motion the plate hangs in its place at once, and a title that folds only after the plate
+## was laid out stood half below it: at some widths of the slot, for as long as the plate hung.
+func test_the_plate_holds_a_title_that_folds_late() -> void:
+	Juice.reduced_motion = true
+	Mobile.pretend_phone(true)
+	var banner: HudBanner = auto_free(HudBanner.new())
+	add_child(banner)
+	banner.size = Vector2(1500.0, 200.0)
+	banner.right = auto_free(Control.new())
+	add_child(banner.right)
+	var plate: Control = banner.get_child(0)
+	for wide: int in range(385, 470):
+		banner.right.position.x = float(wide)
+		banner.announce(tr("ROOM_HEAVY"), tr("ROOM_HEAVY_TEXT"), Palette.TEXT)
+		for frame: int in 3:
+			await get_tree().process_frame
+		banner.announce("Somebody is alive in here", "Two will breathe from one tank", Palette.TEXT)
+		for frame: int in 3:
+			await get_tree().process_frame
+		assert_float(plate.size.y).override_failure_message("%d wide" % wide).is_greater_equal(
+			plate.get_combined_minimum_size().y
+		)

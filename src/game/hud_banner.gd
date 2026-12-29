@@ -155,6 +155,13 @@ func _fit() -> void:
 	_plate.reset_size()
 
 
+## A title that folds knows its second line only after the plate was laid out, and without the drop
+## nothing would measure the plate again.
+func _process(_delta: float) -> void:
+	if visible and not _plate.size.is_equal_approx(_plate.get_combined_minimum_size()):
+		_settle()
+
+
 func _settle() -> void:
 	_plate.reset_size()
 	if visible:
