@@ -13,6 +13,8 @@ fault: with reduced motion a nameplate whose title folds stayed one line high at
 
 The package grows by 5.1 MB, of which 4 MB are the engine's data for line breaks. Whole texts will add about 1 MB of letters.
 
+Checked: 6890 pages each in English, Slovak and the long words, 7836 to 8916 at each of ten sizes in the twelve languages of the trial, none wrong.
+
 Open: the translation, and somebody who reads each language. Report of mistakes: the page of the game in the store.
 
 ## Done: 0.32.0, no mine is a dead end
