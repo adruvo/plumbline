@@ -164,10 +164,10 @@ func _place(sim: MineSim, room: int, row: int, number: int) -> void:
 ## Every tick, before the miner acts.
 func tick(sim: MineSim) -> void:
 	var number: int = place_at(sim.cell)
+	if sim.tally.has(JourneyTries.OPEN):
+		JourneyTries.greets(sim, number)
 	if number >= 0 and not is_done(number):
 		sim.count(THERE)
-	elif sim.tally.has(JourneyTries.OPEN):
-		JourneyTries.greets(sim, number)
 	if second == null or number != second.number or sim.cable_cut:
 		if second != null:
 			second.leaves(sim, self)

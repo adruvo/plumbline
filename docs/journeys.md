@@ -58,19 +58,21 @@ thousands.
 From the second heart on money buys an outfit that goes down with him and is gone with the mine (`OutfitTable`, `OutfitRules`). It is
 laid out before the first step, after the cable: a second line (the first time the cable parts it does not), a lamp crew (rooms, chests
 and the good ore by the shaft are on the map), a digger (an open shaft under every winch), a guide (the places of the journey are on the
-map, the right stones shine, and each place asks an eighth less; only where there are places). Prices grow with the hearts in the yard.
+map, the right stones shine, and each place asks an eighth less; only where there are places). Prices grow with the hearts in the yard, up to four times
+the first price (`OutfitTable.MOST`).
 
 ## The changes of the endless rounds
 
 At the winch of the third layer of such a mine two of them are laid out, as at the start of an endless round, and the one he takes counts
 until the next winch (`TwistRules.at_winch`). One he never had comes first, and of these the one the mine is known for
-(`TwistTable.OF_MINE`); what would make a mine impossible is never offered there (`TwistTable.NEVER`). Who has to go down into a kind of
+(`TwistTable.OF_MINE`); what would make a mine impossible is never offered there (`TwistTable.never`). Who has to go down into a kind of
 mine again finds two under every winch but the last: the same mine is not the same twice.
 
 ## Another try is not the same way twice
 
 Who loses a mine or leaves it finds the places he solved there open in the next mine of that kind (`JourneyTries`, `Profile.places_open`):
-nothing is in the way, and he is soon where he failed. The last hall always waits. Once the heart is up all of them are shut again for
+nothing is in the way. He does not dig the way he knows again either: he begins at the winch under the last of them
+(`JourneyTries.go_on`), with all three open right over the hall of the heart. The last hall always waits. Once the heart is up all of them are shut again for
 who comes back.
 
 ## The dial warns in time

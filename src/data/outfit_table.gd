@@ -10,6 +10,8 @@ const IDS: PackedStringArray = ["line", "lamps", "digger", "guide"]
 ## For the second heart, and what every further one in the yard adds to it.
 const PRICE: PackedInt32Array = [3000, 2000, 2500, 1500]
 const GROWS: float = 1.0
+## Up to here: with more hearts it cost more than anybody had, and the money lay about.
+const MOST: float = 4.0
 
 
 static func is_valid(piece: int) -> bool:
@@ -18,7 +20,7 @@ static func is_valid(piece: int) -> bool:
 
 ## hearts: how many hang in the yard.
 static func price(piece: int, hearts: int) -> int:
-	var share: float = 1.0 + GROWS * float(maxi(hearts - 1, 0))
+	var share: float = minf(1.0 + GROWS * float(maxi(hearts - 1, 0)), MOST)
 	return roundi(float(PRICE[piece]) * share / 100.0) * 100
 
 

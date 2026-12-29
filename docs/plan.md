@@ -2,6 +2,21 @@
 
 The goal is the 1.0 described in [gdd.md](gdd.md), "1.0 roadmap".
 
+## Done: 0.34.0, a second try begins where he stopped
+
+1. **The second try** (`JourneyTries.go_on`): he does not dig the way he knows again. He begins at the winch under the last place he solved, first
+   chooses the patents of the halls he passed, and with all three places open he stands right over the hall of the heart. A second visit takes 2 to 5
+   minutes in place of 7 to 10. No new system and no new text.
+2. **Every week can be finished** (`WeeklyRules.start`, `CableWay`): the cable of a week is at least 15 percent longer than its longest way from winch to
+   winch. All 1565 weeks of thirty years are checked (`tools\balance.cmd ways 1565 2970 weekly`), 3705 and 3789 with them.
+3. **The worst frame** was not the blast but the moment he comes home: a room is laid out in the dark and a dozen blocks of rock were painted in the
+   same frame. Blocks are 4 by 4 tiles now and at most six are painted again in one frame, the nearest first (`RockSheet`). Six runs each in turns, shared
+   PC: worst 11.5 ms in the middle (16.1 before), 4 of 6 under 12; mean 3.8 ms (4.1).
+4. **The outfit does not get dearer after the fourth heart** (`OutfitTable.MOST`): it cost more than anybody had, and the money lay about.
+5. **Numbers**, twelve careers as in 0.32.0: purse at the end 2600 to 14900. Of two other careers one ended with 16400. The gap of 11.6 minutes after a lost
+   heart is gone; one careful career had 11.8 minutes when it lost the same heart four times.
+6. A bot could wait for ever where nothing takes its air (careers 11 and 24). After 45 seconds it goes home, as a person does (`Career.HANGS_ABOUT`).
+
 ## Done: 0.33.0, the ground for fourteen languages
 
 Nothing new to read yet: the choice still shows English and Slovak (`Languages.READY`), the others are seen with `tools\pages.cmd --lang=`. They
@@ -21,8 +36,8 @@ Open: the translation, and somebody who reads each language. Report of mistakes:
 
 1. **Every mine can be finished**, and a check says so (`WayCheck`, `tools\balance.cmd ways`): from every winch to the next one, to every place and
    to the heart, with the poorest kit a bot had there and with the twist that takes most from it. 9000 mines of all
-   kinds with all hearts, the endless rounds, the daily and the weekly dig: none is shut. Two weekly digs, both after the year 2040, are
-   tight: 69 and 74 m counted along the tiles for a cable of 72 m.
+   kinds with all hearts, the endless rounds, the daily and the weekly dig: none is shut. Two weekly digs, both after the year 2040, were
+   tight: 69 and 74 m counted along the tiles for a cable of 72 m (repaired in 0.34.0).
    It found walls across the way from a place to the next winch, a weekly dig whose cable was too short, plates
    whose only gap led into the wall of a room (`PlateGap`), and the worst of all:
    **with "Sticks for a drill" a drill of the fourth level did not open the gate of the next hall, and no stick does**. At a door the drill

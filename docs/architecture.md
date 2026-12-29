@@ -278,7 +278,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `JourneySecond`, `Second...` | What a place asks for once its first half is solved, one class for each kind (41): goal and keys for the bot, save, and the next one |
 | `HeartLeaning`, `HeartSnags` | The Clinging heart of a journey: he leans away from the wall that draws it. Three times on the way up a heart takes hold of the rock |
 | `HeartKiln`, `HeartHearing` | The Waking and the Listening heart of a journey: plates that lead the lava off, and rows he gives back |
-| `JourneyTries` | Another try at such a mine: the places he solved in it are still open |
+| `JourneyTries` | Another try at such a mine: the places he solved in it are still open, and he begins at the winch under them |
 | `OutfitRules` | What money buys for one mine; prices in `OutfitTable` |
 | `GreatWinch` | Which hearts hang in the yard and what they open; a mine knows it as `MineSim.gifts` |
 | `EndlessRules`, `PaidHelp` | The mine under the heart: rounds, mixed rock, the pack of the last descent, when it is over; what money buys beside the shop |
@@ -308,6 +308,7 @@ The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from expo
 | `MineItems`, `MineAir` | Drops, things in rooms, selling; air use and blackouts |
 | `ContractRules` | Starts the mine of a contract and judges it from the counters |
 | `WeeklyRules` | The daily and the weekly mine: seed, kit, cable, shift, board names |
+| `CableWay` | How much cable the way down takes from winch to winch and to the heart |
 | `MineSnapshot` | A running descent to and from plain data for the save file |
 | `Profile` | Money, levels, records, seen hints; the shop rules |
 | `GoalRules` | What the goal panel asks for: buy now, save for, a cable, the next depth |
@@ -372,7 +373,7 @@ that are valid for one tick. Nothing in the sim knows about sound or pixels.
 | `MineWater` | The water: one body with a skin that swells, runs down at an open side and shades with the depth, light on its ground, threads where it falls |
 | `SaleShow` | A sale: the ore jumps from the bag into the cart piece by piece and flies to the purse as coins. The money is counted by the sim at once, `GameHud.hold_money` only lets the number wait for the first coin |
 | `TileAtlas`, `TileOverlays`, `TilePalette`, `VaultTiles`, `LivingTiles`, `GrownTiles` | Paints the color atlas and the normal + glow atlas in code. `GrownTiles`: glowing rock, coals and nerves, whose drawing runs on over nine tiles |
-| `MineChunk` | 8 by 8 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`, `LivingDecor`) |
+| `MineChunk` | 4 by 4 tiles drawn once, redrawn only when a tile in it changes: rims, worn corners, joints between kinds of rock, pictures on the back wall (`BackDecor`, `LivingDecor`) |
 | `BackWall` | The rock behind the tunnels as one layer under the chunks, moved a little slower than the rock (parallax), lit by the same shader |
 | `BackDecor` | Three pictures per layer for the back wall, painted into the atlas, and where they may hang |
 | `OreGlow` | The halo of ore in its own color, stronger the deeper it lies. Drawn only when the camera reaches other cells or the rock changes, it breathes in its shader |
