@@ -41,7 +41,10 @@ static func percent(share: float) -> String:
 static func amount(key: String, number: float) -> String:
 	if key == "UNIT_METRES_FINE":
 		var point: String = TranslationServer.translate("NUMBER_POINT")
-		return _tr(key) % ("%.1f" % number).replace(".", point)
+		# Rounded here: with two places 3.25 is 3.3 on Windows and 3.2 on Linux.
+		var tenths: int = roundi(number * 10.0)
+		@warning_ignore("integer_division")
+		return _tr(key) % ("%d%s%d" % [tenths / 10, point, tenths % 10])
 	return _with_unit(key, roundi(number))
 
 
